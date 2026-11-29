@@ -36,7 +36,7 @@ whole list is in
 [ROADMAP.md](ROADMAP.md).
 
 The plain-68000 package exists thanks to Paolo Arus (DaRkHoRaCe), who
-tested it on an A600 round after round. Thanks to Enrico Vitale of ACube
+tested it on an A600 round after round. Thanks to Enrico Vidale of ACube
 Systems for his tireless and fruitful testing.
 
 License: GNU GPL version 3 or later (MIT up to the 0.1 beta, see

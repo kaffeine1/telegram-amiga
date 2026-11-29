@@ -237,14 +237,14 @@ dopo giro sul suo A600, la versione 68000 non sarebbe mai uscita.
         thanks68k_para_en=""
         thanks68k_line_it=""
     fi
-    # Every package thanks Enrico Vitale for his testing (Michele,
+    # Every package thanks Enrico Vidale for his testing (Michele,
     # 2026-11-19): wherever the credits thank anyone.
-    thanks_ev_line_en="Thanks to Enrico Vitale of ACube Systems for his tireless and fruitful
+    thanks_ev_line_en="Thanks to Enrico Vidale of ACube Systems for his tireless and fruitful
 testing.
 "
     thanks_ev_para_en="$thanks_ev_line_en
 "
-    thanks_ev_line_it="Grazie a Enrico Vitale di ACube Systems per i suoi test incessanti e
+    thanks_ev_line_it="Grazie a Enrico Vidale di ACube Systems per i suoi test incessanti e
 fruttuosi.
 "
     gui_entry_en="- Amigram: the window client (Intuition/GadTools). Double-click it.

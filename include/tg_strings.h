@@ -1180,7 +1180,7 @@
 #define MSG_ABOUT_TITLE 800
 #define MSG_ABOUT_TITLE_STR "About Amigram"
 #define MSG_ABOUT_BODY 801
-#define MSG_ABOUT_BODY_STR "The first native Telegram client for AmigaOS,\nMorphOS and AROS. It uses the Telegram API and\nis part of the Telegram ecosystem, but it is\nnot made by Telegram.\n\nby Michele Dipace\nmichele.dipace@kaffeine.net\n\nContributions: Javier de las Rivas (javierdlr)\nand Bohun (bohunamiga), who took the build to\nAROS on ARM.\nIcons optimised by Carlo Spadoni.\n\nThanks to Enrico Vitale of ACube Systems\nfor his tireless and fruitful testing.\n\nAnd thanks to the testers around the world\nwho run this on real hardware and send back\nwhat they find. This client is what it is\nbecause of them.\n\nSource, issues and new releases:\ngithub.com/kaffeine1/telegram-amiga"
+#define MSG_ABOUT_BODY_STR "The first native Telegram client for AmigaOS,\nMorphOS and AROS. It uses the Telegram API and\nis part of the Telegram ecosystem, but it is\nnot made by Telegram.\n\nby Michele Dipace\nmichele.dipace@kaffeine.net\n\nContributions: Javier de las Rivas (javierdlr)\nand Bohun (bohunamiga), who took the build to\nAROS on ARM.\nIcons optimised by Carlo Spadoni.\n\nThanks to Enrico Vidale of ACube Systems\nfor his tireless and fruitful testing.\n\nAnd thanks to the testers around the world\nwho run this on real hardware and send back\nwhat they find. This client is what it is\nbecause of them.\n\nSource, issues and new releases:\ngithub.com/kaffeine1/telegram-amiga"
 #define MSG_ABOUT_NEWER_GET 802
 #define MSG_ABOUT_NEWER_GET_STR "Amigram %s is out: you have %s.\nGet it where you got this one.\n\n"
 #define MSG_ABOUT_NEWER_UPDATE 803
