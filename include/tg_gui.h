@@ -681,6 +681,9 @@ typedef struct tg_gui_state {
     int archive_band;
     unsigned long archive_unread;
     int archive_unread_loud;
+    int archive_whole; /* the Archive opened straight on its whole list:
+                          ESC there goes back to the chats, not to the
+                          few archived chats the list holds */
     int focus_tint_unseen; /* the screen gave the row tint the background's
                               own pen (too few colours): the arrow focus gets
                               a frame, as the tint alone would not show */

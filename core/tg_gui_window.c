@@ -14390,6 +14390,7 @@ static void tg_gui_window_show_archive(tg_gui_state *state,
     state->in_filter = 0;
     state->nav_chat = -1;
     state->chat_scroll = 0;
+    state->archive_whole = 0;
     if (on) {
         int n;
         int fresh;
@@ -14424,6 +14425,7 @@ static void tg_gui_window_show_archive(tg_gui_state *state,
                    not painted while the whole is read: they flashed by for
                    a second before the long list took their place. */
                 tg_gui_window_archive_more_from(state, backend, 0, 0);
+                state->archive_whole = state->in_search;
                 return;
             }
             /* A large Archive shows its most recent chats only. */
@@ -18956,6 +18958,11 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         tg_gui_window_copy(state->status,
                                            sizeof(state->status),
                                            TG_STR(MSG_ST_FORWARD_CANCELLED));
+                    } else if (state->archive_view && state->archive_whole &&
+                               state->in_search) {
+                        /* the Archive opened on its whole list: back to the
+                           chats at once, as "Back to chats" leads */
+                        tg_gui_window_show_archive(state, &backend, 0);
                     } else {
                         state->search_active = 0;
                         state->msg_search_active = 0;

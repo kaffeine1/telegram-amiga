@@ -3531,9 +3531,13 @@ int tg_gui_chat_badge_text_pen(const tg_gui_chat *chat)
    line height the list is laid out with. */
 static int tg_gui_archive_band_h(const tg_gui_state *state, int nav_lh)
 {
+    /* Over the Archive "Back to chats" stays, its whole list included:
+       that list is drawn as the results of a search, and without the band
+       the way back was ESC to the Archive's few chats, then the band. */
     if (state == 0 || (!state->archive_band && !state->archive_view) ||
-        state->in_search || state->in_filter || state->topic_view ||
-        state->forward_pick_active || state->mode != TG_GUI_MODE_CHAT) {
+        (!state->archive_view && (state->in_search || state->in_filter)) ||
+        state->topic_view || state->forward_pick_active ||
+        state->mode != TG_GUI_MODE_CHAT) {
         return 0;
     }
     return nav_lh + 6;
@@ -11797,6 +11801,14 @@ static int tg_gui_archive_band_self_test(void)
     ok = ok && record.watch_hits[0] == 0 && record.watch_hits[3] == 1 &&
          tg_gui_hit_test(state, 640, 480, 18, 20, nav + 10) ==
              TG_GUI_HIT_ARCHIVE;
+    /* ...and over the Archive's whole list, drawn as search results */
+    state->in_search = 1;
+    record.watch_hits[3] = 0;
+    tg_gui_paint(state, &backend);
+    ok = ok && record.watch_hits[3] == 1 &&
+         tg_gui_hit_test(state, 640, 480, 18, 20, nav + 10) ==
+             TG_GUI_HIT_ARCHIVE;
+    state->in_search = 0;
     state->archive_view = 0;
     state->archive_band = 1;
     record.watch_text[3] = 0;

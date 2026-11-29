@@ -178,6 +178,12 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   and the pinned chats on top, as the last run read them; they are kept
   in data/telegram-pins.txt (taken away at log out) until Telegram is
   asked again.
+- The way back from the Archive, when it opens straight on its whole list
+  (a full chat list on a 68k): that list is drawn as the results of a
+  search, which had no "Back to chats" band, and ESC led to the few
+  archived chats the list holds, never seen, so it took a second ESC or
+  the band there (seen on a Vampire). The band now stays over the whole
+  list, and ESC there goes back to the chats at once.
 - The avatars of the chat list came back as initials after the address
   book or the Archive had been open (seen on a Vampire): the thumbs kept
   in memory, 128 on a 68k, were pushed out one by one by the hundred and
