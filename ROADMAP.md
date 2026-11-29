@@ -276,11 +276,24 @@ Features are therefore grouped by the work they share.
   and offline), a Vampire, a PiStorm under AfA OS and a G5 under
   MorphOS, in the AmigaOS 4 and AROS i386 VMs and on the Kickstart 3.1
   bench in WinUAE.
-- **After the beta: skins and translations.** Colours, fonts and more
-  still to be defined, and the client in other languages through the
-  system's locale.library. Both touch every colour or every word on
-  screen, so they wait until the quiet cycle is over; see the section
-  below.
+- **0.7, Italian and the update from inside.** RELEASED 2026-11-29. The
+  client speaks the language of the Locale preferences through
+  locale.library, the window and the text client alike (Italian first,
+  English built in; a translation is one text file in locale/), and the
+  update notice can download the new program and its catalogs from the
+  update channel, checked against a list signed with the project's key,
+  and install them, by itself if the user wants. With them the address
+  book, one's own profile, Devices, scheduled messages, partial quotes,
+  comments, bot buttons, Translate, Who read and many fixes found on
+  real machines. Tried during the cycle on a Vampire and a stock A1200
+  under AmigaOS 3.2 (where locale.library does not look in the
+  program's drawer, so the catalog is read by hand), a G5 under MorphOS,
+  in the AmigaOS 4, MorphOS and AROS i386 VMs, and the update from
+  inside in the AmigaOS 4 VM.
+- **After the beta: skins.** Colours, fonts and more still to be
+  defined. They touch every colour on screen, so they wait until the
+  quiet cycle is over; see the section below. Translations came with
+  0.7; more languages are a text file each.
 
 Two things run outside this list. The plain-68000 lane has its own
 rhythm, since it depends on field logs from one machine: the client runs

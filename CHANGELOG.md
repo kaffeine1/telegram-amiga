@@ -8,6 +8,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 
 ## [Unreleased]
 
+## [0.7] - 2026-11-29
+
 ### Added
 - Update from inside Amigram. When the update notice finds a newer
   version, a requester offers to install it, and About offers it too
@@ -139,78 +141,6 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   requester shows it. The text client has `/translate` for the last
   message received. A translation of Amigram names the language Telegram
   is to translate into (a two-letter code in the catalog).
-- The WEBP datatype offered for stickers is now webp.datatype 45.3,
-  posted in @amigram1 next to 45.1: the same decoder, a new
-  installation (icons and Installer). Its four files are pinned by
-  size and SHA-256 as before.
-- The names in the lists of results (the Archive's "More archived
-  chats...", the address book, a search) were converted for the window
-  by a function of their own that stopped at the first character it
-  could not show: a channel whose name began with such an emoji had
-  no name at all, a "?" row (seen on a Vampire). They are converted as
-  the chat list's names are now, that character left out (with the
-  space it leaves at the head) and a known emoji kept, and a row's
-  initial is its first letter, past an emoji.
-- The Archive on a full chat list (64 chats on a 68k), seen on a Vampire:
-  a chat opened from "More archived chats...", the address book or a
-  search was left out of the list, so it never opened and the window
-  went on showing the chat open before; it now takes the place of a
-  hidden chat, else of the last one of the main list that is not
-  pinned, archived or open, as a pinned chat does. When the list holds
-  few archived chats (fewer than eight of those the Archive has), the
-  Archive opens straight on all of them, as "More archived chats..."
-  lists them, instead of showing one. And a chat whose name has only
-  letters the Amiga cannot show, which read as question marks, shows
-  its @username there when it has one.
-- The lists of results (the Archive's whole list, the address book, a
-  search) drew initials only, though the pictures of most of those chats
-  came with the list: a result's row now carries its peer for the
-  picture, and shows it as a chat's row does. The address book had no
-  pictures even so (seen on a Vampire): its reading left each person's
-  thumb behind, and on a 68k the thumbs kept in memory (128) were pushed
-  out by the hundreds of people read before the rows on screen; the
-  thumb now stays with the row, and goes back in the store when the list
-  is shown. Opening the Archive
-  straight on all of it no longer paints the few archived chats the list
-  holds while the whole is read: they flashed by for a second, with
-  their pictures, before the long list took their place (seen on a
-  Vampire).
-- The chat list drawn at start, before the connection, came without the
-  newest message under each name and with the pinned chats in their
-  place by date; a moment later, the session open, the lines appeared
-  and the pinned chats went to the top, so the list seemed to change
-  order (seen on a Vampire). It now shows the lines the last run kept
-  and the pinned chats on top, as the last run read them; they are kept
-  in data/telegram-pins.txt (taken away at log out) until Telegram is
-  asked again.
-- The way back from the Archive, when it opens straight on its whole list
-  (a full chat list on a 68k): that list is drawn as the results of a
-  search, which had no "Back to chats" band, and ESC led to the few
-  archived chats the list holds, never seen, so it took a second ESC or
-  the band there (seen on a Vampire). The band now stays over the whole
-  list, and ESC there goes back to the chats at once.
-- The avatars of the chat list came back as initials after the address
-  book or the Archive had been open (seen on a Vampire): the thumbs kept
-  in memory, 128 on a 68k, were pushed out one by one by the hundred and
-  more people those lists bring. The main list's chats now keep theirs,
-  up to half the store.
-- The address book and the Archive, after a test on a Vampire: Contacts...
-  opened from the Archive left the Archive on, so a contact clicked
-  there opened a chat of the main list while the Archive stayed in view;
-  it now leaves the Archive first. A person with no name and no
-  username, an account deleted, reads "Deleted account" in the list and
-  in the address book instead of an empty row with a "?". A right click
-  on a row of the address book gives it a menu of its own: Open chat,
-  Contact... and Block... (the window now claims the right button over
-  those rows too, or the system's menu bar opened instead). Over the
-  Archive the band at the top reads
-  "Back to chats" and a click on it goes back, as ESC does.
-- The hints in the chat list's search field ("Type a name...", "Find
-  in this chat...", the Archive's) are drawn at their own length, with
-  ".." where the field has no room: they used the English texts'
-  lengths, which cut the Italian ones ("Scrivi un nome, ENTE"). The
-  search's hint says no more than "Type a name...": that ENTER goes
-  with it was plain to see.
 - Updates that install by themselves: "Install updates by themselves" in
   the settings, off until switched on and greyed while "Check for
   updates" is off. When the day's look finds a newer version, it is
@@ -310,11 +240,83 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   connection that fails, keeps the window.
 
 ### Changed
+- The WEBP datatype offered for stickers is now webp.datatype 45.3,
+  posted in @amigram1 next to 45.1: the same decoder, a new
+  installation (icons and Installer). Its four files are pinned by
+  size and SHA-256 as before.
 - The text client says "Auto-read every 1 second" and "1 hidden message
   back" where it used to add "(s)" or an "s" to a word: a plural is a
   text of its own now, as a translation needs it.
 
 ### Fixed
+- The names in the lists of results (the Archive's "More archived
+  chats...", the address book, a search) were converted for the window
+  by a function of their own that stopped at the first character it
+  could not show: a channel whose name began with such an emoji had
+  no name at all, a "?" row (seen on a Vampire). They are converted as
+  the chat list's names are now, that character left out (with the
+  space it leaves at the head) and a known emoji kept, and a row's
+  initial is its first letter, past an emoji.
+- The Archive on a full chat list (64 chats on a 68k), seen on a Vampire:
+  a chat opened from "More archived chats...", the address book or a
+  search was left out of the list, so it never opened and the window
+  went on showing the chat open before; it now takes the place of a
+  hidden chat, else of the last one of the main list that is not
+  pinned, archived or open, as a pinned chat does. When the list holds
+  few archived chats (fewer than eight of those the Archive has), the
+  Archive opens straight on all of them, as "More archived chats..."
+  lists them, instead of showing one. And a chat whose name has only
+  letters the Amiga cannot show, which read as question marks, shows
+  its @username there when it has one.
+- The lists of results (the Archive's whole list, the address book, a
+  search) drew initials only, though the pictures of most of those chats
+  came with the list: a result's row now carries its peer for the
+  picture, and shows it as a chat's row does. The address book had no
+  pictures even so (seen on a Vampire): its reading left each person's
+  thumb behind, and on a 68k the thumbs kept in memory (128) were pushed
+  out by the hundreds of people read before the rows on screen; the
+  thumb now stays with the row, and goes back in the store when the list
+  is shown. Opening the Archive
+  straight on all of it no longer paints the few archived chats the list
+  holds while the whole is read: they flashed by for a second, with
+  their pictures, before the long list took their place (seen on a
+  Vampire).
+- The chat list drawn at start, before the connection, came without the
+  newest message under each name and with the pinned chats in their
+  place by date; a moment later, the session open, the lines appeared
+  and the pinned chats went to the top, so the list seemed to change
+  order (seen on a Vampire). It now shows the lines the last run kept
+  and the pinned chats on top, as the last run read them; they are kept
+  in data/telegram-pins.txt (taken away at log out) until Telegram is
+  asked again.
+- The way back from the Archive, when it opens straight on its whole list
+  (a full chat list on a 68k): that list is drawn as the results of a
+  search, which had no "Back to chats" band, and ESC led to the few
+  archived chats the list holds, never seen, so it took a second ESC or
+  the band there (seen on a Vampire). The band now stays over the whole
+  list, and ESC there goes back to the chats at once.
+- The avatars of the chat list came back as initials after the address
+  book or the Archive had been open (seen on a Vampire): the thumbs kept
+  in memory, 128 on a 68k, were pushed out one by one by the hundred and
+  more people those lists bring. The main list's chats now keep theirs,
+  up to half the store.
+- The address book and the Archive, after a test on a Vampire: Contacts...
+  opened from the Archive left the Archive on, so a contact clicked
+  there opened a chat of the main list while the Archive stayed in view;
+  it now leaves the Archive first. A person with no name and no
+  username, an account deleted, reads "Deleted account" in the list and
+  in the address book instead of an empty row with a "?". A right click
+  on a row of the address book gives it a menu of its own: Open chat,
+  Contact... and Block... (the window now claims the right button over
+  those rows too, or the system's menu bar opened instead). Over the
+  Archive the band at the top reads
+  "Back to chats" and a click on it goes back, as ESC does.
+- The hints in the chat list's search field ("Type a name...", "Find
+  in this chat...", the Archive's) are drawn at their own length, with
+  ".." where the field has no room: they used the English texts'
+  lengths, which cut the Italian ones ("Scrivi un nome, ENTE"). The
+  search's hint says no more than "Type a name...": that ENTER goes
+  with it was plain to see.
 - In the text client a command typed at the first "Chat number:" prompt
   (/logout yes, /add, /help) was taken as a chat to open. It runs as a
   command now, with no chat open; a number, a name or /saved still
