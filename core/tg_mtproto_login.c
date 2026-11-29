@@ -6968,6 +6968,25 @@ static void tg_avatar_store_put(unsigned long id_hi, unsigned long id_lo,
     slot->len = len;
 }
 
+void tg_mtproto_avatar_offer(unsigned long id_hi, unsigned long id_lo,
+                             const unsigned char *thumb, unsigned long len,
+                             unsigned long photo_id_hi,
+                             unsigned long photo_id_lo, unsigned long dc_id)
+{
+    const unsigned char *held;
+    unsigned long held_len;
+
+    /* the same thumb already there: nothing changes, and the window's
+       pictures are not built again */
+    if (tg_mtproto_avatar_thumb_lookup(id_hi, id_lo, &held, &held_len) &&
+        held_len == len && held != 0 && thumb != 0 &&
+        memcmp(held, thumb, (size_t)len) == 0) {
+        return;
+    }
+    tg_avatar_store_put(id_hi, id_lo, thumb, len, photo_id_hi, photo_id_lo,
+                        dc_id);
+}
+
 int tg_mtproto_avatar_meta_lookup(unsigned long id_hi, unsigned long id_lo,
                                   unsigned long *photo_id_hi,
                                   unsigned long *photo_id_lo,
@@ -12837,6 +12856,16 @@ tg_mtproto_tl_status tg_mtproto_parse_contacts_peer_cache(
         tg_peer_cache_copy_user_title(&cand, &user);
         tg_peer_cache_copy_text(cand.username, sizeof(cand.username),
                                 user.username);
+        /* the picture came with the user and was left behind: the address
+           book drew initials only, every row */
+        cand.photo_id_hi = user.photo_id_hi;
+        cand.photo_id_lo = user.photo_id_lo;
+        cand.photo_dc_id = user.photo_dc_id;
+        if (user.stripped_len > 0UL &&
+            user.stripped_len <= TG_MTPROTO_STRIPPED_MAX) {
+            memcpy(cand.stripped, user.stripped, user.stripped_len);
+            cand.stripped_len = user.stripped_len;
+        }
         if (out->count < TG_MTPROTO_PEER_CACHE_MAX) {
             at = out->count++;
         } else if (tg_contacts_before(&cand,
@@ -21272,9 +21301,11 @@ int tg_mtproto_login_self_test(void)
                      TG_MTPROTO_TL_OK &&
                  tg_mtproto_tl_write_u32(&writer, 3UL) == TG_MTPROTO_TL_OK;
             for (k = 0; k < 3 && ok; ++k) {
+                /* Anna has a picture: userProfilePhoto with its thumb */
                 ok = tg_mtproto_tl_write_u32(&writer, TG_USER_CONSTRUCTOR) ==
                          TG_MTPROTO_TL_OK &&
-                     tg_mtproto_tl_write_u32(&writer, 1UL | 2UL) ==
+                     tg_mtproto_tl_write_u32(&writer,
+                                             1UL | 2UL | (k == 1 ? 32UL : 0UL)) ==
                          TG_MTPROTO_TL_OK &&
                      tg_mtproto_tl_write_u32(&writer, 0UL) ==
                          TG_MTPROTO_TL_OK &&
@@ -21285,6 +21316,18 @@ int tg_mtproto_login_self_test(void)
                                              0x66UL + (unsigned long)k) ==
                          TG_MTPROTO_TL_OK &&
                      tg_write_string(&writer, names[k]) == TG_MTPROTO_TL_OK;
+                if (ok && k == 1) {
+                    ok = tg_mtproto_tl_write_u32(&writer, 0x82d1f706UL) ==
+                             TG_MTPROTO_TL_OK &&
+                         tg_mtproto_tl_write_u32(&writer, 2UL) ==
+                             TG_MTPROTO_TL_OK &&
+                         tg_mtproto_tl_write_u64(&writer, 0UL, 0x77UL) ==
+                             TG_MTPROTO_TL_OK &&
+                         tg_write_string(&writer, "\001((xy") ==
+                             TG_MTPROTO_TL_OK &&
+                         tg_mtproto_tl_write_u32(&writer, 2UL) ==
+                             TG_MTPROTO_TL_OK;
+                }
             }
             if (!ok ||
                 tg_mtproto_parse_contacts_peer_cache(0xeae87e42UL, peer_rpc,
@@ -21297,6 +21340,11 @@ int tg_mtproto_login_self_test(void)
                 contacts.entries[0].id_lo != 502UL ||
                 contacts.entries[0].access_hash_lo != 0x67UL ||
                 !contacts.entries[0].has_access_hash ||
+                contacts.entries[0].photo_id_lo != 0x77UL ||
+                contacts.entries[0].photo_dc_id != 2UL ||
+                contacts.entries[0].stripped_len != 5UL ||
+                memcmp(contacts.entries[0].stripped, "\001((xy", 5U) != 0 ||
+                contacts.entries[1].stripped_len != 0UL ||
                 strcmp(contacts.entries[1].title, "bruno") != 0 ||
                 strcmp(contacts.entries[2].title, "Carla") != 0 ||
                 contacts.entries[2].peer_constructor !=

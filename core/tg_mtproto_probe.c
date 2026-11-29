@@ -24827,6 +24827,7 @@ static int tg_gui_pins_self_test(void);
 static int tg_gui_pins_join_self_test(void);
 static int tg_gui_pins_order_self_test(void);
 static int tg_gui_pins_file_self_test(void);
+static int tg_gui_search_peer_self_test(void);
 static int tg_chat_drafts_self_test(void);
 static int tg_gui_follow_open_self_test(void);
 static int tg_gui_reload_room_self_test(void);
@@ -27279,6 +27280,7 @@ int tg_mtproto_probe_self_test(void)
     if (tg_gui_pins_self_test() != 0 || tg_gui_pins_join_self_test() != 0 ||
         tg_gui_pins_order_self_test() != 0 ||
         tg_gui_pins_file_self_test() != 0 ||
+        tg_gui_search_peer_self_test() != 0 ||
         tg_chat_drafts_self_test() != 0 ||
         tg_gui_follow_open_self_test() != 0 ||
         tg_gui_reload_room_self_test() != 0) {
@@ -37349,8 +37351,71 @@ int tg_gui_session_search_peer(int i, unsigned long *id_hi,
     e = &tg_gui_search_results.entries[tg_gui_search_openable_idx[i]];
     *id_hi = e->id_hi;
     *id_lo = e->id_lo;
+    /* the row's thumb back in the store, where the people of a long list
+       read after it may have pushed it out */
+    if (e->stripped_len > 0UL) {
+        tg_mtproto_avatar_offer(e->id_hi, e->id_lo, e->stripped,
+                                e->stripped_len, e->photo_id_hi,
+                                e->photo_id_lo, e->photo_dc_id);
+    }
     return 0;
 }
+
+#if !defined(TG_NO_SELFTEST)
+/* A result's row asks its peer for the picture, and the result's thumb
+   goes back in the store: a long list read before (the address book) had
+   pushed the thumbs of the rows on screen out of it. */
+static int tg_gui_search_peer_self_test(void)
+{
+    static tg_mtproto_peer_cache_entry saved_entry;
+    static const unsigned char thumb[5] = { 1, 40, 40, 0x11, 0x22 };
+    unsigned long saved_count = tg_gui_search_results.count;
+    int saved_n = tg_gui_search_openable_n;
+    int saved_idx = tg_gui_search_openable_idx[0];
+    const unsigned char *got = 0;
+    unsigned long got_len = 0UL;
+    unsigned long hi = 0UL;
+    unsigned long lo = 0UL;
+    unsigned long gen;
+    int ok;
+
+    memcpy(&saved_entry, &tg_gui_search_results.entries[0],
+           sizeof(saved_entry));
+    memset(&tg_gui_search_results.entries[0], 0,
+           sizeof(tg_gui_search_results.entries[0]));
+    tg_gui_search_results.entries[0].peer_constructor =
+        TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    tg_gui_search_results.entries[0].id_hi = 0x7eUL;
+    tg_gui_search_results.entries[0].id_lo = 0x5150a0a0UL;
+    memcpy(tg_gui_search_results.entries[0].stripped, thumb, sizeof(thumb));
+    tg_gui_search_results.entries[0].stripped_len = sizeof(thumb);
+    tg_gui_search_results.count = 1UL;
+    tg_gui_search_openable_n = 1;
+    tg_gui_search_openable_idx[0] = 0;
+    ok = tg_gui_session_search_peer(0, &hi, &lo) == 0 && hi == 0x7eUL &&
+         lo == 0x5150a0a0UL &&
+         tg_mtproto_avatar_thumb_lookup(hi, lo, &got, &got_len) &&
+         got != 0 && got_len == sizeof(thumb) &&
+         memcmp(got, thumb, sizeof(thumb)) == 0;
+    /* the same thumb again changes nothing: no pictures built again */
+    gen = tg_mtproto_avatar_store_generation();
+    ok = ok && tg_gui_session_search_peer(0, &hi, &lo) == 0 &&
+         tg_mtproto_avatar_store_generation() == gen;
+    /* past the results: no peer */
+    ok = ok && tg_gui_session_search_peer(1, &hi, &lo) != 0 &&
+         tg_gui_session_search_peer(0, 0, &lo) != 0;
+    memcpy(&tg_gui_search_results.entries[0], &saved_entry,
+           sizeof(saved_entry));
+    tg_gui_search_results.count = saved_count;
+    tg_gui_search_openable_n = saved_n;
+    tg_gui_search_openable_idx[0] = saved_idx;
+    if (!ok) {
+        puts("probe self-test: a result's row does not get its picture");
+        return 2;
+    }
+    return 0;
+}
+#endif
 
 /* Open the i-th openable result of the last search (add it to the cache + open). */
 int tg_gui_session_search_open_result(int i, FILE *stream)

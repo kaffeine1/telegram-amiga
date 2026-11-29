@@ -417,6 +417,14 @@ void tg_mtproto_avatar_store_load(void);
 int tg_mtproto_avatar_thumb_lookup(unsigned long id_hi, unsigned long id_lo,
                                    const unsigned char **thumb,
                                    unsigned long *len);
+/* A thumb already read (a search result's), put in the store again: the
+   store keeps the newest ones, and a long list of people that came before
+   the rows on screen (the address book: 453 people, 128 thumbs on a 68k)
+   had pushed theirs out. */
+void tg_mtproto_avatar_offer(unsigned long id_hi, unsigned long id_lo,
+                             const unsigned char *thumb, unsigned long len,
+                             unsigned long photo_id_hi,
+                             unsigned long photo_id_lo, unsigned long dc_id);
 /* The chats whose thumbs the store keeps when it is full (the main list's,
    up to half the store): cleared, then named one by one. */
 void tg_mtproto_avatar_keep_clear(void);

@@ -165,7 +165,12 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 - The lists of results (the Archive's whole list, the address book, a
   search) drew initials only, though the pictures of most of those chats
   came with the list: a result's row now carries its peer for the
-  picture, and shows it as a chat's row does. Opening the Archive
+  picture, and shows it as a chat's row does. The address book had no
+  pictures even so (seen on a Vampire): its reading left each person's
+  thumb behind, and on a 68k the thumbs kept in memory (128) were pushed
+  out by the hundreds of people read before the rows on screen; the
+  thumb now stays with the row, and goes back in the store when the list
+  is shown. Opening the Archive
   straight on all of it no longer paints the few archived chats the list
   holds while the whole is read: they flashed by for a second, with
   their pictures, before the long list took their place (seen on a
