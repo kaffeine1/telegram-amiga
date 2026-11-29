@@ -39,6 +39,9 @@ telegram-peers*.txt
 /data/telegram-markdown.txt
 /data/telegram-hidden-msgs.txt
 /data/telegram-hidden-msgs.tmp
+/data/telegram-pins.txt
+/data/telegram-last.txt
+/data/telegram-archived.txt
 *.api
 *.token
 *.token.txt

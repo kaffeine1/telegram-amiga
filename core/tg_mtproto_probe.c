@@ -24826,6 +24826,7 @@ static int tg_gui_hidden_projection_self_test(void);
 static int tg_gui_pins_self_test(void);
 static int tg_gui_pins_join_self_test(void);
 static int tg_gui_pins_order_self_test(void);
+static int tg_gui_pins_file_self_test(void);
 static int tg_chat_drafts_self_test(void);
 static int tg_gui_follow_open_self_test(void);
 static int tg_gui_reload_room_self_test(void);
@@ -27277,6 +27278,7 @@ int tg_mtproto_probe_self_test(void)
     }
     if (tg_gui_pins_self_test() != 0 || tg_gui_pins_join_self_test() != 0 ||
         tg_gui_pins_order_self_test() != 0 ||
+        tg_gui_pins_file_self_test() != 0 ||
         tg_chat_drafts_self_test() != 0 ||
         tg_gui_follow_open_self_test() != 0 ||
         tg_gui_reload_room_self_test() != 0) {
@@ -28485,6 +28487,73 @@ static int tg_gui_pin_matches(const tg_gui_pin *pin, const tg_chat_list_row *row
     return row->index != TG_GUI_SAVED_PEER_INDEX &&
            row->peer_id_hi == pin->id_hi && row->peer_id_lo == pin->id_lo &&
            (row->is_user ? 1 : 0) == pin->is_user;
+}
+
+/* The pins as last read, kept between runs so that the list drawn before
+   the connection has the pinned chats on top already: without them it came
+   in another order and changed a moment later, when the pins were read
+   (seen on a Vampire). One line a pin, "<constructor> <user> <id hi>
+   <id lo> <self>"; no access hash, so a pin from the file is never named
+   to Telegram (a reorder waits for the pins read again). */
+#define TG_GUI_PINS_FILE "data/telegram-pins.txt"
+static const char *tg_gui_pins_file = TG_GUI_PINS_FILE;
+
+static void tg_gui_pins_save(void)
+{
+    FILE *f;
+    int p;
+
+    if (tg_gui_pin_count == 0) {
+        (void)remove(tg_gui_pins_file);
+        return;
+    }
+    (void)mkdir("data", 0777);
+    f = tg_file_fopen_replace(tg_gui_pins_file, "w");
+    if (f == 0) {
+        return;
+    }
+    for (p = 0; p < tg_gui_pin_count; ++p) {
+        fprintf(f, "%08lx %d %08lx %08lx %d\n", tg_gui_pins[p].constructor,
+                tg_gui_pins[p].is_user, tg_gui_pins[p].id_hi,
+                tg_gui_pins[p].id_lo, tg_gui_pins[p].self);
+    }
+    fclose(f);
+}
+
+/* Only into an empty table: pins read from Telegram are newer. */
+static void tg_gui_pins_load(void)
+{
+    FILE *f;
+    unsigned long constructor;
+    unsigned long hi;
+    unsigned long lo;
+    int is_user;
+    int self;
+
+    if (tg_gui_pin_count != 0) {
+        return;
+    }
+    f = fopen(tg_gui_pins_file, "r");
+    if (f == 0) {
+        return;
+    }
+    while (tg_gui_pin_count < TG_GUI_PINS_MAX &&
+           fscanf(f, "%lx %d %lx %lx %d", &constructor, &is_user, &hi, &lo,
+                  &self) == 5) {
+        tg_gui_pin *pin = &tg_gui_pins[tg_gui_pin_count];
+
+        if (!self && hi == 0UL && lo == 0UL) {
+            continue;
+        }
+        memset(pin, 0, sizeof(*pin));
+        pin->constructor = constructor;
+        pin->is_user = is_user ? 1 : 0;
+        pin->id_hi = hi;
+        pin->id_lo = lo;
+        pin->self = self ? 1 : 0;
+        ++tg_gui_pin_count;
+    }
+    fclose(f);
 }
 
 /* The chats marked as unread on Telegram, read with
@@ -30343,6 +30412,13 @@ int tg_gui_session_project_cached(const char *peer_cache_file,
     }
     tg_gui_chat_driver_bind(&tg_gui_session_state.gui_driver, state,
                             &tg_gui_session_state.driver);
+#if !defined(TG_NO_GUI)
+    /* each chat's newest message, as the last run left it: the list came
+       bare and the lines appeared under the names a moment later */
+    tg_gui_session_state.gui_driver.last_row = tg_gui_last_for_row;
+#endif
+    /* ...and the pinned chats on top, as the last run read them */
+    tg_gui_pins_load();
     missing = 0;
     count = tg_gui_chat_list_project(peer_cache_file, TG_GUI_HIDDEN_FILE, 0UL,
                                      rows, TG_CHAT_LIST_MAX, &missing, 0, 0);
@@ -33327,6 +33403,7 @@ static int tg_gui_session_fetch_pins(FILE *stream)
     tg_gui_pins_fresh = 1;
     /* Every caller draws the list again next, the joined chats with it. */
     (void)tg_gui_pins_join_list(&result);
+    tg_gui_pins_save(); /* Saved Messages known now, from the join */
     return 0;
 }
 
@@ -33877,6 +33954,79 @@ static int tg_chat_drafts_self_test(void)
     tg_chat_self_lo = 0UL;
     if (fail != 0) {
         fprintf(stderr, "chat drafts self-test: case %d\n", fail);
+        return 2;
+    }
+    return 0;
+}
+
+/* The pins kept between runs: written, read back into an empty table
+   only, Saved Messages among them; none written takes the file away. The
+   list drawn before the connection puts them on top. */
+static int tg_gui_pins_file_self_test(void)
+{
+    static tg_gui_pin saved_pins[TG_GUI_PINS_MAX];
+    static const char path[] = "tg-pins-file-selftest.tmp";
+    int saved_pin_count = tg_gui_pin_count;
+    tg_chat_list_row rows[3];
+    FILE *f;
+    int ok;
+
+    memcpy(saved_pins, tg_gui_pins, sizeof(saved_pins));
+    tg_gui_pins_file = path;
+    memset(tg_gui_pins, 0, sizeof(tg_gui_pins));
+    tg_gui_pin_count = 2;
+    tg_gui_pins[0].constructor = TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+    tg_gui_pins[0].id_hi = 0x12UL;
+    tg_gui_pins[0].id_lo = 0x9abcdef0UL;
+    tg_gui_pins[0].has_access_hash = 1;
+    tg_gui_pins[1].constructor = TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    tg_gui_pins[1].is_user = 1;
+    tg_gui_pins[1].id_lo = 5UL;
+    tg_gui_pins[1].self = 1;
+    tg_gui_pins_save();
+    tg_gui_pin_count = 0;
+    memset(tg_gui_pins, 0, sizeof(tg_gui_pins));
+    tg_gui_pins_load();
+    ok = tg_gui_pin_count == 2 &&
+         tg_gui_pins[0].constructor == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
+         tg_gui_pins[0].is_user == 0 && tg_gui_pins[0].id_hi == 0x12UL &&
+         tg_gui_pins[0].id_lo == 0x9abcdef0UL && !tg_gui_pins[0].self &&
+         !tg_gui_pins[0].has_access_hash && tg_gui_pins[1].is_user == 1 &&
+         tg_gui_pins[1].id_lo == 5UL && tg_gui_pins[1].self;
+    /* rows: a user, Saved Messages, the channel; the channel then Saved
+       Messages go first, in pin order */
+    memset(rows, 0, sizeof(rows));
+    rows[0].index = 1UL;
+    rows[0].is_user = 1;
+    rows[0].peer_id_lo = 7UL;
+    rows[1].index = TG_GUI_SAVED_PEER_INDEX;
+    rows[1].is_user = 1;
+    rows[2].index = 3UL;
+    rows[2].peer_id_hi = 0x12UL;
+    rows[2].peer_id_lo = 0x9abcdef0UL;
+    tg_gui_pins_apply(rows, 3);
+    ok = ok && rows[0].index == 3UL && rows[0].pinned &&
+         rows[1].index == TG_GUI_SAVED_PEER_INDEX && rows[1].pinned &&
+         rows[2].index == 1UL && !rows[2].pinned;
+    /* a table already read is not replaced by the file */
+    tg_gui_pin_count = 1;
+    tg_gui_pins[0].id_lo = 77UL;
+    tg_gui_pins_load();
+    ok = ok && tg_gui_pin_count == 1 && tg_gui_pins[0].id_lo == 77UL;
+    /* no pins: no file */
+    tg_gui_pin_count = 0;
+    tg_gui_pins_save();
+    f = fopen(path, "r");
+    if (f != 0) {
+        fclose(f);
+        ok = 0;
+    }
+    (void)remove(path);
+    tg_gui_pins_file = TG_GUI_PINS_FILE;
+    memcpy(tg_gui_pins, saved_pins, sizeof(saved_pins));
+    tg_gui_pin_count = saved_pin_count;
+    if (!ok) {
+        puts("probe self-test: the pins kept between runs do not come back");
         return 2;
     }
     return 0;
@@ -50484,6 +50634,7 @@ static void tg_mtproto_logout_remove_files(const char *auth_file,
                      ? peer_cache_file
                      : "data/telegram-peers.txt");
     (void)remove(TG_GUI_ARCHIVED_FILE);
+    (void)remove(TG_GUI_PINS_FILE);
     (void)remove(TG_GUI_HIDDEN_FILE);
     (void)remove(tg_hidden_msgs_file);
     (void)remove(TG_NOTIFY_OVERRIDE_FILE);
@@ -50633,6 +50784,9 @@ void tg_gui_session_close(void)
 #if !defined(TG_NO_GUI)
         tg_gui_last_save(); /* and each chat's newest message */
 #endif
+        if (tg_gui_session_state.open) {
+            tg_gui_pins_save(); /* and the pins, reordered here perhaps */
+        }
     }
     tg_gui_photo_queue_reset();
     tg_gui_topic_forget(); /* no topic outlives the session */

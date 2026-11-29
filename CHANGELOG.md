@@ -170,6 +170,14 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   holds while the whole is read: they flashed by for a second, with
   their pictures, before the long list took their place (seen on a
   Vampire).
+- The chat list drawn at start, before the connection, came without the
+  newest message under each name and with the pinned chats in their
+  place by date; a moment later, the session open, the lines appeared
+  and the pinned chats went to the top, so the list seemed to change
+  order (seen on a Vampire). It now shows the lines the last run kept
+  and the pinned chats on top, as the last run read them; they are kept
+  in data/telegram-pins.txt (taken away at log out) until Telegram is
+  asked again.
 - The avatars of the chat list came back as initials after the address
   book or the Archive had been open (seen on a Vampire): the thumbs kept
   in memory, 128 on a 68k, were pushed out one by one by the hundred and
