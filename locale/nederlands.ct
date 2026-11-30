@@ -1,0 +1,4488 @@
+## version $VER: amigram.catalog 0.7 (29.11.2026)
+## language nederlands
+## codeset 4
+; Amigram in het Nederlands. Elke tekst houdt de %s, %lu, %d van het Engels,
+; in dezelfde volgorde. Tekst in Latin-1.
+;
+MSG_MENU_ICONIFY
+Iconiseren
+; Iconify
+MSG_MENU_SETTINGS
+Instellingen...
+; Settings...
+MSG_MENU_ABOUT
+Over Amigram...
+; About...
+MSG_MENU_HELP
+Help...
+; Help...
+MSG_MENU_SUPPORT
+Ontwikkeling steunen...
+; Support development...
+MSG_MENU_LOGOUT
+Uitloggen...
+; Log out...
+MSG_MENU_QUIT
+Stoppen
+; Quit
+MSG_MENU_EDIT
+Bewerken
+; Edit
+MSG_MENU_CUT
+Knippen
+; Cut
+MSG_MENU_COPY
+Kopiëren
+; Copy
+MSG_MENU_PASTE
+Plakken
+; Paste
+MSG_MENU_FINDCHAT
+Zoeken in chat...
+; Find in chat...
+MSG_MENU_FINDALL
+Zoeken in alle chats...
+; Find in all chats...
+MSG_MENU_CHATS
+Chats
+; Chats
+MSG_MENU_REMOVE
+Chat uit lijst verwijderen
+; Remove chat from list
+MSG_MENU_RELOAD
+Chatlijst herladen
+; Reload chat list
+MSG_MENU_ARCHIVE
+Gearchiveerde chats
+; Archived chats
+MSG_MENU_TOPIC_NEW
+Nieuw onderwerp...
+; New topic...
+MSG_MENU_SENDFILE
+Bestand versturen...
+; Send file...
+MSG_MENU_SENDPHOTO
+Foto versturen...
+; Send photo...
+MSG_MENU_POLL
+Peiling maken...
+; Create poll...
+MSG_MENU_EMOJI
+Emoji invoegen...
+; Insert emoji...
+MSG_MENU_DEVICES
+Apparaten...
+; Devices...
+MSG_MENU_CONTACTS
+Contacten...
+; Contacts...
+MSG_MENU_PROFILE
+Mijn profiel...
+; My profile...
+MSG_QR_STEP1
+1. Open Telegram op je telefoon
+; 1. Open Telegram on your phone
+MSG_QR_STEP2
+2. Instellingen > Apparaten > Desktop koppelen
+; 2. Settings > Devices > Link Desktop Device
+MSG_QR_STEP3
+3. Richt de telefoon op deze code
+; 3. Point the phone at this code
+MSG_QR_KEYS
+P: inloggen met telefoonnummer   ESC stopt
+; P: log in with your phone number   ESC quits
+MSG_QR_SCAN
+Scan hem met Telegram op je telefoon
+; Scan it with Telegram on your phone
+MSG_LOGOUT_TITLE
+Uitloggen
+; Log out
+MSG_LOGOUT_BODY
+Uitloggen bij Telegram op deze computer?\n\
+\n\
+Amigram beëindigt deze sessie bij Telegram en verwijdert\n\
+wat het hier van het account bewaart: telegram-auth.bin,\n\
+de chatlijst, verborgen chats, avatars en foto's in de\n\
+cache. Downloads en instellingen blijven.\n\
+\n\
+Daarna stopt het, en bij de volgende start volgt het inloggen.
+MSG_LOGOUT_BUTTONS
+Uitloggen|Annuleren
+; Log out|Cancel
+MSG_LOGOUT_OFFLINE_BODY
+Telegram was niet bereikbaar, dus de sessie kon daar\n\
+niet beëindigd worden.\n\
+\n\
+Toch verwijderen wat Amigram van het account op deze\n\
+computer bewaart? De sessie blijft in de lijst van\n\
+apparaten van Telegram (Instellingen > Apparaten op je\n\
+telefoon) tot je hem daar beëindigt.
+MSG_LOGOUT_OFFLINE_BUTTONS
+Hier verwijderen|Annuleren
+; Remove here|Cancel
+MSG_LOGOUT_NOT_LOGGED_IN
+Nog niet ingelogd
+; Not logged in yet
+MSG_LOGOUT_LOGGING_OUT
+Uitloggen...
+; Logging out...
+MSG_LOGOUT_FAILED
+Uitloggen mislukt: Telegram niet bereikt
+; Log out failed: Telegram not reached
+MSG_UPDATE_TITLE
+Update
+; Update
+MSG_UPDATE_OFFER
+Amigram %s is uit: jij hebt %s.\n\
+\n\
+Nu bijwerken? Amigram haalt hem op uit het kanaal\n\
+@%s, controleert of de auteur hem heeft\n\
+ondertekend en bewaart deze versie als Amigram.old.
+MSG_UPDATE_BUTTONS
+Bijwerken|Later
+; Update|Later
+MSG_UPDATE_FETCHING
+Amigram %s ophalen...
+; Fetching Amigram %s...
+MSG_UPDATE_INSTALLED
+Amigram %s is geïnstalleerd.\n\
+\n\
+Stop nu en start Amigram opnieuw om hem te\n\
+gebruiken. De oude versie is bewaard als\n\
+Amigram.old.
+MSG_UPDATE_INSTALLED_BUTTONS
+Stoppen|Later
+; Quit|Later
+MSG_UPDATE_INSTALLED_STATUS
+Amigram %s geïnstalleerd: start opnieuw
+; Amigram %s installed: start it again
+MSG_UPDATE_FAILED
+De update is mislukt
+; The update failed
+MSG_ST_CLEARING_PHOTO_CACHE
+Fotocache wissen...
+; Clearing photo cache...
+MSG_ST_LIVE_F1_F10_CHATS_AMIGA
+Live - F1-F10 chats, Amiga+Q stopt
+; Live - F1-F10 chats, Amiga+Q quits
+MSG_ST_TOPIC_OPEN_ENTER_WRITES_IN
+Onderwerp open - ENTER schrijft erin
+; Topic open - ENTER writes in it
+MSG_ST_OPEN_A_GROUP_WITH_TOPICS
+Open eerst een groep met onderwerpen
+; Open a group with topics first
+MSG_ST_MAKING_THE_TOPIC
+Onderwerp maken...
+; Making the topic...
+MSG_ST_COULD_NOT_MAKE_THE_TOPIC
+Kon onderwerp niet maken (netwerk?)
+; Could not make the topic (network?)
+MSG_ST_TOPIC_MADE_ENTER_WRITES_IN
+Onderwerp gemaakt - ENTER schrijft erin
+; Topic made - ENTER writes in it
+MSG_ST_CLOSING_THE_TOPIC
+Onderwerp sluiten...
+; Closing the topic...
+MSG_ST_OPENING_THE_TOPIC_AGAIN
+Onderwerp heropenen...
+; Opening the topic again...
+MSG_ST_RENAMING_THE_TOPIC
+Onderwerp hernoemen...
+; Renaming the topic...
+MSG_ST_COULD_NOT_CHANGE_THE_TOPIC
+Kon onderwerp niet wijzigen (netwerk?)
+; Could not change the topic (network?)
+MSG_ST_TOPIC_RENAMED
+Onderwerp hernoemd
+; Topic renamed
+MSG_ST_TOPIC_CLOSED_ONLY_ADMINS_WRITE
+Onderwerp gesloten: alleen beheerders schrijven
+; Topic closed: only admins write in it
+MSG_ST_TOPIC_OPEN_AGAIN
+Onderwerp weer open
+; Topic open again
+MSG_ST_CHOOSE_A_TOPIC_IN_THE
+Kies eerst een onderwerp in de lijst
+; Choose a topic in the list first
+MSG_ST_LOGGED_IN_RELAUNCH_TO_CONNECT
+Ingelogd - herstart om te verbinden
+; Logged in - relaunch to connect
+MSG_ST_GETTING_A_CODE_FROM_TELEGRAM
+Code ophalen bij Telegram...
+; Getting a code from Telegram...
+MSG_ST_SIGNED_IN_OPENING_YOUR_CHATS
+Ingelogd - je chats openen...
+; Signed in - opening your chats...
+MSG_ST_SCANNED_NOW_YOUR_CLOUD_PASSWORD
+Gescand - nu je cloudwachtwoord
+; Scanned - now your cloud password
+MSG_ST_ENTER_YOUR_PHONE_NUMBER
+Voer je telefoonnummer in (+...)
+; Enter your phone number (+...)
+MSG_ST_TELEGRAM_OFFERS_NO_OTHER_WAY
+Telegram biedt geen andere manier
+; Telegram offers no other way
+MSG_ST_LOOK_FOR_THE_CODE_IN
+Zoek de code in de Telegram-app op je telefoon
+; Look for the code in the Telegram app on your phone
+MSG_ST_ASKING_TELEGRAM_TO_RESEND
+Telegram vragen opnieuw te sturen...
+; Asking Telegram to resend...
+MSG_ST_ENTER_YOUR_PHONE_COUNTRY_CODE
+Voer je telefoon in (+ landcode)
+; Enter your phone (+ country code)
+MSG_ST_CONNECTING_TO_TELEGRAM
+Verbinden met Telegram...
+; Connecting to Telegram...
+MSG_ST_NO_CODE_NEEDED_OPENING_YOUR
+Geen code nodig - je chats openen...
+; No code needed - opening your chats...
+MSG_ST_NO_CODE_NEEDED_YOUR_CLOUD
+Geen code nodig - je cloudwachtwoord
+; No code needed - your cloud password
+MSG_ST_2FA_PASSWORD_ENTER_IF_YOU
+2FA-wachtwoord (Enter als je er geen hebt)
+; 2FA password (Enter if you have none)
+MSG_ST_OPENING_URL_IN_THE_BROWSER
+URL openen in de browser...
+; Opening URL in the browser...
+MSG_ST_URL_COPIED_NO_OPENURL_COMMAND
+URL gekopieerd (geen OpenURL-commando)
+; URL copied (no OpenURL command)
+MSG_ST_COULD_NOT_OPEN_THE_URL
+Kon de URL niet openen
+; Could not open the URL
+MSG_ST_ASL_LIBRARY_V38_NOT_FOUND
+asl.library V38 niet gevonden
+; asl.library V38 not found
+MSG_ST_NAME_TOO_LONG_OR_INVALID
+Naam te lang of ongeldig
+; Name too long or invalid
+MSG_ST_SEND_CANCELLED
+Versturen geannuleerd
+; Send cancelled
+MSG_ST_COULD_NOT_START_THE_UPLOAD
+Kon het uploaden niet starten
+; Could not start the upload
+MSG_ST_SENDING_PHOTOS_ESC_CANCELS
+Foto's versturen... (ESC annuleert)
+; Sending photos... (ESC cancels)
+MSG_ST_SENDING_FILES_ESC_CANCELS
+Bestanden versturen... (ESC annuleert)
+; Sending files... (ESC cancels)
+MSG_ST_A_TRANSFER_IS_ALREADY_RUNNING
+Er loopt al een overdracht
+; A transfer is already running
+MSG_ST_PHOTO_OVER_10_MIB_SENDING
+Foto boven 10 MiB; wordt als bestand verstuurd
+; Photo over 10 MiB; sending as file
+MSG_ST_SENDING_PHOTO_ESC_CANCELS
+Foto versturen... (ESC annuleert)
+; Sending photo... (ESC cancels)
+MSG_ST_UPLOADING_ESC_CANCELS
+Uploaden... (ESC annuleert)
+; Uploading... (ESC cancels)
+MSG_ST_OPEN_A_CHAT_FIRST
+Open eerst een chat
+; Open a chat first
+MSG_ST_POLLS_ARE_FOR_GROUPS_AND
+Peilingen zijn voor groepen en kanalen
+; Polls are for groups and channels
+MSG_ST_POLL_CANCELLED
+Peiling geannuleerd
+; Poll cancelled
+MSG_ST_SENDING_THE_POLL
+Peiling versturen...
+; Sending the poll...
+MSG_ST_SAVED_MESSAGES_IS_ALWAYS_AVAILABLE
+Opgeslagen berichten is er altijd
+; Saved Messages is always available
+MSG_ST_COULD_NOT_REMOVE_THIS_CHAT
+Kon deze chat niet verwijderen
+; Could not remove this chat
+MSG_ST_NOT_MUTED
+Niet gedempt
+; Not muted
+MSG_ST_MUTED_FOR_1_HOUR_ON
+1 uur gedempt, op elk apparaat
+; Muted for 1 hour, on every device
+MSG_ST_MUTED_FOR_8_HOURS_ON
+8 uur gedempt, op elk apparaat
+; Muted for 8 hours, on every device
+MSG_ST_MUTED_ON_EVERY_DEVICE
+Gedempt op elk apparaat
+; Muted on every device
+MSG_ST_MUTED
+Gedempt
+; Muted
+MSG_ST_MUTED_ON_THIS_MACHINE_ONLY
+Alleen op deze computer gedempt
+; Muted on this machine only
+MSG_ST_UNMUTED
+Dempen opgeheven
+; Unmuted
+MSG_ST_COULD_NOT_UNMUTE_ON_TELEGRAM
+Kon dempen niet opheffen op Telegram
+; Could not unmute on Telegram
+MSG_ST_COULD_NOT_READ_THIS_CHAT
+Kon deze chat niet lezen
+; Could not read this chat
+MSG_ST_DELETING_THE_CHAT
+Chat verwijderen...
+; Deleting the chat...
+MSG_ST_LEAVING
+Verlaten...
+; Leaving...
+MSG_ST_COULD_NOT_DELETE_IT_NETWORK
+Kon niet verwijderen (netwerk?)
+; Could not delete it (network?)
+MSG_ST_COULD_NOT_LEAVE_NETWORK
+Kon niet verlaten (netwerk?)
+; Could not leave (network?)
+MSG_ST_CHAT_DELETED_FOR_BOTH
+Chat verwijderd voor beiden
+; Chat deleted for both
+MSG_ST_CHAT_DELETED_FOR_YOU_ONLY
+Chat verwijderd, alleen voor jou
+; Chat deleted, for you only
+MSG_ST_LEFT
+Verlaten
+; Left
+MSG_ST_RELOADING_CHAT_LIST
+Chatlijst herladen...
+; Reloading chat list...
+MSG_ST_RELOAD_FAILED
+Herladen mislukt
+; Reload failed
+MSG_ST_THAT_FILE_IS_NO_LONGER
+Dat bestand staat niet meer waar het bewaard is
+; That file is no longer where it was saved
+MSG_ST_ITS_DRAWER_IS_OPEN_ON
+De lade is geopend op de Workbench
+; Its drawer is open on the Workbench
+MSG_ST_HANDED_TO_THE_WORKBENCH
+Doorgegeven aan de Workbench
+; Handed to the Workbench
+MSG_ST_HANDED_TO_MULTIVIEW
+Doorgegeven aan MultiView
+; Handed to MultiView
+MSG_ST_THAT_FILE_IS_A_PROGRAM
+Dat bestand is een programma, geen media
+; That file is a program, not media
+MSG_ST_HANDED_TO_THE_MEDIA_PLAYER
+Doorgegeven aan de mediaspeler
+; Handed to the media player
+MSG_ST_THE_MEDIA_PLAYER_DID_NOT
+De mediaspeler is niet gestart
+; The media player did not start
+MSG_ST_DOWNLOADING_TO_PLAY_ESC_CANCELS
+Downloaden om af te spelen... (ESC annuleert)
+; Downloading to play... (ESC cancels)
+MSG_ST_VOTING
+Stemmen...
+; Voting...
+MSG_ST_TAKING_THE_VOTE_BACK
+Stem intrekken...
+; Taking the vote back...
+MSG_ST_VOTED
+Gestemd
+; Voted
+MSG_ST_VOTE_TAKEN_BACK
+Stem ingetrokken
+; Vote taken back
+MSG_ST_COULD_NOT_REACH_TELEGRAM
+Kon Telegram niet bereiken
+; Could not reach Telegram
+MSG_ST_ASKING_WHO_VOTED
+Vragen wie er gestemd heeft...
+; Asking who voted...
+MSG_ST_FETCHING_THE_WEBP_DATATYPE
+WEBP-datatype ophalen...
+; Fetching the WEBP datatype...
+MSG_ST_STOPPING_THE_POLL
+Peiling stoppen...
+; Stopping the poll...
+MSG_ST_POLL_STOPPED
+Peiling gestopt
+; Poll stopped
+MSG_ST_CHOOSE_A_CHAT_TYPE_OR
+Kies een chat - typ of ENTER om te bladeren
+; Choose a chat - type or ENTER to browse
+MSG_ST_ENTER_LISTS_ALL_YOUR_CHATS
+ENTER toont AL je chats - of typ een naam
+; ENTER lists ALL your chats - or type a name
+MSG_ST_COULD_NOT_FORWARD_MESSAGE
+Kon bericht niet doorsturen
+; Could not forward message
+MSG_ST_COULD_NOT_USE_THAT_DESTINATION
+Kon die bestemming niet gebruiken
+; Could not use that destination
+MSG_ST_COULD_NOT_START_FORWARDING
+Kon doorsturen niet starten
+; Could not start forwarding
+MSG_ST_DELETING
+Verwijderen...
+; Deleting...
+MSG_ST_THE_MESSAGES_COULD_NOT_BE
+De berichten konden niet verwijderd worden
+; The messages could not be deleted
+MSG_ST_SOME_MESSAGES_COULD_NOT_BE
+Sommige berichten konden niet weg
+; Some messages could not be deleted
+MSG_ST_LISTING_DESTINATIONS
+Bestemmingen ophalen...
+; Listing destinations...
+MSG_ST_SEARCHING_DESTINATIONS
+Bestemmingen zoeken...
+; Searching destinations...
+MSG_ST_LISTING_YOUR_CHATS
+Je chats ophalen...
+; Listing your chats...
+MSG_ST_SEARCHING_TELEGRAM
+Zoeken op Telegram...
+; Searching Telegram...
+MSG_ST_CHOOSE_DESTINATION_ESC_CANCELS
+Kies bestemming (ESC annuleert)
+; Choose destination (ESC cancels)
+MSG_ST_PICK_A_RESULT_CLICK_IT
+Kies een resultaat - klik erop (ESC annuleert)
+; Pick a result - click it (ESC cancels)
+MSG_ST_SEARCH_FAILED_NETWORK
+Zoeken mislukt (netwerk?)
+; Search failed (network?)
+MSG_ST_NO_CHATS_FOUND
+Geen chats gevonden
+; No chats found
+MSG_ST_NO_MATCH_TRY_A_NAME
+Geen treffer - probeer naam of @gebruikersnaam
+; No match - try a name or @username
+MSG_ST_READING_THE_ARCHIVE
+Archief lezen...
+; Reading the archive...
+MSG_ST_THE_ARCHIVE_IS_EMPTY
+Het archief is leeg
+; The archive is empty
+MSG_ST_COULD_NOT_READ_THE_ARCHIVE
+Kon het archief niet lezen (netwerk?)
+; Could not read the archive (network?)
+MSG_ST_NO_MORE_ARCHIVED_CHATS
+Geen gearchiveerde chats meer
+; No more archived chats
+MSG_ST_NOT_CONNECTED_NO_SEARCH_YET
+Niet verbonden: nog niet zoeken
+; Not connected: no search yet
+MSG_ST_OPEN_A_CHAT_FIRST_THEN
+Open eerst een chat, dan Zoeken in chat
+; Open a chat first, then Find in chat
+MSG_ST_TYPE_THE_WORDS_TO_FIND
+Typ de woorden om te zoeken, dan ENTER
+; Type the words to find, then ENTER
+MSG_ST_SEARCHING_ALL_CHATS
+Alle chats doorzoeken...
+; Searching all chats...
+MSG_ST_SEARCHING_THIS_CHAT
+Deze chat doorzoeken...
+; Searching this chat...
+MSG_ST_NO_MESSAGE_FOUND_EDIT_AND
+Geen bericht gevonden - wijzig en ENTER
+; No message found - edit and ENTER
+MSG_ST_SEARCHING_FURTHER_BACK
+Verder terug zoeken...
+; Searching further back...
+MSG_ST_LOADING_THE_MESSAGE
+Bericht laden...
+; Loading the message...
+MSG_ST_FOUND_ANOTHER_HIT_OR_ESC
+Gevonden - nog een treffer, of ESC stopt zoeken
+; Found - another hit, or ESC ends the search
+MSG_ST_THAT_MESSAGE_IS_NO_LONGER
+Dat bericht is er niet meer
+; That message is no longer there
+MSG_ST_SEARCH_AGAIN_ENTER
+Opnieuw zoeken (ENTER)
+; Search again (ENTER)
+MSG_ST_COULD_NOT_LOAD_IT_NETWORK
+Kon het niet laden (netwerk?)
+; Could not load it (network?)
+MSG_ST_MOVE_TELEGRAM_AUTH_BIN_AWAY
+Verplaats telegram-auth.bin om in te loggen
+; Move telegram-auth.bin away to log in
+MSG_ST_SESSION_CLOSED_RESTART_AMIGRAM_TO
+Sessie gesloten: herstart Amigram en log in
+; Session closed: restart Amigram to log in
+MSG_ST_COULD_NOT_SAVE_THE_PAUSE
+Kon pauze tussen geluiden niet bewaren
+; Could not save the pause between sounds
+MSG_ST_UPDATES_A_LOOK_ONCE_A
+Updates: eenmaal per dag kijken
+; Updates: a look once a day
+MSG_ST_UPDATES_NOT_LOOKED_FOR
+Updates: niet zoeken
+; Updates: not looked for
+MSG_ST_COULD_NOT_SAVE_THE_STICKER
+Kon de stickerinstelling niet bewaren
+; Could not save the sticker setting
+MSG_ST_STICKERS_SHOWN_AS_THEIR_EMOJI
+Stickers: getoond als hun emoji
+; Stickers: shown as their emoji
+MSG_ST_STICKERS_PICTURES_FROM_THE_NEXT
+Stickers: plaatjes vanaf de volgende chat
+; Stickers: pictures from the next chat opened
+MSG_ST_NO_WEBP_DATATYPE_HERE_STICKERS
+Geen WEBP-datatype: stickers blijven emoji
+; No WEBP datatype here: stickers stay emoji
+MSG_ST_STICKER_PICTURES_NEED_PICTURE_DATATYPE
+Stickerplaatjes vereisen picture.datatype V43
+; Sticker pictures need picture.datatype V43
+MSG_ST_COULD_NOT_SAVE_THE_MARKDOWN
+Kon de Markdown-instelling niet bewaren
+; Could not save the Markdown setting
+MSG_ST_MARKDOWN_BOLD_IS_SENT_AS
+Markdown: **vet** wordt vet verstuurd
+; Markdown: **bold** is sent as bold
+MSG_ST_MARKDOWN_SENT_AS_TYPED
+Markdown: verstuurd zoals getypt
+; Markdown: sent as typed
+MSG_ST_COULD_NOT_SAVE_THE_AREXX
+Kon de ARexx-instelling niet bewaren
+; Could not save the ARexx setting
+MSG_ST_AREXX_PORT_AMIGRAM_OPEN
+ARexx-poort AMIGRAM: open
+; ARexx port AMIGRAM: open
+MSG_ST_AREXX_PORT_CLOSED
+ARexx-poort: gesloten
+; ARexx port: closed
+MSG_ST_AREXX_SCRIPTS_MAY_SEND_MESSAGES
+ARexx-scripts mogen berichten versturen
+; ARexx scripts may send messages
+MSG_ST_AREXX_SCRIPTS_CANNOT_SEND_MESSAGES
+ARexx-scripts kunnen geen berichten versturen
+; ARexx scripts cannot send messages
+MSG_ST_SETTING_UP_PICTURES_ONCE_MAY
+Plaatjes instellen, eenmalig: kan even duren
+; Setting up pictures, once: may take a minute
+MSG_ST_CANCELLING
+Annuleren...
+; Cancelling...
+MSG_ST_FORWARD_CANCELLED
+Doorsturen geannuleerd
+; Forward cancelled
+MSG_ST_ARCHIVE_ESC_GOES_BACK
+Archief - ESC gaat terug
+; Archive - ESC goes back
+MSG_ST_TYPE_ENTER_SENDS_ESC_CANCELS
+Typ - ENTER verstuurt, ESC annuleert
+; Type - ENTER sends, ESC cancels
+MSG_ST_COPIED_TO_CLIPBOARD
+Gekopieerd naar klembord
+; Copied to clipboard
+MSG_ST_RIGHT_CLICK_A_MESSAGE_FIRST
+Klik eerst rechts op een bericht
+; Right-click a message first
+MSG_ST_NOTHING_TO_COPY
+Niets om te kopiëren
+; Nothing to copy
+MSG_ST_CUT_TO_CLIPBOARD
+Geknipt naar klembord
+; Cut to clipboard
+MSG_ST_COPY_FAILED
+Kopiëren mislukt
+; Copy failed
+MSG_ST_NOTHING_TO_CUT
+Niets om te knippen
+; Nothing to cut
+MSG_ST_CLIPBOARD_IS_EMPTY
+Klembord is leeg
+; Clipboard is empty
+MSG_ST_SETTINGS_ESC_CLOSES
+Instellingen - ESC sluit
+; Settings - ESC closes
+MSG_ST_COULD_NOT_SAVE_EMOTICON_SETTING
+Kon emoticon-instelling niet bewaren
+; Could not save emoticon setting
+MSG_ST_EMOTICONS_BECOME_EMOJI
+Emoticons worden emoji
+; Emoticons become emoji
+MSG_ST_EMOTICONS_STAY_TEXT
+Emoticons blijven tekst
+; Emoticons stay text
+MSG_ST_COULD_NOT_SAVE_EMOJI_SETTING
+Kon emoji-instelling niet bewaren
+; Could not save emoji setting
+MSG_ST_EMOJI_ENABLED
+Emoji aan
+; Emoji enabled
+MSG_ST_EMOJI_DISABLED
+Emoji uit
+; Emoji disabled
+MSG_ST_COULD_NOT_SAVE_AVATAR_SETTING
+Kon avatarinstelling niet bewaren
+; Could not save avatar setting
+MSG_ST_AVATARS_SHOWN
+Avatars getoond
+; Avatars shown
+MSG_ST_AVATARS_OFF_INITIALS_ONLY_NOTHING
+Avatars uit: alleen initialen, niets gedownload
+; Avatars off: initials only, nothing downloaded
+MSG_ST_COULD_NOT_SAVE_PHOTO_SETTING
+Kon foto-instelling niet bewaren
+; Could not save photo setting
+MSG_ST_FULL_SIZE_PHOTOS_ON_THE
+Volle grootte aan: viewer en Foto bewaren als... nemen de grootste
+; Full-size photos on: the viewer and Save photo as... take the largest copy
+MSG_ST_FULL_SIZE_PHOTOS_OFF
+Foto's op volle grootte uit
+; Full-size photos off
+MSG_ST_INLINE_PHOTOS_ENABLED
+Foto's in de chat aan
+; Inline photos enabled
+MSG_ST_INLINE_PHOTOS_DISABLED
+Foto's in de chat uit
+; Inline photos disabled
+MSG_ST_COULD_NOT_SAVE_THE_MEDIA
+Kon de mediaspeler niet bewaren
+; Could not save the media player
+MSG_ST_PLAY_MEDIA_GO_TO_THAT
+Afspelen: media gaan naar dat programma
+; Play: media go to that program
+MSG_ST_PLAY_THE_WORKBENCH_DECIDES
+Afspelen: de Workbench beslist
+; Play: the Workbench decides
+MSG_ST_NOTIFICATION_SOUND_SAVED
+Meldingsgeluid bewaard
+; Notification sound saved
+MSG_ST_COULD_NOT_SAVE_THE_NOTIFICATION
+Kon het meldingsgeluid niet bewaren
+; Could not save the notification sound
+MSG_ST_COULD_NOT_SAVE_THE_NEW
+Kon instelling nieuwe berichten niet bewaren
+; Could not save the new-message setting
+MSG_ST_BEEP_ON_NEW_MESSAGES_ON
+Piep bij nieuwe berichten: aan
+; Beep on new messages: on
+MSG_ST_BEEP_ON_NEW_MESSAGES_OFF
+Piep bij nieuwe berichten: uit
+; Beep on new messages: off
+MSG_ST_PHOTO_DITHERING_LIGHT
+Foto-dithering: Licht
+; Photo dithering: Light
+MSG_ST_PHOTO_DITHERING_OFF
+Foto-dithering: Uit
+; Photo dithering: Off
+MSG_ST_PHOTO_DITHERING_FULL
+Foto-dithering: Volledig
+; Photo dithering: Full
+MSG_ST_PHOTO_CACHE_LIMIT_UNLIMITED
+Limiet fotocache: Onbeperkt
+; Photo cache limit: Unlimited
+MSG_ST_THAT_MESSAGE_IS_NO_LONGER_2
+Dat bericht is niet meer geladen.
+; That message is no longer loaded.
+MSG_ST_HIDDEN_MESSAGES_SHOWN_AGAIN
+Verborgen berichten weer getoond
+; Hidden messages shown again
+MSG_ST_MARKING
+Markeren...
+; Marking...
+MSG_ST_COULD_NOT_CHANGE_IT_NETWORK
+Kon het niet wijzigen (netwerk?)
+; Could not change it (network?)
+MSG_ST_MARKED_AS_UNREAD
+Gemarkeerd als ongelezen
+; Marked as unread
+MSG_ST_MARKED_AS_READ
+Gemarkeerd als gelezen
+; Marked as read
+MSG_ST_ARCHIVING
+Archiveren...
+; Archiving...
+MSG_ST_BRINGING_IT_BACK
+Terugzetten...
+; Bringing it back...
+MSG_ST_COULD_NOT_MOVE_THE_CHAT
+Kon de chat niet verplaatsen
+; Could not move the chat
+MSG_ST_BACK_IN_YOUR_CHATS
+Terug in je chats
+; Back in your chats
+MSG_ST_ARCHIVED_CHATS_MENU_ARCHIVED_CHATS
+Gearchiveerd (menu Chats, Gearchiveerde chats)
+; Archived (Chats menu, Archived chats)
+MSG_ST_PINNING
+Vastzetten...
+; Pinning...
+MSG_ST_UNPINNING
+Losmaken...
+; Unpinning...
+MSG_ST_PINNED_TO_THE_TOP
+Bovenaan vastgezet
+; Pinned to the top
+MSG_ST_UNPINNED
+Losgemaakt
+; Unpinned
+MSG_ST_TOO_MANY_PINNED_CHATS_UNPIN
+Te veel vastgezette chats - maak er een los
+; Too many pinned chats - unpin one
+MSG_ST_COULD_NOT_CHANGE_THE_PIN
+Kon het vastzetten niet wijzigen
+; Could not change the pin
+MSG_ST_COULD_NOT_SAVE_THIS_CHAT
+Kon de geluidskeuze van deze chat niet bewaren
+; Could not save this chat's sound choice
+MSG_ST_CLICK_TO_SELECT_SHIFT_CLICK
+Klik kiest, Shift+klik een reeks, ESC stopt
+; Click to select, Shift+click a range, ESC ends
+MSG_ST_OPEN_THE_CHAT_AGAIN_TO
+Open de chat opnieuw om te stemmen
+; Open the chat again to vote this poll
+MSG_ST_CHOOSE_AT_LEAST_ONE_ANSWER
+Kies minstens één antwoord
+; Choose at least one answer
+MSG_ST_OPENING_THE_CHAT
+Chat openen...
+; Opening the chat...
+MSG_ST_THERE_IS_NOBODY_TO_WRITE
+Hier is niemand om naar te schrijven
+; There is nobody to write to here
+MSG_ST_THIS_CHAT_DOES_NOT_ALLOW
+Deze chat staat geen reacties toe.
+; This chat does not allow reactions.
+MSG_ST_THIS_CHAT_ALLOWS_ONLY_REACTIONS
+Deze chat wil alleen reacties die Amigram niet tekent.
+; This chat allows only reactions this client cannot draw.
+MSG_ST_REPLY_ENTER_SENDS_ESC_CANCELS
+Antwoord - ENTER verstuurt, ESC annuleert
+; Reply - ENTER sends, ESC cancels
+MSG_ST_EDITING_ENTER_SAVES_ESC_CANCELS
+Bewerken - ENTER bewaart, ESC annuleert
+; Editing - ENTER saves, ESC cancels
+MSG_ST_EDITING_SAVING_CHANGES_THE_FORMATTING
+Bewerken - bewaren wijzigt de opmaak
+; Editing - saving changes the formatting
+MSG_ST_COULD_NOT_DELETE_THIS_MESSAGE
+Kon dit bericht niet verwijderen
+; Could not delete this message
+MSG_ST_MESSAGE_HIDDEN_THE_CHAT_S
+Bericht verborgen; het chatmenu toont het weer
+; Message hidden; the chat's menu shows it again
+MSG_ST_COULD_NOT_HIDE_THIS_MESSAGE
+Kon dit bericht niet verbergen
+; Could not hide this message
+MSG_ST_DOWNLOADING_ESC_CANCELS
+Downloaden... (ESC annuleert)
+; Downloading... (ESC cancels)
+MSG_ST_NOT_PINNED
+Niet vastgezet
+; Not pinned
+MSG_ST_PINNED_FOR_BOTH
+Vastgezet voor beiden
+; Pinned for both
+MSG_ST_PINNED_FOR_YOU_ONLY
+Vastgezet, alleen voor jou
+; Pinned, for you only
+MSG_ST_PINNED_MEMBERS_NOTIFIED
+Vastgezet, leden op de hoogte gebracht
+; Pinned, members notified
+MSG_ST_PINNED_FOR_EVERYONE
+Vastgezet voor iedereen
+; Pinned for everyone
+MSG_ST_TELEGRAM_REFUSED_YOU_CANNOT_PIN
+Telegram weigert: je kunt hier niet vastzetten
+; Telegram refused: you cannot pin here
+MSG_ST_TELEGRAM_REFUSED_YOU_CANNOT_UNPIN
+Telegram weigert: je kunt hier niet losmaken
+; Telegram refused: you cannot unpin here
+MSG_ST_FORWARDED_TO_SAVED_MESSAGES
+Doorgestuurd naar Opgeslagen berichten
+; Forwarded to Saved Messages
+MSG_ST_SPOILER_SHOWN
+Spoiler getoond
+; Spoiler shown
+MSG_ST_SELECTED_DOUBLE_CLICK_TO_REPLY
+Gekozen - dubbelklik antwoordt, A+C kopieert
+; Selected - double-click to reply, A+C copies
+MSG_ST_SELECTED_A_C_COPIES
+Gekozen - A+C kopieert
+; Selected - A+C copies
+MSG_ST_MOVING_THE_PIN
+Vastgezet bericht verplaatsen...
+; Moving the pin...
+MSG_ST_COULD_NOT_MOVE_THE_PIN
+Kon vastgezet bericht niet verplaatsen
+; Could not move the pin
+MSG_ST_LOADING_THE_MENTION
+Vermelding laden...
+; Loading the mention...
+MSG_ST_A_MENTION_CLICK_FOR_THE
+Een vermelding - klik @ voor de volgende
+; A mention - click @ for the next
+MSG_ST_THE_LAST_UNREAD_MENTION
+De laatste ongelezen vermelding
+; The last unread mention
+MSG_ST_NO_UNREAD_MENTIONS_LEFT
+Geen ongelezen vermeldingen meer
+; No unread mentions left
+MSG_ST_LOADING_THE_PINNED_MESSAGE
+Vastgezet bericht laden...
+; Loading the pinned message...
+MSG_ST_THE_PINNED_MESSAGE
+Het vastgezette bericht
+; The pinned message
+MSG_ST_PHOTO_VIEWER_OPEN
+Fotoviewer open
+; Photo viewer open
+MSG_ST_COULD_NOT_OPEN_THAT_PHOTO
+Kon die foto niet openen
+; Could not open that photo
+MSG_ST_SEARCH_TYPE_TO_FILTER_YOUR
+Zoeken: typ om chats te filteren (pijlen+ENTER)
+; Search: type to filter your chats (arrows+ENTER)
+MSG_ST_OPEN_A_CHAT_FIRST_THEN_2
+Open eerst een chat, sleep dan het bestand
+; Open a chat first, then drop the file
+MSG_ST_SENDING_ESC_CANCELS
+Versturen... (ESC annuleert)
+; Sending... (ESC cancels)
+MSG_ST_PHOTO_CACHE_CLEAR_INCOMPLETE_DIRECTORY
+Fotocache niet helemaal gewist: map lezen mislukt
+; Photo cache clear incomplete: directory scan failed
+MSG_ST_FILE_SENT_PHOTO_WAS_OVER
+Bestand verstuurd (foto was boven 10 MiB)
+; File sent (photo was over 10 MiB)
+MSG_ST_PHOTO_SENT
+Foto verstuurd
+; Photo sent
+MSG_ST_FILE_SENT
+Bestand verstuurd
+; File sent
+MSG_ST_COULD_NOT_READ_THAT_PHOTO
+Kon die foto niet lezen
+; Could not read that photo
+MSG_ST_COULD_NOT_READ_THAT_FILE
+Kon dat bestand niet lezen
+; Could not read that file
+MSG_ST_THAT_FILE_IS_EMPTY_0
+Dat bestand is leeg (0 bytes)
+; That file is empty (0 bytes)
+MSG_ST_PHOTO_UPLOAD_CANCELLED
+Foto uploaden geannuleerd
+; Photo upload cancelled
+MSG_ST_UPLOAD_CANCELLED
+Uploaden geannuleerd
+; Upload cancelled
+MSG_ST_UPLOAD_FAILED
+Uploaden mislukt
+; Upload failed
+MSG_ST_FILE_IS_ON_ANOTHER_SERVER
+Bestand op andere server - nog niet ondersteund
+; File is on another server - not supported yet
+MSG_ST_NOT_ENOUGH_ROOM_FOR_THAT
+Niet genoeg ruimte voor dat bestand
+; Not enough room for that file
+MSG_ST_DOWNLOAD_CANCELLED
+Downloaden geannuleerd
+; Download cancelled
+MSG_ST_TRANSFER_FAILED_SERVER_ERROR
+Overdracht mislukt (serverfout)
+; Transfer failed (server error)
+MSG_ST_FILE_NOT_FOUND_OR_REFERENCE
+Bestand niet gevonden of verwijzing verlopen
+; File not found or reference expired
+MSG_ST_THAT_DRAWER_NAME_IS_NOT
+Die ladenaam is niet bruikbaar
+; That drawer name is not usable
+MSG_ST_PHOTO_SAVE_CANCELLED
+Foto bewaren geannuleerd
+; Photo save cancelled
+MSG_ST_COULD_NOT_READ_THAT_PHOTO_2
+Kon het formaat van die foto niet lezen
+; Could not read that photo's format
+MSG_ST_COULD_NOT_OPEN_THE_SAVE
+Kon het bewaarvenster niet openen
+; Could not open the save requester
+MSG_ST_COULD_NOT_SAVE_THAT_PHOTO
+Kon die foto niet bewaren
+; Could not save that photo
+MSG_ST_SENDING_THE_ALBUM
+Album versturen...
+; Sending the album...
+MSG_ST_NO_FILE_COULD_BE_SENT
+Geen enkel bestand kon verstuurd worden
+; No file could be sent
+MSG_ST_ALBUM_CANCELLED
+Album geannuleerd
+; Album cancelled
+MSG_ST_QUESTION
+Vraag
+; Question
+MSG_ST_WHY
+Waarom
+; Why
+MSG_ST_POLL_SENT
+Peiling verstuurd
+; Poll sent
+MSG_ST_POLL_NOT_SENT_CREATE_POLL
+Peiling mislukt (Peiling maken... nog eens)
+; Poll not sent (Create poll... tries again)
+MSG_ST_VOTE_FIRST_THEN_TELEGRAM_SAYS
+Stem eerst: dan zegt Telegram wie stemde
+; Vote first: then Telegram says who voted
+MSG_ST_THIS_ACCOUNT_S_SAVED_MESSAGES
+Opgeslagen berichten van dit account
+; this account's Saved Messages
+MSG_ST_WEBP_DATATYPE_INSTALLED_STICKERS_ARE
+WEBP-datatype geïnstalleerd: stickers getoond
+; WEBP datatype installed: stickers are pictures
+MSG_ST_DATATYPE_INSTALLED_RESTART_TO_SEE
+Datatype geïnstalleerd: herstart voor stickers
+; Datatype installed: restart to see stickers
+MSG_ST_THE_WEBP_DATATYPE_WAS_NOT
+Het WEBP-datatype is niet geïnstalleerd
+; The WEBP datatype was not installed
+MSG_ST_THE_WEBP_DATATYPE_IS_NOT
+Het WEBP-datatype staat daar nog niet
+; The WEBP datatype is not posted there yet
+MSG_ST_NOT_THE_FILE_EXPECTED_NOTHING
+Niet het verwachte bestand: niets geïnstalleerd
+; Not the file expected: nothing installed
+MSG_ST_COULD_NOT_FETCH_THE_WEBP
+Kon het WEBP-datatype niet ophalen
+; Could not fetch the WEBP datatype
+MSG_ST_NO_OLDER_MESSAGE_MATCHES
+Geen ouder bericht gevonden
+; No older message matches
+MSG_ST_PASTED
+Geplakt
+; Pasted
+MSG_ST_PHOTO_CACHE_CLEARED_LU_FILES
+Fotocache gewist: %lu bestanden, %lu.%lu MB
+; Photo cache cleared: %lu files, %lu.%lu MB
+MSG_ST_PHOTO_CACHE_CLEAR_INCOMPLETE_D
+Fotocache niet helemaal gewist: %d in gebruik
+; Photo cache clear incomplete: %d files busy
+MSG_ST_TELEGRAM_REFUSED_48S
+Telegram weigert: %.48s
+; Telegram refused: %.48s
+MSG_ST_35S_LU_DIGITS
+%.35s (%lu cijfers)
+; %.35s (%lu digits)
+MSG_ST_WAIT_LU_S_THEN_PRESS
+Wacht %lu s, druk dan opnieuw op S
+; Wait %lu s, then press S again
+MSG_ST_FOR_ME_AND_S_FOR
+Voor mij en %s|Alleen voor mij|Annuleren
+; For me and %s|For me only|Cancel
+MSG_ST_D_PHOTOS
+%d foto's
+; %d photos
+MSG_ST_FILE_TOO_BIG_LU_MIB
+Bestand te groot (limiet %lu MiB in deze build)
+; File too big (%lu MiB limit on this build)
+MSG_ST_NOT_SENT_AS_A_PHOTO
+Niet als foto verstuurd: %.100s
+; Not sent as a photo: %.100s
+MSG_ST_NOT_A_VALID_JPEG_OR
+geen geldige JPEG of PNG
+; not a valid JPEG or PNG
+MSG_ST_UPLOAD_FAILED_100S
+Uploaden mislukt: %.100s
+; Upload failed: %.100s
+MSG_ST_SAVED_TO_160S
+Bewaard in %.160s
+; Saved to %.160s
+MSG_ST_COULD_NOT_WRITE_TO_28S
+Kon niet schrijven naar %.28s
+; Could not write to %.28s
+MSG_ST_TRANSFER_FAILED_160S
+Overdracht mislukt: %.160s
+; Transfer failed: %.160s
+MSG_ST_NOT_FOUND_170S
+Niet gevonden: %.170s
+; Not found: %.170s
+MSG_ST_DOWNLOADS_GO_TO_30S
+Downloads gaan naar %.30s
+; Downloads go to %.30s
+MSG_ST_DOWNLOADS_24S_THIS_RUN_ONLY
+Downloads: %.24s (alleen deze keer)
+; Downloads: %.24s (this run only)
+MSG_ST_SAVED_180S
+Bewaard: %.180s
+; Saved: %.180s
+MSG_ST_FETCHING_PHOTO_LU_ESC_CANCELS
+Foto ophalen... %lu%% (ESC annuleert)
+; Fetching photo... %lu%% (ESC cancels)
+MSG_ST_SENDING_ALBUM_D
+Album %d versturen...
+; Sending album %d...
+MSG_ST_ALBUM_NOT_SENT_30S
+Album niet verstuurd: %.30s
+; Album not sent: %.30s
+MSG_ST_NO_REPLY
+geen antwoord
+; no reply
+MSG_ST_ALBUM_D_NOT_SENT_30S
+Album %d niet verstuurd: %.30s
+; Album %d not sent: %.30s
+MSG_ST_CANCELLED_D_OF_D_FILES
+Geannuleerd: %d van %d bestanden verstuurd
+; Cancelled: %d of %d files sent
+MSG_ST_STOPPED_AT_FILE_D_OF
+Gestopt bij bestand %d van %d: %.20s
+; Stopped at file %d of %d: %.20s
+MSG_ST_PICK_AT_MOST_D_FILES
+Kies maximaal %d bestanden tegelijk
+; Pick at most %d files at a time
+MSG_ST_POLL_NOT_SENT_30S
+Peiling niet verstuurd: %.30s
+; Poll not sent: %.30s
+MSG_ST_CHAT_LIST_RELOADED_D_CHATS
+Chatlijst herladen (%d chats)
+; Chat list reloaded (%d chats)
+MSG_ST_SAVED_IN_S_35S
+Bewaard in %s%.35s
+; Saved in %s%.35s
+MSG_ST_VOTE_REFUSED_32S
+Stem geweigerd: %.32s
+; Vote refused: %.32s
+MSG_ST_NO_REASON_GIVEN
+geen reden opgegeven
+; no reason given
+MSG_ST_TELEGRAM_REFUSED_28S
+Telegram weigert: %.28s
+; Telegram refused: %.28s
+MSG_ST_NOT_STOPPED_32S
+Niet gestopt: %.32s
+; Not stopped: %.32s
+MSG_ST_D_LOCAL_ENTER_FORWARDS_LAST
+%d lokaal - ENTER stuurt door (laatste: online)
+; %d local - ENTER forwards (last: online)
+MSG_ST_D_LOCAL_ARROWS_ENTER_LAST
+%d lokaal - pijlen+ENTER (laatste rij: online)
+; %d local - arrows + ENTER (last row: online)
+MSG_ST_FORWARDED_D_TO_32S
+%d doorgestuurd naar %.32s
+; Forwarded %d to %.32s
+MSG_ST_FORWARDED_TO_32S
+Doorgestuurd naar %.32s
+; Forwarded to %.32s
+MSG_ST_FORWARD_FAILED_30S
+Doorsturen mislukt: %.30s
+; Forward failed: %.30s
+MSG_ST_DELETE_D_OF_YOUR_MESSAGES
+%d van je berichten voor iedereen verwijderen\n\
+en %d van anderen hier verbergen?
+MSG_ST_ARCHIVE_NEWEST_D_CHATS_ESC
+Archief: nieuwste %d chats - ESC gaat terug
+; Archive: newest %d chats - ESC goes back
+MSG_ST_D_FOUND_CLICK_ONE_OR
+%d gevonden - klik er een of ENTER (ESC stopt)
+; %d found - click one or ENTER (ESC ends)
+MSG_ST_D_FOUND_MORE_BELOW_CLICK
+%d gevonden, meer hieronder - klik of ENTER
+; %d found, more below - click or ENTER
+MSG_ST_D_MORE_FOUND_CLICK_ONE
+Nog %d gevonden - klik er een of ENTER
+; %d more found - click one or ENTER
+MSG_ST_TELEGRAM_HAS_CLOSED_THIS_SESSION
+Telegram heeft deze sessie gesloten (%.31s).\n\
+\n\
+Dat gebeurt als hetzelfde telegram-auth.bin tegelijk op twee\n\
+computers gebruikt wordt, of als de sessie vanaf een ander\n\
+apparaat beëindigd wordt. Telegram opent hem niet opnieuw:\n\
+er moet opnieuw ingelogd worden.\n\
+\n\
+Opnieuw inloggen zet het oude bestand opzij als\n\
+telegram-auth-closed.bin en stopt: bij de volgende start\n\
+volgt het inloggen.
+MSG_ST_PASTED_LU_OF_LU_CHARACTERS
+%lu van %lu tekens geplakt (invoerveld vol)
+; Pasted %lu of %lu characters (composer full)
+MSG_ST_PASTED_ENTER_SENDS_LU_MESSAGES
+Geplakt - ENTER verstuurt %lu berichten
+; Pasted - ENTER sends %lu messages
+MSG_ST_PLAY_HANDS_VIDEOS_AND_SOUNDS
+Afspelen geeft video's en geluiden door aan\n\
+%s
+MSG_ST_PHOTO_CACHE_LIMIT_LU_MB
+Limiet fotocache: %lu MB
+; Photo cache limit: %lu MB
+MSG_ST_PINNED_D_OF_D_CLICK
+Vastgezet %d van %d - klik balk voor volgende
+; Pinned %d of %d - click the bar for the next
+MSG_ST_DROP_AT_MOST_D_FILES
+Sleep maximaal %d bestanden tegelijk
+; Drop at most %d files at a time
+MSG_ST_SENDING_20S_LU_LU_KB
+%.20s versturen %lu%% %lu KB/s
+; Sending %.20s %lu%% %lu KB/s
+MSG_ST_SENDING_20S_LU_ESC_CANCELS
+%.20s versturen %lu%% (ESC annuleert)
+; Sending %.20s %lu%% (ESC cancels)
+MSG_ST_S_LU_LU_KB_S
+%s %lu%% %lu KB/s (ESC annuleert)
+; %s %lu%% %lu KB/s (ESC cancels)
+MSG_ST_UPLOADING
+Uploaden
+; Uploading
+MSG_ST_DOWNLOADING
+Downloaden
+; Downloading
+MSG_ST_S_LU_ESC_CANCELS
+%s %lu%% (ESC annuleert)
+; %s %lu%% (ESC cancels)
+MSG_ST_ALBUM_SENT_LAST_NOT_1
+%d album verstuurd, het laatste niet: %.24s
+; %d album sent, the last not: %.24s
+MSG_ST_ALBUMS_SENT_LAST_NOT
+%d albums verstuurd, het laatste niet: %.24s
+; %d albums sent, the last not: %.24s
+MSG_ST_ALBUM_SENT_PHOTO_1
+Album verstuurd: %d foto
+; Album sent: %d photo
+MSG_ST_ALBUM_SENT_PHOTOS
+Album verstuurd: %d foto's
+; Album sent: %d photos
+MSG_ST_ALBUM_SENT_FILE_1
+Album verstuurd: %d bestand
+; Album sent: %d file
+MSG_ST_ALBUM_SENT_FILES
+Album verstuurd: %d bestanden
+; Album sent: %d files
+MSG_ST_ALBUMS_SENT_PHOTOS
+%d albums verstuurd: %d foto's
+; %d albums sent: %d photos
+MSG_ST_ALBUMS_SENT_FILES
+%d albums verstuurd: %d bestanden
+; %d albums sent: %d files
+MSG_ST_SKIPPED
+, %d overgeslagen
+; , %d skipped
+MSG_ST_NO_PHOTO_SENT
+Geen foto verstuurd: %.30s
+; No photo sent: %.30s
+MSG_ST_NO_FILE_SENT
+Geen bestand verstuurd: %.30s
+; No file sent: %.30s
+MSG_ST_NONE_WAS_READABLE
+geen enkel was leesbaar
+; none was readable
+MSG_ST_FILES_SENT_1
+%d bestand verstuurd
+; %d file sent
+MSG_ST_FILES_SENT
+%d bestanden verstuurd
+; %d files sent
+MSG_ST_MESSAGE_DELETED_1
+%d bericht verwijderd
+; %d message deleted
+MSG_ST_MESSAGES_DELETED
+%d berichten verwijderd
+; %d messages deleted
+MSG_ST_MESSAGE_DELETED_BOTH_1
+%d bericht verwijderd voor beiden
+; %d message deleted for both
+MSG_ST_MESSAGES_DELETED_BOTH
+%d berichten verwijderd voor beiden
+; %d messages deleted for both
+MSG_ST_ARCHIVE_OFFLINE_1
+Archief (offline): %d chat - ESC gaat terug
+; Archive (offline): %d chat - ESC goes back
+MSG_ST_ARCHIVE_OFFLINE
+Archief (offline): %d chats - ESC gaat terug
+; Archive (offline): %d chats - ESC goes back
+MSG_ST_ARCHIVE_CHATS_1
+Archief: %d chat - ESC gaat terug
+; Archive: %d chat - ESC goes back
+MSG_ST_ARCHIVE_CHATS
+Archief: %d chats - ESC gaat terug
+; Archive: %d chats - ESC goes back
+MSG_ST_ARCHIVE_CLICK_1
+Archief: %d chat - klik erop, ESC gaat terug
+; Archive: %d chat - click one, ESC goes back
+MSG_ST_ARCHIVE_CLICK
+Archief: %d chats - klik er een, ESC terug
+; Archive: %d chats - click one, ESC goes back
+MSG_ST_PAUSE_OFF
+Pauze tussen geluiden: uit, elk bericht klinkt
+; Pause between sounds: off, every message rings
+MSG_ST_PAUSE_5S
+Pauze tussen geluiden: 5 seconden
+; Pause between sounds: 5 seconds
+MSG_ST_PAUSE_10S
+Pauze tussen geluiden: 10 seconden
+; Pause between sounds: 10 seconds
+MSG_ST_PAUSE_30S
+Pauze tussen geluiden: 30 seconden
+; Pause between sounds: 30 seconds
+MSG_ST_PAUSE_1MIN
+Pauze tussen geluiden: 1 minuut
+; Pause between sounds: 1 minute
+MSG_ST_NEW_MESSAGES_OFF
+Nieuwe berichten: uit
+; New messages: off
+MSG_ST_NEW_MESSAGES_TITLE
+Nieuwe berichten: aantal in titel
+; New messages: count in title
+MSG_ST_NEW_MESSAGES_POPUP
+Nieuwe berichten: aantal en pop-up
+; New messages: count and pop-up
+MSG_ST_NEW_MESSAGES_TEXT
+Nieuwe berichten: pop-up met de tekst
+; New messages: pop-up with the text
+MSG_ST_EDIT_TOO_LONG
+Te lang: een bewerking is één bericht
+; Too long: an edit is one message
+MSG_ST_EDIT_NOT_SAVED
+Niet bewaard - ENTER opnieuw, ESC geeft op
+; Not saved - ENTER tries again, ESC gives up
+MSG_ST_FIND_ALL_PROMPT
+Alle chats: typ, ENTER zoekt (ESC stopt)
+; All chats: type, ENTER searches (ESC ends)
+MSG_ST_FIND_CHAT_PROMPT
+Zoeken: woorden of datum, ENTER (ESC stopt)
+; Find in chat: words or a date, ENTER (ESC ends)
+MSG_ST_CODE_IN_TELEGRAM
+Code verstuurd in Telegram op je telefoon
+; Code sent in Telegram on your phone
+MSG_ST_CODE_BY_SMS
+Code verstuurd per sms
+; Code sent by SMS
+MSG_ST_CODE_BY_CALL
+Telegram belt met de code
+; Telegram is calling with the code
+MSG_ST_CODE_FLASH_CALL
+Lees de code uit de inkomende oproep
+; Read the code from the incoming call
+MSG_ST_CODE_BY_EMAIL
+Code verstuurd naar je e-mail
+; Code sent to your email
+MSG_ST_CODE_WANTS_EMAIL
+Telegram wil eerst een login-e-mail
+; Telegram wants a login email first
+MSG_ST_CODE_UNKNOWN
+Telegram zei niet waar de code heen ging
+; Telegram did not say where it sent the code
+MSG_ST_REACT_NOT_ALLOWED
+Deze chat staat die reactie niet toe.
+; This chat does not allow that reaction.
+MSG_ST_REACT_TOO_MANY
+Dit bericht heeft te veel soorten reacties.
+; This message has too many different reactions.
+MSG_ST_REACT_CANNOT
+Je kunt in deze chat niet reageren.
+; You cannot react in this chat.
+MSG_ST_REACT_MESSAGE_GONE
+Dit bericht is niet meer beschikbaar.
+; This message is no longer available.
+MSG_ST_REACT_PREMIUM
+Die reactie vereist Telegram Premium.
+; That reaction requires Telegram Premium.
+MSG_ST_REACT_WAIT
+Wacht even voor je opnieuw reageert.
+; Please wait before reacting again.
+MSG_ST_REACT_FAILED
+Kon reactie niet wijzigen. Probeer het opnieuw.
+; Could not change the reaction. Please try again.
+MSG_ST_REACTION_REMOVED
+Reactie verwijderd
+; Reaction removed
+MSG_ST_REACTION_SENT
+Reactie verstuurd
+; Reaction sent
+MSG_ST_LG_NUMBER_INVALID
+Dat nummer is niet geldig
+; That number is not valid
+MSG_ST_LG_NUMBER_BANNED
+Telegram heeft dit nummer geblokkeerd
+; Telegram has banned this number
+MSG_ST_LG_TOO_MANY_CODES
+Te veel codes gevraagd voor dit nummer
+; Too many codes asked for this number
+MSG_ST_LG_TOO_MANY_PASSWORDS
+Te veel wachtwoordpogingen
+; Too many password attempts
+MSG_ST_LG_WRONG_CODE
+Verkeerde code - probeer opnieuw
+; Wrong code - try again
+MSG_ST_LG_CODE_FIRST
+Typ eerst de code
+; Type the code first
+MSG_ST_LG_CODE_EXPIRED
+Die code is verlopen
+; That code has expired
+MSG_ST_LG_NO_ACCOUNT
+Geen Telegram-account voor dit nummer
+; No Telegram account for this number
+MSG_ST_LG_WRONG_PASSWORD
+Verkeerd wachtwoord - probeer opnieuw
+; Wrong password - try again
+MSG_ST_LG_START_OVER
+Telegram vraagt opnieuw te beginnen
+; Telegram asks to start over
+MSG_ST_LG_CODE_NOT_SENT
+Telegram kon de code niet versturen
+; Telegram could not send the code
+MSG_ST_LG_NO_OTHER_WAY
+Geen andere manier om deze code te sturen
+; No other way to send this code
+MSG_ST_LG_KEY_REFUSED
+Telegram weigert de sleutel van dit programma
+; Telegram refused this program's key
+MSG_ST_LG_LIMITING
+Telegram beperkt logins vanaf deze app
+; Telegram is limiting logins from this app
+MSG_ST_LG_NEWER_APP
+Telegram wil een nieuwere app om in te loggen
+; Telegram wants a newer app to log in
+MSG_ST_LG_TOO_MANY_ATTEMPTS
+Te veel pogingen
+; Too many attempts
+MSG_ST_LG_REFUSED
+Telegram weigert het inloggen
+; Telegram refused the login
+MSG_ST_LG_NO_REACH
+Kon Telegram niet bereiken
+; Could not reach Telegram
+MSG_ST_LG_NO_KEY_FILE
+Het sleutelbestand van dit programma ontbreekt
+; This program's key file is missing
+MSG_ST_LG_TYPE_NUMBER
+Typ je telefoonnummer
+; Type your phone number
+MSG_ST_UPDATE_OUT
+%.16s %s is uit: jij hebt %s. Zie Over
+; %.16s %s is out: you have %s. See About
+MSG_ST_OFFLINE_WHY
+Offline: %.38s
+; Offline: %.38s
+MSG_ST_OFFLINE_CACHE
+Offline (cache) - Amiga+Q stopt
+; Offline (cache) - Amiga+Q quits
+MSG_ST_OPENING
+%.40s openen...
+; Opening %.40s...
+MSG_ST_LIVE
+Live - F1-F10 chats, Amiga+Q stopt
+; Live - F1-F10 chats, Amiga+Q quits
+MSG_ST_READ_ONLY
+Alleen lezen - F1-F10 chats, Amiga+Q stopt
+; Read-only - F1-F10 chats, Amiga+Q quits
+MSG_ST_NO_CHAT_CACHE
+Chatcache niet gevonden
+; Chat cache not found
+MSG_ST_CHAT_CACHE_EMPTY
+Geen chats in de cache
+; No chats in the cache
+MSG_ST_GETTING_CODE
+Code ophalen bij Telegram...
+; Getting a code from Telegram...
+MSG_ST_CONNECTING
+Verbinden met Telegram...
+; Connecting to Telegram...
+MSG_ST_PREVIEWS_SHOWN
+Chats tonen hun laatste bericht
+; Chats show their last message
+MSG_ST_PREVIEWS_HIDDEN
+Chats tonen alleen hun naam
+; Chats show their name only
+MSG_ST_COULD_NOT_SAVE_THE_PREVIEWS
+Kon de voorbeeldinstelling niet bewaren
+; Could not save the previews setting
+MSG_ST_TYPING_SHOWN
+Anderen zien wanneer je typt
+; Others see when you are typing
+MSG_ST_TYPING_NOT_SHOWN
+Anderen zien niet wanneer je typt
+; Others do not see when you type
+MSG_ST_COULD_NOT_SAVE_THE_TYPING
+Kon de typinstelling niet bewaren
+; Could not save the typing setting
+MSG_ST_SENT_WITHOUT_SOUND
+Verstuurd zonder geluid
+; Sent without sound
+MSG_ST_ASKING_WHO_READ
+Vragen wie het las...
+; Asking who read it...
+MSG_ST_WHO_READ_SMALL_GROUPS
+Telegram zegt het alleen in kleine groepen
+; Telegram tells it in small groups only
+MSG_ST_WHO_READ_ONE_WEEK
+Telegram zegt het maar een week lang
+; Telegram tells it for a week only
+MSG_ST_ASKING_TELEGRAM
+Telegram vragen...
+; Asking Telegram...
+MSG_ST_BLOCKED_ON_TELEGRAM
+Geblokkeerd op Telegram
+; Blocked on Telegram
+MSG_ST_UNBLOCKED_ON_TELEGRAM
+Niet meer geblokkeerd
+; Not blocked any more
+MSG_ST_COULD_NOT_BLOCK
+Kon niet blokkeren (netwerk?)
+; Could not block (network?)
+MSG_ST_COULD_NOT_UNBLOCK
+Kon blokkering niet opheffen (netwerk?)
+; Could not unblock (network?)
+MSG_ST_READING_THE_BUTTONS
+Knoppen lezen...
+; Reading the buttons...
+MSG_ST_NO_BUTTONS_ANY_MORE
+Dat bericht heeft geen knoppen meer
+; That message has no buttons any more
+MSG_ST_ASKING_THE_BOT
+De bot vragen...
+; Asking the bot...
+MSG_ST_BUTTON_PRESSED
+Knop ingedrukt
+; Button pressed
+MSG_ST_BUTTON_NEEDS_TELEGRAM_APP
+Die knop vereist de eigen app van Telegram
+; That button needs Telegram's own app
+MSG_ST_THE_BOT_DID_NOT_ANSWER
+De bot nam het niet aan. Probeer opnieuw.
+; The bot did not take it. Try again.
+MSG_ST_GOING_TO_THAT_DAY
+Naar die dag gaan...
+; Going to that day...
+MSG_ST_THE_CHAT_FROM_THAT_DAY
+De chat vanaf die dag
+; The chat from that day on
+MSG_ST_NO_MESSAGE_FROM_THAT_DAY
+Geen bericht vanaf die dag
+; No message from that day on
+MSG_ST_OPENING_THE_COMMENTS
+Reacties openen...
+; Opening the comments...
+MSG_ST_COMMENTS_ESC_GOES_BACK
+Reacties: ESC gaat terug naar het kanaal
+; Comments: ESC goes back to the channel
+MSG_ST_THIS_POST_TAKES_NO_COMMENTS
+Dit bericht accepteert geen reacties
+; This post takes no comments
+MSG_ST_BACK_TO_THE_CHANNEL
+Terug naar het kanaal...
+; Back to the channel...
+MSG_ST_READING_THE_DEVICES
+Apparaten lezen...
+; Reading the devices...
+MSG_ST_OTHER_SESSIONS_ENDED
+De andere sessies zijn beëindigd
+; The other sessions are ended
+MSG_ST_COULD_NOT_END_THEM
+Kon ze niet beëindigen (netwerk?)
+; Could not end them (network?)
+MSG_ST_TRANSLATING
+Vertalen...
+; Translating...
+MSG_ST_COULD_NOT_TRANSLATE
+Telegram heeft het niet vertaald
+; Telegram did not translate it
+MSG_ST_ONLY_TELEGRAM_S_APPS_OPEN
+Alleen de Telegram-apps openen die link
+; Only Telegram's own apps open that link
+MSG_ST_WRITE_THE_MESSAGE_THEN_SEND
+Schrijf het bericht, dan Later versturen...
+; Write the message, then Send later...
+MSG_ST_WRITE_THE_TIME_AS
+Schrijf de tijd als 21:30 of 28/11 21:30
+; Write the time as 21:30 or 28/11 21:30
+MSG_ST_THAT_TIME_HAS_PASSED
+Die tijd is voorbij, of een jaar weg
+; That time has passed, or is a year away
+MSG_ST_SCHEDULED_FOR_S
+Gepland voor %s
+; Scheduled for %s
+MSG_ST_READING_THE_SCHEDULED
+Geplande berichten lezen...
+; Reading the scheduled messages...
+MSG_ST_NO_SCHEDULED_MESSAGES
+Geen geplande berichten in deze chat
+; No scheduled messages in this chat
+MSG_ST_SCHEDULED_SENT_NOW
+Nu verstuurd
+; Sent now
+MSG_ST_SCHEDULED_DELETED
+Gepland bericht verwijderd
+; Scheduled message deleted
+MSG_ST_READING_YOUR_CONTACTS
+Je contacten lezen...
+; Reading your contacts...
+MSG_ST_THIS_ACCOUNT_HAS_NO
+Dit account heeft geen contacten
+; This account has no contacts
+MSG_ST_YOUR_CONTACTS_CLICK_ONE
+Je contacten: klik er een, ESC gaat terug
+; Your contacts: click one, ESC goes back
+MSG_ST_FIRST_D_OF_LU_CONTACTS
+Eerste %d van %lu op naam: klik, ESC terug
+; First %d of %lu by name: click one, ESC back
+MSG_ST_ASKING_FOR_A_RECOVERY_CODE
+Telegram om een herstelcode vragen...
+; Asking Telegram for a recovery code...
+MSG_ST_CODE_SENT_TO_S
+Code verstuurd naar %.22s: typ hem
+; Code sent to %.22s: type it
+MSG_ST_NO_RECOVERY_EMAIL
+Dit account heeft geen herstel-e-mail
+; This account has no recovery email
+MSG_ST_READING_YOUR_PROFILE
+Je profiel lezen...
+; Reading your profile...
+MSG_ST_PROFILE_CHANGED
+Profiel gewijzigd
+; Profile changed
+MSG_ST_THE_BIO_IS_TOO_LONG
+De bio is te lang: maximaal 70 tekens
+; The bio is too long: 70 letters at most
+MSG_ST_NOW_IN_YOUR_CONTACTS
+Nu in je contacten
+; Now in your contacts
+MSG_ST_RENAMED_IN_YOUR_CONTACTS
+Hernoemd in je contacten
+; Renamed in your contacts
+MSG_ST_NO_LONGER_IN_YOUR_CONTACTS
+Niet meer in je contacten
+; No longer in your contacts
+MSG_ST_REPLY_QUOTING_ENTER_SENDS
+Met citaat - ENTER verstuurt, ESC annuleert
+; Reply quoting it - ENTER sends, ESC cancels
+MSG_ST_SENT_WITHOUT_THE_QUOTE
+Zonder citaat verstuurd (niet in de tekst)
+; Sent without the quote (not found in the text)
+MSG_ST_NEW_MESSAGES_RUN_THAT_SCRIPT
+Nieuwe berichten starten dat script
+; New messages run that script
+MSG_ST_NO_SCRIPT_FOR_NEW_MESSAGES
+Geen script voor nieuwe berichten
+; No script for new messages
+MSG_ST_COULD_NOT_SAVE_THE_SCRIPT
+Kon de naam van het script niet bewaren
+; Could not save the script's name
+MSG_ST_UPDATES_INSTALL_BY_THEMSELVES
+Updates installeren zichzelf, als ondertekend
+; Updates install by themselves, if signed
+MSG_ST_UPDATES_ARE_OFFERED_FIRST
+Updates worden eerst aangeboden
+; Updates are offered before they install
+MSG_RQ_OK
+OK
+; OK
+MSG_RQ_UPDATE_OK
+Bijwerken|OK
+; Update|OK
+MSG_RQ_SUPPORT_DEVELOPMENT
+Ontwikkeling steunen
+; Support development
+MSG_RQ_PATREON_KO_FI_CLOSE
+Patreon|Ko-fi|Sluiten
+; Patreon|Ko-fi|Close
+MSG_RQ_REMOVE_CHAT
+Chat verwijderen
+; Remove chat
+MSG_RQ_REMOVE_CANCEL
+Verwijderen|Annuleren
+; Remove|Cancel
+MSG_RQ_DELETE_CHAT
+Chat wissen
+; Delete chat
+MSG_RQ_LEAVE
+Verlaten
+; Leave
+MSG_RQ_LEAVE_CANCEL
+Verlaten|Annuleren
+; Leave|Cancel
+MSG_RQ_DELETE_MESSAGE
+Bericht verwijderen
+; Delete message
+MSG_RQ_DELETE_THIS_MESSAGE
+Dit bericht verwijderen?
+; Delete this message?
+MSG_RQ_DELETE_THIS_MESSAGE_FOR_EVERYONE
+Dit bericht voor iedereen verwijderen?
+; Delete this message for everyone?
+MSG_RQ_DELETE_CANCEL
+Verwijderen|Annuleren
+; Delete|Cancel
+MSG_RQ_REPLACE_PHOTO
+Foto vervangen
+; Replace photo
+MSG_RQ_THAT_FILE_ALREADY_EXISTS_REPLACE
+Dat bestand bestaat al. Vervangen?
+; That file already exists. Replace it?
+MSG_RQ_REPLACE_CANCEL
+Vervangen|Annuleren
+; Replace|Cancel
+MSG_RQ_CLEAR_PHOTO_CACHE
+Fotocache wissen
+; Clear photo cache
+MSG_RQ_DELETE_DOWNLOADED_PHOTOS_AVATARS_ARE
+Gedownloade foto's verwijderen?\n\
+\n\
+Avatars blijven staan.
+MSG_RQ_YES_NO
+Ja|Nee
+; Yes|No
+MSG_RQ_MUTE
+Dempen
+; Mute
+MSG_RQ_MUTE_THIS_CHAT_ON_EVERY
+Deze chat op elk apparaat dempen?
+; Mute this chat on every device?
+MSG_RQ_FOR_1_HOUR_FOR_8
+1 uur|8 uur|Tot ik het ophef|Annuleren
+; For 1 hour|For 8 hours|Until I unmute|Cancel
+MSG_RQ_OPEN_FILE
+Bestand openen
+; Open file
+MSG_RQ_THIS_FILE_IS_A_PROGRAM
+Dit bestand is een programma: openen start het.\n\
+Start het alleen als je de afzender vertrouwt.
+MSG_RQ_RUN_SHOW_IN_DRAWER_CANCEL
+Starten|Toon in lade|Annuleren
+; Run|Show in drawer|Cancel
+MSG_RQ_WHO_VOTED
+Wie stemde
+; Who voted
+MSG_RQ_STICKER_PICTURES
+Stickerplaatjes
+; Sticker pictures
+MSG_RQ_INSTALL_CANCEL
+Installeren|Annuleren
+; Install|Cancel
+MSG_RQ_STOP_POLL
+Peiling stoppen
+; Stop poll
+MSG_RQ_STOP_THIS_POLL_NOBODY_CAN
+Deze peiling stoppen?\n\
+\n\
+Daarna kan niemand meer stemmen, en een gestopte\n\
+peiling kan niet opnieuw geopend worden.
+MSG_RQ_STOP_POLL_CANCEL
+Peiling stoppen|Annuleren
+; Stop poll|Cancel
+MSG_RQ_DELETE_MESSAGES
+Berichten verwijderen
+; Delete messages
+MSG_RQ_SESSION_CLOSED
+Sessie gesloten
+; Session closed
+MSG_RQ_LOG_IN_AGAIN_LATER
+Opnieuw inloggen|Later
+; Log in again|Later
+MSG_RQ_MEDIA_PLAYER
+Mediaspeler
+; Media player
+MSG_RQ_CHOOSE_ANOTHER_USE_THE_WORKBENCH
+Andere kiezen...|Workbench gebruiken|Annuleren
+; Choose another...|Use the Workbench|Cancel
+MSG_RQ_PIN_MESSAGE
+Bericht vastzetten
+; Pin message
+MSG_RQ_PIN_THIS_MESSAGE_FOR_EVERYONE
+Dit bericht voor iedereen hier vastzetten?
+; Pin this message for everyone here?
+MSG_RQ_PIN_AND_NOTIFY_PIN_QUIETLY
+Vastzetten en melden|Stil vastzetten|Annuleren
+; Pin and notify|Pin quietly|Cancel
+MSG_RQ_DELETE_MESSAGES_ASK_1
+%d bericht verwijderen?
+; Delete %d message?
+MSG_RQ_DELETE_MESSAGES_ASK
+%d berichten verwijderen?
+; Delete %d messages?
+MSG_RQ_DELETE_FOR_EVERYONE_1
+%d bericht voor iedereen verwijderen?
+; Delete %d message for everyone?
+MSG_RQ_DELETE_FOR_EVERYONE
+%d berichten voor iedereen verwijderen?
+; Delete %d messages for everyone?
+MSG_RQ_HIDE_OTHERS_1
+%d bericht van anderen verbergen?\n\
+\n\
+Het verdwijnt alleen hier uit deze chat; het chatmenu\n\
+toont het weer.
+MSG_RQ_HIDE_OTHERS
+%d berichten van anderen verbergen?\n\
+\n\
+Ze verdwijnen alleen hier uit deze chat; het chatmenu\n\
+toont ze weer.
+MSG_RQ_DELETE_MIXED_1
+%d bericht verwijderen?\n\
+\n\
+De jouwe gaan weg voor iedereen, die van de ander\n\
+alleen voor jou.
+MSG_RQ_DELETE_MIXED
+%d berichten verwijderen?\n\
+\n\
+De jouwe gaan weg voor iedereen, die van de ander\n\
+alleen voor jou.
+MSG_RQ_WEBP_FROM_CHANNEL
+het Telegram-kanaal, @%.40s,
+; its Telegram channel, @%.40s,
+MSG_RQ_WEBP_OFFER
+Stickers zijn WEBP-plaatjes, en dit systeem heeft\n\
+geen datatype dat ze kan lezen.\n\
+\n\
+Amigram kan zijn eigen webp.datatype (%lu KB) ophalen\n\
+van %s\n\
+en het installeren:\n\
+\n\
+    %s\n\
+    %s\n\
+\n\
+Een bestand dat er al staat wordt niet vervangen.
+MSG_RQ_WEBP_EXISTS
+Er staat al een bestand:\n\
+\n\
+    %.80s\n\
+\n\
+Het is gelaten zoals het is, en er is niets\n\
+geïnstalleerd. Als het een WEBP-datatype is dat hier\n\
+niet werkt, haal het dan met de hand weg en vraag\n\
+het opnieuw.
+MSG_RQ_WEBP_UNWRITABLE
+Dit bestand kon niet geschreven worden:\n\
+\n\
+    %.80s\n\
+\n\
+Er is niets geïnstalleerd.
+MSG_RQ_WHO_READ
+Wie las
+; Who read
+MSG_RQ_BLOCK
+Blokkeren
+; Block
+MSG_RQ_BLOCK_CANCEL
+Blokkeren|Annuleren
+; Block|Cancel
+MSG_RQ_UNBLOCK_CANCEL
+Deblokkeren|Annuleren
+; Unblock|Cancel
+MSG_RQ_THE_BOT_SAYS
+De bot zegt
+; The bot says
+MSG_RQ_OPEN_LINK
+Link openen
+; Open link
+MSG_RQ_OPEN_CANCEL
+Openen|Annuleren
+; Open|Cancel
+MSG_RQ_DEVICES
+Apparaten
+; Devices
+MSG_RQ_END_THE_OTHERS_CLOSE
+Andere beëindigen|Sluiten
+; End the others|Close
+MSG_RQ_END_THEM_CANCEL
+Beëindigen|Annuleren
+; End them|Cancel
+MSG_RQ_TRANSLATION
+Vertaling
+; Translation
+MSG_RQ_SCHEDULED_MESSAGE
+Gepland bericht
+; Scheduled message
+MSG_RQ_SEND_NOW_DELETE_CANCEL
+Nu versturen|Verwijderen|Annuleren
+; Send now|Delete|Cancel
+MSG_RQ_CLOUD_PASSWORD
+Cloudwachtwoord
+; Cloud password
+MSG_RQ_MY_PROFILE
+Mijn profiel
+; My profile
+MSG_RQ_NAME_BIO_CLOSE
+Naam...|Bio...|Sluiten
+; Name...|Bio...|Close
+MSG_RQ_CONTACT
+Contact
+; Contact
+MSG_RQ_RENAME_REMOVE_CANCEL
+Hernoemen...|Verwijderen|Annuleren
+; Rename...|Remove|Cancel
+MSG_RQ_SCRIPT_FOR_NEW_MESSAGES
+Script voor nieuwe berichten
+; Script for new messages
+MSG_RQ_CHOOSE_ANOTHER_NONE_CANCEL
+Andere kiezen...|Geen|Annuleren
+; Choose another...|None|Cancel
+MSG_ABOUT_TITLE
+Over Amigram
+; About Amigram
+MSG_ABOUT_BODY
+De eerste native Telegram-client voor AmigaOS,\n\
+MorphOS en AROS. Hij gebruikt de Telegram-API en\n\
+hoort bij het Telegram-ecosysteem, maar is niet\n\
+gemaakt door Telegram.\n\
+\n\
+door Michele Dipace\n\
+michele.dipace@kaffeine.net\n\
+\n\
+Bijdragen: Javier de las Rivas (javierdlr)\n\
+en Bohun (bohunamiga), die de build naar\n\
+AROS op ARM bracht.\n\
+Iconen geoptimaliseerd door Carlo Spadoni.\n\
+\n\
+Dank aan Enrico Vidale van ACube Systems\n\
+voor zijn onvermoeibare en vruchtbare tests.\n\
+\n\
+En dank aan de testers over de hele wereld\n\
+die dit op echte hardware draaien en terugsturen\n\
+wat ze vinden. Deze client is wat hij is\n\
+dankzij hen.\n\
+\n\
+Broncode, meldingen en nieuwe versies:\n\
+github.com/kaffeine1/telegram-amiga
+MSG_ABOUT_NEWER_GET
+Amigram %s is uit: jij hebt %s.\n\
+Haal hem waar je deze vandaan hebt.\n\
+\n
+MSG_ABOUT_NEWER_UPDATE
+Amigram %s is uit: jij hebt %s.\n\
+Bijwerken installeert hem van hieruit.\n\
+\n
+MSG_SUPPORT_TEXT
+Steun mijn werk op Patreon, of met een\n\
+eenmalige fooi op Ko-fi.\n\
+\n\
+Bijdragen zijn vrijwillig; er is geen abonnement\n\
+nodig om deze software te gebruiken.\n\
+\n\
+www.patreon.com/c/kaffeine1\n\
+ko-fi.com/kaffeine1
+MSG_HELP_TITLE
+Amigram Help
+; Amigram Help
+MSG_HELP_TEXT
+Chat kiezen:\n\
+  F1 - F10          chats 1 tot 10\n\
+  Shift + F1 - F10  chats 11 tot 20\n\
+\n\
+ENTER        schrijf een bericht in de open chat\n\
+Shift+ENTER  nieuwe regel in het bericht (ENTER verstuurt)\n\
+Alt+ENTER    verstuur zonder geluid voor de anderen\n\
+Klik bericht kiest het (A+C kopieert); dubbelklik antwoordt\n\
+Del / A+R    verwijder de gekozen chat uit de lijst\n\
+A+F          verstuur een bestand naar de open chat\n\
+A+P          verstuur een JPEG als foto\n\
+A+I          iconiseer tot AppIcon (dubbelklik om terug te keren)\n\
+A+T          instellingen: meldingen, foto's, emoji, ARexx\n\
+ESC          annuleren\n\
+Q            stoppen
+MSG_W_NEW_TOPIC
+Nieuw onderwerp
+; New topic
+MSG_W_RENAME_TOPIC
+Onderwerp hernoemen
+; Rename topic
+MSG_W_A_NEW_TOPIC_IN_THIS
+Een nieuw onderwerp in deze groep
+; A new topic in this group
+MSG_W_A_NEW_NAME_FOR_THE
+Een nieuwe naam voor het onderwerp
+; A new name for the topic
+MSG_W_TOPIC_NAME
+Naam onderwerp:
+; Topic name:
+MSG_W_CREATE
+Maken
+; Create
+MSG_W_RENAME
+Hernoemen
+; Rename
+MSG_W_THAT_CODE_HAS_EXPIRED
+Die code is verlopen
+; That code has expired
+MSG_W_NO_ANSWER_FROM_TELEGRAM
+Geen antwoord van Telegram
+; No answer from Telegram
+MSG_W_RESEND_FAILED_TRY_AGAIN
+Opnieuw sturen mislukt - probeer opnieuw
+; Resend failed - try again
+MSG_W_THAT_NUMBER_WAS_NOT_ACCEPTED
+Dat nummer werd niet geaccepteerd
+; That number was not accepted
+MSG_W_WRONG_CODE_TRY_AGAIN
+Verkeerde code - probeer opnieuw
+; Wrong code - try again
+MSG_W_ERROR_TRY_THE_CODE_AGAIN
+Fout - probeer de code opnieuw
+; Error - try the code again
+MSG_W_WRONG_PASSWORD_TRY_AGAIN
+Verkeerd wachtwoord - probeer opnieuw
+; Wrong password - try again
+MSG_W_ERROR_TRY_THE_PASSWORD_AGAIN
+Fout - probeer het wachtwoord opnieuw
+; Error - try the password again
+MSG_W_REMOVE_THIS_CHAT_FROM_THE
+Deze chat uit de lijst verwijderen?\n\
+\n
+MSG_W_RE_ADD_IT_LATER_VIA
+\n\
+\n\
+(voeg hem later weer toe via Zoeken)
+MSG_W_DELETE_THIS_CHAT_ON_TELEGRAM
+Deze chat op Telegram wissen?\n\
+\n
+MSG_W_ITS_MESSAGES_ARE_DELETED_ON
+\n\
+\n\
+De berichten worden op al je apparaten verwijderd,\n\
+en ook voor de ander als je dat kiest.\n\
+Dit kan niet ongedaan worden gemaakt.
+MSG_W_LEAVE_THIS_GROUP
+Deze groep verlaten?\n\
+\n
+MSG_W_YOU_LEAVE_IT_ON_TELEGRAM
+\n\
+\n\
+Je verlaat hem op Telegram en de berichten worden\n\
+voor jou verwijderd. Om terug te komen moet iemand\n\
+je opnieuw toevoegen.
+MSG_W_LEAVE_THIS_GROUP_OR_CHANNEL
+Deze groep of dit kanaal verlaten?\n\
+\n
+MSG_W_YOU_LEAVE_IT_ON_TELEGRAM_2
+\n\
+\n\
+Je verlaat hem op Telegram, op al je apparaten.\n\
+Voor een privégroep of -kanaal is een nieuwe\n\
+uitnodiging nodig om terug te komen.
+MSG_W_WHERE_SHOULD_DOWNLOADS_GO
+Waar moeten downloads heen?
+; Where should downloads go?
+MSG_W_SAVE_PHOTO_AS
+Foto bewaren als
+; Save photo as
+MSG_W_SEND_PHOTO_TO_THIS_CHAT
+Foto naar deze chat versturen
+; Send photo to this chat
+MSG_W_SEND_FILE_TO_THIS_CHAT
+Bestand naar deze chat versturen
+; Send file to this chat
+MSG_W_CREATE_POLL
+Peiling maken
+; Create poll
+MSG_W_A_PHOTO_SAVE_IS_ALREADY
+Er wordt al een foto bewaard
+; A photo save is already running
+MSG_W_THAT_PHOTO_IS_NOT_AVAILABLE
+Die foto is nu niet beschikbaar
+; That photo is not available now
+MSG_W_FETCHING_PHOTO_ESC_CANCELS
+Foto ophalen... (ESC annuleert)
+; Fetching photo... (ESC cancels)
+MSG_W_PIN_THIS_MESSAGE
+Dit bericht vastzetten?
+; Pin this message?
+MSG_W_SEND_PHOTOS
+Foto's versturen
+; Send photos
+MSG_W_SEND_PHOTO
+Foto versturen
+; Send photo
+MSG_W_NOTIFICATION_SOUND
+Meldingsgeluid
+; Notification sound
+MSG_W_BROWSE_ALL_CHATS
+Alle chats bekijken...
+; Browse all chats...
+MSG_W_SEARCH_TELEGRAM
+Zoeken op Telegram...
+; Search Telegram...
+MSG_W_MORE_ARCHIVED_CHATS
+Meer gearchiveerde chats...
+; More archived chats...
+MSG_W_UPLOAD_FAILED
+uploaden mislukt
+; upload failed
+MSG_W_TYPE_THE_RIGHT_ANSWER_S
+Typ het nummer van het juiste antwoord
+; Type the right answer's number
+MSG_W_A_POLL_NEEDS_A_QUESTION
+Een peiling heeft een vraag nodig
+; A poll needs a question
+MSG_W_A_POLL_NEEDS_TWO_ANSWERS
+Een peiling heeft twee antwoorden nodig
+; A poll needs two answers
+MSG_W_PICK_THE_QUIZ_S_RIGHT
+Kies het juiste antwoord van de quiz
+; Pick the quiz's right answer
+MSG_W_CANCEL
+Annuleren
+; Cancel
+MSG_W_SEVERAL_ANSWERS
+Meerdere antwoorden
+; Several answers
+MSG_W_PUBLIC_VOTES
+Openbare stemmen
+; Public votes
+MSG_W_QUIZ
+Quiz
+; Quiz
+MSG_W_RIGHT_ANSWER
+Juist antwoord:
+; Right answer:
+MSG_W_POLL_ANSWER
+Antwoord %d
+; Answer %d
+MSG_W_POLL_RIGHT
+Juist %d
+; Right %d
+MSG_W_BTN_ALBUM
+Album
+; Album
+MSG_W_BTN_PHOTO
+Foto
+; Photo
+MSG_W_BTN_FILES
+Bestanden
+; Files
+MSG_W_BTN_FILE
+Bestand
+; File
+MSG_W_BLOCK_THIS_PERSON
+Deze persoon op Telegram blokkeren?\n\n
+MSG_W_BLOCKED_CANNOT_WRITE
+\n\nHij of zij kan je niet meer schrijven en ziet niet\nwanneer je hier bent, op al je apparaten.\nDe chat blijft in je lijst.
+MSG_W_ALREADY_BLOCKED
+Je hebt deze persoon al geblokkeerd:\n\n
+MSG_W_UNBLOCK_THEM
+\n\nBlokkering opheffen?
+MSG_W_THE_BUTTON_OPENS_THIS_LINK
+De knop opent deze link:\n\
+\n
+MSG_W_THIS_ACCOUNT_IS_OPEN_HERE
+Dit account is hier open:\n\
+\n
+MSG_W_END_EVERY_OTHER_SESSION
+Alle andere sessies beëindigen?\n\
+\n\
+De andere apparaten worden uitgelogd bij Telegram\n\
+en moeten opnieuw inloggen. Dit apparaat blijft.
+MSG_W_SEND_LATER
+Later versturen
+; Send later
+MSG_W_WHEN_IT_GOES
+Wanneer: 21:30, 28/11 21:30 of 28/11/2026 21:30
+; When it goes: 21:30, 28/11 21:30 or 28/11/2026 21:30
+MSG_W_TIME
+Tijd
+; Time
+MSG_W_SIGNED_IN_THE_CLOUD_PASSWORD
+Ingelogd. Telegram heeft het cloudwachtwoord\n\
+verwijderd: stel een nieuw in bij de instellingen\n\
+van Telegram.
+MSG_W_WRONG_OR_EXPIRED_CODE
+Verkeerde of verlopen code, probeer opnieuw
+; Wrong or expired code, try again
+MSG_W_PROFILE_NAME_S_S_BIO_S
+Naam: %s %s\n\
+Bio: %s
+MSG_W_YOUR_NAME_AS_OTHERS_SEE
+Je naam, zoals anderen hem zien
+; Your name, as others see it
+MSG_W_A_FEW_WORDS_ABOUT_YOU
+Een paar woorden over jou, maximaal 70 tekens
+; A few words about you, 70 letters at most
+MSG_W_FIRST_NAME
+Voornaam
+; First name
+MSG_W_LAST_NAME
+Achternaam
+; Last name
+MSG_W_BIO
+Bio
+; Bio
+MSG_W_CHANGE
+Wijzigen
+; Change
+MSG_W_S_IS_IN_YOUR_CONTACTS
+%s staat in je contacten.
+; %s is in your contacts.
+MSG_W_THE_NAME_IN_YOUR_CONTACTS
+De naam in je contacten
+; The name in your contacts
+MSG_W_ADD
+Toevoegen
+; Add
+MSG_W_LET_S_SEE_YOUR_PHONE
+%s ook je telefoonnummer laten zien?
+; Let %s see your phone number too?
+MSG_W_NEW_MESSAGES_RUN_S
+Nieuwe berichten starten\n\
+%s
+MSG_G_CHOOSE_DESTINATION
+Kies bestemming...
+; Choose destination...
+MSG_G_FIND_IN_THIS_CHAT
+Zoeken in deze chat...
+; Find in this chat...
+MSG_G_TYPE_A_NAME_ENTER
+Typ een naam...
+; Type a name...
+MSG_G_SEARCH_CHATS
+Chats zoeken...
+; Search chats...
+MSG_G_PHOTO
+Foto...
+; Photo...
+MSG_G_FILE
+Bestand...
+; File...
+MSG_G_POLL
+Peiling...
+; Poll...
+MSG_G_RENAME_TOPIC
+Onderwerp hernoemen...
+; Rename topic...
+MSG_G_REOPEN_TOPIC
+Onderwerp heropenen
+; Reopen topic
+MSG_G_CLOSE_TOPIC
+Onderwerp sluiten
+; Close topic
+MSG_G_UNPIN
+Losmaken
+; Unpin
+MSG_G_PIN
+Vastzetten
+; Pin
+MSG_G_UNARCHIVE
+Dearchiveren
+; Unarchive
+MSG_G_ARCHIVE
+Archiveren
+; Archive
+MSG_G_MARK_AS_READ
+Markeren als gelezen
+; Mark as read
+MSG_G_MARK_AS_UNREAD
+Markeren als ongelezen
+; Mark as unread
+MSG_G_UNMUTE
+Dempen opheffen
+; Unmute
+MSG_G_MUTE
+Dempen...
+; Mute...
+MSG_G_DISABLE_RING
+Geluid uit
+; Disable ring
+MSG_G_ENABLE_RING
+Geluid aan
+; Enable ring
+MSG_G_SOUND
+Geluid...
+; Sound...
+MSG_G_DEFAULT_SOUND
+Standaardgeluid
+; Default sound
+MSG_G_SHOW_HIDDEN_MESSAGES
+Verborgen berichten tonen
+; Show hidden messages
+MSG_G_LEAVE
+Verlaten...
+; Leave...
+MSG_G_DELETE_CHAT
+Chat wissen...
+; Delete chat...
+MSG_G_BACK_TO_CHATS
+Terug naar chats
+; Back to chats
+MSG_G_SEND_VOTE
+Stem versturen
+; Send vote
+MSG_G_MORE
+Meer
+; More
+MSG_G_REACT
+Reageren...
+; React...
+MSG_G_VOTE
+Stemmen...
+; Vote...
+MSG_G_TAKE_BACK_VOTE
+Stem intrekken
+; Take back vote
+MSG_G_WHO_VOTED
+Wie stemde...
+; Who voted...
+MSG_G_REPLY
+Beantwoorden
+; Reply
+MSG_G_DELETE
+Verwijderen
+; Delete
+MSG_G_HIDE_MESSAGE
+Bericht verbergen
+; Hide message
+MSG_G_PLAY
+Afspelen
+; Play
+MSG_G_OPEN
+Openen
+; Open
+MSG_G_SHOW_IN_DRAWER
+Toon in lade
+; Show in drawer
+MSG_G_DOWNLOAD
+Downloaden
+; Download
+MSG_G_SAVE_PHOTO_AS
+Foto bewaren als...
+; Save photo as...
+MSG_G_COPY_TEXT
+Tekst kopiëren
+; Copy text
+MSG_G_SELECT
+Selecteren
+; Select
+MSG_G_FORWARD_TO_SAVED
+Naar Opgeslagen sturen
+; Forward to Saved
+MSG_G_FORWARD_TO
+Doorsturen naar...
+; Forward to...
+MSG_G_1_NEW_MESSAGE
+1 nieuw bericht
+; 1 new message
+MSG_G_PINNED
+Vastgezet: 
+; Pinned: 
+MSG_G_NOT_CONFIRMED_CHECK_THE_CHAT
+Niet bevestigd: bekijk de chat voor je opnieuw verstuurt
+; Not confirmed: check the chat before resending
+MSG_G_NOT_SENT_NO_ANSWER_FROM
+Niet verstuurd: geen antwoord van Telegram
+; Not sent: no answer from Telegram
+MSG_G_D_NEW_MESSAGES
+%d nieuwe berichten
+; %d new messages
+MSG_G_D_SELECTED
+%d geselecteerd
+; %d selected
+MSG_G_PINNED_D_D
+Vastgezet %d/%d: 
+; Pinned %d/%d: 
+MSG_G_NOT_SENT_36S
+Niet verstuurd: %.36s
+; Not sent: %.36s
+MSG_G_NOT_SENT_S
+Niet verstuurd: %s
+; Not sent: %s
+MSG_SET_NEW_MESSAGES
+Nieuwe berichten
+; New messages
+MSG_SET_NOTIFICATIONS
+Meldingen
+; Notifications
+MSG_SET_BEEP
+Piep
+; Beep
+MSG_SET_PAUSE_BETWEEN_SOUNDS
+Pauze tussen geluiden
+; Pause between sounds
+MSG_SET_SOUND_FILE
+Geluidsbestand...
+; Sound file...
+MSG_SET_BUILT_IN_CHIME
+Ingebouwd belletje
+; Built-in chime
+MSG_SET_PHOTOS_AND_EMOJI
+Foto's en emoji
+; Photos and emoji
+MSG_SET_SHOW_INLINE_PHOTOS
+Foto's in de chat tonen
+; Show inline photos
+MSG_SET_STICKER_PICTURES
+Stickerplaatjes
+; Sticker pictures
+MSG_SET_FULL_SIZE_PHOTOS
+Foto's op volle grootte
+; Full-size photos
+MSG_SET_PHOTO_DITHERING
+Foto-dithering
+; Photo dithering
+MSG_SET_PHOTO_CACHE_LIMIT
+Limiet fotocache
+; Photo cache limit
+MSG_SET_CLEAR_CACHE
+Cache wissen...
+; Clear cache...
+MSG_SET_ENABLE_EMOJI
+Emoji aan
+; Enable emoji
+MSG_SET_EMOTICONS_BECOME_EMOJI
+Emoticons worden emoji
+; Emoticons become emoji
+MSG_SET_SHOW_AVATARS
+Avatars tonen
+; Show avatars
+MSG_SET_WRITING
+Schrijven
+; Writing
+MSG_SET_MARKDOWN_FORMATTING
+Markdown-opmaak
+; Markdown formatting
+MSG_SET_WINDOW_AND_FILES
+Venster en bestanden
+; Window and files
+MSG_SET_USE_OWN_SCREEN
+Eigen scherm gebruiken
+; Use own screen
+MSG_SET_DOWNLOAD_DRAWER
+Downloadlade...
+; Download drawer...
+MSG_SET_MEDIA_PLAYER
+Mediaspeler...
+; Media player...
+MSG_SET_CHECK_FOR_UPDATES
+Zoeken naar updates
+; Check for updates
+MSG_SET_AREXX
+ARexx
+; ARexx
+MSG_SET_AREXX_PORT
+ARexx-poort
+; ARexx port
+MSG_SET_SCRIPTS_MAY_SEND_MESSAGES
+Scripts mogen berichten sturen
+; Scripts may send messages
+MSG_SETV_OFF
+< Uit >
+; < Off >
+MSG_SETV_COUNT_TITLE
+< Aantal in titel >
+; < Count in title >
+MSG_SETV_COUNT_POPUP
+< Aantal en pop-up >
+; < Count and pop-up >
+MSG_SETV_POPUP_TEXT
+< Pop-up met de tekst >
+; < Pop-up with the text >
+MSG_SETV_1_MINUTE
+< 1 minuut >
+; < 1 minute >
+MSG_SETV_LIGHT
+< Licht >
+; < Light >
+MSG_SETV_FULL
+< Volledig >
+; < Full >
+MSG_SETV_UNLIMITED
+< Onbeperkt >
+; < Unlimited >
+MSG_SETV_BUILTIN_CHIME
+(ingebouwd belletje)
+; (built-in chime)
+MSG_SETV_WORKBENCH
+(de Workbench)
+; (the Workbench)
+MSG_SETV_SECONDS
+< %lu seconden >
+; < %lu seconds >
+MSG_SET_TITLE
+Instellingen
+; Settings
+MSG_SET_CLOSE
+Sluiten
+; Close
+MSG_SET_MORE_ABOVE
+meer hierboven
+; more above
+MSG_SET_MORE_BELOW
+meer hieronder - Op/Neer, SPATIE wijzigt
+; more below - Up/Down, SPACE changes
+MSG_SET_KEYS
+Op/Neer beweegt, SPATIE of een klik wijzigt, ESC sluit
+; Up/Down move, SPACE or a click changes, ESC closes
+MSG_G_TITLE_NEW
+ nieuwe
+;  new
+MSG_G_IN_ALL
+, %d in totaal
+; , %d in all
+MSG_G_THEM
+de ander
+; them
+MSG_G_DRAFT
+Concept: 
+; Draft: 
+MSG_G_JANUARY
+januari
+; January
+MSG_G_FEBRUARY
+februari
+; February
+MSG_G_MARCH
+maart
+; March
+MSG_G_APRIL
+april
+; April
+MSG_G_MAY
+mei
+; May
+MSG_G_JUNE
+juni
+; June
+MSG_G_JULY
+juli
+; July
+MSG_G_AUGUST
+augustus
+; August
+MSG_G_SEPTEMBER
+september
+; September
+MSG_G_OCTOBER
+oktober
+; October
+MSG_G_NOVEMBER
+november
+; November
+MSG_G_DECEMBER
+december
+; December
+MSG_G_TODAY
+Vandaag
+; Today
+MSG_G_YESTERDAY
+Gisteren
+; Yesterday
+MSG_G_SEL_DELETE
+Verwijderen
+; Delete
+MSG_G_SEL_FORWARD
+Doorsturen
+; Forward
+MSG_G_WRITE_A_MESSAGE
+Schrijf een bericht...
+; Write a message...
+MSG_G_SEND
+Versturen
+; Send
+MSG_G_REFUSE_YOU_CANNOT_WRITE_IN_THIS_CHA
+je mag hier niet schrijven
+; you cannot write in this chat
+MSG_G_REFUSE_ONLY_THE_ADMINS_CAN_WRITE_HE
+alleen voor beheerders
+; only the admins can write here
+MSG_G_REFUSE_YOU_ARE_NOT_IN_THIS_CHAT_ANY
+je zit niet meer in deze chat
+; you are not in this chat any more
+MSG_G_REFUSE_ONLY_THEIR_CONTACTS_CAN_WRIT
+alleen voor hun contacten
+; only their contacts can write
+MSG_G_REFUSE_THIS_PERSON_HAS_BLOCKED_YOU
+je bent geblokkeerd
+; this person has blocked you
+MSG_G_REFUSE_YOU_HAVE_BLOCKED_THIS_PERSON
+door jou geblokkeerd
+; you have blocked this person
+MSG_G_REFUSE_TELEGRAM_LIMITS_YOUR_NEW_CHA
+Telegram beperkt nieuwe chats
+; Telegram limits your new chats now
+MSG_G_REFUSE_THIS_ACCOUNT_WAS_DELETED
+dit account is verwijderd
+; this account was deleted
+MSG_G_REFUSE_THE_MESSAGE_IS_TOO_LONG
+het bericht is te lang
+; the message is too long
+MSG_G_REFUSE_THE_MESSAGE_IS_EMPTY
+het bericht is leeg
+; the message is empty
+MSG_G_REFUSE_TELEGRAM_REFUSED_THE_FORMATT
+Telegram weigert de opmaak
+; Telegram refused the formatting
+MSG_G_REFUSE_CHOOSE_A_TOPIC_IN_THE_LIST_F
+kies eerst een onderwerp
+; choose a topic in the list first
+MSG_G_REFUSE_THIS_TOPIC_IS_CLOSED
+dit onderwerp is gesloten
+; this topic is closed
+MSG_G_REFUSE_THIS_TOPIC_WAS_DELETED
+dit onderwerp is verwijderd
+; this topic was deleted
+MSG_G_NOT_SENT_SLOW_MODE
+Niet verstuurd: trage modus, wacht %lu s
+; Not sent: slow mode, wait %lu s
+MSG_G_NOT_SENT_FLOOD
+Niet verstuurd: te vaak, wacht %lu s
+; Not sent: too many messages, wait %lu s
+MSG_G_INTRO_NOTE
+Een Telegram-API-client, deel van het Telegram-ecosysteem
+; A Telegram API client, part of the Telegram ecosystem
+MSG_G_ACCOUNT_NOTE
+Nog geen account? Maak er een in de officiële Telegram-app
+; No account yet? Create one in the official Telegram app
+MSG_G_LOGIN_KEYS
+ENTER bevestigt   ESC stopt
+; ENTER confirms   ESC quits
+MSG_G_NO_CODE_PRESS_S
+Geen code? Druk op S om hem %.24s te krijgen
+; No code? Press S to get it %.24s
+MSG_G_TITLE_NEW_ONE
+ nieuw
+;  new
+MSG_SET_PREVIEWS_IN_THE_CHAT_LIST
+Voorbeelden in de chatlijst
+; Previews in the chat list
+MSG_G_DECIMAL_MARK
+,
+; .
+MSG_G_SEEN_ONLINE
+online
+; online
+MSG_G_SEEN_AT
+laatst gezien om %s
+; last seen at %s
+MSG_G_SEEN_ON
+laatst gezien op %s
+; last seen on %s
+MSG_G_SEEN_RECENTLY
+recent gezien
+; last seen recently
+MSG_G_SEEN_WEEK
+deze week gezien
+; last seen within a week
+MSG_G_SEEN_MONTH
+deze maand gezien
+; last seen within a month
+MSG_G_SEEN_LONG_AGO
+lang geleden gezien
+; last seen a long time ago
+MSG_G_SEEN_BOT
+bot
+; bot
+MSG_SET_SHOW_WHEN_I_TYPE
+Anderen tonen dat ik typ
+; Show others when I type
+MSG_G_WHO_READ
+Wie las...
+; Who read...
+MSG_G_BLOCK
+Blokkeren...
+; Block...
+MSG_G_UNBLOCK
+Deblokkeren
+; Unblock
+MSG_G_BUTTONS
+Knoppen...
+; Buttons...
+MSG_G_PRESS_ENTER_TO_START_THE_BOT
+Druk op Enter om de bot te starten
+; Press Enter to start the bot
+MSG_G_COMMENTS
+Reacties...
+; Comments...
+MSG_G_1_COMMENT
+1 reactie
+; 1 comment
+MSG_G_D_COMMENTS
+%lu reacties
+; %lu comments
+MSG_G_COMMENTS_ON_A_POST
+Reacties op een bericht
+; Comments on a post
+MSG_G_TRANSLATE
+Vertalen
+; Translate
+MSG_G_REPLY_TO_AN_EARLIER_MESSAGE
+Antwoord op een eerder bericht
+; Reply to an earlier message
+MSG_G_SEND_LATER
+Later versturen...
+; Send later...
+MSG_G_SCHEDULED
+Gepland...
+; Scheduled...
+MSG_G_FORGOT_IT_TAB_MAILS_A
+Vergeten? TAB mailt een code naar het herstel-e-mailadres
+; Forgot it? TAB mails a code to the recovery email
+MSG_G_THE_PASSWORD_GOES_TAB_BACK
+Met de code wordt het cloudwachtwoord verwijderd. TAB: terug
+; With the code the cloud password is removed. TAB: back
+MSG_G_ONLY_TELEGRAM_S_APPS_RESET
+Alleen de Telegram-apps kunnen het resetten, na een week
+; Only Telegram's apps can reset it, after a week
+MSG_G_CONTACT
+Contact...
+; Contact...
+MSG_SET_SCRIPT_FOR_NEW_MESSAGES
+Script voor nieuwe berichten...
+; Script for new messages...
+MSG_SETV_NO_SCRIPT
+(geen)
+; (none)
+MSG_SET_INSTALL_UPDATES_BY_THEMSELVES
+Updates zelf installeren
+; Install updates by themselves
+MSG_G_DELETED_ACCOUNT
+Verwijderd account
+; Deleted account
+MSG_G_OPEN_CHAT
+Chat openen
+; Open chat
+MSG_S_LBL_PHOTO
+[Foto]
+; [Photo]
+MSG_S_LBL_FILE
+[Bestand]
+; [File]
+MSG_S_LBL_LOCATION
+[Locatie]
+; [Location]
+MSG_S_LBL_LINK
+[Link]
+; [Link]
+MSG_S_LBL_MEDIA
+[Media]
+; [Media]
+MSG_S_W_STICKER
+Sticker
+; Sticker
+MSG_S_W_GIF
+GIF
+; GIF
+MSG_S_W_VIDEO
+Video
+; Video
+MSG_S_W_VOICE
+Spraak
+; Voice
+MSG_S_W_AUDIO
+Audio
+; Audio
+MSG_S_W_FILE
+Bestand
+; File
+MSG_S_W_LINK
+Link
+; Link
+MSG_S_W_POLL
+Peiling
+; Poll
+MSG_S_W_QUIZ
+Quiz
+; Quiz
+MSG_S_POLL_YOUR_RIGHT
+ (jouw antwoord, juist)
+;  (your answer, right)
+MSG_S_POLL_YOUR_ANSWER
+ (jouw antwoord)
+;  (your answer)
+MSG_S_POLL_YOUR_VOTE
+ (jouw stem)
+;  (your vote)
+MSG_S_POLL_RIGHT
+ (juist)
+;  (right)
+MSG_S_POLL_VOTES_1
+%lu stem
+; %lu vote
+MSG_S_POLL_VOTES
+%lu stemmen
+; %lu votes
+MSG_S_POLL_NO_RESULTS
+Geen resultaten
+; No results
+MSG_S_POLL_VOTE_TO_SEE
+Stem om de resultaten te zien
+; Vote to see the results
+MSG_S_POLL_CLOSED
+, gesloten
+; , closed
+MSG_S_POLL_SEVERAL
+, meerdere antwoorden toegestaan
+; , several answers allowed
+MSG_S_POLL_PUBLIC
+, stemmen zijn openbaar
+; , votes are public
+MSG_S_POLL_WHY
+Waarom: 
+; Why: 
+MSG_S_POLL_SOMEONE
+iemand
+; someone
+MSG_S_POLL_A_CHANNEL
+een kanaal
+; a channel
+MSG_S_POLL_NOBODY_SO_FAR
+ nog niemand
+;  nobody so far
+MSG_S_POLL_NOBODY
+ niemand
+;  nobody
+MSG_S_POLL_LATEST
+De laatste %lu van %lu stemmen.
+; The latest %lu of %lu votes.
+MSG_SV_SOMEONE
+Iemand
+; Someone
+MSG_SV_CREATED_GROUP
+%s heeft de groep \"%s\" aangemaakt
+; %s created the group "%s"
+MSG_SV_CREATED_GROUP_YOU
+Je hebt de groep \"%s\" aangemaakt
+; You created the group "%s"
+MSG_SV_CHANNEL_RENAMED
+Kanaal hernoemd tot \"%s\"
+; Channel renamed to "%s"
+MSG_SV_GROUP_NAME
+%s heeft de groepsnaam gewijzigd in \"%s\"
+; %s changed the group name to "%s"
+MSG_SV_GROUP_NAME_YOU
+Je hebt de groepsnaam gewijzigd in \"%s\"
+; You changed the group name to "%s"
+MSG_SV_CHANNEL_PHOTO
+Kanaalfoto bijgewerkt
+; Channel photo updated
+MSG_SV_GROUP_PHOTO
+%s heeft de groepsfoto gewijzigd
+; %s changed the group photo
+MSG_SV_GROUP_PHOTO_YOU
+Je hebt de groepsfoto gewijzigd
+; You changed the group photo
+MSG_SV_CHANNEL_PHOTO_GONE
+Kanaalfoto verwijderd
+; Channel photo removed
+MSG_SV_GROUP_PHOTO_GONE
+%s heeft de groepsfoto verwijderd
+; %s removed the group photo
+MSG_SV_GROUP_PHOTO_GONE_YOU
+Je hebt de groepsfoto verwijderd
+; You removed the group photo
+MSG_SV_JOINED
+%s is lid geworden van de groep
+; %s joined the group
+MSG_SV_JOINED_YOU
+Je bent lid geworden van de groep
+; You joined the group
+MSG_SV_ADDED
+%s heeft %s toegevoegd
+; %s added %s
+MSG_SV_ADDED_YOU
+Je hebt %s toegevoegd
+; You added %s
+MSG_SV_ADDED_MORE_1
+%s heeft %s en nog 1 toegevoegd
+; %s added %s and 1 more
+MSG_SV_ADDED_MORE_1_YOU
+Je hebt %s en nog 1 toegevoegd
+; You added %s and 1 more
+MSG_SV_ADDED_MORE
+%s heeft %s en nog %lu toegevoegd
+; %s added %s and %lu more
+MSG_SV_ADDED_MORE_YOU
+Je hebt %s en nog %lu toegevoegd
+; You added %s and %lu more
+MSG_SV_ADDED_MEMBERS
+%s heeft %lu leden toegevoegd
+; %s added %lu members
+MSG_SV_ADDED_MEMBERS_YOU
+Je hebt %lu leden toegevoegd
+; You added %lu members
+MSG_SV_ADDED_A_MEMBER
+%s heeft een lid toegevoegd
+; %s added a member
+MSG_SV_ADDED_A_MEMBER_YOU
+Je hebt een lid toegevoegd
+; You added a member
+MSG_SV_LEFT
+%s heeft de groep verlaten
+; %s left the group
+MSG_SV_LEFT_YOU
+Je hebt de groep verlaten
+; You left the group
+MSG_SV_REMOVED
+%s heeft %s verwijderd
+; %s removed %s
+MSG_SV_REMOVED_YOU
+Je hebt %s verwijderd
+; You removed %s
+MSG_SV_REMOVED_A_MEMBER
+%s heeft een lid verwijderd
+; %s removed a member
+MSG_SV_REMOVED_A_MEMBER_YOU
+Je hebt een lid verwijderd
+; You removed a member
+MSG_SV_JOINED_LINK
+%s is lid geworden via een uitnodigingslink
+; %s joined the group via invite link
+MSG_SV_JOINED_LINK_YOU
+Je bent lid geworden via een uitnodigingslink
+; You joined the group via invite link
+MSG_SV_CHANNEL_CREATED
+Kanaal \"%s\" aangemaakt
+; Channel "%s" created
+MSG_SV_UPGRADED
+De groep is omgezet naar een supergroep
+; The group was upgraded to a supergroup
+MSG_SV_PINNED_QUOTE
+%s heeft \"%s\" vastgezet
+; %s pinned "%s"
+MSG_SV_PINNED_QUOTE_YOU
+Je hebt \"%s\" vastgezet
+; You pinned "%s"
+MSG_SV_PINNED
+%s heeft een bericht vastgezet
+; %s pinned a message
+MSG_SV_PINNED_YOU
+Je hebt een bericht vastgezet
+; You pinned a message
+MSG_SV_HISTORY_CLEARED
+Geschiedenis is gewist
+; History was cleared
+MSG_SV_SCORED
+%s scoorde %lu
+; %s scored %lu
+MSG_SV_SCORED_YOU
+Je scoorde %lu
+; You scored %lu
+MSG_SV_CALL_OUT
+Uitgaande oproep (%s)
+; Outgoing call (%s)
+MSG_SV_CALL_IN
+Inkomende oproep (%s)
+; Incoming call (%s)
+MSG_SV_VIDEO_CALL_OUT
+Uitgaande video-oproep (%s)
+; Outgoing video call (%s)
+MSG_SV_VIDEO_CALL_IN
+Inkomende video-oproep (%s)
+; Incoming video call (%s)
+MSG_SV_CALL_CANCELLED
+Geannuleerde oproep
+; Cancelled call
+MSG_SV_VIDEO_CALL_CANCELLED
+Geannuleerde video-oproep
+; Cancelled video call
+MSG_SV_CALL_MISSED
+Gemiste oproep
+; Missed call
+MSG_SV_VIDEO_CALL_MISSED
+Gemiste video-oproep
+; Missed video call
+MSG_SV_SCREENSHOT
+%s heeft een schermafbeelding gemaakt
+; %s took a screenshot
+MSG_SV_SCREENSHOT_YOU
+Je hebt een schermafbeelding gemaakt
+; You took a screenshot
+MSG_SV_BOT_ALLOWED
+Je hebt deze bot toegestaan je berichten te sturen
+; You allowed this bot to message you
+MSG_SV_JOINED_TELEGRAM
+%s gebruikt nu Telegram
+; %s joined Telegram
+MSG_SV_JOINED_TELEGRAM_YOU
+Je gebruikt nu Telegram
+; You joined Telegram
+MSG_SV_VIDEO_CHAT_ENDED
+Videochat beëindigd (%s)
+; Video chat ended (%s)
+MSG_SV_LIVE_STARTED
+Livestream gestart
+; Live stream started
+MSG_SV_VIDEO_CHAT_STARTED
+%s heeft een videochat gestart
+; %s started a video chat
+MSG_SV_VIDEO_CHAT_STARTED_YOU
+Je hebt een videochat gestart
+; You started a video chat
+MSG_SV_INVITED
+%s heeft %s uitgenodigd voor de videochat
+; %s invited %s to the video chat
+MSG_SV_INVITED_YOU
+Je hebt %s uitgenodigd voor de videochat
+; You invited %s to the video chat
+MSG_SV_INVITED_MEMBERS
+%s heeft leden uitgenodigd voor de videochat
+; %s invited members to the video chat
+MSG_SV_INVITED_MEMBERS_YOU
+Je hebt leden uitgenodigd voor de videochat
+; You invited members to the video chat
+MSG_SV_TTL_OFF
+%s heeft automatisch verwijderen uitgezet
+; %s turned off auto-delete
+MSG_SV_TTL_OFF_YOU
+Je hebt automatisch verwijderen uitgezet
+; You turned off auto-delete
+MSG_SV_TTL_SET
+%s laat berichten automatisch verwijderen na %s
+; %s set messages to auto-delete after %s
+MSG_SV_TTL_SET_YOU
+Je laat berichten automatisch verwijderen na %s
+; You set messages to auto-delete after %s
+MSG_SV_PERIOD_MONTH
+1 maand
+; 1 month
+MSG_SV_PERIOD_WEEK_1
+1 week
+; 1 week
+MSG_SV_PERIOD_WEEKS
+%lu weken
+; %lu weeks
+MSG_SV_PERIOD_DAY_1
+1 dag
+; 1 day
+MSG_SV_PERIOD_DAYS
+%lu dagen
+; %lu days
+MSG_SV_PERIOD_HOUR_1
+1 uur
+; 1 hour
+MSG_SV_PERIOD_HOURS
+%lu uur
+; %lu hours
+MSG_SV_PERIOD_MINUTE_1
+1 minuut
+; 1 minute
+MSG_SV_PERIOD_MINUTES
+%lu minuten
+; %lu minutes
+MSG_SV_PERIOD_SECOND_1
+1 seconde
+; 1 second
+MSG_SV_PERIOD_SECONDS
+%lu seconden
+; %lu seconds
+MSG_SV_VIDEO_CHAT_SCHEDULED
+%s heeft een videochat gepland
+; %s scheduled a video chat
+MSG_SV_VIDEO_CHAT_SCHEDULED_YOU
+Je hebt een videochat gepland
+; You scheduled a video chat
+MSG_SV_THEME
+%s heeft het chatthema gewijzigd
+; %s changed the chat theme
+MSG_SV_THEME_YOU
+Je hebt het chatthema gewijzigd
+; You changed the chat theme
+MSG_SV_WALLPAPER
+%s heeft de chatachtergrond gewijzigd
+; %s changed the chat wallpaper
+MSG_SV_WALLPAPER_YOU
+Je hebt de chatachtergrond gewijzigd
+; You changed the chat wallpaper
+MSG_SV_TOPIC_CREATED
+%s heeft het onderwerp \"%s\" aangemaakt
+; %s created the topic "%s"
+MSG_SV_TOPIC_CREATED_YOU
+Je hebt het onderwerp \"%s\" aangemaakt
+; You created the topic "%s"
+MSG_SV_TOPIC_RENAMED
+%s heeft het onderwerp hernoemd tot \"%s\"
+; %s renamed the topic to "%s"
+MSG_SV_TOPIC_RENAMED_YOU
+Je hebt het onderwerp hernoemd tot \"%s\"
+; You renamed the topic to "%s"
+MSG_SV_TOPIC_CLOSED
+%s heeft het onderwerp gesloten
+; %s closed the topic
+MSG_SV_TOPIC_CLOSED_YOU
+Je hebt het onderwerp gesloten
+; You closed the topic
+MSG_SV_TOPIC_REOPENED
+%s heeft het onderwerp heropend
+; %s reopened the topic
+MSG_SV_TOPIC_REOPENED_YOU
+Je hebt het onderwerp heropend
+; You reopened the topic
+MSG_SV_TOPIC_HID
+%s heeft het onderwerp verborgen
+; %s hid the topic
+MSG_SV_TOPIC_HID_YOU
+Je hebt het onderwerp verborgen
+; You hid the topic
+MSG_SV_TOPIC_SHOWED
+%s heeft het onderwerp weer zichtbaar gemaakt
+; %s showed the topic again
+MSG_SV_TOPIC_SHOWED_YOU
+Je hebt het onderwerp weer zichtbaar gemaakt
+; You showed the topic again
+MSG_SV_TOPIC_EDITED
+%s heeft het onderwerp bewerkt
+; %s edited the topic
+MSG_SV_TOPIC_EDITED_YOU
+Je hebt het onderwerp bewerkt
+; You edited the topic
+MSG_SV_PROFILE_PHOTO
+%s heeft een profielfoto voorgesteld
+; %s suggested a profile photo
+MSG_SV_PROFILE_PHOTO_YOU
+Je hebt een profielfoto voorgesteld
+; You suggested a profile photo
+MSG_SV_BOOSTED
+%s heeft de groep geboost
+; %s boosted the group
+MSG_SV_BOOSTED_YOU
+Je hebt de groep geboost
+; You boosted the group
+MSG_SV_BOOSTED_TIMES
+%s heeft de groep %lu keer geboost
+; %s boosted the group %lu times
+MSG_SV_BOOSTED_TIMES_YOU
+Je hebt de groep %lu keer geboost
+; You boosted the group %lu times
+MSG_SV_DATA_SENT
+Gegevens naar de bot gestuurd
+; Data sent to the bot
+MSG_SV_GIFT
+%s heeft een cadeau gestuurd
+; %s sent a gift
+MSG_SV_GIFT_YOU
+Je hebt een cadeau gestuurd
+; You sent a gift
+MSG_SV_GIVEAWAY
+%s is een giveaway gestart
+; %s started a giveaway
+MSG_SV_GIVEAWAY_YOU
+Je bent een giveaway gestart
+; You started a giveaway
+MSG_SV_GIVEAWAY_RESULTS
+Resultaten van de giveaway
+; Giveaway results
+MSG_SV_PAYMENT_SENT
+Betaling verstuurd
+; Payment sent
+MSG_SV_PAYMENT_RECEIVED
+Betaling ontvangen
+; Payment received
+MSG_SV_PAYMENT_REFUNDED
+Betaling terugbetaald
+; Payment refunded
+MSG_SV_GROUP_CALL
+Groepsgesprek
+; Group call
+MSG_SV_CHECKLIST
+%s heeft een checklist bijgewerkt
+; %s updated a checklist
+MSG_SV_CHECKLIST_YOU
+Je hebt een checklist bijgewerkt
+; You updated a checklist
+MSG_SV_SERVICE
+Servicebericht
+; Service message
+MSG_S_ROUTE_SMS
+per sms
+; by SMS
+MSG_S_ROUTE_CALL
+via een telefoontje
+; by phone call
+MSG_S_ROUTE_FLASH_CALL
+via een flash call
+; by a flash call
+MSG_S_ROUTE_MISSED_CALL
+via een gemiste oproep
+; by a missed call
+MSG_S_ROUTE_FRAGMENT
+via fragment.com
+; via fragment.com
+MSG_S_LGH_COUNTRY_CODE
+Typ het met de landcode, bijv. +31 612345678
+; Type it with the country code, e.g. +39 3331234567
+MSG_S_LGH_ONLY_TELEGRAM
+Alleen Telegram kan de blokkering opheffen
+; Only Telegram can lift the ban
+MSG_S_LGH_TRY_TOMORROW
+Telegram blokkeert nieuwe codes een tijdje: probeer morgen
+; Telegram blocks new codes for a while: try tomorrow
+MSG_S_LGH_WAIT_A_WHILE
+Wacht even en probeer het dan opnieuw
+; Wait a while, then try again
+MSG_S_LGH_LATEST_CODE
+Typ de laatste code die Telegram je stuurde
+; Type the latest code Telegram sent you
+MSG_S_LGH_SENT_ELSEWHERE
+Telegram stuurde hem naar je andere apparaten of per sms
+; Telegram sent it to your other devices or by SMS
+MSG_S_LGH_ENTER_FOR_NEW
+Druk op ENTER op je nummer voor een nieuwe code
+; Press ENTER on your number for a new code
+MSG_S_LGH_CREATE_ON_PHONE
+Maak er eerst een in de Telegram-app op een telefoon
+; Create one in the Telegram app on a phone first
+MSG_S_LGH_TWO_STEP
+Het is je wachtwoord voor tweestapsverificatie van Telegram
+; It is your Telegram two-step verification password
+MSG_S_LGH_NUMBER_AGAIN
+Typ je nummer opnieuw
+; Type your number again
+MSG_S_LGH_FEW_MINUTES
+Probeer het over een paar minuten opnieuw
+; Try again in a few minutes
+MSG_S_LGH_LOOK_IN_APP
+Zoek hem in de Telegram-app op je telefoon
+; Look for it in the Telegram app on your phone
+MSG_S_LGH_REMOVE_API_FILE
+Verwijder data/telegram-api.txt als je er een maakte, of werk bij
+; Remove data/telegram-api.txt if you made one, or update
+MSG_S_LGH_CHECK_API_FILE
+Controleer api_id en api_hash in data/telegram-api.txt
+; Check the api_id and api_hash in data/telegram-api.txt
+MSG_S_LGH_TRY_LATER
+Probeer het later opnieuw
+; Try again later
+MSG_S_LGH_NEW_RELEASE
+Zoek naar een nieuwe versie van Amigram
+; Look for a new release of Amigram
+MSG_S_LGH_WAIT_SECONDS
+Telegram vraagt %lu seconden te wachten
+; Telegram asks to wait %lu seconds
+MSG_S_LGH_WAIT_MINUTES
+Telegram vraagt %lu minuten te wachten
+; Telegram asks to wait %lu minutes
+MSG_S_LGH_WAIT_HOURS
+Telegram vraagt %lu uur te wachten
+; Telegram asks to wait %lu hours
+MSG_S_LGH_TRY_LATER_NAME
+Probeer het later opnieuw (%.24s)
+; Try again later (%.24s)
+MSG_S_LGH_CHECK_NETWORK
+Controleer de netwerkverbinding en probeer opnieuw
+; Check the network connection and try again
+MSG_S_LGH_PUT_API_FILE
+Zet je api_id en api_hash in data/telegram-api.txt
+; Put your api_id and api_hash in data/telegram-api.txt
+MSG_S_LGH_WITH_COUNTRY_CODE
+Met de landcode, bijv. +31 612345678
+; With the country code, e.g. +39 3331234567
+MSG_S_HIDDEN_MARK
+ (verborgen)
+;  (hidden)
+MSG_S_IS_TYPING
+ typt...
+;  is typing...
+MSG_S_SOMEONE_IS_TYPING
+iemand typt...
+; someone is typing...
+MSG_S_A_MESSAGE_FURTHER_UP
+een bericht verder omhoog
+; a message further up
+MSG_S_MESSAGE
+Bericht
+; Message
+MSG_S_TOPIC_GENERAL
+Algemeen
+; General
+MSG_S_TOPIC
+Onderwerp
+; Topic
+MSG_S_TOPICS_CHOOSE
+Onderwerpen: kies er links een
+; Topics: choose one on the left
+MSG_S_CHOOSE_A_TOPIC
+Kies een onderwerp in de lijst links
+; Choose a topic in the list on the left
+MSG_S_MORE_RESULTS
+Meer resultaten...
+; More results...
+MSG_S_OLDER_THAT_MATCH
+Oudere berichten die passen
+; Older messages that match
+MSG_S_SAVED_MESSAGES
+Opgeslagen berichten
+; Saved Messages
+MSG_S_MORE_ARCHIVED
+Meer gearchiveerde chats...
+; More archived chats...
+MSG_S_ALL_CHATS
+Alle chats
+; All chats
+MSG_S_BACK_TO_LIST
+Terug naar de chatlijst
+; Back to the chat list
+MSG_S_TOPIC_CLOSED
+Gesloten
+; Closed
+MSG_S_OPEN_NO_AUTH
+kan telegram-auth.bin niet lezen
+; cannot read telegram-auth.bin
+MSG_S_OPEN_NO_REACH
+kan Telegram niet bereiken
+; cannot reach Telegram
+MSG_S_OPEN_NO_ANSWER
+Telegram gaf geen antwoord
+; Telegram did not answer
+MSG_S_OPEN_DROPPED
+de verbinding is verbroken
+; the connection dropped
+MSG_S_UP_PHOTO_SIZE
+Telegram weigert de afmetingen van de foto (breedte + hoogte boven 10000, of boven 20:1)
+; Telegram refused the photo's size (width + height over 10000, or over 20:1)
+MSG_S_UP_PHOTO_FORMAT
+Telegram neemt dit beeldformaat niet aan als foto
+; Telegram does not take this image format as a photo
+MSG_S_UP_PHOTO_DECODE
+Telegram kon het beeld niet decoderen
+; Telegram could not decode the image
+MSG_S_UP_PHOTO_SAVE
+Telegram kon de foto niet bewaren
+; Telegram could not save the photo
+MSG_S_IMG_NO_SIZE
+beeld heeft geen afmetingen
+; image has no size
+MSG_S_IMG_TOO_LARGE
+beeld te groot voor een foto (breedte + hoogte boven 10000)
+; image too large for a photo (width + height over 10000)
+MSG_S_IMG_TOO_LONG
+beeld te langgerekt voor een foto (boven 20:1)
+; image too elongated for a photo (over 20:1)
+MSG_S_IMG_NOT_VALID
+geen geldige JPEG of PNG
+; not a valid JPEG or PNG
+MSG_S_IMG_BAD_JPEG
+geen geldige JPEG (afgekapt of beschadigd)
+; not a valid JPEG (truncated or damaged)
+MSG_S_IMG_BAD_PNG
+geen geldige PNG (afgekapt of beschadigd)
+; not a valid PNG (truncated or damaged)
+MSG_S_UPD_NONE
+Geen update om te installeren
+; No update to install
+MSG_S_UPD_NOT_IN_CHANNEL
+De update staat nog niet in het kanaal
+; The update is not in the channel yet
+MSG_S_UPD_NOT_SIGNED
+De update is niet ondertekend door de auteur
+; The update is not signed by its author
+MSG_S_UPD_BAD_MANIFEST
+Het manifest van de update klopt niet
+; The update's manifest is not right
+MSG_S_UPD_NOT_FOR_SYSTEM
+Geen update voor dit systeem in die versie
+; No update for this system in that version
+MSG_S_UPD_PROGRAM_MISSING
+Het programma staat nog niet in het kanaal
+; The program is not in the channel yet
+MSG_S_UPD_PROGRAM_WRONG
+Het ontvangen programma is niet het ondertekende
+; The program that came is not the signed one
+MSG_S_UPD_OTHER_NAME
+Het programma heet hier niet Amigram: werk het met de hand bij
+; The program is not called Amigram here: update it by hand
+MSG_S_UPD_OLD_NOT_KEPT
+Kon het oude programma niet bewaren als Amigram.old
+; Could not keep the old program as Amigram.old
+MSG_S_UPD_NOT_WRITTEN
+Kon het nieuwe programma niet schrijven: het oude is terug
+; Could not write the new program: the old one is back
+MSG_S_UPD_NOT_CONNECTED
+Niet verbonden met Telegram
+; Not connected to Telegram
+MSG_S_NO_RECENT_FILE
+geen recent bestand in deze chat
+; no recent file in this chat
+MSG_T_ANOTHER_ALPHABET
+(ander alfabet)
+; (another alphabet)
+MSG_T_EMOJI
+(emoji)
+; (emoji)
+MSG_S_TOPIC_NUMBER
+Onderwerp %lu
+; Topic %lu
+MSG_S_DL_NEED_ROOM
+%lu KB nodig, maar %lu KB vrij op %.16s
+; Need %lu KB, only %lu KB free in %.16s
+MSG_S_DL_VOLUME_FULL
+%.20s is vol, gestopt bij %lu KB
+; %.20s is full, stopped at %lu KB
+MSG_S_YOU
+Jij
+; You
+MSG_S_FORWARDED_FROM
+Doorgestuurd van %s
+; Forwarded from %s
+MSG_S_FORWARDED
+Doorgestuurd bericht
+; Forwarded message
+MSG_S_EDITED
+bewerkt
+; edited
+MSG_S_READ_BY_NOBODY
+Nog niemand heeft het gelezen.
+; Nobody has read it yet.
+MSG_S_READ_AND_1_MORE
+en nog 1
+; and 1 more
+MSG_S_READ_AND_MORE
+en nog %lu
+; and %lu more
+MSG_S_THIS_DEVICE
+dit apparaat
+; this device
+MSG_S_LANGUAGE_CODE
+nl
+; en
+MSG_T_CODE_IN_TELEGRAM
+Kijk in je andere Telegram-apps (mobiel/desktop/web) voor de code.
+; Check your other Telegram apps (mobile/desktop/web) for the code.
+MSG_T_CODE_BY_SMS
+Telegram stuurt de code per sms naar je telefoon.
+; Telegram is sending the code by SMS to your phone.
+MSG_T_CODE_BY_CALL
+Telegram belt je telefoon en spreekt de code uit.
+; Telegram will call your phone and speak the code.
+MSG_T_CODE_FLASH_CALL
+Telegram belt: de laatste cijfers van het nummer van de beller zijn de code.
+; Telegram is calling: the last digits of the caller ID are the code.
+MSG_T_CODE_BY_EMAIL
+Kijk in je e-mail voor de code.
+; Check your email for the code.
+MSG_T_CODE_WANTS_EMAIL
+Er komt geen code: Telegram wil dat dit account een login-e-mail toevoegt en bevestigt. Doe dat eenmaal in een officiële Telegram-app en log hier dan opnieuw in.
+; No code is coming: Telegram wants this account to add and verify a login email. Do that once in an official Telegram app, then sign in here again.
+MSG_T_CODE_UNKNOWN_TYPE
+Telegram zei niet waar het de code heen stuurde (bezorgtype 0x%08lx).\n
+MSG_T_REACTION_REMOVED
+Reactie verwijderd.
+; Reaction removed.
+MSG_T_REACTION_SENT
+Reactie verstuurd.
+; Reaction sent.
+MSG_T_HELP_EVERY_DAY
+Elke dag:
+; Every day:
+MSG_T_HELP_TEXT_ENTER_SEND
+  tekst + Enter   verstuur een bericht
+;   text + Enter    send a message
+MSG_T_HELP_ENTER_READ_NEW
+  Enter           lees nieuwe berichten nu
+;   Enter           read new messages now
+MSG_T_HELP_1_2_3
+  1, 2, 3 ...     open chat 1, 2, 3 (of F1..F10, met shift 11..20)
+;   1, 2, 3 ...     open chat 1, 2, 3 (or F1..F10, with shift 11..20)
+MSG_T_HELP_F1_F10_KEEP
+                  F1..F10 bewaren getypte tekst als concept van de chat
+;                   F1..F10 keep text typed as the draft of the chat left
+MSG_T_HELP_0_SAVED_MESSAGES
+  0               Opgeslagen berichten, je cloudlade
+;   0               Saved Messages, your cloud drawer
+MSG_T_HELP_TAB_BACK_TO
+  Tab             terug naar de vorige chat
+;   Tab             back to the previous chat
+MSG_T_HELP_SHIFT_UP_DOWN
+  Shift+Op/Neer   oudere berichten, en terug
+;   Shift+Up/Down   older messages, and back
+MSG_T_HELP_LIST_YOUR_CHATS
+  /list           je chats
+;   /list           your chats
+MSG_T_HELP_HELP_KEY_THIS
+  Help-toets      deze lijst
+;   Help key        this list
+MSG_T_HELP_QUIT_EXIT
+  /quit           stoppen
+;   /quit           exit
+MSG_T_HELP_MORE
+Meer:
+; More:
+MSG_T_HELP_SEARCH_TEXT_FIND
+  /search tekst   zoek een chat in de lijst op naam of gebruikersnaam
+;   /search text    find a chat in the list by name or username
+MSG_T_HELP_ADD_NAME_SEARCH
+  /add naam       zoek op Telegram en voeg een chat toe aan de lijst
+;   /add name       search Telegram and add a chat to the list
+MSG_T_HELP_MOVE_5_1
+  /move 5 1       chat 5 wordt nummer 1, die F1 opent
+;   /move 5 1       chat 5 becomes number 1, the one F1 opens
+MSG_T_HELP_REMOVE_N_REMOVE
+  /remove n       verwijder chat n uit de lijst
+;   /remove n       remove chat n from the list
+MSG_T_HELP_HISTORY_SHOW_THE
+  /history        toon de recente berichten opnieuw
+;   /history        show the recent messages again
+MSG_T_HELP_FIND_WORDS_FIND
+  /find woorden   zoek berichten in deze chat, de nieuwste tien
+;   /find words     find messages in this chat, the newest ten
+MSG_T_HELP_FORWARD_ID_FORWARD
+  /forward [id]   de laatste (of die id) naar Opgeslagen berichten
+;   /forward [id]   forward the latest (or that id) to Saved Messages
+MSG_T_HELP_FORWARDTO_N_ID
+  /forwardto n [id]  stuur de laatste (of die id) door naar chat n
+;   /forwardto n [id]  forward the latest (or that id) to chat n
+MSG_T_HELP_REACT_ID_NAME
+  /react [id] naam   reageer op de laatst ontvangen (of die id):
+;   /react [id] name   react to the last one received (or that id):
+MSG_T_HELP_UP_HEART_FIRE
+                  up heart fire laugh surprise sad party pray
+;                   up heart fire laugh surprise sad party pray
+MSG_T_HELP_CLAP_OK_NONE
+                  clap ok; none verwijdert je reacties
+;                   clap ok; none removes your reactions
+MSG_T_HELP_REACTIONS_EVERY_NAME
+  /reactions      alle namen die /react kent
+;   /reactions      every name /react takes
+MSG_T_HELP_IDS_MESSAGE_IDS
+  /ids            bericht-id's voor elk bericht, aan of uit
+;   /ids            message ids before each message, on or off
+MSG_T_HELP_HIDE_ID_HIDE
+  /hide [id]      verberg de laatst ontvangen (of die id) in een groep
+;   /hide [id]      hide the last one received (or that id) in a group
+MSG_T_HELP_UNHIDE_BRING_BACK
+  /unhide         haal de verborgen berichten van deze chat terug
+;   /unhide         bring back this chat's hidden messages
+MSG_T_HELP_GETFILE_DOWNLOAD_THE
+  /getfile        download het nieuwste bestand hier naar downloads/
+;   /getfile        download the newest file here to downloads/
+MSG_T_HELP_SENDFILE_PATH_SEND
+  /sendfile pad   verstuur een bestand
+;   /sendfile path  send a file
+MSG_T_HELP_PHOTO_PATH_SEND
+  /photo pad      verstuur een JPEG als foto (boven 10 MiB: als bestand)
+;   /photo path     send a JPEG as a photo (over 10 MiB: as a file)
+MSG_T_HELP_WATCH_SEC_READ
+  /watch sec      lees nieuwe berichten elke sec seconden (off: nooit)
+;   /watch sec      read new messages every sec seconds (off: never)
+MSG_T_HELP_RESIZE_REDRAW_AFTER
+  /resize         opnieuw tekenen na een andere venstergrootte
+;   /resize         redraw after the window changed size
+MSG_T_HELP_DIFF_BACKGROUND_CATCH
+  /diff           bijwerken op de achtergrond, aan of uit
+;   /diff           background catch-up, on or off
+MSG_T_HELP_COLOR_COLOURS_ON
+  /color          kleuren, aan of uit
+;   /color          colours, on or off
+MSG_T_HELP_BELL_FLASH_ON
+  /bell           flits bij nieuwe berichten, aan of uit
+;   /bell           flash on new messages, on or off
+MSG_T_HELP_RING_DOES_THIS
+  /ring           klinkt deze chat? /ring on of off wijzigt het
+;   /ring           does this chat ring? /ring on or off changes it
+MSG_T_HELP_MUTE_1H_8H
+  /mute [1h|8h|2d]  demp deze chat op Telegram, voorgoed of een tijdje
+;   /mute [1h|8h|2d]  mute this chat on Telegram, for good or for a while
+MSG_T_HELP_UNMUTE_TAKE_THE
+  /unmute         hef het dempen op
+;   /unmute         take the mute back
+MSG_T_HELP_MARKREAD_MARK_THIS
+  /markread       markeer deze chat als gelezen op elk apparaat
+;   /markread       mark this chat as read on every device
+MSG_T_HELP_MARKUNREAD_MARK_THIS
+  /markunread     markeer deze chat als ongelezen
+;   /markunread     mark this chat as unread
+MSG_T_HELP_VOTE_N_N
+  /vote n [n..]   stem op de laatst getoonde peiling; /vote none trekt in
+;   /vote n [n..]   vote the last poll shown here; /vote none takes it back
+MSG_T_HELP_VOTERS_WHO_VOTED
+  /voters         wie op die peiling stemde, als de stemmen openbaar zijn
+;   /voters         who voted in that poll, when its votes are public
+MSG_T_HELP_TOPICS_THE_TOPICS
+  /topics         de onderwerpen van deze groep, als het een forum is
+;   /topics         the topics of this group, when it is a forum
+MSG_T_HELP_TOPIC_N_ONLY
+  /topic n        alleen onderwerp n uit die lijst; /topic: weer alles
+;   /topic n        only topic n of that list; /topic alone: all again
+MSG_T_HELP_TOPIC_NEW_X
+  /topic new x    nieuw onderwerp x; rename x, close, reopen: het gekozen
+;   /topic new x    a new topic x; rename x, close, reopen: the chosen one
+MSG_T_HELP_UPDATE_A_NEW
+  /update         een nieuwe versie? /update yes installeert hem
+;   /update         a new version? /update yes installs it
+MSG_T_HELP_LOGOUT_LOG_OUT
+  /logout         uitloggen op deze computer (/logout yes)
+;   /logout         log out on this computer (/logout yes)
+MSG_T_HELP_SWAP_SAVED_PEERS
+  /swap /saved /peers  hetzelfde als Tab, 0 en /list
+;   /swap /saved /peers  the same as Tab, 0 and /list
+MSG_T_HELP_SUPPORT_MY_WORK
+Steun mijn werk op Patreon: www.patreon.com/c/kaffeine1
+; Support my work on Patreon: www.patreon.com/c/kaffeine1
+MSG_T_HELP_OR_WITH_A
+of met een eenmalige fooi op Ko-fi: ko-fi.com/kaffeine1
+; or with a one-time tip on Ko-fi: ko-fi.com/kaffeine1
+MSG_T_HELP_CONTRIBUTIONS_ARE_VOLUNTARY
+Bijdragen zijn vrijwillig; er is geen abonnement nodig.
+; Contributions are voluntary; no subscription is required.
+MSG_T_TELEGRAM_KNOWS_THIS_COMPUTER_NO_CODE
+Telegram kent deze computer: geen code nodig.\n
+MSG_T_TELEGRAM_KNOWS_THIS_COMPUTER_SIGNED_IN
+Telegram kent deze computer: ingelogd zonder code.\n
+MSG_T_LOGIN_CODE_SENT
+Inlogcode verstuurd.\n
+MSG_T_RESEND_FAILED_NO_OTHER_WAY_TO
+Opnieuw sturen mislukt: geen andere manier om hem te sturen\n
+MSG_T_RESEND_FAILED_THE_CODE_EXPIRED_PRESS
+Opnieuw sturen mislukt: de code is verlopen, druk op ESC\n
+MSG_T_RESEND_FAILED_TOO_MANY_TRIES_WAIT
+Opnieuw sturen mislukt: te veel pogingen, wacht %.10s s\n
+MSG_T_LOGIN_CODE_SENT_AGAIN
+Inlogcode opnieuw verstuurd.\n
+MSG_T_VERIFYING_PASSWORD
+Wachtwoord controleren
+; Verifying password
+MSG_T_KEY_READY_ASKING_TELEGRAM_TO_CHECK
+Sleutel klaar. Telegram vragen hem te controleren.\n
+MSG_T_THE_ACCOUNT_S_PASSWORD_CHANGED_WHILE
+Het wachtwoord van het account is gewijzigd terwijl dit werd gecontroleerd. Log opnieuw in met het nieuwe.\n
+MSG_T_GETTING_A_QR_CODE_FROM_TELEGRAM
+QR-code ophalen bij Telegram.\n
+MSG_T_THE_QR_CODE_CANNOT_BE_SHOWN
+De QR-code kan hier niet getoond worden.\n
+MSG_T_SCAN_THE_QR_CODE_WITH_TELEGRAM
+Scan de QR-code met Telegram op je telefoon: Instellingen > Apparaten > Desktop koppelen.\n\
+Hij wordt elke 30 seconden vernieuwd. Typ P en druk op Return om je telefoonnummer te gebruiken.\n
+MSG_T_NO_SCAN_IN_TEN_MINUTES
+Geen scan in tien minuten.\n
+MSG_T_SCANNED_YOUR_ACCOUNT_LIVES_ON_TELEGRAM
+Gescand. Je account staat op Telegram DC %s.\n
+MSG_T_STOPPED
+Gestopt.\n
+MSG_T_SIGNED_IN_WITH_THE_QR_CODE
+Ingelogd met de QR-code.\n
+MSG_T_SCANNED
+Gescand.\n
+MSG_T_CONNECTING_TO_TELEGRAM
+Verbinden met Telegram.\n
+MSG_T_YOU_NEED_A_TELEGRAM_ACCOUNT_TO
+Je hebt een Telegram-account nodig om hier in te loggen.\n\
+%s.\n
+MSG_T_PHONE_NUMBER
+Telefoonnummer: 
+; Phone number: 
+MSG_T_USING_PHONE_NUMBER_S
+Telefoonnummer %s wordt gebruikt.\n
+MSG_T_SENDING_LOGIN_CODE_REQUEST
+Inlogcode aanvragen.\n
+MSG_T_USING_TELEGRAM_DC_S
+Telegram DC %s wordt gebruikt.\n
+MSG_T_TYPE_THE_NUMBER_AGAIN_EMPTY_INPUT
+Typ het nummer opnieuw (lege invoer breekt af).\n
+MSG_T_TELEGRAM_LOGIN_CODE_RECEIVED
+\n\
+Telegram-inlogcode ontvangen.\n
+MSG_T_TYPE_THE_TELEGRAM_CODE_AND_PRESS
+Typ de Telegram-code en druk op Return.\n
+MSG_T_NO_CODE_TYPE_S_AND_PRESS
+Geen code? Typ S en druk op Return om hem %s te krijgen.\n
+MSG_T_TELEGRAM_CODE_EMPTY_TO_ABORT
+Telegram-code (leeg om af te breken): 
+; Telegram code (empty to abort): 
+MSG_T_TELEGRAM_OFFERED_NO_OTHER_WAY_TO
+Telegram bood geen andere manier om deze code te sturen.\n
+MSG_T_TELEGRAM_ALLOWS_THAT_IN_LU_SECONDS
+Telegram staat dat toe over %lu seconden: typ dan opnieuw S.\n
+MSG_T_ASKING_TELEGRAM_TO_SEND_THE_CODE
+Telegram vragen de code %s te sturen.\n
+MSG_T_CHECKING_TELEGRAM_CODE
+Telegram-code controleren.\n
+MSG_T_THAT_CODE_HAS_EXPIRED_ASKING_TELEGRAM
+Die code is verlopen. Telegram om een nieuwe vragen.\n
+MSG_T_THAT_CODE_WAS_NOT_ACCEPTED_CHECK
+Die code werd niet geaccepteerd. Bekijk het laatste Telegram-bericht en probeer opnieuw.\n
+MSG_T_2FA_PASSWORD_REQUIRED_CHECKING_IT_DERIVE
+2FA-wachtwoord vereist.\n\
+Controleren leidt een sleutel af met PBKDF2 (100000 rondes SHA-512). Op een trage 68k, zoals een standaard 68020 op 14 MHz, duurt dat een half uur of langer; de puntjes tonen dat het werkt. Als de sleutel klaar is vraagt de client Telegram om een nieuwe uitdaging, zodat het wachten het inloggen niet kost. Voer het wachtwoord in (leeg om af te breken).\n
+MSG_T_2FA_PASSWORD_EMPTY_TO_ABORT
+2FA-wachtwoord, leeg om af te breken: 
+; 2FA password, empty to abort: 
+MSG_T_THAT_PASSWORD_WAS_NOT_ACCEPTED_TRY
+Dat wachtwoord werd niet geaccepteerd. Probeer opnieuw (leeg om af te breken).\n
+MSG_T_LOGIN_COMPLETE
+Inloggen voltooid.\n
+MSG_T_NO_CHATS_AVAILABLE
+Geen chats beschikbaar.\n
+MSG_T_SINGLE_CHATS
+Privéchats:
+; Single chats:
+MSG_T_GROUPS_AND_CHANNELS
+Groepen en kanalen:
+; Groups and channels:
+MSG_T_LU_NEW
+ %lu nieuw
+;  %lu new
+MSG_T_NO_CACHED_CHATS_YET
+Nog geen chats in de cache.\n
+MSG_T_0_SAVED_MESSAGES_YOUR_CLOUD_DRAWER
+0. Opgeslagen berichten (je cloudlade)\n
+MSG_T_TYPE_SOMETHING_TO_SEARCH_FOR
+Typ iets om te zoeken.\n
+MSG_T_NO_CACHED_CHATS_YET_ADD_ONE
+Nog geen chats in de cache. Voeg er een toe met /add @gebruikersnaam.\n
+MSG_T_MATCHES
+Gevonden:\n
+MSG_T_NO_CACHED_CHAT_MATCHES_THAT_NAME
+Geen chat in de cache past bij die naam.\n
+MSG_T_TYPE_THE_NUMBER_TO_SWITCH_CHAT
+Typ het nummer om van chat te wisselen.\n
+MSG_T_USE_REMOVE_NUMBER
+Gebruik /remove <nummer>.\n
+MSG_T_NO_CACHED_CHATS_TO_REMOVE
+Geen chats in de cache om te verwijderen.\n
+MSG_T_CHAT_NUMBER_NOT_FOUND
+Chatnummer niet gevonden.\n
+MSG_T_COULD_NOT_UPDATE_CACHED_CHATS
+Kon de chats in de cache niet bijwerken.\n
+MSG_T_NO_CACHED_CHATS_TO_REORDER
+Geen chats in de cache om te ordenen.\n
+MSG_T_COULD_NOT_SAVE_CHAT_ORDER
+Kon de chatvolgorde niet bewaren.\n
+MSG_T_CANNOT_OPEN
+, kan niet openen
+; , cannot open
+MSG_T_THIS_CHAT_IS_NOT_IN_THE
+Deze chat staat niet in de chatlijst.
+; This chat is not in the chat list.
+MSG_T_ONLY_MESSAGES_IN_GROUPS_AND_CHANNELS
+Alleen berichten in groepen en kanalen kunnen verborgen worden.
+; Only messages in groups and channels can be hidden.
+MSG_T_NO_HIDDEN_MESSAGES_IN_THIS_CHAT
+Geen verborgen berichten in deze chat.
+; No hidden messages in this chat.
+MSG_T_COULD_NOT_SAVE_THE_HIDDEN_MESSAGE
+Kon het verborgen bericht niet bewaren.
+; Could not save the hidden message.
+MSG_T_SAVED_MESSAGES_NEVER_RING
+Opgeslagen berichten klinken nooit.
+; Saved Messages never ring.
+MSG_T_THIS_CHAT_STAYS_QUIET_RING_ON
+Deze chat blijft stil; /ring on laat hem klinken.
+; This chat stays quiet; /ring on lets it ring.
+MSG_T_THIS_CHAT_STAYS_QUIET_IT_IS
+Deze chat blijft stil: hij is gedempt in Telegram, hier of op een ander apparaat.
+; This chat stays quiet: it is muted in Telegram, here or on another device.
+MSG_T_THIS_CHAT_RINGS_BUT_BELL_IS
+Deze chat klinkt, maar /bell staat uit voor elke chat.
+; This chat rings, but /bell is off for every chat.
+MSG_T_THIS_CHAT_RINGS_WHEN_A_MESSAGE
+Deze chat klinkt als er een bericht komt terwijl een andere chat open is.
+; This chat rings when a message arrives while another chat is open.
+MSG_T_CHOOSE_A_CHAT_BEFORE_RING
+Kies een chat voor /ring.
+; Choose a chat before /ring.
+MSG_T_USE_RING_TO_SEE_WHAT_THIS
+Gebruik /ring om te zien wat deze chat doet, /ring on of /ring off om het te wijzigen.
+; Use /ring to see what this chat does, /ring on or /ring off to change it.
+MSG_T_COULD_NOT_SAVE_THIS_CHAT_S
+Kon de geluidskeuze van deze chat niet bewaren.
+; Could not save this chat's ring choice.
+MSG_T_GROUP
+ (groep)
+;  (group)
+MSG_T_GROUP_MESSAGE
+groepsbericht
+; group message
+MSG_T_NEW_MESSAGE
+nieuw bericht
+; new message
+MSG_T_LU_MORE
+(+%lu meer)
+; (+%lu more)
+MSG_T_LU_ELSEWHERE
+(+%lu elders)
+; (+%lu elsewhere)
+MSG_T_REACTIONS_FOR_REACT_MESSAGE_ID_NAME
+\n\
+Reacties voor /react [bericht-id] <naam>:\n
+MSG_T_NONE_REMOVES_YOUR_REACTIONS
+  none verwijdert je reacties\n
+MSG_T_FILE_DRAG_AND_DROP_S
+  bestand slepen en neerzetten: %s
+;   file drag-and-drop: %s
+MSG_T_TOPICS_TOPIC_N_READS_ONE
+Onderwerpen (/topic n leest er een):\n
+MSG_T_NO_TITLE
+(geen titel)
+; (no title)
+MSG_T_LU_NEW_2
+  (%lu nieuw)
+;   (%lu new)
+MSG_T_CLOSED
+  [gesloten]
+;   [closed]
+MSG_T_DRAFT
+  [concept]
+;   [draft]
+MSG_T_READING
+  <- wordt gelezen
+;   <- reading
+MSG_T_LU_READ_LU_OF_LU
+  #%lu gelezen %lu van %lu
+;   #%lu read %lu of %lu
+MSG_T_THE_LU_MOST_ACTIVE_OF_LU
+(de %lu meest actieve van %lu)\n
+MSG_T_OPENING_CHAT
+Chat openen
+; Opening chat
+MSG_T_NO_REPLY_YET_SLOW_LINK_PRESS
+Nog geen antwoord (trage verbinding). Druk op Enter om opnieuw te lezen.\n
+MSG_T_COULD_NOT_LOAD_RECENT_MESSAGES_NOW
+Kon recente berichten nu niet laden (fout %d).\n
+MSG_T_REACTIONS_ON_MESSAGE_LU
+Reacties op bericht %lu:
+; Reactions on message %lu:
+MSG_T_USAGE_TOPIC_NEW_NAME
+Gebruik: /topic new <naam>
+; Usage: /topic new <name>
+MSG_T_USAGE_TOPIC_RENAME_NAME
+Gebruik: /topic rename <naam>
+; Usage: /topic rename <name>
+MSG_T_CHOOSE_THE_TOPIC_FIRST_WITH_TOPIC
+Kies eerst het onderwerp met /topic en het nummer.
+; Choose the topic first with /topic and its number.
+MSG_T_THIS_CHAT_HAS_NO_TOPICS
+Deze chat heeft geen onderwerpen.
+; This chat has no topics.
+MSG_T_NO_ANSWER_FROM_TELEGRAM_TRY_AGAIN
+Geen antwoord van Telegram. Probeer opnieuw.
+; No answer from Telegram. Try again.
+MSG_T_TOPIC_MADE
+Onderwerp gemaakt.
+; Topic made.
+MSG_T_TOPIC_RENAMED
+Onderwerp hernoemd.
+; Topic renamed.
+MSG_T_TOPIC_CLOSED_ONLY_ADMINS_CAN_WRITE
+Onderwerp gesloten: alleen beheerders kunnen erin schrijven.
+; Topic closed: only admins can write in it.
+MSG_T_TOPIC_OPEN_AGAIN
+Onderwerp weer open.
+; Topic open again.
+MSG_T_KEPT_AS_A_DRAFT_IN
+Bewaard als concept in 
+; Kept as a draft in 
+MSG_T_COULD_NOT_KEEP_THE_TEXT_AS
+Kon de tekst niet als concept bewaren (netwerk?).
+; Could not keep the text as a draft (network?).
+MSG_T_DRAFT_2
+Concept: 
+; Draft: 
+MSG_T_SENDFILE_PATH_SEND_A_FILE
+/sendfile pad: verstuur een bestand
+; /sendfile path: send a file
+MSG_T_LOADING_CHATS
+Chats laden...
+; Loading chats...
+MSG_T_NO_CACHED_CHATS_YET_2
+Nog geen chats in de cache.
+; No cached chats yet.
+MSG_T_USE_ADD_NAME_TO_SEARCH_USERS
+Gebruik /add naam om gebruikers of groepen te zoeken.
+; Use /add name to search users or groups.
+MSG_T_USING_CACHED_CHATS
+Chats uit de cache gebruikt.
+; Using cached chats.
+MSG_T_OPENING_SESSION
+Sessie openen...
+; Opening session...
+MSG_T_SLOW_START_RETRYING_ONCE
+Trage start, nog één poging...
+; Slow start, retrying once...
+MSG_T_LOADING_PROFILE
+Profiel laden...
+; Loading profile...
+MSG_T_CHOOSE_A_CHAT
+Kies een chat:
+; Choose a chat:
+MSG_T_CHAT_NUMBER
+\n\
+Chatnummer: 
+MSG_T_TYPE_ADD_NAME_TO_FIND_A
+Typ /add naam om een chat te zoeken.
+; Type /add name to find a chat.
+MSG_T_INPUT_CLOSED
+Invoer gesloten.
+; Input closed.
+MSG_T_CHOOSE_A_CHAT_FIRST_WITH_ADD
+Kies eerst een chat met /add naam.
+; Choose a chat first with /add name.
+MSG_T_NO_REPLY_YET_SLOW_LINK_PRESS_2
+Nog geen antwoord (trage verbinding). Druk op Enter om opnieuw te proberen.\n
+MSG_T_COULD_NOT_READ_MESSAGES_NOW_ERROR
+Kon berichten nu niet lezen (fout %d).\n
+MSG_T_THIS_SYSTEM_HAS_NO_UPDATE_TO
+Dit systeem heeft geen update om te installeren.
+; This system has no update to install.
+MSG_T_UPDATE_SAYS_WHETHER_A_NEW_VERSION
+/update zegt of er een nieuwe versie is; /update yes installeert hem.
+; /update says whether a new version is out; /update yes installs it.
+MSG_T_LOOKING_FOR_A_NEW_VERSION
+Zoeken naar een nieuwe versie...
+; Looking for a new version...
+MSG_T_LOGGING_OUT
+Uitloggen...
+; Logging out...
+MSG_T_TELEGRAM_COULD_NOT_BE_REACHED_NOTHING
+Telegram was niet bereikbaar: er is niets verwijderd. /logout here verwijdert toch de bestanden op deze computer; de sessie blijft dan in de apparatenlijst van Telegram tot je hem vanaf een ander apparaat beëindigt.
+; Telegram could not be reached: nothing was removed. /logout here removes the files on this computer anyway; the session then stays in Telegram's list of devices until you end it from another device.
+MSG_T_LOGOUT_YES_LOGS_OUT_OF_TELEGRAM
+/logout yes logt uit bij Telegram op deze computer: het beëindigt deze sessie bij Telegram, verwijdert telegram-auth.bin en wat hier van het account bewaard is (de chatlijst, verborgen chats; downloads blijven) en stopt. Bij de volgende start volgt het inloggen.
+; /logout yes logs out of Telegram on this computer: it ends this session at Telegram, removes telegram-auth.bin and what is kept here of the account (the chat list, hidden chats; downloads stay) and quits. The next start shows the login.
+MSG_T_LOGGED_OUT_THE_NEXT_START_SHOWS
+Uitgelogd. Bij de volgende start volgt het inloggen.
+; Logged out. The next start shows the login.
+MSG_T_THE_FILES_ARE_REMOVED_FROM_THIS
+De bestanden zijn van deze computer verwijderd. Bij de volgende start volgt het inloggen.
+; The files are removed from this computer. The next start shows the login.
+MSG_T_COLORS_ON
+Kleuren aan.
+; Colors on.
+MSG_T_COLORS_OFF
+Kleuren uit.
+; Colors off.
+MSG_T_BELL_ON
+Bel aan.
+; Bell on.
+MSG_T_BELL_OFF
+Bel uit.
+; Bell off.
+MSG_T_MESSAGE_IDS_ON_REACT_FORWARD_AND
+Bericht-id's aan: /react, /forward en /forwardto nemen het nummer na #.
+; Message ids on: /react, /forward and /forwardto take the number after #.
+MSG_T_MESSAGE_IDS_OFF
+Bericht-id's uit.
+; Message ids off.
+MSG_T_NO_PREVIOUS_CHAT_YET
+Nog geen vorige chat.
+; No previous chat yet.
+MSG_T_CURRENT_CHAT
+Huidige chat: 
+; Current chat: 
+MSG_T_CHOOSE_A_CHAT_2
+\n\
+Kies een chat:\n\
+\n
+MSG_T_TYPE_A_NUMBER_SEARCH_TEXT_OR
+Typ een nummer, /search tekst of /add naam.\n
+MSG_T_CHOOSE_A_CHAT_FIRST_WITH_LIST
+Kies eerst een chat met /list of /add naam.
+; Choose a chat first with /list or /add name.
+MSG_T_USE_FIND_WORDS_IT_SEARCHES_THIS
+Gebruik /find woorden: het doorzoekt de berichten van deze chat.
+; Use /find words: it searches this chat's messages.
+MSG_T_COULD_NOT_SEARCH_NOW
+Kon nu niet zoeken.\n
+MSG_T_NO_MESSAGE_FOUND
+Geen bericht gevonden.\n
+MSG_T_EVERY_TOPIC_AGAIN_HISTORY_SHOWS_THEM
+Weer alle onderwerpen: /history toont ze.
+; Every topic again: /history shows them.
+MSG_T_USE_TOPIC_AND_A_NUMBER_FROM
+Gebruik /topic en een nummer uit /topics.
+; Use /topic and a number from /topics.
+MSG_T_TELEGRAM_DID_NOT_GIVE_THE_TOPICS
+Telegram gaf de onderwerpen niet. Probeer opnieuw.
+; Telegram did not give the topics. Try again.
+MSG_T_NO_TOPIC_WITH_THAT_NUMBER_TOPICS
+Geen onderwerp met dat nummer: /topics toont ze.
+; No topic with that number: /topics lists them.
+MSG_T_TOPIC
+Onderwerp: 
+; Topic: 
+MSG_T_WHAT_YOU_WRITE_GOES_THERE_TOPIC
+ (wat je schrijft gaat daarheen; /topic alleen: alle onderwerpen)\n
+MSG_T_COULD_NOT_READ_MESSAGE_HISTORY_NOW
+Kon de berichtgeschiedenis nu niet lezen.\n
+MSG_T_DOWNLOADING
+Downloaden...
+; Downloading...
+MSG_T_SAVED_TO_S
+Bewaard in %s\n
+MSG_T_FILE_IS_ON_ANOTHER_SERVER_NOT
+Bestand staat op een andere server - nog niet ondersteund.\n
+MSG_T_120S_THE_PART_WAS_REMOVED
+%.120s, het deel is verwijderd.\n
+MSG_T_COULD_NOT_WRITE_TO_DOWNLOADS
+Kon niet schrijven naar downloads/.\n
+MSG_T_NOT_ENOUGH_ROOM_FOR_THAT_FILE
+Niet genoeg ruimte voor dat bestand
+; Not enough room for that file
+MSG_T_TRANSFER_FAILED_110S
+Overdracht mislukt: %.110s\n
+MSG_T_TRANSFER_FAILED_SERVER_ERROR
+Overdracht mislukt (serverfout).\n
+MSG_T_NO_FILE_120S
+Geen bestand: %.120s\n
+MSG_T_DOWNLOAD_FAILED
+Downloaden mislukt.\n
+MSG_T_USAGE_PHOTO_JPEG_OR_PNG_PATH
+Gebruik: /photo <jpeg-of-png-pad> [bijschrift]
+; Usage: /photo <jpeg-or-png-path> [caption]
+MSG_T_USAGE_SENDFILE_PATH
+Gebruik: /sendfile <pad>
+; Usage: /sendfile <path>
+MSG_T_UPLOADING_PHOTO
+Foto uploaden...
+; Uploading photo...
+MSG_T_UPLOADING
+Uploaden...
+; Uploading...
+MSG_T_FILE_SENT_PHOTO_WAS_OVER_10
+Bestand verstuurd (foto was boven 10 MiB).\n
+MSG_T_PHOTO_SENT
+Foto verstuurd.\n
+MSG_T_FILE_SENT
+Bestand verstuurd.\n
+MSG_T_FILE_TOO_BIG_LU_MIB_LIMIT
+Bestand te groot (limiet %lu MiB in deze build).\n
+MSG_T_COULD_NOT_READ_THAT_PHOTO
+Kon die foto niet lezen.\n
+MSG_T_COULD_NOT_READ_THAT_FILE
+Kon dat bestand niet lezen.\n
+MSG_T_THAT_FILE_IS_EMPTY_0_BYTES
+Dat bestand is leeg (0 bytes).\n
+MSG_T_NOT_SENT_AS_A_PHOTO_100S
+Niet als foto verstuurd: %.100s.\n
+MSG_T_UPLOAD_FAILED_100S
+Uploaden mislukt: %.100s\n
+MSG_T_UPLOAD_FAILED
+Uploaden mislukt.\n
+MSG_T_CURRENT_CHAT_SAVED_MESSAGES
+Huidige chat: Opgeslagen berichten\n
+MSG_T_BACKGROUND_CATCH_UP_ON
+Bijwerken op de achtergrond aan.
+; Background catch-up on.
+MSG_T_BACKGROUND_CATCH_UP_OFF
+Bijwerken op de achtergrond uit.
+; Background catch-up off.
+MSG_T_WINDOW_SIZE_UNCHANGED
+Venstergrootte ongewijzigd.
+; Window size unchanged.
+MSG_T_FULL_SCREEN_MODE_IS_NOT_ACTIVE
+Volledig scherm is niet actief.
+; Full-screen mode is not active.
+MSG_T_SEARCH
+Zoeken: 
+; Search: 
+MSG_T_USAGE_MOVE_5_1_MAKES_CHAT
+Gebruik: /move 5 1 maakt chat 5 nummer 1, op F1.
+; Usage: /move 5 1 makes chat 5 number 1, on F1.
+MSG_T_NO_SUCH_CHAT_NUMBER_LIST_SHOWS
+Dat chatnummer bestaat niet: /list toont ze.
+; No such chat number: /list shows them.
+MSG_T_MOVED
+Verplaatst: 
+; Moved 
+MSG_T_THE_CHAT
+de chat
+; the chat
+MSG_T_TO_NUMBER_LU
+ naar nummer %lu
+;  to number %lu
+MSG_T_REMOVE_CHAT_NUMBER
+Chatnummer verwijderen: 
+; Remove chat number: 
+MSG_T_REMOVED
+Verwijderd: 
+; Removed 
+MSG_T_NO_CACHED_CHATS_ADD_ONE_WITH
+Geen chats in de cache. Voeg er een toe met /add naam.
+; No cached chats. Add one with /add name.
+MSG_T_CHAT_NUMBER_2
+Chatnummer: 
+; Chat number: 
+MSG_T_NAME_USERNAME_OR_T_ME_LINK
+Naam, gebruikersnaam of t.me-link: 
+; Name, username or t.me link: 
+MSG_T_COULD_NOT_ADD_THAT_CHAT_TRY
+Kon die chat niet toevoegen. Probeer @gebruikersnaam of een t.me-link.
+; Could not add that chat. Try @username or a t.me link.
+MSG_T_CHAT_ADDED_CACHED_CHATS
+\n\
+Chat toegevoegd. Chats in de cache:\n\
+\n
+MSG_T_TYPE_A_NUMBER_TO_SWITCH
+Typ een nummer om te wisselen.\n
+MSG_T_CHOOSE_A_CHAT_BEFORE_FORWARDING_A
+Kies een chat voor je een bericht doorstuurt.
+; Choose a chat before forwarding a message.
+MSG_T_USE_FORWARDTO_CHAT_NUMBER_MESSAGE_ID
+Gebruik /forwardto <chatnummer> [bericht-id].
+; Use /forwardto <chat-number> [message-id].
+MSG_T_NO_RECENT_MESSAGE_IS_AVAILABLE_TO
+Geen recent bericht beschikbaar om door te sturen.
+; No recent message is available to forward.
+MSG_T_FORWARDED_TO
+Doorgestuurd naar 
+; Forwarded to 
+MSG_T_SAVED_MESSAGES_HAS_NO_MUTE_AND
+Opgeslagen berichten heeft geen dempen en geen leesmarkering.
+; Saved Messages has no mute and no read mark.
+MSG_T_USE_MUTE_OR_MUTE_WITH_A
+Gebruik /mute, of /mute met een tijd: 30m, 1h, 8h, 2d. /unmute heft het op.
+; Use /mute, or /mute with a time: 30m, 1h, 8h, 2d. /unmute takes it back.
+MSG_T_MARKED_AS_UNREAD
+Gemarkeerd als ongelezen.
+; Marked as unread.
+MSG_T_MUTED_ON_TELEGRAM_UNTIL_UNMUTE
+Gedempt op Telegram, tot /unmute.
+; Muted on Telegram, until /unmute.
+MSG_T_MUTED_ON_TELEGRAM_FOR_THAT_LONG
+Zo lang gedempt op Telegram.
+; Muted on Telegram for that long.
+MSG_T_NOT_MUTED_ANY_MORE
+Niet meer gedempt.
+; Not muted any more.
+MSG_T_MARKED_AS_READ
+Gemarkeerd als gelezen.
+; Marked as read.
+MSG_T_TELEGRAM_DID_NOT_TAKE_IT_TRY
+Telegram nam het niet aan. Probeer opnieuw.
+; Telegram did not take it. Try again.
+MSG_T_NO_POLL_SHOWN_HERE_YET_HISTORY
+Hier nog geen peiling getoond: /history toont de recente berichten opnieuw.
+; No poll shown here yet: /history shows the recent messages again.
+MSG_T_THE_VOTES_OF_THAT_POLL_ARE
+De stemmen van die peiling zijn anoniem.
+; The votes of that poll are anonymous.
+MSG_T_WHO_VOTED
+Wie stemde:\n
+MSG_T_VOTE_FIRST_VOTE_THEN_TELEGRAM_SAYS
+Stem eerst (/vote): dan zegt Telegram wie stemde.
+; Vote first (/vote): then Telegram says who voted.
+MSG_T_TELEGRAM_DID_NOT_SAY_WHO_VOTED
+Telegram zei niet wie stemde. Probeer opnieuw.
+; Telegram did not say who voted. Try again.
+MSG_T_THAT_POLL_IS_CLOSED
+Die peiling is gesloten.
+; That poll is closed.
+MSG_T_USE_VOTE_WITH_THE_NUMBERS_OF
+Gebruik /vote met de nummers van je antwoorden (/vote 1 3), of /vote none.
+; Use /vote with the numbers of your answers (/vote 1 3), or /vote none.
+MSG_T_USE_VOTE_WITH_THE_NUMBER_OF
+Gebruik /vote met het nummer van één antwoord, of /vote none.
+; Use /vote with the number of one answer, or /vote none.
+MSG_T_VOTED
+Gestemd.
+; Voted.
+MSG_T_VOTE_TAKEN_BACK
+Stem ingetrokken.
+; Vote taken back.
+MSG_T_THIS_POLL_DOES_NOT_LET_A
+Bij deze peiling kan een stem niet gewijzigd worden.
+; This poll does not let a vote be changed.
+MSG_T_TELEGRAM_DID_NOT_TAKE_THE_VOTE
+Telegram nam de stem niet aan. Probeer opnieuw.
+; Telegram did not take the vote. Try again.
+MSG_T_CHOOSE_A_CHAT_BEFORE_REACTING_TO
+Kies een chat voor je op een bericht reageert.
+; Choose a chat before reacting to a message.
+MSG_T_USE_REACT_MESSAGE_ID_NAME_OR
+Gebruik /react [bericht-id] <naam>, of /react [bericht-id] none; /reactions toont de namen, /ids toont de id's.
+; Use /react [message-id] <name>, or /react [message-id] none; /reactions lists the names, /ids shows the ids.
+MSG_T_NO_MESSAGE_FROM_THE_OTHERS_TO
+Nog geen bericht van anderen om op te reageren.
+; No message from the others to react to yet.
+MSG_T_CHOOSE_A_CHAT_BEFORE_HIDING_A
+Kies een chat voor je een bericht verbergt.
+; Choose a chat before hiding a message.
+MSG_T_USE_HIDE_OR_HIDE_MESSAGE_ID
+Gebruik /hide of /hide <bericht-id>; /unhide haalt ze terug.
+; Use /hide or /hide <message-id>; /unhide brings them back.
+MSG_T_NO_MESSAGE_FROM_THE_OTHERS_TO_2
+Nog geen bericht van anderen om te verbergen.
+; No message from the others to hide yet.
+MSG_T_CHOOSE_A_CHAT_FIRST
+Kies eerst een chat.
+; Choose a chat first.
+MSG_T_USE_FORWARD_OR_FORWARD_MESSAGE_ID
+Gebruik /forward of /forward <bericht-id>.
+; Use /forward or /forward <message-id>.
+MSG_T_FORWARDED_TO_SAVED_MESSAGES
+Doorgestuurd naar Opgeslagen berichten.
+; Forwarded to Saved Messages.
+MSG_T_USE_WATCH_SECONDS_3600_OR_WATCH
+Gebruik /watch <seconden <= 3600> of /watch off.
+; Use /watch <seconds <= 3600> or /watch off.
+MSG_T_AUTO_READ_DISABLED
+Automatisch lezen uit.
+; Auto-read disabled.
+MSG_T_MESSAGE_NOT_CONFIRMED_PRESS_ENTER_TO
+Bericht niet bevestigd. Druk op Enter om te verversen.
+; Message not confirmed. Press Enter to refresh.
+MSG_T_COULD_NOT_SEND_MESSAGE
+Kon bericht niet versturen.
+; Could not send message.
+MSG_T_DROPPED
+Weggelaten: %.280s
+; Dropped: %.280s
+MSG_T_LINE_FULL
+Dat is %u tekens, het maximum voor één bericht.
+; That is %u characters, the most one message holds.
+MSG_T_ELSEWHERE_STATUS
+(+%lu elders) 
+; (+%lu elsewhere) 
+MSG_T_HIDDEN_BACK_1
+%lu verborgen bericht terug; /history toont het.
+; %lu hidden message back; /history shows it.
+MSG_T_HIDDEN_BACK
+%lu verborgen berichten terug; /history toont ze.
+; %lu hidden messages back; /history shows them.
+MSG_T_HIDDEN_FROM_NOW
+#%lu voortaan verborgen; /unhide haalt de %lu hier verborgen terug.
+; #%lu hidden from now on; /unhide brings back the %lu hidden here.
+MSG_T_TELEGRAM_REFUSED
+Telegram weigert: %.48s
+; Telegram refused: %.48s
+MSG_T_TOPIC_MADE_NUMBER
+Onderwerp gemaakt, nummer %lu: wat je schrijft gaat daarheen.
+; Topic made, number %lu: what you write goes there.
+MSG_T_UPD_COULD_NOT_ASK
+Kon @%.32s niet vragen%s%.60s.
+; Could not ask @%.32s%s%.60s.
+MSG_T_UPD_NEWEST
+Je hebt de nieuwste versie, %s.
+; You have the newest version, %s.
+MSG_T_UPD_IS_OUT
+%s %.15s is uit: jij hebt %s. /update yes installeert hem: hij komt van @%.32s, ondertekend door de auteur, en deze versie wordt bewaard als Amigram.old.
+; %s %.15s is out: you have %s. /update yes installs it: it comes from @%.32s, signed by its author, and this version is kept as Amigram.old.
+MSG_T_UPD_FETCHING
+%s %.15s ophalen...
+; Fetching %s %.15s...
+MSG_T_UPD_INSTALLED
+%s %.15s is geïnstalleerd. Stop met /quit en start Amigram opnieuw om hem te gebruiken.
+; %s %.15s is installed. Quit with /quit and start Amigram again to use it.
+MSG_T_UPD_FAILED
+De update is mislukt
+; The update failed
+MSG_T_CAPTION_MAX
+Een bijschrift bevat maximaal %u tekens.
+; A caption holds %u characters at most.
+MSG_T_USE_PEER_NUMBER
+%.64s: gebruik /peer <nummer>
+; %.64s: use /peer <number>
+MSG_T_COULD_NOT_FORWARD
+Kon bericht niet doorsturen: %.80s
+; Could not forward message: %.80s
+MSG_T_NO_REPLY
+geen antwoord
+; no reply
+MSG_T_AUTO_READ_1
+Automatisch lezen elke %lu seconde.
+; Auto-read every %lu second.
+MSG_T_AUTO_READ
+Automatisch lezen elke %lu seconden.
+; Auto-read every %lu seconds.
+MSG_T_SOMEONE_COLON
+iemand:
+; someone:
+MSG_T_THEM_COLON
+de ander:
+; them:
+MSG_T_QUICK_SEND
+Typ een bericht en druk op Enter om het te versturen.
+; Type a message and press Enter to send it.
+MSG_T_QUICK_CHATS
+F1-F10 of een chatnummer: andere chat. 0: Opgeslagen berichten. Tab: terug.
+; F1-F10 or a chat number: change chat. 0: Saved Messages. Tab: back.
+MSG_T_QUICK_COMMANDS
+/list: je chats.  /help: alle commando's.  /quit: stoppen.
+; /list: your chats.  /help: all commands.  /quit: exit.
+MSG_T_SETUP_CANNOT_READ
+Inlogconfiguratie vereist: kan %s niet lezen (%s).\n
+MSG_T_SETUP_NOT_FOUND
+Inlogconfiguratie: %s is niet gevonden.\n
+MSG_T_SETUP_WILL_CREATE
+%s maakt het nu aan.\n
+MSG_T_SETUP_ENTER_API
+Voer de Telegram-API-gegevens voor deze client in.
+; Enter the Telegram API credentials for this client.
+MSG_T_SETUP_SAVED
+%s bewaard.\n
+MSG_T_SIGNED_IN_RENAME
+Ingelogd, maar %s kon niet geschreven worden: hernoem %s ernaar.\n
+MSG_T_NO_SAVED_LOGIN
+Geen bewaarde login gevonden. Inlogassistent start.
+; No saved login found. Starting login wizard.
+MSG_T_SAVED_LOGIN_UNUSABLE
+Bewaarde login is niet bruikbaar. Inlogassistent start.
+; Saved login is not usable. Starting login wizard.
+MSG_T_68000_LOGIN_WHY
+--------------------------------------------------------\n\
+EERSTE LOGIN OP EEN 68000: LEES DIT EERST\n\
+\n\
+De eerste keer inloggen vraagt een Diffie-Hellman-\n\
+sleuteluitwisseling. Op een kale 68000 duurt dat heel lang\n\
+en kan de stack opraken. Doe het liever eenmaal elders:\n
+MSG_T_68000_LOGIN_STEPS
+ 1. Start %s op een snellere Amiga (68020 of beter)\n\
+    of in een emulator (WinUAE, FS-UAE, vAmiga) met het\n\
+    standaardpakket, en log daar in.\n\
+ 2. Kopieer telegram-auth.bin uit die lade naar DEZE\n\
+    lade, naast %s. Als je ook\n\
+    data/telegram-peers.txt kopieert, komt je chatlijst mee.\n\
+ 3. Start dit programma opnieuw: het gebruikt die login\n\
+    en gaat direct naar de chats.\n
+MSG_T_68000_LOGIN_PRESS
+De login werkt dan op beide machines, één tegelijk:\n\
+Telegram sluit een login die het op twee plaatsen tegelijk ziet.\n\
+\n\
+Druk op RETURN om het inloggen hier toch te proberen,\n\
+of Ctrl+C om te stoppen en de stappen hierboven te volgen.\n\
+--------------------------------------------------------\n
+MSG_T_START_LOGIN_COMPLETE
+Inloggen voltooid.
+; Login complete.
+MSG_T_START_NO_CHAT_LIST
+Geen chatlijst in de cache gevonden.
+; No cached chat list found.
+MSG_T_START_USE_ADD
+Gebruik /add naam in %s om gebruikers of groepen te zoeken.\n
+MSG_T_START_OPENING_CHAT
+Chat openen.
+; Opening chat.
+MSG_T_NO_MEMORY_FOR_WINDOW
+Niet genoeg vrij geheugen voor het venster.
+; Not enough free memory for the window.
+MSG_T_NO_GUI_BUILD
+Deze build heeft geen GUI: het is het tekstclientpakket.
+; This build has no GUI: it is the text-client package.
+MSG_T_OLDER_SEPARATOR
+---- oudere berichten -- Shift+Neer: terug naar live -----------------------------
+; ---- older messages -- Shift+Down: back to live ----------------------------------
+MSG_T_LU_NEW_ONE
+ %lu nieuw
+;  %lu new
+MSG_T_LU_MORE_ONE
+(+%lu meer)
+; (+%lu more)
+MSG_T_TOPIC_NEW_ONE
+  (%lu nieuw)
+;   (%lu new)
+MSG_T_BYE
+Tot ziens.
+; Bye.
+MSG_T_YOU_COLON
+Jij:
+; You:
+MSG_T_MON_JAN
+jan
+; Jan
+MSG_T_MON_FEB
+feb
+; Feb
+MSG_T_MON_MAR
+mrt
+; Mar
+MSG_T_MON_APR
+apr
+; Apr
+MSG_T_MON_MAY
+mei
+; May
+MSG_T_MON_JUN
+jun
+; Jun
+MSG_T_MON_JUL
+jul
+; Jul
+MSG_T_MON_AUG
+aug
+; Aug
+MSG_T_MON_SEP
+sep
+; Sep
+MSG_T_MON_OCT
+okt
+; Oct
+MSG_T_MON_NOV
+nov
+; Nov
+MSG_T_MON_DEC
+dec
+; Dec
+MSG_T_HELP_SILENT_TEXT_SEND
+  /silent tekst   verstuur de tekst zonder geluid voor de anderen
+;   /silent text    send the text without a sound for the others
+MSG_T_USE_SILENT_TEXT
+Gebruik: /silent <tekst>
+; Use: /silent <text>
+MSG_T_HELP_BLOCK_UNBLOCK
+  /block /unblock  blokkeer de persoon van deze chat op Telegram, of hef op
+;   /block /unblock  block this chat's person on Telegram, or take it back
+MSG_T_BLOCKED_ON_TELEGRAM
+Geblokkeerd op Telegram: hij of zij kan je niet meer schrijven. /unblock heft het op.
+; Blocked on Telegram: they can no longer write to you. /unblock takes it back.
+MSG_T_NOT_BLOCKED_ANY_MORE
+Niet meer geblokkeerd.
+; Not blocked any more.
+MSG_T_ONLY_A_PERSON_CAN_BE_BLOCKED
+Alleen de privéchat met een persoon kan geblokkeerd worden.
+; Only the private chat with a person can be blocked.
+MSG_T_HELP_PRESS_N
+  /press [n]      toon de knoppen van een bot; /press 2 drukt de tweede
+;   /press [n]      list a bot's buttons; /press 2 presses the second
+MSG_T_NO_BUTTONS_SHOWN_HERE_YET
+Hier nog geen bericht met knoppen getoond (/history toont de laatste).
+; No message with buttons shown here yet (/history shows the last ones).
+MSG_T_THAT_MESSAGE_HAS_NO_BUTTONS
+Dat bericht heeft geen knoppen meer.
+; That message has no buttons any more.
+MSG_T_BUTTONS_PRESS_ONE
+Knoppen (druk er een met /press en het nummer):\n
+MSG_T_NO_SUCH_BUTTON
+Die knop bestaat niet: /press alleen toont ze.
+; No such button: /press alone lists them.
+MSG_T_BUTTON_PRESSED
+Ingedrukt.
+; Pressed.
+MSG_T_BUTTON_NEEDS_TELEGRAM_APP
+Die knop vereist de eigen app van Telegram.
+; That button needs Telegram's own app.
+MSG_T_THE_BOT_SAYS
+De bot zegt: 
+; The bot says: 
+MSG_T_THE_BUTTON_LINK
+De link van de knop: 
+; The button's link: 
+MSG_T_THE_BUTTON_TEXT
+De tekst van de knop: 
+; The button's text: 
+MSG_T_HELP_DEVICES
+  /devices        waar het account open is; /devices end yes sluit de rest
+;   /devices        where the account is open; /devices end yes ends the rest
+MSG_T_THIS_ACCOUNT_IS_OPEN_HERE
+Dit account is hier open:\n
+MSG_T_USE_DEVICES_END_YES
+Gebruik /devices end yes: elk ander apparaat wordt uitgelogd bij Telegram.
+; Use /devices end yes: every other device is logged out of Telegram.
+MSG_T_OTHER_SESSIONS_ENDED
+De andere sessies zijn beëindigd.
+; The other sessions are ended.
+MSG_T_HELP_TRANSLATE
+  /translate      het laatst ontvangen bericht, in jouw taal
+;   /translate      the last message received, in your language
+MSG_T_TRANSLATION
+Vertaling: 
+; Translation: 
+MSG_T_NO_MESSAGE_TO_TRANSLATE
+Hier nog geen bericht ontvangen om te vertalen.
+; No message received here to translate yet.
+MSG_T_COULD_NOT_TRANSLATE
+Telegram heeft het niet vertaald.
+; Telegram did not translate it.
+MSG_T_HELP_LATER
+  /later t tekst  verstuur op tijd t (21:30, 28/11 21:30); /later toont ze
+;   /later t text   send at time t (21:30, 28/11 21:30); /later lists them
+MSG_T_HELP_LATER_SEND
+  /later send n   verstuur gepland bericht n nu; /later delete n wist het
+;   /later send n   send scheduled message n now; /later delete n deletes it
+MSG_T_SCHEDULED_FOR_S
+Gepland voor %s.
+; Scheduled for %s.
+MSG_T_NO_SCHEDULED_MESSAGES_HERE
+Geen geplande berichten in deze chat.
+; No scheduled messages in this chat.
+MSG_T_SCHEDULED_MESSAGES
+Geplande berichten:\n
+MSG_T_NO_SUCH_SCHEDULED_MESSAGE
+Dat geplande bericht bestaat niet: /later toont ze.
+; No such scheduled message: /later lists them.
+MSG_T_SCHEDULED_SENT_NOW
+Nu verstuurd.
+; Sent now.
+MSG_T_SCHEDULED_DELETED
+Gepland bericht verwijderd.
+; Scheduled message deleted.
+MSG_T_USE_LATER
+Gebruik /later 21:30 tekst, /later 28/11 21:30 tekst, /later send n of /later delete n.
+; Use /later 21:30 text, /later 28/11 21:30 text, /later send n or /later delete n.
+MSG_T_THAT_TIME_HAS_PASSED
+Die tijd is voorbij, of meer dan een jaar weg.
+; That time has passed, or is more than a year away.
+MSG_T_HELP_CONTACTS
+  /contacts       je contacten: kies er een om de chat te openen
+;   /contacts       your contacts: pick one to open its chat
+MSG_T_YOUR_CONTACTS
+Je contacten:\n
+MSG_T_NO_CONTACTS
+Dit account heeft geen contacten.\n
+MSG_T_FIRST_CONTACTS
+(De eerste %lu van %lu op naam: /add naam vindt de anderen.)\n
+MSG_T_FORGOT_IT_TYPE_RECOVER
+Vergeten? Typ /recover voor een code per e-mail.\n
+MSG_T_NO_RECOVERY_EMAIL
+Dit account heeft geen herstel-e-mail: alleen de Telegram-apps kunnen het wachtwoord resetten, na een week.\n
+MSG_T_COULD_NOT_SEND_RECOVERY_CODE
+Telegram stuurde geen herstelcode. Probeer opnieuw.\n
+MSG_T_RECOVERY_CODE_SENT_TO_S
+Er is een code gestuurd naar %s.\n
+MSG_T_RECOVERY_CODE_EMPTY_TO_GO_BACK
+Herstelcode, leeg om terug te gaan: 
+; Recovery code, empty to go back: 
+MSG_T_THAT_RECOVERY_CODE_WAS_NOT
+Die code werd niet geaccepteerd, of is verlopen.\n
+MSG_T_PASSWORD_REMOVED_SET_A_NEW
+Ingelogd. Telegram heeft het cloudwachtwoord verwijderd: stel een nieuw in bij de instellingen van Telegram.\n
+MSG_T_HELP_PROFILE
+  /profile        je naam en bio; /profile name A B, /profile bio tekst
+;   /profile        your name and bio; /profile name A B, /profile bio text
+MSG_T_PROFILE_NAME
+Naam: 
+; Name: 
+MSG_T_PROFILE_BIO
+Bio: 
+; Bio: 
+MSG_T_PROFILE_CHANGED
+Profiel gewijzigd.
+; Profile changed.
+MSG_T_USE_PROFILE
+Gebruik /profile, /profile name Voornaam Achternaam of /profile bio tekst.
+; Use /profile, /profile name First Last or /profile bio text.
+MSG_T_BIO_TOO_LONG
+De bio is te lang: maximaal 70 tekens.
+; The bio is too long: 70 letters at most.
+MSG_T_HELP_ADDCONTACT
+  /addcontact     zet deze persoon in je contacten (of: Voornaam Achternaam)
+;   /addcontact     put this chat's person in your contacts (or: First Last)
+MSG_T_HELP_DELCONTACT
+  /delcontact     haal de persoon van deze chat uit je contacten
+;   /delcontact     take this chat's person out of your contacts
+MSG_T_NOW_IN_YOUR_CONTACTS
+Nu in je contacten.
+; Now in your contacts.
+MSG_T_NO_LONGER_IN_YOUR_CONTACTS
+Niet meer in je contacten.
+; No longer in your contacts.
+MSG_T_ONLY_A_PERSON_IN_CONTACTS
+Alleen een persoon kan in je contacten staan.
+; Only a person can be in your contacts.
+MSG_SET_LANGUAGE
+Taal...
+; Language...
+MSG_SETV_ENGLISH
+Engels
+; English
+MSG_RQ_LANGUAGE
+Taal
+; Language
+MSG_RQ_LANG_CHOOSE_IN_LOCALE
+Amigram spreekt de taal die in de Locale-voorkeuren\nis gekozen, en die vragen nu om Engels.\n\nKies daar je taal en kom dan hier terug\nom de vertaling op te halen.
+; Amigram speaks the language chosen in the Locale\npreferences, and they ask for English now.\n\nChoose your language there, then come back here\nto fetch its translation.
+MSG_RQ_LANG_FETCH
+De vertaling naar de taal van de Locale-voorkeuren\nophalen van %s?\n\nHij komt in Catalogs/ naast Amigram en is\nzichtbaar vanaf de volgende start.
+; Fetch the translation into the language of the\nLocale preferences from %s?\n\nIt goes in Catalogs/ next to Amigram and shows\nfrom the next start.
+MSG_ST_FETCHING_THE_TRANSLATION
+Vertaling ophalen...
+; Fetching the translation...
+MSG_RQ_LANG_INSTALLED
+De vertaling naar %s is geïnstalleerd.\n\nStop en start Amigram opnieuw om hem te zien.
+; The translation into %s is installed.\n\nQuit and start Amigram again to see it.
+MSG_ST_NO_TRANSLATION_INTO_YOUR_LANGUAGE
+Nog geen vertaling naar jouw taal
+; No translation into your language yet
+MSG_ST_THE_TRANSLATION_WAS_NOT_INSTALLED
+De vertaling is niet geïnstalleerd
+; The translation was not installed
+MSG_T_HELP_LANGUAGE
+  /language       haal de vertaling op naar je Locale-taal
+;   /language       fetch the translation into your Locale language
+MSG_T_LANG_FETCHING
+Vertaling ophalen...
+; Fetching the translation...
+MSG_T_LANG_INSTALLED
+De vertaling naar %s is geïnstalleerd. Stop met /quit en start Amigram opnieuw om hem te zien.
+; The translation into %s is installed. Quit with /quit and start Amigram again to see it.
+MSG_T_LANG_ENGLISH
+De Locale-voorkeuren vragen om Engels: kies daar eerst je taal.
+; The Locale preferences ask for English: choose your language there first.
+MSG_T_LANG_NONE
+Het updatekanaal heeft nog geen vertaling naar jouw taal.
+; The update channel has no translation into your language yet.
+MSG_T_LANG_FAILED
+De vertaling is niet geïnstalleerd
+; The translation was not installed

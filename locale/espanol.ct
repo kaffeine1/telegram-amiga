@@ -1,0 +1,4581 @@
+## version $VER: amigram.catalog 0.7 (29.11.2026)
+## language español
+## codeset 4
+; Amigram en español. Cada texto conserva los %s, %lu, %d del inglés, en el
+; mismo orden. Texto en Latin-1.
+;
+MSG_MENU_ICONIFY
+Iconificar
+; Iconify
+MSG_MENU_SETTINGS
+Ajustes...
+; Settings...
+MSG_MENU_ABOUT
+Acerca de...
+; About...
+MSG_MENU_HELP
+Ayuda...
+; Help...
+MSG_MENU_SUPPORT
+Apoyar el desarrollo...
+; Support development...
+MSG_MENU_LOGOUT
+Cerrar sesión...
+; Log out...
+MSG_MENU_QUIT
+Salir
+; Quit
+MSG_MENU_EDIT
+Editar
+; Edit
+MSG_MENU_CUT
+Cortar
+; Cut
+MSG_MENU_COPY
+Copiar
+; Copy
+MSG_MENU_PASTE
+Pegar
+; Paste
+MSG_MENU_FINDCHAT
+Buscar en el chat...
+; Find in chat...
+MSG_MENU_FINDALL
+Buscar en todos los chats...
+; Find in all chats...
+MSG_MENU_CHATS
+Chats
+; Chats
+MSG_MENU_REMOVE
+Quitar chat de la lista
+; Remove chat from list
+MSG_MENU_RELOAD
+Recargar lista de chats
+; Reload chat list
+MSG_MENU_ARCHIVE
+Chats archivados
+; Archived chats
+MSG_MENU_TOPIC_NEW
+Nuevo tema...
+; New topic...
+MSG_MENU_SENDFILE
+Enviar archivo...
+; Send file...
+MSG_MENU_SENDPHOTO
+Enviar foto...
+; Send photo...
+MSG_MENU_POLL
+Crear encuesta...
+; Create poll...
+MSG_MENU_EMOJI
+Insertar emoji...
+; Insert emoji...
+MSG_MENU_DEVICES
+Dispositivos...
+; Devices...
+MSG_MENU_CONTACTS
+Contactos...
+; Contacts...
+MSG_MENU_PROFILE
+Mi perfil...
+; My profile...
+MSG_QR_STEP1
+1. Abre Telegram en tu teléfono
+; 1. Open Telegram on your phone
+MSG_QR_STEP2
+2. Ajustes > Dispositivos > Vincular dispositivo
+; 2. Settings > Devices > Link Desktop Device
+MSG_QR_STEP3
+3. Apunta el teléfono a este código
+; 3. Point the phone at this code
+MSG_QR_KEYS
+P: entrar con tu número de teléfono   ESC sale
+; P: log in with your phone number   ESC quits
+MSG_QR_SCAN
+Escanéalo con Telegram en tu teléfono
+; Scan it with Telegram on your phone
+MSG_LOGOUT_TITLE
+Cerrar sesión
+; Log out
+MSG_LOGOUT_BODY
+¿Cerrar la sesión de Telegram en este ordenador?\n\n\
+Amigram termina esta sesión en Telegram y borra lo que\n\
+guarda aquí de la cuenta: telegram-auth.bin, la lista\n\
+de chats, los chats ocultos, los avatares y las fotos en\n\
+caché. Las descargas y los ajustes se conservan.\n\n\
+Después se cierra, y al próximo inicio aparece el acceso.
+MSG_LOGOUT_BUTTONS
+Cerrar sesión|Cancelar
+; Log out|Cancel
+MSG_LOGOUT_OFFLINE_BODY
+No se pudo contactar con Telegram, así que la sesión\n\
+no se ha cerrado allí.\n\n\
+¿Borrar de todos modos lo que Amigram guarda de la cuenta\n\
+en este ordenador? La sesión sigue en la lista de\n\
+dispositivos de Telegram (Ajustes > Dispositivos en tu\n\
+teléfono) hasta que la cierres desde allí.
+MSG_LOGOUT_OFFLINE_BUTTONS
+Borrar aquí|Cancelar
+; Remove here|Cancel
+MSG_LOGOUT_NOT_LOGGED_IN
+Aún no has iniciado sesión
+; Not logged in yet
+MSG_LOGOUT_LOGGING_OUT
+Cerrando sesión...
+; Logging out...
+MSG_LOGOUT_FAILED
+No se cerró la sesión: Telegram no responde
+; Log out failed: Telegram not reached
+MSG_UPDATE_TITLE
+Actualización
+; Update
+MSG_UPDATE_OFFER
+Ha salido Amigram %s: tú tienes la %s.\n\n\
+¿Actualizar ahora? Amigram la descarga del canal\n\
+@%s, comprueba que la firmó su autor y\n\
+guarda esta versión como Amigram.old.
+MSG_UPDATE_BUTTONS
+Actualizar|Más tarde
+; Update|Later
+MSG_UPDATE_FETCHING
+Descargando Amigram %s...
+; Fetching Amigram %s...
+MSG_UPDATE_INSTALLED
+Amigram %s está instalado.\n\n\
+Sal ahora y vuelve a iniciar Amigram para usarlo.\n\
+La versión anterior se guarda como Amigram.old.
+MSG_UPDATE_INSTALLED_BUTTONS
+Salir|Más tarde
+; Quit|Later
+MSG_UPDATE_INSTALLED_STATUS
+Amigram %s instalado: reinícialo
+; Amigram %s installed: start it again
+MSG_UPDATE_FAILED
+La actualización falló
+; The update failed
+MSG_ST_CLEARING_PHOTO_CACHE
+Vaciando la caché de fotos...
+; Clearing photo cache...
+MSG_ST_LIVE_F1_F10_CHATS_AMIGA
+En vivo - F1-F10 chats, Amiga+Q sale
+; Live - F1-F10 chats, Amiga+Q quits
+MSG_ST_TOPIC_OPEN_ENTER_WRITES_IN
+Tema abierto - ENTER escribe en él
+; Topic open - ENTER writes in it
+MSG_ST_OPEN_A_GROUP_WITH_TOPICS
+Abre antes un grupo con temas
+; Open a group with topics first
+MSG_ST_MAKING_THE_TOPIC
+Creando el tema...
+; Making the topic...
+MSG_ST_COULD_NOT_MAKE_THE_TOPIC
+No se pudo crear el tema (¿red?)
+; Could not make the topic (network?)
+MSG_ST_TOPIC_MADE_ENTER_WRITES_IN
+Tema creado - ENTER escribe en él
+; Topic made - ENTER writes in it
+MSG_ST_CLOSING_THE_TOPIC
+Cerrando el tema...
+; Closing the topic...
+MSG_ST_OPENING_THE_TOPIC_AGAIN
+Reabriendo el tema...
+; Opening the topic again...
+MSG_ST_RENAMING_THE_TOPIC
+Renombrando el tema...
+; Renaming the topic...
+MSG_ST_COULD_NOT_CHANGE_THE_TOPIC
+No se pudo cambiar el tema (¿red?)
+; Could not change the topic (network?)
+MSG_ST_TOPIC_RENAMED
+Tema renombrado
+; Topic renamed
+MSG_ST_TOPIC_CLOSED_ONLY_ADMINS_WRITE
+Tema cerrado: solo escriben los admins
+; Topic closed: only admins write in it
+MSG_ST_TOPIC_OPEN_AGAIN
+Tema reabierto
+; Topic open again
+MSG_ST_CHOOSE_A_TOPIC_IN_THE
+Elige antes un tema de la lista
+; Choose a topic in the list first
+MSG_ST_LOGGED_IN_RELAUNCH_TO_CONNECT
+Sesión iniciada - reinicia para conectar
+; Logged in - relaunch to connect
+MSG_ST_GETTING_A_CODE_FROM_TELEGRAM
+Pidiendo un código a Telegram...
+; Getting a code from Telegram...
+MSG_ST_SIGNED_IN_OPENING_YOUR_CHATS
+Sesión iniciada - abriendo tus chats...
+; Signed in - opening your chats...
+MSG_ST_SCANNED_NOW_YOUR_CLOUD_PASSWORD
+Escaneado - ahora tu contraseña en la nube
+; Scanned - now your cloud password
+MSG_ST_ENTER_YOUR_PHONE_NUMBER
+Escribe tu número de teléfono (+...)
+; Enter your phone number (+...)
+MSG_ST_TELEGRAM_OFFERS_NO_OTHER_WAY
+Telegram no ofrece otra forma
+; Telegram offers no other way
+MSG_ST_LOOK_FOR_THE_CODE_IN
+Busca el código en la app de Telegram del teléfono
+; Look for the code in the Telegram app on your phone
+MSG_ST_ASKING_TELEGRAM_TO_RESEND
+Pidiendo a Telegram que lo reenvíe...
+; Asking Telegram to resend...
+MSG_ST_ENTER_YOUR_PHONE_COUNTRY_CODE
+Escribe tu teléfono (+ prefijo del país)
+; Enter your phone (+ country code)
+MSG_ST_CONNECTING_TO_TELEGRAM
+Conectando con Telegram...
+; Connecting to Telegram...
+MSG_ST_NO_CODE_NEEDED_OPENING_YOUR
+Sin código - abriendo tus chats...
+; No code needed - opening your chats...
+MSG_ST_NO_CODE_NEEDED_YOUR_CLOUD
+Sin código - tu contraseña en la nube
+; No code needed - your cloud password
+MSG_ST_2FA_PASSWORD_ENTER_IF_YOU
+Contraseña 2FA (Enter si no tienes)
+; 2FA password (Enter if you have none)
+MSG_ST_OPENING_URL_IN_THE_BROWSER
+Abriendo la URL en el navegador...
+; Opening URL in the browser...
+MSG_ST_URL_COPIED_NO_OPENURL_COMMAND
+URL copiada (no hay comando OpenURL)
+; URL copied (no OpenURL command)
+MSG_ST_COULD_NOT_OPEN_THE_URL
+No se pudo abrir la URL
+; Could not open the URL
+MSG_ST_ASL_LIBRARY_V38_NOT_FOUND
+No se encuentra asl.library V38
+; asl.library V38 not found
+MSG_ST_NAME_TOO_LONG_OR_INVALID
+Nombre demasiado largo o no válido
+; Name too long or invalid
+MSG_ST_SEND_CANCELLED
+Envío cancelado
+; Send cancelled
+MSG_ST_COULD_NOT_START_THE_UPLOAD
+No se pudo iniciar la subida
+; Could not start the upload
+MSG_ST_SENDING_PHOTOS_ESC_CANCELS
+Enviando fotos... (ESC cancela)
+; Sending photos... (ESC cancels)
+MSG_ST_SENDING_FILES_ESC_CANCELS
+Enviando archivos... (ESC cancela)
+; Sending files... (ESC cancels)
+MSG_ST_A_TRANSFER_IS_ALREADY_RUNNING
+Ya hay una transferencia en curso
+; A transfer is already running
+MSG_ST_PHOTO_OVER_10_MIB_SENDING
+Foto de más de 10 MiB; se envía como archivo
+; Photo over 10 MiB; sending as file
+MSG_ST_SENDING_PHOTO_ESC_CANCELS
+Enviando foto... (ESC cancela)
+; Sending photo... (ESC cancels)
+MSG_ST_UPLOADING_ESC_CANCELS
+Subiendo... (ESC cancela)
+; Uploading... (ESC cancels)
+MSG_ST_OPEN_A_CHAT_FIRST
+Abre antes un chat
+; Open a chat first
+MSG_ST_POLLS_ARE_FOR_GROUPS_AND
+Las encuestas son para grupos y canales
+; Polls are for groups and channels
+MSG_ST_POLL_CANCELLED
+Encuesta cancelada
+; Poll cancelled
+MSG_ST_SENDING_THE_POLL
+Enviando la encuesta...
+; Sending the poll...
+MSG_ST_SAVED_MESSAGES_IS_ALWAYS_AVAILABLE
+Mensajes guardados está siempre disponible
+; Saved Messages is always available
+MSG_ST_COULD_NOT_REMOVE_THIS_CHAT
+No se pudo quitar este chat
+; Could not remove this chat
+MSG_ST_NOT_MUTED
+No silenciado
+; Not muted
+MSG_ST_MUTED_FOR_1_HOUR_ON
+Silenciado 1 hora, en todos los dispositivos
+; Muted for 1 hour, on every device
+MSG_ST_MUTED_FOR_8_HOURS_ON
+Silenciado 8 horas, en todos los dispositivos
+; Muted for 8 hours, on every device
+MSG_ST_MUTED_ON_EVERY_DEVICE
+Silenciado en todos los dispositivos
+; Muted on every device
+MSG_ST_MUTED
+Silenciado
+; Muted
+MSG_ST_MUTED_ON_THIS_MACHINE_ONLY
+Silenciado solo en este ordenador
+; Muted on this machine only
+MSG_ST_UNMUTED
+Sonido activado
+; Unmuted
+MSG_ST_COULD_NOT_UNMUTE_ON_TELEGRAM
+No se pudo activar el sonido en Telegram
+; Could not unmute on Telegram
+MSG_ST_COULD_NOT_READ_THIS_CHAT
+No se pudo leer este chat
+; Could not read this chat
+MSG_ST_DELETING_THE_CHAT
+Eliminando el chat...
+; Deleting the chat...
+MSG_ST_LEAVING
+Saliendo...
+; Leaving...
+MSG_ST_COULD_NOT_DELETE_IT_NETWORK
+No se pudo eliminar (¿red?)
+; Could not delete it (network?)
+MSG_ST_COULD_NOT_LEAVE_NETWORK
+No se pudo salir (¿red?)
+; Could not leave (network?)
+MSG_ST_CHAT_DELETED_FOR_BOTH
+Chat eliminado para ambos
+; Chat deleted for both
+MSG_ST_CHAT_DELETED_FOR_YOU_ONLY
+Chat eliminado, solo para ti
+; Chat deleted, for you only
+MSG_ST_LEFT
+Has salido
+; Left
+MSG_ST_RELOADING_CHAT_LIST
+Recargando la lista de chats...
+; Reloading chat list...
+MSG_ST_RELOAD_FAILED
+Falló la recarga
+; Reload failed
+MSG_ST_THAT_FILE_IS_NO_LONGER
+Ese archivo ya no está donde se guardó
+; That file is no longer where it was saved
+MSG_ST_ITS_DRAWER_IS_OPEN_ON
+Su cajón está abierto en el Workbench
+; Its drawer is open on the Workbench
+MSG_ST_HANDED_TO_THE_WORKBENCH
+Entregado al Workbench
+; Handed to the Workbench
+MSG_ST_HANDED_TO_MULTIVIEW
+Entregado a MultiView
+; Handed to MultiView
+MSG_ST_THAT_FILE_IS_A_PROGRAM
+Ese archivo es un programa, no multimedia
+; That file is a program, not media
+MSG_ST_HANDED_TO_THE_MEDIA_PLAYER
+Entregado al reproductor multimedia
+; Handed to the media player
+MSG_ST_THE_MEDIA_PLAYER_DID_NOT
+El reproductor multimedia no arrancó
+; The media player did not start
+MSG_ST_DOWNLOADING_TO_PLAY_ESC_CANCELS
+Descargando para reproducir... (ESC cancela)
+; Downloading to play... (ESC cancels)
+MSG_ST_VOTING
+Votando...
+; Voting...
+MSG_ST_TAKING_THE_VOTE_BACK
+Retirando el voto...
+; Taking the vote back...
+MSG_ST_VOTED
+Votado
+; Voted
+MSG_ST_VOTE_TAKEN_BACK
+Voto retirado
+; Vote taken back
+MSG_ST_COULD_NOT_REACH_TELEGRAM
+No se pudo contactar con Telegram
+; Could not reach Telegram
+MSG_ST_ASKING_WHO_VOTED
+Preguntando quién votó...
+; Asking who voted...
+MSG_ST_FETCHING_THE_WEBP_DATATYPE
+Descargando el datatype WEBP...
+; Fetching the WEBP datatype...
+MSG_ST_STOPPING_THE_POLL
+Deteniendo la encuesta...
+; Stopping the poll...
+MSG_ST_POLL_STOPPED
+Encuesta detenida
+; Poll stopped
+MSG_ST_CHOOSE_A_CHAT_TYPE_OR
+Elige un chat - escribe o ENTER para ver
+; Choose a chat - type or ENTER to browse
+MSG_ST_ENTER_LISTS_ALL_YOUR_CHATS
+ENTER lista TODOS tus chats - o escribe nombre
+; ENTER lists ALL your chats - or type a name
+MSG_ST_COULD_NOT_FORWARD_MESSAGE
+No se pudo reenviar el mensaje
+; Could not forward message
+MSG_ST_COULD_NOT_USE_THAT_DESTINATION
+No se pudo usar ese destino
+; Could not use that destination
+MSG_ST_COULD_NOT_START_FORWARDING
+No se pudo iniciar el reenvío
+; Could not start forwarding
+MSG_ST_DELETING
+Eliminando...
+; Deleting...
+MSG_ST_THE_MESSAGES_COULD_NOT_BE
+No se pudieron eliminar los mensajes
+; The messages could not be deleted
+MSG_ST_SOME_MESSAGES_COULD_NOT_BE
+Algunos mensajes no se pudieron eliminar
+; Some messages could not be deleted
+MSG_ST_LISTING_DESTINATIONS
+Listando destinos...
+; Listing destinations...
+MSG_ST_SEARCHING_DESTINATIONS
+Buscando destinos...
+; Searching destinations...
+MSG_ST_LISTING_YOUR_CHATS
+Listando tus chats...
+; Listing your chats...
+MSG_ST_SEARCHING_TELEGRAM
+Buscando en Telegram...
+; Searching Telegram...
+MSG_ST_CHOOSE_DESTINATION_ESC_CANCELS
+Elige el destino (ESC cancela)
+; Choose destination (ESC cancels)
+MSG_ST_PICK_A_RESULT_CLICK_IT
+Elige un resultado - haz clic (ESC cancela)
+; Pick a result - click it (ESC cancels)
+MSG_ST_SEARCH_FAILED_NETWORK
+Falló la búsqueda (¿red?)
+; Search failed (network?)
+MSG_ST_NO_CHATS_FOUND
+No se encontraron chats
+; No chats found
+MSG_ST_NO_MATCH_TRY_A_NAME
+Sin resultados - prueba un nombre o @usuario
+; No match - try a name or @username
+MSG_ST_READING_THE_ARCHIVE
+Leyendo los chats archivados...
+; Reading the archive...
+MSG_ST_THE_ARCHIVE_IS_EMPTY
+No hay chats archivados
+; The archive is empty
+MSG_ST_COULD_NOT_READ_THE_ARCHIVE
+No se pudieron leer los archivados (¿red?)
+; Could not read the archive (network?)
+MSG_ST_NO_MORE_ARCHIVED_CHATS
+No hay más chats archivados
+; No more archived chats
+MSG_ST_NOT_CONNECTED_NO_SEARCH_YET
+Sin conexión: aún no se puede buscar
+; Not connected: no search yet
+MSG_ST_OPEN_A_CHAT_FIRST_THEN
+Abre antes un chat, luego Buscar en el chat
+; Open a chat first, then Find in chat
+MSG_ST_TYPE_THE_WORDS_TO_FIND
+Escribe lo que buscas y pulsa ENTER
+; Type the words to find, then ENTER
+MSG_ST_SEARCHING_ALL_CHATS
+Buscando en todos los chats...
+; Searching all chats...
+MSG_ST_SEARCHING_THIS_CHAT
+Buscando en este chat...
+; Searching this chat...
+MSG_ST_NO_MESSAGE_FOUND_EDIT_AND
+Ningún mensaje - corrige y pulsa ENTER
+; No message found - edit and ENTER
+MSG_ST_SEARCHING_FURTHER_BACK
+Buscando más atrás...
+; Searching further back...
+MSG_ST_LOADING_THE_MESSAGE
+Cargando el mensaje...
+; Loading the message...
+MSG_ST_FOUND_ANOTHER_HIT_OR_ESC
+Encontrado - otro resultado, o ESC termina
+; Found - another hit, or ESC ends the search
+MSG_ST_THAT_MESSAGE_IS_NO_LONGER
+Ese mensaje ya no está
+; That message is no longer there
+MSG_ST_SEARCH_AGAIN_ENTER
+Buscar de nuevo (ENTER)
+; Search again (ENTER)
+MSG_ST_COULD_NOT_LOAD_IT_NETWORK
+No se pudo cargar (¿red?)
+; Could not load it (network?)
+MSG_ST_MOVE_TELEGRAM_AUTH_BIN_AWAY
+Aparta telegram-auth.bin para iniciar sesión
+; Move telegram-auth.bin away to log in
+MSG_ST_SESSION_CLOSED_RESTART_AMIGRAM_TO
+Sesión cerrada: reinicia Amigram para entrar
+; Session closed: restart Amigram to log in
+MSG_ST_COULD_NOT_SAVE_THE_PAUSE
+No se pudo guardar la pausa entre sonidos
+; Could not save the pause between sounds
+MSG_ST_UPDATES_A_LOOK_ONCE_A
+Actualizaciones: se buscan una vez al día
+; Updates: a look once a day
+MSG_ST_UPDATES_NOT_LOOKED_FOR
+Actualizaciones: no se buscan
+; Updates: not looked for
+MSG_ST_COULD_NOT_SAVE_THE_STICKER
+No se pudo guardar el ajuste de stickers
+; Could not save the sticker setting
+MSG_ST_STICKERS_SHOWN_AS_THEIR_EMOJI
+Stickers: se muestran como su emoji
+; Stickers: shown as their emoji
+MSG_ST_STICKERS_PICTURES_FROM_THE_NEXT
+Stickers: imágenes desde el próximo chat
+; Stickers: pictures from the next chat opened
+MSG_ST_NO_WEBP_DATATYPE_HERE_STICKERS
+Sin datatype WEBP: los stickers siguen en emoji
+; No WEBP datatype here: stickers stay emoji
+MSG_ST_STICKER_PICTURES_NEED_PICTURE_DATATYPE
+Stickers con imagen piden picture.datatype V43
+; Sticker pictures need picture.datatype V43
+MSG_ST_COULD_NOT_SAVE_THE_MARKDOWN
+No se pudo guardar el ajuste de Markdown
+; Could not save the Markdown setting
+MSG_ST_MARKDOWN_BOLD_IS_SENT_AS
+Markdown: **negrita** se envía en negrita
+; Markdown: **bold** is sent as bold
+MSG_ST_MARKDOWN_SENT_AS_TYPED
+Markdown: se envía tal cual
+; Markdown: sent as typed
+MSG_ST_COULD_NOT_SAVE_THE_AREXX
+No se pudo guardar el ajuste de ARexx
+; Could not save the ARexx setting
+MSG_ST_AREXX_PORT_AMIGRAM_OPEN
+Puerto ARexx AMIGRAM: abierto
+; ARexx port AMIGRAM: open
+MSG_ST_AREXX_PORT_CLOSED
+Puerto ARexx: cerrado
+; ARexx port: closed
+MSG_ST_AREXX_SCRIPTS_MAY_SEND_MESSAGES
+Los scripts ARexx pueden enviar mensajes
+; ARexx scripts may send messages
+MSG_ST_AREXX_SCRIPTS_CANNOT_SEND_MESSAGES
+Los scripts ARexx no pueden enviar mensajes
+; ARexx scripts cannot send messages
+MSG_ST_SETTING_UP_PICTURES_ONCE_MAY
+Preparando imágenes, una vez: puede tardar
+; Setting up pictures, once: may take a minute
+MSG_ST_CANCELLING
+Cancelando...
+; Cancelling...
+MSG_ST_FORWARD_CANCELLED
+Reenvío cancelado
+; Forward cancelled
+MSG_ST_ARCHIVE_ESC_GOES_BACK
+Archivados - ESC vuelve atrás
+; Archive - ESC goes back
+MSG_ST_TYPE_ENTER_SENDS_ESC_CANCELS
+Escribe - ENTER envía, ESC cancela
+; Type - ENTER sends, ESC cancels
+MSG_ST_COPIED_TO_CLIPBOARD
+Copiado al portapapeles
+; Copied to clipboard
+MSG_ST_RIGHT_CLICK_A_MESSAGE_FIRST
+Antes haz clic derecho en un mensaje
+; Right-click a message first
+MSG_ST_NOTHING_TO_COPY
+Nada que copiar
+; Nothing to copy
+MSG_ST_CUT_TO_CLIPBOARD
+Cortado al portapapeles
+; Cut to clipboard
+MSG_ST_COPY_FAILED
+Falló la copia
+; Copy failed
+MSG_ST_NOTHING_TO_CUT
+Nada que cortar
+; Nothing to cut
+MSG_ST_CLIPBOARD_IS_EMPTY
+El portapapeles está vacío
+; Clipboard is empty
+MSG_ST_SETTINGS_ESC_CLOSES
+Ajustes - ESC cierra
+; Settings - ESC closes
+MSG_ST_COULD_NOT_SAVE_EMOTICON_SETTING
+No se pudo guardar el ajuste de emoticonos
+; Could not save emoticon setting
+MSG_ST_EMOTICONS_BECOME_EMOJI
+Los emoticonos se convierten en emoji
+; Emoticons become emoji
+MSG_ST_EMOTICONS_STAY_TEXT
+Los emoticonos quedan como texto
+; Emoticons stay text
+MSG_ST_COULD_NOT_SAVE_EMOJI_SETTING
+No se pudo guardar el ajuste de emoji
+; Could not save emoji setting
+MSG_ST_EMOJI_ENABLED
+Emoji activados
+; Emoji enabled
+MSG_ST_EMOJI_DISABLED
+Emoji desactivados
+; Emoji disabled
+MSG_ST_COULD_NOT_SAVE_AVATAR_SETTING
+No se pudo guardar el ajuste de avatares
+; Could not save avatar setting
+MSG_ST_AVATARS_SHOWN
+Avatares visibles
+; Avatars shown
+MSG_ST_AVATARS_OFF_INITIALS_ONLY_NOTHING
+Sin avatares: solo iniciales, nada se descarga
+; Avatars off: initials only, nothing downloaded
+MSG_ST_COULD_NOT_SAVE_PHOTO_SETTING
+No se pudo guardar el ajuste de fotos
+; Could not save photo setting
+MSG_ST_FULL_SIZE_PHOTOS_ON_THE
+Tamaño completo: el visor y Guardar foto como... usan la copia mayor
+; Full-size photos on: the viewer and Save photo as... take the largest copy
+MSG_ST_FULL_SIZE_PHOTOS_OFF
+Fotos a tamaño completo desactivadas
+; Full-size photos off
+MSG_ST_INLINE_PHOTOS_ENABLED
+Fotos en el chat activadas
+; Inline photos enabled
+MSG_ST_INLINE_PHOTOS_DISABLED
+Fotos en el chat desactivadas
+; Inline photos disabled
+MSG_ST_COULD_NOT_SAVE_THE_MEDIA
+No se pudo guardar el reproductor
+; Could not save the media player
+MSG_ST_PLAY_MEDIA_GO_TO_THAT
+Reproducir: con ese programa
+; Play: media go to that program
+MSG_ST_PLAY_THE_WORKBENCH_DECIDES
+Reproducir: decide el Workbench
+; Play: the Workbench decides
+MSG_ST_NOTIFICATION_SOUND_SAVED
+Sonido de notificación guardado
+; Notification sound saved
+MSG_ST_COULD_NOT_SAVE_THE_NOTIFICATION
+No se pudo guardar el sonido de notificación
+; Could not save the notification sound
+MSG_ST_COULD_NOT_SAVE_THE_NEW
+No se pudo guardar el ajuste de mensajes nuevos
+; Could not save the new-message setting
+MSG_ST_BEEP_ON_NEW_MESSAGES_ON
+Pitido con mensajes nuevos: sí
+; Beep on new messages: on
+MSG_ST_BEEP_ON_NEW_MESSAGES_OFF
+Pitido con mensajes nuevos: no
+; Beep on new messages: off
+MSG_ST_PHOTO_DITHERING_LIGHT
+Tramado de fotos: Ligero
+; Photo dithering: Light
+MSG_ST_PHOTO_DITHERING_OFF
+Tramado de fotos: No
+; Photo dithering: Off
+MSG_ST_PHOTO_DITHERING_FULL
+Tramado de fotos: Completo
+; Photo dithering: Full
+MSG_ST_PHOTO_CACHE_LIMIT_UNLIMITED
+Límite de caché de fotos: Sin límite
+; Photo cache limit: Unlimited
+MSG_ST_THAT_MESSAGE_IS_NO_LONGER_2
+Ese mensaje ya no está cargado.
+; That message is no longer loaded.
+MSG_ST_HIDDEN_MESSAGES_SHOWN_AGAIN
+Los mensajes ocultos vuelven a verse
+; Hidden messages shown again
+MSG_ST_MARKING
+Marcando...
+; Marking...
+MSG_ST_COULD_NOT_CHANGE_IT_NETWORK
+No se pudo cambiar (¿red?)
+; Could not change it (network?)
+MSG_ST_MARKED_AS_UNREAD
+Marcado como no leído
+; Marked as unread
+MSG_ST_MARKED_AS_READ
+Marcado como leído
+; Marked as read
+MSG_ST_ARCHIVING
+Archivando...
+; Archiving...
+MSG_ST_BRINGING_IT_BACK
+Desarchivando...
+; Bringing it back...
+MSG_ST_COULD_NOT_MOVE_THE_CHAT
+No se pudo mover el chat
+; Could not move the chat
+MSG_ST_BACK_IN_YOUR_CHATS
+De vuelta en tus chats
+; Back in your chats
+MSG_ST_ARCHIVED_CHATS_MENU_ARCHIVED_CHATS
+Archivado (menú Chats, Chats archivados)
+; Archived (Chats menu, Archived chats)
+MSG_ST_PINNING
+Fijando...
+; Pinning...
+MSG_ST_UNPINNING
+Desfijando...
+; Unpinning...
+MSG_ST_PINNED_TO_THE_TOP
+Fijado arriba
+; Pinned to the top
+MSG_ST_UNPINNED
+Desfijado
+; Unpinned
+MSG_ST_TOO_MANY_PINNED_CHATS_UNPIN
+Demasiados chats fijados - desfija uno
+; Too many pinned chats - unpin one
+MSG_ST_COULD_NOT_CHANGE_THE_PIN
+No se pudo cambiar el fijado
+; Could not change the pin
+MSG_ST_COULD_NOT_SAVE_THIS_CHAT
+No se pudo guardar el sonido de este chat
+; Could not save this chat's sound choice
+MSG_ST_CLICK_TO_SELECT_SHIFT_CLICK
+Clic selecciona, Shift+clic un rango, ESC acaba
+; Click to select, Shift+click a range, ESC ends
+MSG_ST_OPEN_THE_CHAT_AGAIN_TO
+Vuelve a abrir el chat para votar
+; Open the chat again to vote this poll
+MSG_ST_CHOOSE_AT_LEAST_ONE_ANSWER
+Elige al menos una respuesta
+; Choose at least one answer
+MSG_ST_OPENING_THE_CHAT
+Abriendo el chat...
+; Opening the chat...
+MSG_ST_THERE_IS_NOBODY_TO_WRITE
+Aquí no hay nadie a quien escribir
+; There is nobody to write to here
+MSG_ST_THIS_CHAT_DOES_NOT_ALLOW
+Este chat no permite reacciones.
+; This chat does not allow reactions.
+MSG_ST_THIS_CHAT_ALLOWS_ONLY_REACTIONS
+Este chat solo admite reacciones que aquí no se dibujan.
+; This chat allows only reactions this client cannot draw.
+MSG_ST_REPLY_ENTER_SENDS_ESC_CANCELS
+Respuesta - ENTER envía, ESC cancela
+; Reply - ENTER sends, ESC cancels
+MSG_ST_EDITING_ENTER_SAVES_ESC_CANCELS
+Editando - ENTER guarda, ESC cancela
+; Editing - ENTER saves, ESC cancels
+MSG_ST_EDITING_SAVING_CHANGES_THE_FORMATTING
+Editando - al guardar cambia el formato
+; Editing - saving changes the formatting
+MSG_ST_COULD_NOT_DELETE_THIS_MESSAGE
+No se pudo eliminar este mensaje
+; Could not delete this message
+MSG_ST_MESSAGE_HIDDEN_THE_CHAT_S
+Mensaje oculto; el menú del chat lo muestra
+; Message hidden; the chat's menu shows it again
+MSG_ST_COULD_NOT_HIDE_THIS_MESSAGE
+No se pudo ocultar este mensaje
+; Could not hide this message
+MSG_ST_DOWNLOADING_ESC_CANCELS
+Descargando... (ESC cancela)
+; Downloading... (ESC cancels)
+MSG_ST_NOT_PINNED
+No fijado
+; Not pinned
+MSG_ST_PINNED_FOR_BOTH
+Fijado para ambos
+; Pinned for both
+MSG_ST_PINNED_FOR_YOU_ONLY
+Fijado, solo para ti
+; Pinned, for you only
+MSG_ST_PINNED_MEMBERS_NOTIFIED
+Fijado, miembros notificados
+; Pinned, members notified
+MSG_ST_PINNED_FOR_EVERYONE
+Fijado para todos
+; Pinned for everyone
+MSG_ST_TELEGRAM_REFUSED_YOU_CANNOT_PIN
+Telegram lo rechazó: aquí no puedes fijar
+; Telegram refused: you cannot pin here
+MSG_ST_TELEGRAM_REFUSED_YOU_CANNOT_UNPIN
+Telegram lo rechazó: aquí no puedes desfijar
+; Telegram refused: you cannot unpin here
+MSG_ST_FORWARDED_TO_SAVED_MESSAGES
+Reenviado a Mensajes guardados
+; Forwarded to Saved Messages
+MSG_ST_SPOILER_SHOWN
+Spoiler mostrado
+; Spoiler shown
+MSG_ST_SELECTED_DOUBLE_CLICK_TO_REPLY
+Seleccionado - doble clic responde, A+C copia
+; Selected - double-click to reply, A+C copies
+MSG_ST_SELECTED_A_C_COPIES
+Seleccionado - A+C copia
+; Selected - A+C copies
+MSG_ST_MOVING_THE_PIN
+Moviendo el fijado...
+; Moving the pin...
+MSG_ST_COULD_NOT_MOVE_THE_PIN
+No se pudo mover el fijado
+; Could not move the pin
+MSG_ST_LOADING_THE_MENTION
+Cargando la mención...
+; Loading the mention...
+MSG_ST_A_MENTION_CLICK_FOR_THE
+Una mención - clic en @ para la siguiente
+; A mention - click @ for the next
+MSG_ST_THE_LAST_UNREAD_MENTION
+La última mención sin leer
+; The last unread mention
+MSG_ST_NO_UNREAD_MENTIONS_LEFT
+No quedan menciones sin leer
+; No unread mentions left
+MSG_ST_LOADING_THE_PINNED_MESSAGE
+Cargando el mensaje fijado...
+; Loading the pinned message...
+MSG_ST_THE_PINNED_MESSAGE
+El mensaje fijado
+; The pinned message
+MSG_ST_PHOTO_VIEWER_OPEN
+Visor de fotos abierto
+; Photo viewer open
+MSG_ST_COULD_NOT_OPEN_THAT_PHOTO
+No se pudo abrir esa foto
+; Could not open that photo
+MSG_ST_SEARCH_TYPE_TO_FILTER_YOUR
+Buscar: escribe para filtrar (flechas+ENTER)
+; Search: type to filter your chats (arrows+ENTER)
+MSG_ST_OPEN_A_CHAT_FIRST_THEN_2
+Abre antes un chat, luego suelta el archivo
+; Open a chat first, then drop the file
+MSG_ST_SENDING_ESC_CANCELS
+Enviando... (ESC cancela)
+; Sending... (ESC cancels)
+MSG_ST_PHOTO_CACHE_CLEAR_INCOMPLETE_DIRECTORY
+Caché de fotos sin vaciar: falló leer el directorio
+; Photo cache clear incomplete: directory scan failed
+MSG_ST_FILE_SENT_PHOTO_WAS_OVER
+Archivo enviado (la foto pasaba de 10 MiB)
+; File sent (photo was over 10 MiB)
+MSG_ST_PHOTO_SENT
+Foto enviada
+; Photo sent
+MSG_ST_FILE_SENT
+Archivo enviado
+; File sent
+MSG_ST_COULD_NOT_READ_THAT_PHOTO
+No se pudo leer esa foto
+; Could not read that photo
+MSG_ST_COULD_NOT_READ_THAT_FILE
+No se pudo leer ese archivo
+; Could not read that file
+MSG_ST_THAT_FILE_IS_EMPTY_0
+Ese archivo está vacío (0 bytes)
+; That file is empty (0 bytes)
+MSG_ST_PHOTO_UPLOAD_CANCELLED
+Subida de la foto cancelada
+; Photo upload cancelled
+MSG_ST_UPLOAD_CANCELLED
+Subida cancelada
+; Upload cancelled
+MSG_ST_UPLOAD_FAILED
+Falló la subida
+; Upload failed
+MSG_ST_FILE_IS_ON_ANOTHER_SERVER
+Archivo en otro servidor - aún no soportado
+; File is on another server - not supported yet
+MSG_ST_NOT_ENOUGH_ROOM_FOR_THAT
+No hay espacio para ese archivo
+; Not enough room for that file
+MSG_ST_DOWNLOAD_CANCELLED
+Descarga cancelada
+; Download cancelled
+MSG_ST_TRANSFER_FAILED_SERVER_ERROR
+Falló la transferencia (error del servidor)
+; Transfer failed (server error)
+MSG_ST_FILE_NOT_FOUND_OR_REFERENCE
+Archivo no encontrado o referencia caducada
+; File not found or reference expired
+MSG_ST_THAT_DRAWER_NAME_IS_NOT
+Ese nombre de cajón no se puede usar
+; That drawer name is not usable
+MSG_ST_PHOTO_SAVE_CANCELLED
+Guardado de la foto cancelado
+; Photo save cancelled
+MSG_ST_COULD_NOT_READ_THAT_PHOTO_2
+No se pudo leer el formato de esa foto
+; Could not read that photo's format
+MSG_ST_COULD_NOT_OPEN_THE_SAVE
+No se pudo abrir el requester de guardado
+; Could not open the save requester
+MSG_ST_COULD_NOT_SAVE_THAT_PHOTO
+No se pudo guardar esa foto
+; Could not save that photo
+MSG_ST_SENDING_THE_ALBUM
+Enviando el álbum...
+; Sending the album...
+MSG_ST_NO_FILE_COULD_BE_SENT
+No se pudo enviar ningún archivo
+; No file could be sent
+MSG_ST_ALBUM_CANCELLED
+Álbum cancelado
+; Album cancelled
+MSG_ST_QUESTION
+Pregunta
+; Question
+MSG_ST_WHY
+Por qué
+; Why
+MSG_ST_POLL_SENT
+Encuesta enviada
+; Poll sent
+MSG_ST_POLL_NOT_SENT_CREATE_POLL
+Encuesta no enviada (reintenta Crear encuesta)
+; Poll not sent (Create poll... tries again)
+MSG_ST_VOTE_FIRST_THEN_TELEGRAM_SAYS
+Vota antes: luego Telegram dice quién votó
+; Vote first: then Telegram says who voted
+MSG_ST_THIS_ACCOUNT_S_SAVED_MESSAGES
+los Mensajes guardados de esta cuenta
+; this account's Saved Messages
+MSG_ST_WEBP_DATATYPE_INSTALLED_STICKERS_ARE
+Datatype WEBP instalado: stickers con imagen
+; WEBP datatype installed: stickers are pictures
+MSG_ST_DATATYPE_INSTALLED_RESTART_TO_SEE
+Datatype instalado: reinicia para ver stickers
+; Datatype installed: restart to see stickers
+MSG_ST_THE_WEBP_DATATYPE_WAS_NOT
+El datatype WEBP no se instaló
+; The WEBP datatype was not installed
+MSG_ST_THE_WEBP_DATATYPE_IS_NOT
+El datatype WEBP aún no está publicado allí
+; The WEBP datatype is not posted there yet
+MSG_ST_NOT_THE_FILE_EXPECTED_NOTHING
+No es el archivo esperado: nada instalado
+; Not the file expected: nothing installed
+MSG_ST_COULD_NOT_FETCH_THE_WEBP
+No se pudo descargar el datatype WEBP
+; Could not fetch the WEBP datatype
+MSG_ST_NO_OLDER_MESSAGE_MATCHES
+Ningún mensaje anterior coincide
+; No older message matches
+MSG_ST_PASTED
+Pegado
+; Pasted
+MSG_ST_PHOTO_CACHE_CLEARED_LU_FILES
+Caché de fotos vaciada: %lu archivos, %lu.%lu MB
+; Photo cache cleared: %lu files, %lu.%lu MB
+MSG_ST_PHOTO_CACHE_CLEAR_INCOMPLETE_D
+Caché sin vaciar del todo: %d archivos en uso
+; Photo cache clear incomplete: %d files busy
+MSG_ST_TELEGRAM_REFUSED_48S
+Telegram lo rechazó: %.48s
+; Telegram refused: %.48s
+MSG_ST_35S_LU_DIGITS
+%.35s (%lu cifras)
+; %.35s (%lu digits)
+MSG_ST_WAIT_LU_S_THEN_PRESS
+Espera %lu s y pulsa S otra vez
+; Wait %lu s, then press S again
+MSG_ST_FOR_ME_AND_S_FOR
+Para mí y %s|Solo para mí|Cancelar
+; For me and %s|For me only|Cancel
+MSG_ST_D_PHOTOS
+%d fotos
+; %d photos
+MSG_ST_FILE_TOO_BIG_LU_MIB
+Archivo muy grande (límite %lu MiB aquí)
+; File too big (%lu MiB limit on this build)
+MSG_ST_NOT_SENT_AS_A_PHOTO
+No enviado como foto: %.100s
+; Not sent as a photo: %.100s
+MSG_ST_NOT_A_VALID_JPEG_OR
+no es un JPEG o PNG válido
+; not a valid JPEG or PNG
+MSG_ST_UPLOAD_FAILED_100S
+Falló la subida: %.100s
+; Upload failed: %.100s
+MSG_ST_SAVED_TO_160S
+Guardado en %.160s
+; Saved to %.160s
+MSG_ST_COULD_NOT_WRITE_TO_28S
+No se pudo escribir en %.28s
+; Could not write to %.28s
+MSG_ST_TRANSFER_FAILED_160S
+Falló la transferencia: %.160s
+; Transfer failed: %.160s
+MSG_ST_NOT_FOUND_170S
+No encontrado: %.170s
+; Not found: %.170s
+MSG_ST_DOWNLOADS_GO_TO_30S
+Las descargas van a %.30s
+; Downloads go to %.30s
+MSG_ST_DOWNLOADS_24S_THIS_RUN_ONLY
+Descargas: %.24s (solo esta vez)
+; Downloads: %.24s (this run only)
+MSG_ST_SAVED_180S
+Guardado: %.180s
+; Saved: %.180s
+MSG_ST_FETCHING_PHOTO_LU_ESC_CANCELS
+Descargando foto... %lu%% (ESC cancela)
+; Fetching photo... %lu%% (ESC cancels)
+MSG_ST_SENDING_ALBUM_D
+Enviando álbum %d...
+; Sending album %d...
+MSG_ST_ALBUM_NOT_SENT_30S
+Álbum no enviado: %.30s
+; Album not sent: %.30s
+MSG_ST_NO_REPLY
+sin respuesta
+; no reply
+MSG_ST_ALBUM_D_NOT_SENT_30S
+Álbum %d no enviado: %.30s
+; Album %d not sent: %.30s
+MSG_ST_CANCELLED_D_OF_D_FILES
+Cancelado: %d de %d archivos enviados
+; Cancelled: %d of %d files sent
+MSG_ST_STOPPED_AT_FILE_D_OF
+Detenido en el archivo %d de %d: %.20s
+; Stopped at file %d of %d: %.20s
+MSG_ST_PICK_AT_MOST_D_FILES
+Elige como máximo %d archivos a la vez
+; Pick at most %d files at a time
+MSG_ST_POLL_NOT_SENT_30S
+Encuesta no enviada: %.30s
+; Poll not sent: %.30s
+MSG_ST_CHAT_LIST_RELOADED_D_CHATS
+Lista de chats recargada (%d chats)
+; Chat list reloaded (%d chats)
+MSG_ST_SAVED_IN_S_35S
+Guardado en %s%.35s
+; Saved in %s%.35s
+MSG_ST_VOTE_REFUSED_32S
+Voto rechazado: %.32s
+; Vote refused: %.32s
+MSG_ST_NO_REASON_GIVEN
+sin motivo
+; no reason given
+MSG_ST_TELEGRAM_REFUSED_28S
+Telegram lo rechazó: %.28s
+; Telegram refused: %.28s
+MSG_ST_NOT_STOPPED_32S
+No detenida: %.32s
+; Not stopped: %.32s
+MSG_ST_D_LOCAL_ENTER_FORWARDS_LAST
+%d locales - ENTER reenvía (último: en línea)
+; %d local - ENTER forwards (last: online)
+MSG_ST_D_LOCAL_ARROWS_ENTER_LAST
+%d locales - flechas + ENTER (última: en línea)
+; %d local - arrows + ENTER (last row: online)
+MSG_ST_FORWARDED_D_TO_32S
+%d reenviados a %.32s
+; Forwarded %d to %.32s
+MSG_ST_FORWARDED_TO_32S
+Reenviado a %.32s
+; Forwarded to %.32s
+MSG_ST_FORWARD_FAILED_30S
+Falló el reenvío: %.30s
+; Forward failed: %.30s
+MSG_ST_DELETE_D_OF_YOUR_MESSAGES
+¿Eliminar %d de tus mensajes para todos\n\
+y ocultar aquí %d de otras personas?
+MSG_ST_ARCHIVE_NEWEST_D_CHATS_ESC
+Archivados: los %d más recientes - ESC vuelve
+; Archive: newest %d chats - ESC goes back
+MSG_ST_D_FOUND_CLICK_ONE_OR
+%d encontrados - clic o ENTER (ESC acaba)
+; %d found - click one or ENTER (ESC ends)
+MSG_ST_D_FOUND_MORE_BELOW_CLICK
+%d encontrados, hay más - clic o ENTER
+; %d found, more below - click or ENTER
+MSG_ST_D_MORE_FOUND_CLICK_ONE
+%d más encontrados - clic o ENTER
+; %d more found - click one or ENTER
+MSG_ST_TELEGRAM_HAS_CLOSED_THIS_SESSION
+Telegram ha cerrado esta sesión (%.31s).\n\
+\n\
+Ocurre cuando el mismo telegram-auth.bin se usa en dos\n\
+ordenadores a la vez, o cuando la sesión se cierra desde\n\
+otro dispositivo. Telegram no la vuelve a abrir: hace falta\n\
+iniciar sesión de nuevo.\n\
+\n\
+Entrar de nuevo aparta el archivo viejo como\n\
+telegram-auth-closed.bin y sale: el próximo inicio muestra\n\
+el acceso.
+MSG_ST_PASTED_LU_OF_LU_CHARACTERS
+Pegados %lu de %lu caracteres (editor lleno)
+; Pasted %lu of %lu characters (composer full)
+MSG_ST_PASTED_ENTER_SENDS_LU_MESSAGES
+Pegado - ENTER envía %lu mensajes
+; Pasted - ENTER sends %lu messages
+MSG_ST_PLAY_HANDS_VIDEOS_AND_SOUNDS
+Reproducir entrega vídeos y sonidos a\n\
+%s
+MSG_ST_PHOTO_CACHE_LIMIT_LU_MB
+Límite de caché de fotos: %lu MB
+; Photo cache limit: %lu MB
+MSG_ST_PINNED_D_OF_D_CLICK
+Fijado %d de %d - clic en la barra: siguiente
+; Pinned %d of %d - click the bar for the next
+MSG_ST_DROP_AT_MOST_D_FILES
+Suelta como máximo %d archivos a la vez
+; Drop at most %d files at a time
+MSG_ST_SENDING_20S_LU_LU_KB
+Enviando %.20s %lu%% %lu KB/s
+; Sending %.20s %lu%% %lu KB/s
+MSG_ST_SENDING_20S_LU_ESC_CANCELS
+Enviando %.20s %lu%% (ESC cancela)
+; Sending %.20s %lu%% (ESC cancels)
+MSG_ST_S_LU_LU_KB_S
+%s %lu%% %lu KB/s (ESC cancela)
+; %s %lu%% %lu KB/s (ESC cancels)
+MSG_ST_UPLOADING
+Subiendo
+; Uploading
+MSG_ST_DOWNLOADING
+Descargando
+; Downloading
+MSG_ST_S_LU_ESC_CANCELS
+%s %lu%% (ESC cancela)
+; %s %lu%% (ESC cancels)
+MSG_ST_ALBUM_SENT_LAST_NOT_1
+%d álbum enviado, el último no: %.24s
+; %d album sent, the last not: %.24s
+MSG_ST_ALBUMS_SENT_LAST_NOT
+%d álbumes enviados, el último no: %.24s
+; %d albums sent, the last not: %.24s
+MSG_ST_ALBUM_SENT_PHOTO_1
+Álbum enviado: %d foto
+; Album sent: %d photo
+MSG_ST_ALBUM_SENT_PHOTOS
+Álbum enviado: %d fotos
+; Album sent: %d photos
+MSG_ST_ALBUM_SENT_FILE_1
+Álbum enviado: %d archivo
+; Album sent: %d file
+MSG_ST_ALBUM_SENT_FILES
+Álbum enviado: %d archivos
+; Album sent: %d files
+MSG_ST_ALBUMS_SENT_PHOTOS
+%d álbumes enviados: %d fotos
+; %d albums sent: %d photos
+MSG_ST_ALBUMS_SENT_FILES
+%d álbumes enviados: %d archivos
+; %d albums sent: %d files
+MSG_ST_SKIPPED
+, %d omitidos
+; , %d skipped
+MSG_ST_NO_PHOTO_SENT
+Ninguna foto enviada: %.30s
+; No photo sent: %.30s
+MSG_ST_NO_FILE_SENT
+Ningún archivo enviado: %.30s
+; No file sent: %.30s
+MSG_ST_NONE_WAS_READABLE
+ninguno se podía leer
+; none was readable
+MSG_ST_FILES_SENT_1
+%d archivo enviado
+; %d file sent
+MSG_ST_FILES_SENT
+%d archivos enviados
+; %d files sent
+MSG_ST_MESSAGE_DELETED_1
+%d mensaje eliminado
+; %d message deleted
+MSG_ST_MESSAGES_DELETED
+%d mensajes eliminados
+; %d messages deleted
+MSG_ST_MESSAGE_DELETED_BOTH_1
+%d mensaje eliminado para ambos
+; %d message deleted for both
+MSG_ST_MESSAGES_DELETED_BOTH
+%d mensajes eliminados para ambos
+; %d messages deleted for both
+MSG_ST_ARCHIVE_OFFLINE_1
+Archivados (sin red): %d chat - ESC vuelve
+; Archive (offline): %d chat - ESC goes back
+MSG_ST_ARCHIVE_OFFLINE
+Archivados (sin red): %d chats - ESC vuelve
+; Archive (offline): %d chats - ESC goes back
+MSG_ST_ARCHIVE_CHATS_1
+Archivados: %d chat - ESC vuelve atrás
+; Archive: %d chat - ESC goes back
+MSG_ST_ARCHIVE_CHATS
+Archivados: %d chats - ESC vuelve atrás
+; Archive: %d chats - ESC goes back
+MSG_ST_ARCHIVE_CLICK_1
+Archivados: %d chat - clic en uno, ESC vuelve
+; Archive: %d chat - click one, ESC goes back
+MSG_ST_ARCHIVE_CLICK
+Archivados: %d chats - clic en uno, ESC vuelve
+; Archive: %d chats - click one, ESC goes back
+MSG_ST_PAUSE_OFF
+Pausa entre sonidos: no, suena cada mensaje
+; Pause between sounds: off, every message rings
+MSG_ST_PAUSE_5S
+Pausa entre sonidos: 5 segundos
+; Pause between sounds: 5 seconds
+MSG_ST_PAUSE_10S
+Pausa entre sonidos: 10 segundos
+; Pause between sounds: 10 seconds
+MSG_ST_PAUSE_30S
+Pausa entre sonidos: 30 segundos
+; Pause between sounds: 30 seconds
+MSG_ST_PAUSE_1MIN
+Pausa entre sonidos: 1 minuto
+; Pause between sounds: 1 minute
+MSG_ST_NEW_MESSAGES_OFF
+Mensajes nuevos: no
+; New messages: off
+MSG_ST_NEW_MESSAGES_TITLE
+Mensajes nuevos: número en el título
+; New messages: count in title
+MSG_ST_NEW_MESSAGES_POPUP
+Mensajes nuevos: número y aviso
+; New messages: count and pop-up
+MSG_ST_NEW_MESSAGES_TEXT
+Mensajes nuevos: aviso con el texto
+; New messages: pop-up with the text
+MSG_ST_EDIT_TOO_LONG
+Demasiado largo: una edición es un mensaje
+; Too long: an edit is one message
+MSG_ST_EDIT_NOT_SAVED
+No guardado - ENTER reintenta, ESC desiste
+; Not saved - ENTER tries again, ESC gives up
+MSG_ST_FIND_ALL_PROMPT
+Todos los chats: escribe, ENTER busca, ESC sale
+; All chats: type, ENTER searches (ESC ends)
+MSG_ST_FIND_CHAT_PROMPT
+Buscar en chat: palabras o fecha, ENTER (ESC)
+; Find in chat: words or a date, ENTER (ESC ends)
+MSG_ST_CODE_IN_TELEGRAM
+Código enviado a Telegram en tu teléfono
+; Code sent in Telegram on your phone
+MSG_ST_CODE_BY_SMS
+Código enviado por SMS
+; Code sent by SMS
+MSG_ST_CODE_BY_CALL
+Telegram te llama con el código
+; Telegram is calling with the code
+MSG_ST_CODE_FLASH_CALL
+Lee el código de la llamada entrante
+; Read the code from the incoming call
+MSG_ST_CODE_BY_EMAIL
+Código enviado a tu correo
+; Code sent to your email
+MSG_ST_CODE_WANTS_EMAIL
+Telegram pide antes un correo de acceso
+; Telegram wants a login email first
+MSG_ST_CODE_UNKNOWN
+Telegram no dijo adónde envió el código
+; Telegram did not say where it sent the code
+MSG_ST_REACT_NOT_ALLOWED
+Este chat no permite esa reacción.
+; This chat does not allow that reaction.
+MSG_ST_REACT_TOO_MANY
+Este mensaje tiene demasiadas reacciones.
+; This message has too many different reactions.
+MSG_ST_REACT_CANNOT
+No puedes reaccionar en este chat.
+; You cannot react in this chat.
+MSG_ST_REACT_MESSAGE_GONE
+Este mensaje ya no está disponible.
+; This message is no longer available.
+MSG_ST_REACT_PREMIUM
+Esa reacción requiere Telegram Premium.
+; That reaction requires Telegram Premium.
+MSG_ST_REACT_WAIT
+Espera antes de volver a reaccionar.
+; Please wait before reacting again.
+MSG_ST_REACT_FAILED
+No se pudo cambiar la reacción. Reinténtalo.
+; Could not change the reaction. Please try again.
+MSG_ST_REACTION_REMOVED
+Reacción quitada
+; Reaction removed
+MSG_ST_REACTION_SENT
+Reacción enviada
+; Reaction sent
+MSG_ST_LG_NUMBER_INVALID
+Ese número no es válido
+; That number is not valid
+MSG_ST_LG_NUMBER_BANNED
+Telegram ha bloqueado este número
+; Telegram has banned this number
+MSG_ST_LG_TOO_MANY_CODES
+Demasiados códigos pedidos para este número
+; Too many codes asked for this number
+MSG_ST_LG_TOO_MANY_PASSWORDS
+Demasiados intentos de contraseña
+; Too many password attempts
+MSG_ST_LG_WRONG_CODE
+Código incorrecto - inténtalo de nuevo
+; Wrong code - try again
+MSG_ST_LG_CODE_FIRST
+Escribe antes el código
+; Type the code first
+MSG_ST_LG_CODE_EXPIRED
+Ese código ha caducado
+; That code has expired
+MSG_ST_LG_NO_ACCOUNT
+No hay cuenta de Telegram con este número
+; No Telegram account for this number
+MSG_ST_LG_WRONG_PASSWORD
+Contraseña incorrecta - inténtalo de nuevo
+; Wrong password - try again
+MSG_ST_LG_START_OVER
+Telegram pide empezar de nuevo
+; Telegram asks to start over
+MSG_ST_LG_CODE_NOT_SENT
+Telegram no pudo enviar el código
+; Telegram could not send the code
+MSG_ST_LG_NO_OTHER_WAY
+No hay otra forma de enviar este código
+; No other way to send this code
+MSG_ST_LG_KEY_REFUSED
+Telegram rechazó la clave de este programa
+; Telegram refused this program's key
+MSG_ST_LG_LIMITING
+Telegram limita los accesos desde esta app
+; Telegram is limiting logins from this app
+MSG_ST_LG_NEWER_APP
+Telegram pide una app más nueva para entrar
+; Telegram wants a newer app to log in
+MSG_ST_LG_TOO_MANY_ATTEMPTS
+Demasiados intentos
+; Too many attempts
+MSG_ST_LG_REFUSED
+Telegram rechazó el acceso
+; Telegram refused the login
+MSG_ST_LG_NO_REACH
+No se pudo contactar con Telegram
+; Could not reach Telegram
+MSG_ST_LG_NO_KEY_FILE
+Falta el archivo de clave de este programa
+; This program's key file is missing
+MSG_ST_LG_TYPE_NUMBER
+Escribe tu número de teléfono
+; Type your phone number
+MSG_ST_UPDATE_OUT
+Salió %.16s %s: tienes la %s. Ver Acerca de
+; %.16s %s is out: you have %s. See About
+MSG_ST_OFFLINE_WHY
+Sin conexión: %.38s
+; Offline: %.38s
+MSG_ST_OFFLINE_CACHE
+Sin conexión (caché) - Amiga+Q sale
+; Offline (cache) - Amiga+Q quits
+MSG_ST_OPENING
+Abriendo %.40s...
+; Opening %.40s...
+MSG_ST_LIVE
+En vivo - F1-F10 chats, Amiga+Q sale
+; Live - F1-F10 chats, Amiga+Q quits
+MSG_ST_READ_ONLY
+Solo lectura - F1-F10 chats, Amiga+Q sale
+; Read-only - F1-F10 chats, Amiga+Q quits
+MSG_ST_NO_CHAT_CACHE
+No se encuentra la caché de chats
+; Chat cache not found
+MSG_ST_CHAT_CACHE_EMPTY
+No hay chats en la caché
+; No chats in the cache
+MSG_ST_GETTING_CODE
+Pidiendo un código a Telegram...
+; Getting a code from Telegram...
+MSG_ST_CONNECTING
+Conectando con Telegram...
+; Connecting to Telegram...
+MSG_ST_PREVIEWS_SHOWN
+Los chats muestran su último mensaje
+; Chats show their last message
+MSG_ST_PREVIEWS_HIDDEN
+Los chats muestran solo su nombre
+; Chats show their name only
+MSG_ST_COULD_NOT_SAVE_THE_PREVIEWS
+No se pudo guardar el ajuste de vistas previas
+; Could not save the previews setting
+MSG_ST_TYPING_SHOWN
+Los demás ven cuando escribes
+; Others see when you are typing
+MSG_ST_TYPING_NOT_SHOWN
+Los demás no ven cuando escribes
+; Others do not see when you type
+MSG_ST_COULD_NOT_SAVE_THE_TYPING
+No se pudo guardar el ajuste de escritura
+; Could not save the typing setting
+MSG_ST_SENT_WITHOUT_SOUND
+Enviado sin sonido
+; Sent without sound
+MSG_ST_ASKING_WHO_READ
+Preguntando quién lo leyó...
+; Asking who read it...
+MSG_ST_WHO_READ_SMALL_GROUPS
+Telegram lo dice solo en grupos pequeños
+; Telegram tells it in small groups only
+MSG_ST_WHO_READ_ONE_WEEK
+Telegram lo dice solo durante una semana
+; Telegram tells it for a week only
+MSG_ST_ASKING_TELEGRAM
+Preguntando a Telegram...
+; Asking Telegram...
+MSG_ST_BLOCKED_ON_TELEGRAM
+Bloqueado en Telegram
+; Blocked on Telegram
+MSG_ST_UNBLOCKED_ON_TELEGRAM
+Ya no está bloqueado
+; Not blocked any more
+MSG_ST_COULD_NOT_BLOCK
+No se pudo bloquear (¿red?)
+; Could not block (network?)
+MSG_ST_COULD_NOT_UNBLOCK
+No se pudo desbloquear (¿red?)
+; Could not unblock (network?)
+MSG_ST_READING_THE_BUTTONS
+Leyendo los botones...
+; Reading the buttons...
+MSG_ST_NO_BUTTONS_ANY_MORE
+Ese mensaje ya no tiene botones
+; That message has no buttons any more
+MSG_ST_ASKING_THE_BOT
+Preguntando al bot...
+; Asking the bot...
+MSG_ST_BUTTON_PRESSED
+Botón pulsado
+; Button pressed
+MSG_ST_BUTTON_NEEDS_TELEGRAM_APP
+Ese botón requiere la app oficial de Telegram
+; That button needs Telegram's own app
+MSG_ST_THE_BOT_DID_NOT_ANSWER
+El bot no lo aceptó. Inténtalo de nuevo.
+; The bot did not take it. Try again.
+MSG_ST_GOING_TO_THAT_DAY
+Yendo a ese día...
+; Going to that day...
+MSG_ST_THE_CHAT_FROM_THAT_DAY
+El chat desde ese día
+; The chat from that day on
+MSG_ST_NO_MESSAGE_FROM_THAT_DAY
+Ningún mensaje desde ese día
+; No message from that day on
+MSG_ST_OPENING_THE_COMMENTS
+Abriendo los comentarios...
+; Opening the comments...
+MSG_ST_COMMENTS_ESC_GOES_BACK
+Comentarios: ESC vuelve al canal
+; Comments: ESC goes back to the channel
+MSG_ST_THIS_POST_TAKES_NO_COMMENTS
+Esta publicación no admite comentarios
+; This post takes no comments
+MSG_ST_BACK_TO_THE_CHANNEL
+Volviendo al canal...
+; Back to the channel...
+MSG_ST_READING_THE_DEVICES
+Leyendo los dispositivos...
+; Reading the devices...
+MSG_ST_OTHER_SESSIONS_ENDED
+Las demás sesiones están cerradas
+; The other sessions are ended
+MSG_ST_COULD_NOT_END_THEM
+No se pudieron cerrar (¿red?)
+; Could not end them (network?)
+MSG_ST_TRANSLATING
+Traduciendo...
+; Translating...
+MSG_ST_COULD_NOT_TRANSLATE
+Telegram no lo tradujo
+; Telegram did not translate it
+MSG_ST_ONLY_TELEGRAM_S_APPS_OPEN
+Ese enlace solo lo abren las apps de Telegram
+; Only Telegram's own apps open that link
+MSG_ST_WRITE_THE_MESSAGE_THEN_SEND
+Escribe el mensaje, luego Enviar más tarde...
+; Write the message, then Send later...
+MSG_ST_WRITE_THE_TIME_AS
+Escribe la hora como 21:30 o 28/11 21:30
+; Write the time as 21:30 or 28/11 21:30
+MSG_ST_THAT_TIME_HAS_PASSED
+Esa hora ya pasó, o falta más de un año
+; That time has passed, or is a year away
+MSG_ST_SCHEDULED_FOR_S
+Programado para %s
+; Scheduled for %s
+MSG_ST_READING_THE_SCHEDULED
+Leyendo los mensajes programados...
+; Reading the scheduled messages...
+MSG_ST_NO_SCHEDULED_MESSAGES
+No hay mensajes programados en este chat
+; No scheduled messages in this chat
+MSG_ST_SCHEDULED_SENT_NOW
+Enviado ahora
+; Sent now
+MSG_ST_SCHEDULED_DELETED
+Mensaje programado eliminado
+; Scheduled message deleted
+MSG_ST_READING_YOUR_CONTACTS
+Leyendo tus contactos...
+; Reading your contacts...
+MSG_ST_THIS_ACCOUNT_HAS_NO
+Esta cuenta no tiene contactos
+; This account has no contacts
+MSG_ST_YOUR_CONTACTS_CLICK_ONE
+Tus contactos: clic en uno, ESC vuelve
+; Your contacts: click one, ESC goes back
+MSG_ST_FIRST_D_OF_LU_CONTACTS
+Primeros %d de %lu por nombre: clic, ESC vuelve
+; First %d of %lu by name: click one, ESC back
+MSG_ST_ASKING_FOR_A_RECOVERY_CODE
+Pidiendo un código de recuperación...
+; Asking Telegram for a recovery code...
+MSG_ST_CODE_SENT_TO_S
+Código enviado a %.22s: escríbelo
+; Code sent to %.22s: type it
+MSG_ST_NO_RECOVERY_EMAIL
+Esta cuenta no tiene correo de recuperación
+; This account has no recovery email
+MSG_ST_READING_YOUR_PROFILE
+Leyendo tu perfil...
+; Reading your profile...
+MSG_ST_PROFILE_CHANGED
+Perfil cambiado
+; Profile changed
+MSG_ST_THE_BIO_IS_TOO_LONG
+Biografía muy larga: 70 letras como máximo
+; The bio is too long: 70 letters at most
+MSG_ST_NOW_IN_YOUR_CONTACTS
+Ahora está en tus contactos
+; Now in your contacts
+MSG_ST_RENAMED_IN_YOUR_CONTACTS
+Renombrado en tus contactos
+; Renamed in your contacts
+MSG_ST_NO_LONGER_IN_YOUR_CONTACTS
+Ya no está en tus contactos
+; No longer in your contacts
+MSG_ST_REPLY_QUOTING_ENTER_SENDS
+Respuesta con cita - ENTER envía, ESC cancela
+; Reply quoting it - ENTER sends, ESC cancels
+MSG_ST_SENT_WITHOUT_THE_QUOTE
+Enviado sin la cita (no está en el texto)
+; Sent without the quote (not found in the text)
+MSG_ST_NEW_MESSAGES_RUN_THAT_SCRIPT
+Los mensajes nuevos ejecutan ese script
+; New messages run that script
+MSG_ST_NO_SCRIPT_FOR_NEW_MESSAGES
+Sin script para mensajes nuevos
+; No script for new messages
+MSG_ST_COULD_NOT_SAVE_THE_SCRIPT
+No se pudo guardar el nombre del script
+; Could not save the script's name
+MSG_ST_UPDATES_INSTALL_BY_THEMSELVES
+Las actualizaciones firmadas se instalan solas
+; Updates install by themselves, if signed
+MSG_ST_UPDATES_ARE_OFFERED_FIRST
+Actualizaciones: se ofrecen antes de instalar
+; Updates are offered before they install
+MSG_RQ_OK
+OK
+; OK
+MSG_RQ_UPDATE_OK
+Actualizar|OK
+; Update|OK
+MSG_RQ_SUPPORT_DEVELOPMENT
+Apoyar el desarrollo
+; Support development
+MSG_RQ_PATREON_KO_FI_CLOSE
+Patreon|Ko-fi|Cerrar
+; Patreon|Ko-fi|Close
+MSG_RQ_REMOVE_CHAT
+Quitar chat
+; Remove chat
+MSG_RQ_REMOVE_CANCEL
+Quitar|Cancelar
+; Remove|Cancel
+MSG_RQ_DELETE_CHAT
+Eliminar chat
+; Delete chat
+MSG_RQ_LEAVE
+Salir
+; Leave
+MSG_RQ_LEAVE_CANCEL
+Salir|Cancelar
+; Leave|Cancel
+MSG_RQ_DELETE_MESSAGE
+Eliminar mensaje
+; Delete message
+MSG_RQ_DELETE_THIS_MESSAGE
+¿Eliminar este mensaje?
+; Delete this message?
+MSG_RQ_DELETE_THIS_MESSAGE_FOR_EVERYONE
+¿Eliminar este mensaje para todos?
+; Delete this message for everyone?
+MSG_RQ_DELETE_CANCEL
+Eliminar|Cancelar
+; Delete|Cancel
+MSG_RQ_REPLACE_PHOTO
+Reemplazar foto
+; Replace photo
+MSG_RQ_THAT_FILE_ALREADY_EXISTS_REPLACE
+Ese archivo ya existe. ¿Reemplazarlo?
+; That file already exists. Replace it?
+MSG_RQ_REPLACE_CANCEL
+Reemplazar|Cancelar
+; Replace|Cancel
+MSG_RQ_CLEAR_PHOTO_CACHE
+Vaciar caché de fotos
+; Clear photo cache
+MSG_RQ_DELETE_DOWNLOADED_PHOTOS_AVATARS_ARE
+¿Borrar las fotos descargadas?\n\
+\n\
+Los avatares no se tocan.
+MSG_RQ_YES_NO
+Sí|No
+; Yes|No
+MSG_RQ_MUTE
+Silenciar
+; Mute
+MSG_RQ_MUTE_THIS_CHAT_ON_EVERY
+¿Silenciar este chat en todos los dispositivos?
+; Mute this chat on every device?
+MSG_RQ_FOR_1_HOUR_FOR_8
+1 hora|8 horas|Hasta que lo active|Cancelar
+; For 1 hour|For 8 hours|Until I unmute|Cancel
+MSG_RQ_OPEN_FILE
+Abrir archivo
+; Open file
+MSG_RQ_THIS_FILE_IS_A_PROGRAM
+Este archivo es un programa: abrirlo lo ejecuta.\n\
+Ejecútalo solo si confías en quien lo envió.
+MSG_RQ_RUN_SHOW_IN_DRAWER_CANCEL
+Ejecutar|Ver en el cajón|Cancelar
+; Run|Show in drawer|Cancel
+MSG_RQ_WHO_VOTED
+Quién votó
+; Who voted
+MSG_RQ_STICKER_PICTURES
+Imágenes de stickers
+; Sticker pictures
+MSG_RQ_INSTALL_CANCEL
+Instalar|Cancelar
+; Install|Cancel
+MSG_RQ_STOP_POLL
+Detener encuesta
+; Stop poll
+MSG_RQ_STOP_THIS_POLL_NOBODY_CAN
+¿Detener esta encuesta?\n\
+\n\
+Después nadie podrá votar, y una encuesta\n\
+detenida no se puede volver a abrir.
+MSG_RQ_STOP_POLL_CANCEL
+Detener encuesta|Cancelar
+; Stop poll|Cancel
+MSG_RQ_DELETE_MESSAGES
+Eliminar mensajes
+; Delete messages
+MSG_RQ_SESSION_CLOSED
+Sesión cerrada
+; Session closed
+MSG_RQ_LOG_IN_AGAIN_LATER
+Entrar de nuevo|Más tarde
+; Log in again|Later
+MSG_RQ_MEDIA_PLAYER
+Reproductor multimedia
+; Media player
+MSG_RQ_CHOOSE_ANOTHER_USE_THE_WORKBENCH
+Elegir otro...|Usar el Workbench|Cancelar
+; Choose another...|Use the Workbench|Cancel
+MSG_RQ_PIN_MESSAGE
+Fijar mensaje
+; Pin message
+MSG_RQ_PIN_THIS_MESSAGE_FOR_EVERYONE
+¿Fijar este mensaje para todos aquí?
+; Pin this message for everyone here?
+MSG_RQ_PIN_AND_NOTIFY_PIN_QUIETLY
+Fijar y notificar|Fijar sin aviso|Cancelar
+; Pin and notify|Pin quietly|Cancel
+MSG_RQ_DELETE_MESSAGES_ASK_1
+¿Eliminar %d mensaje?
+; Delete %d message?
+MSG_RQ_DELETE_MESSAGES_ASK
+¿Eliminar %d mensajes?
+; Delete %d messages?
+MSG_RQ_DELETE_FOR_EVERYONE_1
+¿Eliminar %d mensaje para todos?
+; Delete %d message for everyone?
+MSG_RQ_DELETE_FOR_EVERYONE
+¿Eliminar %d mensajes para todos?
+; Delete %d messages for everyone?
+MSG_RQ_HIDE_OTHERS_1
+¿Ocultar %d mensaje de otras personas?\n\
+\n\
+Sale de este chat solo aquí; el menú del chat\n\
+lo vuelve a mostrar.
+MSG_RQ_HIDE_OTHERS
+¿Ocultar %d mensajes de otras personas?\n\
+\n\
+Salen de este chat solo aquí; el menú del chat\n\
+los vuelve a mostrar.
+MSG_RQ_DELETE_MIXED_1
+¿Eliminar %d mensaje?\n\
+\n\
+Los tuyos se borran para todos, los de la otra\n\
+persona solo para ti.
+MSG_RQ_DELETE_MIXED
+¿Eliminar %d mensajes?\n\
+\n\
+Los tuyos se borran para todos, los de la otra\n\
+persona solo para ti.
+MSG_RQ_WEBP_FROM_CHANNEL
+su canal de Telegram, @%.40s,
+; its Telegram channel, @%.40s,
+MSG_RQ_WEBP_OFFER
+Los stickers son imágenes WEBP, y este sistema no\n\
+tiene ningún datatype que las lea.\n\
+\n\
+Amigram puede descargar su propio webp.datatype (%lu KB)\n\
+desde %s\n\
+e instalarlo:\n\
+\n\
+    %s\n\
+    %s\n\
+\n\
+No se reemplaza ningún archivo que ya exista.
+MSG_RQ_WEBP_EXISTS
+Ya hay un archivo ahí:\n\
+\n\
+    %.80s\n\
+\n\
+Se ha dejado como estaba, y no se instaló nada.\n\
+Si es un datatype WEBP que aquí no funciona,\n\
+quítalo a mano y vuelve a intentarlo.
+MSG_RQ_WEBP_UNWRITABLE
+No se pudo escribir este archivo:\n\
+\n\
+    %.80s\n\
+\n\
+No se instaló nada.
+MSG_RQ_WHO_READ
+Quién lo leyó
+; Who read
+MSG_RQ_BLOCK
+Bloquear
+; Block
+MSG_RQ_BLOCK_CANCEL
+Bloquear|Cancelar
+; Block|Cancel
+MSG_RQ_UNBLOCK_CANCEL
+Desbloquear|Cancelar
+; Unblock|Cancel
+MSG_RQ_THE_BOT_SAYS
+El bot dice
+; The bot says
+MSG_RQ_OPEN_LINK
+Abrir enlace
+; Open link
+MSG_RQ_OPEN_CANCEL
+Abrir|Cancelar
+; Open|Cancel
+MSG_RQ_DEVICES
+Dispositivos
+; Devices
+MSG_RQ_END_THE_OTHERS_CLOSE
+Cerrar las demás|Cerrar
+; End the others|Close
+MSG_RQ_END_THEM_CANCEL
+Cerrarlas|Cancelar
+; End them|Cancel
+MSG_RQ_TRANSLATION
+Traducción
+; Translation
+MSG_RQ_SCHEDULED_MESSAGE
+Mensaje programado
+; Scheduled message
+MSG_RQ_SEND_NOW_DELETE_CANCEL
+Enviar ahora|Eliminar|Cancelar
+; Send now|Delete|Cancel
+MSG_RQ_CLOUD_PASSWORD
+Contraseña en la nube
+; Cloud password
+MSG_RQ_MY_PROFILE
+Mi perfil
+; My profile
+MSG_RQ_NAME_BIO_CLOSE
+Nombre...|Biografía...|Cerrar
+; Name...|Bio...|Close
+MSG_RQ_CONTACT
+Contacto
+; Contact
+MSG_RQ_RENAME_REMOVE_CANCEL
+Renombrar...|Quitar|Cancelar
+; Rename...|Remove|Cancel
+MSG_RQ_SCRIPT_FOR_NEW_MESSAGES
+Script para mensajes nuevos
+; Script for new messages
+MSG_RQ_CHOOSE_ANOTHER_NONE_CANCEL
+Elegir otro...|Ninguno|Cancelar
+; Choose another...|None|Cancel
+MSG_ABOUT_TITLE
+Acerca de Amigram
+; About Amigram
+MSG_ABOUT_BODY
+El primer cliente nativo de Telegram para AmigaOS,\n\
+MorphOS y AROS. Usa la API de Telegram y forma\n\
+parte del ecosistema de Telegram, pero no está\n\
+hecho por Telegram.\n\
+\n\
+por Michele Dipace\n\
+michele.dipace@kaffeine.net\n\
+\n\
+Contribuciones: Javier de las Rivas (javierdlr)\n\
+y Bohun (bohunamiga), que llevó la compilación a\n\
+AROS en ARM.\n\
+Iconos optimizados por Carlo Spadoni.\n\
+\n\
+Gracias a Enrico Vidale de ACube Systems\n\
+por sus pruebas incansables y fructíferas.\n\
+\n\
+Y gracias a los testers de todo el mundo\n\
+que lo usan en hardware real y cuentan\n\
+lo que encuentran. Este cliente es lo que es\n\
+gracias a ellos.\n\
+\n\
+Código fuente, incidencias y nuevas versiones:\n\
+github.com/kaffeine1/telegram-amiga
+MSG_ABOUT_NEWER_GET
+Ha salido Amigram %s: tú tienes la %s.\n\
+Consíguelo donde conseguiste este.\n\
+\n
+MSG_ABOUT_NEWER_UPDATE
+Ha salido Amigram %s: tú tienes la %s.\n\
+Actualizar lo instala desde aquí.\n\
+\n
+MSG_SUPPORT_TEXT
+Apoya mi trabajo en Patreon, o con una\n\
+propina puntual en Ko-fi.\n\
+\n\
+Las contribuciones son voluntarias; no hace falta\n\
+ninguna suscripción para usar este software.\n\
+\n\
+www.patreon.com/c/kaffeine1\n\
+ko-fi.com/kaffeine1
+MSG_HELP_TITLE
+Ayuda de Amigram
+; Amigram Help
+MSG_HELP_TEXT
+Elegir chat:\n\
+  F1 - F10          chats 1 a 10\n\
+  Shift + F1 - F10  chats 11 a 20\n\
+\n\
+ENTER        escribir un mensaje al chat abierto\n\
+Shift+ENTER  nueva línea en el mensaje (ENTER envía)\n\
+Alt+ENTER    enviar sin sonido para los demás\n\
+Clic mensaje seleccionarlo (A+C copia); doble clic responde\n\
+Supr / A+R   quitar de la lista el chat seleccionado\n\
+A+F          enviar un archivo al chat abierto\n\
+A+P          enviar un JPEG como foto\n\
+A+I          iconificar en un AppIcon (doble clic para volver)\n\
+A+T          ajustes: notificaciones, fotos, emoji, ARexx\n\
+ESC          cancelar\n\
+Q            salir
+MSG_W_NEW_TOPIC
+Nuevo tema
+; New topic
+MSG_W_RENAME_TOPIC
+Renombrar tema
+; Rename topic
+MSG_W_A_NEW_TOPIC_IN_THIS
+Un tema nuevo en este grupo
+; A new topic in this group
+MSG_W_A_NEW_NAME_FOR_THE
+Un nombre nuevo para el tema
+; A new name for the topic
+MSG_W_TOPIC_NAME
+Nombre del tema:
+; Topic name:
+MSG_W_CREATE
+Crear
+; Create
+MSG_W_RENAME
+Renombrar
+; Rename
+MSG_W_THAT_CODE_HAS_EXPIRED
+Ese código ha caducado
+; That code has expired
+MSG_W_NO_ANSWER_FROM_TELEGRAM
+Telegram no responde
+; No answer from Telegram
+MSG_W_RESEND_FAILED_TRY_AGAIN
+Falló el reenvío - inténtalo de nuevo
+; Resend failed - try again
+MSG_W_THAT_NUMBER_WAS_NOT_ACCEPTED
+Ese número no fue aceptado
+; That number was not accepted
+MSG_W_WRONG_CODE_TRY_AGAIN
+Código incorrecto - inténtalo de nuevo
+; Wrong code - try again
+MSG_W_ERROR_TRY_THE_CODE_AGAIN
+Error - vuelve a probar el código
+; Error - try the code again
+MSG_W_WRONG_PASSWORD_TRY_AGAIN
+Contraseña incorrecta - inténtalo de nuevo
+; Wrong password - try again
+MSG_W_ERROR_TRY_THE_PASSWORD_AGAIN
+Error - vuelve a probar la contraseña
+; Error - try the password again
+MSG_W_REMOVE_THIS_CHAT_FROM_THE
+¿Quitar este chat de la lista?\n\
+\n
+MSG_W_RE_ADD_IT_LATER_VIA
+\n\
+\n\
+(puedes volver a añadirlo con Buscar)
+MSG_W_DELETE_THIS_CHAT_ON_TELEGRAM
+¿Eliminar este chat en Telegram?\n\
+\n
+MSG_W_ITS_MESSAGES_ARE_DELETED_ON
+\n\
+\n\
+Sus mensajes se eliminan en todos tus dispositivos,\n\
+y también para la otra persona si así lo eliges.\n\
+No se puede deshacer.
+MSG_W_LEAVE_THIS_GROUP
+¿Salir de este grupo?\n\
+\n
+MSG_W_YOU_LEAVE_IT_ON_TELEGRAM
+\n\
+\n\
+Sales de él en Telegram y sus mensajes se\n\
+eliminan para ti. Para volver, alguien tiene\n\
+que añadirte de nuevo.
+MSG_W_LEAVE_THIS_GROUP_OR_CHANNEL
+¿Salir de este grupo o canal?\n\
+\n
+MSG_W_YOU_LEAVE_IT_ON_TELEGRAM_2
+\n\
+\n\
+Sales de él en Telegram, en todos tus dispositivos.\n\
+Si es privado, hace falta una nueva invitación\n\
+para volver.
+MSG_W_WHERE_SHOULD_DOWNLOADS_GO
+¿Dónde guardar las descargas?
+; Where should downloads go?
+MSG_W_SAVE_PHOTO_AS
+Guardar foto como
+; Save photo as
+MSG_W_SEND_PHOTO_TO_THIS_CHAT
+Enviar foto a este chat
+; Send photo to this chat
+MSG_W_SEND_FILE_TO_THIS_CHAT
+Enviar archivo a este chat
+; Send file to this chat
+MSG_W_CREATE_POLL
+Crear encuesta
+; Create poll
+MSG_W_A_PHOTO_SAVE_IS_ALREADY
+Ya se está guardando una foto
+; A photo save is already running
+MSG_W_THAT_PHOTO_IS_NOT_AVAILABLE
+Esa foto no está disponible ahora
+; That photo is not available now
+MSG_W_FETCHING_PHOTO_ESC_CANCELS
+Descargando foto... (ESC cancela)
+; Fetching photo... (ESC cancels)
+MSG_W_PIN_THIS_MESSAGE
+¿Fijar este mensaje?
+; Pin this message?
+MSG_W_SEND_PHOTOS
+Enviar fotos
+; Send photos
+MSG_W_SEND_PHOTO
+Enviar foto
+; Send photo
+MSG_W_NOTIFICATION_SOUND
+Sonido de notificación
+; Notification sound
+MSG_W_BROWSE_ALL_CHATS
+Ver todos los chats...
+; Browse all chats...
+MSG_W_SEARCH_TELEGRAM
+Buscar en Telegram...
+; Search Telegram...
+MSG_W_MORE_ARCHIVED_CHATS
+Más chats archivados...
+; More archived chats...
+MSG_W_UPLOAD_FAILED
+falló la subida
+; upload failed
+MSG_W_TYPE_THE_RIGHT_ANSWER_S
+Escribe el número de la respuesta correcta
+; Type the right answer's number
+MSG_W_A_POLL_NEEDS_A_QUESTION
+Una encuesta necesita una pregunta
+; A poll needs a question
+MSG_W_A_POLL_NEEDS_TWO_ANSWERS
+Una encuesta necesita dos respuestas
+; A poll needs two answers
+MSG_W_PICK_THE_QUIZ_S_RIGHT
+Elige la respuesta correcta del cuestionario
+; Pick the quiz's right answer
+MSG_W_CANCEL
+Cancelar
+; Cancel
+MSG_W_SEVERAL_ANSWERS
+Varias respuestas
+; Several answers
+MSG_W_PUBLIC_VOTES
+Votos públicos
+; Public votes
+MSG_W_QUIZ
+Cuestionario
+; Quiz
+MSG_W_RIGHT_ANSWER
+Correcta:
+; Right answer:
+MSG_W_POLL_ANSWER
+Respuesta %d
+; Answer %d
+MSG_W_POLL_RIGHT
+Correcta %d
+; Right %d
+MSG_W_BTN_ALBUM
+Álbum
+; Album
+MSG_W_BTN_PHOTO
+Foto
+; Photo
+MSG_W_BTN_FILES
+Archivos
+; Files
+MSG_W_BTN_FILE
+Archivo
+; File
+MSG_W_BLOCK_THIS_PERSON
+¿Bloquear a esta persona en Telegram?\n\n
+; Block this person on Telegram?\n\n
+MSG_W_BLOCKED_CANNOT_WRITE
+\n\nYa no podrá escribirte ni ver cuándo estás\naquí, en todos tus dispositivos.\nEl chat sigue en tu lista.
+; \n\nThey can no longer write to you and do not\nsee when you are here, on all your devices.\nThe chat stays in your list.
+MSG_W_ALREADY_BLOCKED
+Ya has bloqueado a esta persona:\n\n
+; You have already blocked this person:\n\n
+MSG_W_UNBLOCK_THEM
+\n\n¿Desbloquearla?
+; \n\nUnblock them?
+MSG_W_THE_BUTTON_OPENS_THIS_LINK
+El botón abre este enlace:\n\
+\n
+MSG_W_THIS_ACCOUNT_IS_OPEN_HERE
+Esta cuenta está abierta aquí:\n\
+\n
+MSG_W_END_EVERY_OTHER_SESSION
+¿Cerrar todas las demás sesiones?\n\
+\n\
+Los demás dispositivos salen de Telegram y\n\
+tienen que volver a entrar. Este se queda.
+MSG_W_SEND_LATER
+Enviar más tarde
+; Send later
+MSG_W_WHEN_IT_GOES
+Cuándo sale: 21:30, 28/11 21:30 o 28/11/2026 21:30
+; When it goes: 21:30, 28/11 21:30 or 28/11/2026 21:30
+MSG_W_TIME
+Hora
+; Time
+MSG_W_SIGNED_IN_THE_CLOUD_PASSWORD
+Sesión iniciada. Telegram quitó la contraseña en la nube:\n\
+pon una nueva en los ajustes de Telegram.
+MSG_W_WRONG_OR_EXPIRED_CODE
+Código incorrecto o caducado, inténtalo de nuevo
+; Wrong or expired code, try again
+MSG_W_PROFILE_NAME_S_S_BIO_S
+Nombre: %s %s\n\
+Biografía: %s
+MSG_W_YOUR_NAME_AS_OTHERS_SEE
+Tu nombre, como lo ven los demás
+; Your name, as others see it
+MSG_W_A_FEW_WORDS_ABOUT_YOU
+Unas palabras sobre ti, 70 letras como máximo
+; A few words about you, 70 letters at most
+MSG_W_FIRST_NAME
+Nombre
+; First name
+MSG_W_LAST_NAME
+Apellidos
+; Last name
+MSG_W_BIO
+Biografía
+; Bio
+MSG_W_CHANGE
+Cambiar
+; Change
+MSG_W_S_IS_IN_YOUR_CONTACTS
+%s está en tus contactos.
+; %s is in your contacts.
+MSG_W_THE_NAME_IN_YOUR_CONTACTS
+El nombre en tus contactos
+; The name in your contacts
+MSG_W_ADD
+Añadir
+; Add
+MSG_W_LET_S_SEE_YOUR_PHONE
+¿Dejar que %s vea también tu número?
+; Let %s see your phone number too?
+MSG_W_NEW_MESSAGES_RUN_S
+Los mensajes nuevos ejecutan\n\
+%s
+MSG_G_CHOOSE_DESTINATION
+Elegir destino...
+; Choose destination...
+MSG_G_FIND_IN_THIS_CHAT
+Buscar en este chat...
+; Find in this chat...
+MSG_G_TYPE_A_NAME_ENTER
+Escribe un nombre...
+; Type a name...
+MSG_G_SEARCH_CHATS
+Buscar chats...
+; Search chats...
+MSG_G_PHOTO
+Foto...
+; Photo...
+MSG_G_FILE
+Archivo...
+; File...
+MSG_G_POLL
+Encuesta...
+; Poll...
+MSG_G_RENAME_TOPIC
+Renombrar tema...
+; Rename topic...
+MSG_G_REOPEN_TOPIC
+Reabrir tema
+; Reopen topic
+MSG_G_CLOSE_TOPIC
+Cerrar tema
+; Close topic
+MSG_G_UNPIN
+Desfijar
+; Unpin
+MSG_G_PIN
+Fijar
+; Pin
+MSG_G_UNARCHIVE
+Desarchivar
+; Unarchive
+MSG_G_ARCHIVE
+Archivar
+; Archive
+MSG_G_MARK_AS_READ
+Marcar como leído
+; Mark as read
+MSG_G_MARK_AS_UNREAD
+Marcar como no leído
+; Mark as unread
+MSG_G_UNMUTE
+Activar sonido
+; Unmute
+MSG_G_MUTE
+Silenciar...
+; Mute...
+MSG_G_DISABLE_RING
+Desactivar timbre
+; Disable ring
+MSG_G_ENABLE_RING
+Activar timbre
+; Enable ring
+MSG_G_SOUND
+Sonido...
+; Sound...
+MSG_G_DEFAULT_SOUND
+Sonido predeterminado
+; Default sound
+MSG_G_SHOW_HIDDEN_MESSAGES
+Mostrar mensajes ocultos
+; Show hidden messages
+MSG_G_LEAVE
+Salir...
+; Leave...
+MSG_G_DELETE_CHAT
+Eliminar chat...
+; Delete chat...
+MSG_G_BACK_TO_CHATS
+Volver a los chats
+; Back to chats
+MSG_G_SEND_VOTE
+Enviar voto
+; Send vote
+MSG_G_MORE
+Más
+; More
+MSG_G_REACT
+Reaccionar...
+; React...
+MSG_G_VOTE
+Votar...
+; Vote...
+MSG_G_TAKE_BACK_VOTE
+Retirar voto
+; Take back vote
+MSG_G_WHO_VOTED
+Quién votó...
+; Who voted...
+MSG_G_REPLY
+Responder
+; Reply
+MSG_G_DELETE
+Eliminar
+; Delete
+MSG_G_HIDE_MESSAGE
+Ocultar mensaje
+; Hide message
+MSG_G_PLAY
+Reproducir
+; Play
+MSG_G_OPEN
+Abrir
+; Open
+MSG_G_SHOW_IN_DRAWER
+Ver en el cajón
+; Show in drawer
+MSG_G_DOWNLOAD
+Descargar
+; Download
+MSG_G_SAVE_PHOTO_AS
+Guardar foto como...
+; Save photo as...
+MSG_G_COPY_TEXT
+Copiar texto
+; Copy text
+MSG_G_SELECT
+Seleccionar
+; Select
+MSG_G_FORWARD_TO_SAVED
+Reenviar a Guardados
+; Forward to Saved
+MSG_G_FORWARD_TO
+Reenviar a...
+; Forward to...
+MSG_G_1_NEW_MESSAGE
+1 mensaje nuevo
+; 1 new message
+MSG_G_PINNED
+Fijado: 
+; Pinned: 
+MSG_G_NOT_CONFIRMED_CHECK_THE_CHAT
+Sin confirmar: revisa el chat antes de reenviar
+; Not confirmed: check the chat before resending
+MSG_G_NOT_SENT_NO_ANSWER_FROM
+No enviado: Telegram no responde
+; Not sent: no answer from Telegram
+MSG_G_D_NEW_MESSAGES
+%d mensajes nuevos
+; %d new messages
+MSG_G_D_SELECTED
+%d seleccionados
+; %d selected
+MSG_G_PINNED_D_D
+Fijado %d/%d: 
+; Pinned %d/%d: 
+MSG_G_NOT_SENT_36S
+No enviado: %.36s
+; Not sent: %.36s
+MSG_G_NOT_SENT_S
+No enviado: %s
+; Not sent: %s
+MSG_SET_NEW_MESSAGES
+Mensajes nuevos
+; New messages
+MSG_SET_NOTIFICATIONS
+Notificaciones
+; Notifications
+MSG_SET_BEEP
+Pitido
+; Beep
+MSG_SET_PAUSE_BETWEEN_SOUNDS
+Pausa entre sonidos
+; Pause between sounds
+MSG_SET_SOUND_FILE
+Archivo de sonido...
+; Sound file...
+MSG_SET_BUILT_IN_CHIME
+Sonido integrado
+; Built-in chime
+MSG_SET_PHOTOS_AND_EMOJI
+Fotos y emoji
+; Photos and emoji
+MSG_SET_SHOW_INLINE_PHOTOS
+Fotos en el chat
+; Show inline photos
+MSG_SET_STICKER_PICTURES
+Imágenes de stickers
+; Sticker pictures
+MSG_SET_FULL_SIZE_PHOTOS
+Fotos a tamaño completo
+; Full-size photos
+MSG_SET_PHOTO_DITHERING
+Tramado de fotos
+; Photo dithering
+MSG_SET_PHOTO_CACHE_LIMIT
+Límite de caché de fotos
+; Photo cache limit
+MSG_SET_CLEAR_CACHE
+Vaciar caché...
+; Clear cache...
+MSG_SET_ENABLE_EMOJI
+Activar emoji
+; Enable emoji
+MSG_SET_EMOTICONS_BECOME_EMOJI
+Emoticonos a emoji
+; Emoticons become emoji
+MSG_SET_SHOW_AVATARS
+Mostrar avatares
+; Show avatars
+MSG_SET_WRITING
+Escritura
+; Writing
+MSG_SET_MARKDOWN_FORMATTING
+Formato Markdown
+; Markdown formatting
+MSG_SET_WINDOW_AND_FILES
+Ventana y archivos
+; Window and files
+MSG_SET_USE_OWN_SCREEN
+Usar pantalla propia
+; Use own screen
+MSG_SET_DOWNLOAD_DRAWER
+Cajón de descargas...
+; Download drawer...
+MSG_SET_MEDIA_PLAYER
+Reproductor...
+; Media player...
+MSG_SET_CHECK_FOR_UPDATES
+Buscar actualizaciones
+; Check for updates
+MSG_SET_AREXX
+ARexx
+; ARexx
+MSG_SET_AREXX_PORT
+Puerto ARexx
+; ARexx port
+MSG_SET_SCRIPTS_MAY_SEND_MESSAGES
+Los scripts pueden enviar
+; Scripts may send messages
+MSG_SETV_OFF
+< No >
+; < Off >
+MSG_SETV_COUNT_TITLE
+< Número en el título >
+; < Count in title >
+MSG_SETV_COUNT_POPUP
+< Número y aviso >
+; < Count and pop-up >
+MSG_SETV_POPUP_TEXT
+< Aviso con el texto >
+; < Pop-up with the text >
+MSG_SETV_1_MINUTE
+< 1 minuto >
+; < 1 minute >
+MSG_SETV_LIGHT
+< Ligero >
+; < Light >
+MSG_SETV_FULL
+< Completo >
+; < Full >
+MSG_SETV_UNLIMITED
+< Sin límite >
+; < Unlimited >
+MSG_SETV_BUILTIN_CHIME
+(sonido integrado)
+; (built-in chime)
+MSG_SETV_WORKBENCH
+(el Workbench)
+; (the Workbench)
+MSG_SETV_SECONDS
+< %lu segundos >
+; < %lu seconds >
+MSG_SET_TITLE
+Ajustes
+; Settings
+MSG_SET_CLOSE
+Cerrar
+; Close
+MSG_SET_MORE_ABOVE
+más arriba
+; more above
+MSG_SET_MORE_BELOW
+más abajo - Arriba/Abajo, ESPACIO cambia
+; more below - Up/Down, SPACE changes
+MSG_SET_KEYS
+Arriba/Abajo mueve, ESPACIO o clic cambia, ESC cierra
+; Up/Down move, SPACE or a click changes, ESC closes
+MSG_G_TITLE_NEW
+ nuevos
+;  new
+MSG_G_IN_ALL
+, %d en total
+; , %d in all
+MSG_G_THEM
+el otro
+; them
+MSG_G_DRAFT
+Borrador: 
+; Draft: 
+MSG_G_JANUARY
+enero
+; January
+MSG_G_FEBRUARY
+febrero
+; February
+MSG_G_MARCH
+marzo
+; March
+MSG_G_APRIL
+abril
+; April
+MSG_G_MAY
+mayo
+; May
+MSG_G_JUNE
+junio
+; June
+MSG_G_JULY
+julio
+; July
+MSG_G_AUGUST
+agosto
+; August
+MSG_G_SEPTEMBER
+septiembre
+; September
+MSG_G_OCTOBER
+octubre
+; October
+MSG_G_NOVEMBER
+noviembre
+; November
+MSG_G_DECEMBER
+diciembre
+; December
+MSG_G_TODAY
+Hoy
+; Today
+MSG_G_YESTERDAY
+Ayer
+; Yesterday
+MSG_G_SEL_DELETE
+Eliminar
+; Delete
+MSG_G_SEL_FORWARD
+Reenviar
+; Forward
+MSG_G_WRITE_A_MESSAGE
+Escribe un mensaje...
+; Write a message...
+MSG_G_SEND
+Enviar
+; Send
+MSG_G_REFUSE_YOU_CANNOT_WRITE_IN_THIS_CHA
+no puedes escribir en este chat
+; you cannot write in this chat
+MSG_G_REFUSE_ONLY_THE_ADMINS_CAN_WRITE_HE
+solo los admins escriben aquí
+; only the admins can write here
+MSG_G_REFUSE_YOU_ARE_NOT_IN_THIS_CHAT_ANY
+ya no estás en este chat
+; you are not in this chat any more
+MSG_G_REFUSE_ONLY_THEIR_CONTACTS_CAN_WRIT
+solo sus contactos pueden escribir
+; only their contacts can write
+MSG_G_REFUSE_THIS_PERSON_HAS_BLOCKED_YOU
+esta persona te ha bloqueado
+; this person has blocked you
+MSG_G_REFUSE_YOU_HAVE_BLOCKED_THIS_PERSON
+has bloqueado a esta persona
+; you have blocked this person
+MSG_G_REFUSE_TELEGRAM_LIMITS_YOUR_NEW_CHA
+Telegram limita tus chats nuevos
+; Telegram limits your new chats now
+MSG_G_REFUSE_THIS_ACCOUNT_WAS_DELETED
+esta cuenta fue eliminada
+; this account was deleted
+MSG_G_REFUSE_THE_MESSAGE_IS_TOO_LONG
+el mensaje es demasiado largo
+; the message is too long
+MSG_G_REFUSE_THE_MESSAGE_IS_EMPTY
+el mensaje está vacío
+; the message is empty
+MSG_G_REFUSE_TELEGRAM_REFUSED_THE_FORMATT
+Telegram rechazó el formato
+; Telegram refused the formatting
+MSG_G_REFUSE_CHOOSE_A_TOPIC_IN_THE_LIST_F
+elige antes un tema de la lista
+; choose a topic in the list first
+MSG_G_REFUSE_THIS_TOPIC_IS_CLOSED
+este tema está cerrado
+; this topic is closed
+MSG_G_REFUSE_THIS_TOPIC_WAS_DELETED
+este tema fue eliminado
+; this topic was deleted
+MSG_G_NOT_SENT_SLOW_MODE
+No enviado: modo lento, espera %lu s
+; Not sent: slow mode, wait %lu s
+MSG_G_NOT_SENT_FLOOD
+No enviado: muchos mensajes, espera %lu s
+; Not sent: too many messages, wait %lu s
+MSG_G_INTRO_NOTE
+Un cliente de la API de Telegram, parte de su ecosistema
+; A Telegram API client, part of the Telegram ecosystem
+MSG_G_ACCOUNT_NOTE
+¿Sin cuenta? Créala en la app oficial de Telegram
+; No account yet? Create one in the official Telegram app
+MSG_G_LOGIN_KEYS
+ENTER confirma   ESC sale
+; ENTER confirms   ESC quits
+MSG_G_NO_CODE_PRESS_S
+¿Sin código? Pulsa S para recibirlo %.24s
+; No code? Press S to get it %.24s
+MSG_G_TITLE_NEW_ONE
+ nuevo
+;  new
+MSG_SET_PREVIEWS_IN_THE_CHAT_LIST
+Vista previa en la lista
+; Previews in the chat list
+MSG_G_DECIMAL_MARK
+,
+; .
+MSG_G_SEEN_ONLINE
+en línea
+; online
+MSG_G_SEEN_AT
+últ. vez a las %s
+; last seen at %s
+MSG_G_SEEN_ON
+últ. vez el %s
+; last seen on %s
+MSG_G_SEEN_RECENTLY
+últ. vez recientemente
+; last seen recently
+MSG_G_SEEN_WEEK
+últ. vez hace unos días
+; last seen within a week
+MSG_G_SEEN_MONTH
+últ. vez hace unas semanas
+; last seen within a month
+MSG_G_SEEN_LONG_AGO
+últ. vez hace mucho tiempo
+; last seen a long time ago
+MSG_G_SEEN_BOT
+bot
+; bot
+MSG_SET_SHOW_WHEN_I_TYPE
+Mostrar cuando escribo
+; Show others when I type
+MSG_G_WHO_READ
+Quién lo leyó...
+; Who read...
+MSG_G_BLOCK
+Bloquear...
+; Block...
+MSG_G_UNBLOCK
+Desbloquear
+; Unblock
+MSG_G_BUTTONS
+Botones...
+; Buttons...
+MSG_G_PRESS_ENTER_TO_START_THE_BOT
+Pulsa Enter para iniciar el bot
+; Press Enter to start the bot
+MSG_G_COMMENTS
+Comentarios...
+; Comments...
+MSG_G_1_COMMENT
+1 comentario
+; 1 comment
+MSG_G_D_COMMENTS
+%lu comentarios
+; %lu comments
+MSG_G_COMMENTS_ON_A_POST
+Comentarios de una publicación
+; Comments on a post
+MSG_G_TRANSLATE
+Traducir
+; Translate
+MSG_G_REPLY_TO_AN_EARLIER_MESSAGE
+Respuesta a un mensaje anterior
+; Reply to an earlier message
+MSG_G_SEND_LATER
+Enviar más tarde...
+; Send later...
+MSG_G_SCHEDULED
+Programados...
+; Scheduled...
+MSG_G_FORGOT_IT_TAB_MAILS_A
+¿La olvidaste? TAB envía un código al correo de recuperación
+; Forgot it? TAB mails a code to the recovery email
+MSG_G_THE_PASSWORD_GOES_TAB_BACK
+Con el código se quita la contraseña en la nube. TAB: atrás
+; With the code the cloud password is removed. TAB: back
+MSG_G_ONLY_TELEGRAM_S_APPS_RESET
+Solo las apps de Telegram la restablecen, tras una semana
+; Only Telegram's apps can reset it, after a week
+MSG_G_CONTACT
+Contacto...
+; Contact...
+MSG_SET_SCRIPT_FOR_NEW_MESSAGES
+Script para mensajes nuevos...
+; Script for new messages...
+MSG_SETV_NO_SCRIPT
+(ninguno)
+; (none)
+MSG_SET_INSTALL_UPDATES_BY_THEMSELVES
+Instalar actualizaciones solas
+; Install updates by themselves
+MSG_G_DELETED_ACCOUNT
+Cuenta eliminada
+; Deleted account
+MSG_G_OPEN_CHAT
+Abrir chat
+; Open chat
+MSG_S_LBL_PHOTO
+[Foto]
+; [Photo]
+MSG_S_LBL_FILE
+[Archivo]
+; [File]
+MSG_S_LBL_LOCATION
+[Ubicación]
+; [Location]
+MSG_S_LBL_LINK
+[Enlace]
+; [Link]
+MSG_S_LBL_MEDIA
+[Multimedia]
+; [Media]
+MSG_S_W_STICKER
+Sticker
+; Sticker
+MSG_S_W_GIF
+GIF
+; GIF
+MSG_S_W_VIDEO
+Vídeo
+; Video
+MSG_S_W_VOICE
+Voz
+; Voice
+MSG_S_W_AUDIO
+Audio
+; Audio
+MSG_S_W_FILE
+Archivo
+; File
+MSG_S_W_LINK
+Enlace
+; Link
+MSG_S_W_POLL
+Encuesta
+; Poll
+MSG_S_W_QUIZ
+Cuestionario
+; Quiz
+MSG_S_POLL_YOUR_RIGHT
+ (tu respuesta, correcta)
+;  (your answer, right)
+MSG_S_POLL_YOUR_ANSWER
+ (tu respuesta)
+;  (your answer)
+MSG_S_POLL_YOUR_VOTE
+ (tu voto)
+;  (your vote)
+MSG_S_POLL_RIGHT
+ (correcta)
+;  (right)
+MSG_S_POLL_VOTES_1
+%lu voto
+; %lu vote
+MSG_S_POLL_VOTES
+%lu votos
+; %lu votes
+MSG_S_POLL_NO_RESULTS
+Sin resultados
+; No results
+MSG_S_POLL_VOTE_TO_SEE
+Vota para ver los resultados
+; Vote to see the results
+MSG_S_POLL_CLOSED
+, cerrada
+; , closed
+MSG_S_POLL_SEVERAL
+, se permiten varias respuestas
+; , several answers allowed
+MSG_S_POLL_PUBLIC
+, los votos son públicos
+; , votes are public
+MSG_S_POLL_WHY
+Por qué: 
+; Why: 
+MSG_S_POLL_SOMEONE
+alguien
+; someone
+MSG_S_POLL_A_CHANNEL
+un canal
+; a channel
+MSG_S_POLL_NOBODY_SO_FAR
+ nadie por ahora
+;  nobody so far
+MSG_S_POLL_NOBODY
+ nadie
+;  nobody
+MSG_S_POLL_LATEST
+Los últimos %lu de %lu votos.
+; The latest %lu of %lu votes.
+MSG_SV_SOMEONE
+Alguien
+; Someone
+MSG_SV_CREATED_GROUP
+%s creó el grupo \"%s\"
+; %s created the group \"%s\"
+MSG_SV_CREATED_GROUP_YOU
+Creaste el grupo \"%s\"
+; You created the group \"%s\"
+MSG_SV_CHANNEL_RENAMED
+Canal renombrado a \"%s\"
+; Channel renamed to \"%s\"
+MSG_SV_GROUP_NAME
+%s cambió el nombre del grupo a \"%s\"
+; %s changed the group name to \"%s\"
+MSG_SV_GROUP_NAME_YOU
+Cambiaste el nombre del grupo a \"%s\"
+; You changed the group name to \"%s\"
+MSG_SV_CHANNEL_PHOTO
+Foto del canal actualizada
+; Channel photo updated
+MSG_SV_GROUP_PHOTO
+%s cambió la foto del grupo
+; %s changed the group photo
+MSG_SV_GROUP_PHOTO_YOU
+Cambiaste la foto del grupo
+; You changed the group photo
+MSG_SV_CHANNEL_PHOTO_GONE
+Foto del canal eliminada
+; Channel photo removed
+MSG_SV_GROUP_PHOTO_GONE
+%s eliminó la foto del grupo
+; %s removed the group photo
+MSG_SV_GROUP_PHOTO_GONE_YOU
+Eliminaste la foto del grupo
+; You removed the group photo
+MSG_SV_JOINED
+%s se unió al grupo
+; %s joined the group
+MSG_SV_JOINED_YOU
+Te uniste al grupo
+; You joined the group
+MSG_SV_ADDED
+%s añadió a %s
+; %s added %s
+MSG_SV_ADDED_YOU
+Añadiste a %s
+; You added %s
+MSG_SV_ADDED_MORE_1
+%s añadió a %s y 1 más
+; %s added %s and 1 more
+MSG_SV_ADDED_MORE_1_YOU
+Añadiste a %s y 1 más
+; You added %s and 1 more
+MSG_SV_ADDED_MORE
+%s añadió a %s y %lu más
+; %s added %s and %lu more
+MSG_SV_ADDED_MORE_YOU
+Añadiste a %s y %lu más
+; You added %s and %lu more
+MSG_SV_ADDED_MEMBERS
+%s añadió %lu miembros
+; %s added %lu members
+MSG_SV_ADDED_MEMBERS_YOU
+Añadiste %lu miembros
+; You added %lu members
+MSG_SV_ADDED_A_MEMBER
+%s añadió un miembro
+; %s added a member
+MSG_SV_ADDED_A_MEMBER_YOU
+Añadiste un miembro
+; You added a member
+MSG_SV_LEFT
+%s salió del grupo
+; %s left the group
+MSG_SV_LEFT_YOU
+Saliste del grupo
+; You left the group
+MSG_SV_REMOVED
+%s expulsó a %s
+; %s removed %s
+MSG_SV_REMOVED_YOU
+Expulsaste a %s
+; You removed %s
+MSG_SV_REMOVED_A_MEMBER
+%s expulsó a un miembro
+; %s removed a member
+MSG_SV_REMOVED_A_MEMBER_YOU
+Expulsaste a un miembro
+; You removed a member
+MSG_SV_JOINED_LINK
+%s se unió al grupo con un enlace de invitación
+; %s joined the group via invite link
+MSG_SV_JOINED_LINK_YOU
+Te uniste al grupo con un enlace de invitación
+; You joined the group via invite link
+MSG_SV_CHANNEL_CREATED
+Canal \"%s\" creado
+; Channel \"%s\" created
+MSG_SV_UPGRADED
+El grupo se convirtió en supergrupo
+; The group was upgraded to a supergroup
+MSG_SV_PINNED_QUOTE
+%s fijó \"%s\"
+; %s pinned \"%s\"
+MSG_SV_PINNED_QUOTE_YOU
+Fijaste \"%s\"
+; You pinned \"%s\"
+MSG_SV_PINNED
+%s fijó un mensaje
+; %s pinned a message
+MSG_SV_PINNED_YOU
+Fijaste un mensaje
+; You pinned a message
+MSG_SV_HISTORY_CLEARED
+Se borró el historial
+; History was cleared
+MSG_SV_SCORED
+%s obtuvo %lu puntos
+; %s scored %lu
+MSG_SV_SCORED_YOU
+Obtuviste %lu puntos
+; You scored %lu
+MSG_SV_CALL_OUT
+Llamada saliente (%s)
+; Outgoing call (%s)
+MSG_SV_CALL_IN
+Llamada entrante (%s)
+; Incoming call (%s)
+MSG_SV_VIDEO_CALL_OUT
+Videollamada saliente (%s)
+; Outgoing video call (%s)
+MSG_SV_VIDEO_CALL_IN
+Videollamada entrante (%s)
+; Incoming video call (%s)
+MSG_SV_CALL_CANCELLED
+Llamada cancelada
+; Cancelled call
+MSG_SV_VIDEO_CALL_CANCELLED
+Videollamada cancelada
+; Cancelled video call
+MSG_SV_CALL_MISSED
+Llamada perdida
+; Missed call
+MSG_SV_VIDEO_CALL_MISSED
+Videollamada perdida
+; Missed video call
+MSG_SV_SCREENSHOT
+%s hizo una captura de pantalla
+; %s took a screenshot
+MSG_SV_SCREENSHOT_YOU
+Hiciste una captura de pantalla
+; You took a screenshot
+MSG_SV_BOT_ALLOWED
+Permitiste que este bot te escriba
+; You allowed this bot to message you
+MSG_SV_JOINED_TELEGRAM
+%s se unió a Telegram
+; %s joined Telegram
+MSG_SV_JOINED_TELEGRAM_YOU
+Te uniste a Telegram
+; You joined Telegram
+MSG_SV_VIDEO_CHAT_ENDED
+Videochat finalizado (%s)
+; Video chat ended (%s)
+MSG_SV_LIVE_STARTED
+Transmisión en directo iniciada
+; Live stream started
+MSG_SV_VIDEO_CHAT_STARTED
+%s inició un videochat
+; %s started a video chat
+MSG_SV_VIDEO_CHAT_STARTED_YOU
+Iniciaste un videochat
+; You started a video chat
+MSG_SV_INVITED
+%s invitó a %s al videochat
+; %s invited %s to the video chat
+MSG_SV_INVITED_YOU
+Invitaste a %s al videochat
+; You invited %s to the video chat
+MSG_SV_INVITED_MEMBERS
+%s invitó a miembros al videochat
+; %s invited members to the video chat
+MSG_SV_INVITED_MEMBERS_YOU
+Invitaste a miembros al videochat
+; You invited members to the video chat
+MSG_SV_TTL_OFF
+%s desactivó la eliminación automática
+; %s turned off auto-delete
+MSG_SV_TTL_OFF_YOU
+Desactivaste la eliminación automática
+; You turned off auto-delete
+MSG_SV_TTL_SET
+%s activó la eliminación automática tras %s
+; %s set messages to auto-delete after %s
+MSG_SV_TTL_SET_YOU
+Activaste la eliminación automática tras %s
+; You set messages to auto-delete after %s
+MSG_SV_PERIOD_MONTH
+1 mes
+; 1 month
+MSG_SV_PERIOD_WEEK_1
+1 semana
+; 1 week
+MSG_SV_PERIOD_WEEKS
+%lu semanas
+; %lu weeks
+MSG_SV_PERIOD_DAY_1
+1 día
+; 1 day
+MSG_SV_PERIOD_DAYS
+%lu días
+; %lu days
+MSG_SV_PERIOD_HOUR_1
+1 hora
+; 1 hour
+MSG_SV_PERIOD_HOURS
+%lu horas
+; %lu hours
+MSG_SV_PERIOD_MINUTE_1
+1 minuto
+; 1 minute
+MSG_SV_PERIOD_MINUTES
+%lu minutos
+; %lu minutes
+MSG_SV_PERIOD_SECOND_1
+1 segundo
+; 1 second
+MSG_SV_PERIOD_SECONDS
+%lu segundos
+; %lu seconds
+MSG_SV_VIDEO_CHAT_SCHEDULED
+%s programó un videochat
+; %s scheduled a video chat
+MSG_SV_VIDEO_CHAT_SCHEDULED_YOU
+Programaste un videochat
+; You scheduled a video chat
+MSG_SV_THEME
+%s cambió el tema del chat
+; %s changed the chat theme
+MSG_SV_THEME_YOU
+Cambiaste el tema del chat
+; You changed the chat theme
+MSG_SV_WALLPAPER
+%s cambió el fondo del chat
+; %s changed the chat wallpaper
+MSG_SV_WALLPAPER_YOU
+Cambiaste el fondo del chat
+; You changed the chat wallpaper
+MSG_SV_TOPIC_CREATED
+%s creó el tema \"%s\"
+; %s created the topic \"%s\"
+MSG_SV_TOPIC_CREATED_YOU
+Creaste el tema \"%s\"
+; You created the topic \"%s\"
+MSG_SV_TOPIC_RENAMED
+%s renombró el tema a \"%s\"
+; %s renamed the topic to \"%s\"
+MSG_SV_TOPIC_RENAMED_YOU
+Renombraste el tema a \"%s\"
+; You renamed the topic to \"%s\"
+MSG_SV_TOPIC_CLOSED
+%s cerró el tema
+; %s closed the topic
+MSG_SV_TOPIC_CLOSED_YOU
+Cerraste el tema
+; You closed the topic
+MSG_SV_TOPIC_REOPENED
+%s reabrió el tema
+; %s reopened the topic
+MSG_SV_TOPIC_REOPENED_YOU
+Reabriste el tema
+; You reopened the topic
+MSG_SV_TOPIC_HID
+%s ocultó el tema
+; %s hid the topic
+MSG_SV_TOPIC_HID_YOU
+Ocultaste el tema
+; You hid the topic
+MSG_SV_TOPIC_SHOWED
+%s volvió a mostrar el tema
+; %s showed the topic again
+MSG_SV_TOPIC_SHOWED_YOU
+Volviste a mostrar el tema
+; You showed the topic again
+MSG_SV_TOPIC_EDITED
+%s editó el tema
+; %s edited the topic
+MSG_SV_TOPIC_EDITED_YOU
+Editaste el tema
+; You edited the topic
+MSG_SV_PROFILE_PHOTO
+%s sugirió una foto de perfil
+; %s suggested a profile photo
+MSG_SV_PROFILE_PHOTO_YOU
+Sugeriste una foto de perfil
+; You suggested a profile photo
+MSG_SV_BOOSTED
+%s impulsó el grupo
+; %s boosted the group
+MSG_SV_BOOSTED_YOU
+Impulsaste el grupo
+; You boosted the group
+MSG_SV_BOOSTED_TIMES
+%s impulsó el grupo %lu veces
+; %s boosted the group %lu times
+MSG_SV_BOOSTED_TIMES_YOU
+Impulsaste el grupo %lu veces
+; You boosted the group %lu times
+MSG_SV_DATA_SENT
+Datos enviados al bot
+; Data sent to the bot
+MSG_SV_GIFT
+%s envió un regalo
+; %s sent a gift
+MSG_SV_GIFT_YOU
+Enviaste un regalo
+; You sent a gift
+MSG_SV_GIVEAWAY
+%s inició un sorteo
+; %s started a giveaway
+MSG_SV_GIVEAWAY_YOU
+Iniciaste un sorteo
+; You started a giveaway
+MSG_SV_GIVEAWAY_RESULTS
+Resultados del sorteo
+; Giveaway results
+MSG_SV_PAYMENT_SENT
+Pago enviado
+; Payment sent
+MSG_SV_PAYMENT_RECEIVED
+Pago recibido
+; Payment received
+MSG_SV_PAYMENT_REFUNDED
+Pago reembolsado
+; Payment refunded
+MSG_SV_GROUP_CALL
+Llamada de grupo
+; Group call
+MSG_SV_CHECKLIST
+%s actualizó una lista de tareas
+; %s updated a checklist
+MSG_SV_CHECKLIST_YOU
+Actualizaste una lista de tareas
+; You updated a checklist
+MSG_SV_SERVICE
+Mensaje de servicio
+; Service message
+MSG_S_ROUTE_SMS
+por SMS
+; by SMS
+MSG_S_ROUTE_CALL
+por llamada
+; by phone call
+MSG_S_ROUTE_FLASH_CALL
+por llamada flash
+; by a flash call
+MSG_S_ROUTE_MISSED_CALL
+por llamada perdida
+; by a missed call
+MSG_S_ROUTE_FRAGMENT
+vía fragment.com
+; via fragment.com
+MSG_S_LGH_COUNTRY_CODE
+Escríbelo con el prefijo del país, p. ej. +34 612345678
+; Type it with the country code, e.g. +39 3331234567
+MSG_S_LGH_ONLY_TELEGRAM
+Solo Telegram puede levantar el bloqueo
+; Only Telegram can lift the ban
+MSG_S_LGH_TRY_TOMORROW
+Telegram bloquea nuevos códigos un tiempo: prueba mañana
+; Telegram blocks new codes for a while: try tomorrow
+MSG_S_LGH_WAIT_A_WHILE
+Espera un rato y vuelve a intentarlo
+; Wait a while, then try again
+MSG_S_LGH_LATEST_CODE
+Escribe el último código que te envió Telegram
+; Type the latest code Telegram sent you
+MSG_S_LGH_SENT_ELSEWHERE
+Telegram lo envió a tus otros dispositivos o por SMS
+; Telegram sent it to your other devices or by SMS
+MSG_S_LGH_ENTER_FOR_NEW
+Pulsa ENTER sobre tu número para un código nuevo
+; Press ENTER on your number for a new code
+MSG_S_LGH_CREATE_ON_PHONE
+Créala antes en la app de Telegram de un teléfono
+; Create one in the Telegram app on a phone first
+MSG_S_LGH_TWO_STEP
+Es tu contraseña de verificación en dos pasos de Telegram
+; It is your Telegram two-step verification password
+MSG_S_LGH_NUMBER_AGAIN
+Escribe otra vez tu número
+; Type your number again
+MSG_S_LGH_FEW_MINUTES
+Vuelve a intentarlo en unos minutos
+; Try again in a few minutes
+MSG_S_LGH_LOOK_IN_APP
+Búscalo en la app de Telegram de tu teléfono
+; Look for it in the Telegram app on your phone
+MSG_S_LGH_REMOVE_API_FILE
+Borra data/telegram-api.txt si lo creaste, o actualiza
+; Remove data/telegram-api.txt if you made one, or update
+MSG_S_LGH_CHECK_API_FILE
+Revisa api_id y api_hash en data/telegram-api.txt
+; Check the api_id and api_hash in data/telegram-api.txt
+MSG_S_LGH_TRY_LATER
+Vuelve a intentarlo más tarde
+; Try again later
+MSG_S_LGH_NEW_RELEASE
+Busca una versión nueva de Amigram
+; Look for a new release of Amigram
+MSG_S_LGH_WAIT_SECONDS
+Telegram pide esperar %lu segundos
+; Telegram asks to wait %lu seconds
+MSG_S_LGH_WAIT_MINUTES
+Telegram pide esperar %lu minutos
+; Telegram asks to wait %lu minutes
+MSG_S_LGH_WAIT_HOURS
+Telegram pide esperar %lu horas
+; Telegram asks to wait %lu hours
+MSG_S_LGH_TRY_LATER_NAME
+Vuelve a intentarlo más tarde (%.24s)
+; Try again later (%.24s)
+MSG_S_LGH_CHECK_NETWORK
+Revisa la conexión de red y vuelve a intentarlo
+; Check the network connection and try again
+MSG_S_LGH_PUT_API_FILE
+Pon tu api_id y api_hash en data/telegram-api.txt
+; Put your api_id and api_hash in data/telegram-api.txt
+MSG_S_LGH_WITH_COUNTRY_CODE
+Con el prefijo del país, p. ej. +34 612345678
+; With the country code, e.g. +39 3331234567
+MSG_S_HIDDEN_MARK
+ (oculto)
+;  (hidden)
+MSG_S_IS_TYPING
+ está escribiendo...
+;  is typing...
+MSG_S_SOMEONE_IS_TYPING
+alguien está escribiendo...
+; someone is typing...
+MSG_S_A_MESSAGE_FURTHER_UP
+un mensaje más arriba
+; a message further up
+MSG_S_MESSAGE
+Mensaje
+; Message
+MSG_S_TOPIC_GENERAL
+General
+; General
+MSG_S_TOPIC
+Tema
+; Topic
+MSG_S_TOPICS_CHOOSE
+Temas: elige uno a la izquierda
+; Topics: choose one on the left
+MSG_S_CHOOSE_A_TOPIC
+Elige un tema en la lista de la izquierda
+; Choose a topic in the list on the left
+MSG_S_MORE_RESULTS
+Más resultados...
+; More results...
+MSG_S_OLDER_THAT_MATCH
+Mensajes anteriores que coinciden
+; Older messages that match
+MSG_S_SAVED_MESSAGES
+Mensajes guardados
+; Saved Messages
+MSG_S_MORE_ARCHIVED
+Más chats archivados...
+; More archived chats...
+MSG_S_ALL_CHATS
+Todos los chats
+; All chats
+MSG_S_BACK_TO_LIST
+Volver a la lista de chats
+; Back to the chat list
+MSG_S_TOPIC_CLOSED
+Cerrado
+; Closed
+MSG_S_OPEN_NO_AUTH
+no se puede leer telegram-auth.bin
+; cannot read telegram-auth.bin
+MSG_S_OPEN_NO_REACH
+no se puede contactar con Telegram
+; cannot reach Telegram
+MSG_S_OPEN_NO_ANSWER
+Telegram no respondió
+; Telegram did not answer
+MSG_S_OPEN_DROPPED
+se cortó la conexión
+; the connection dropped
+MSG_S_UP_PHOTO_SIZE
+Telegram rechazó el tamaño de la foto (ancho + alto más de 10000, o más de 20:1)
+; Telegram refused the photo's size (width + height over 10000, or over 20:1)
+MSG_S_UP_PHOTO_FORMAT
+Telegram no acepta este formato de imagen como foto
+; Telegram does not take this image format as a photo
+MSG_S_UP_PHOTO_DECODE
+Telegram no pudo decodificar la imagen
+; Telegram could not decode the image
+MSG_S_UP_PHOTO_SAVE
+Telegram no pudo guardar la foto
+; Telegram could not save the photo
+MSG_S_IMG_NO_SIZE
+la imagen no tiene tamaño
+; image has no size
+MSG_S_IMG_TOO_LARGE
+imagen demasiado grande para una foto (ancho + alto más de 10000)
+; image too large for a photo (width + height over 10000)
+MSG_S_IMG_TOO_LONG
+imagen demasiado alargada para una foto (más de 20:1)
+; image too elongated for a photo (over 20:1)
+MSG_S_IMG_NOT_VALID
+no es un JPEG o PNG válido
+; not a valid JPEG or PNG
+MSG_S_IMG_BAD_JPEG
+no es un JPEG válido (truncado o dañado)
+; not a valid JPEG (truncated or damaged)
+MSG_S_IMG_BAD_PNG
+no es un PNG válido (truncado o dañado)
+; not a valid PNG (truncated or damaged)
+MSG_S_UPD_NONE
+No hay ninguna actualización que instalar
+; No update to install
+MSG_S_UPD_NOT_IN_CHANNEL
+La actualización aún no está en el canal
+; The update is not in the channel yet
+MSG_S_UPD_NOT_SIGNED
+La actualización no está firmada por su autor
+; The update is not signed by its author
+MSG_S_UPD_BAD_MANIFEST
+El manifiesto de la actualización no es correcto
+; The update's manifest is not right
+MSG_S_UPD_NOT_FOR_SYSTEM
+No hay actualización para este sistema en esa versión
+; No update for this system in that version
+MSG_S_UPD_PROGRAM_MISSING
+El programa aún no está en el canal
+; The program is not in the channel yet
+MSG_S_UPD_PROGRAM_WRONG
+El programa recibido no es el firmado
+; The program that came is not the signed one
+MSG_S_UPD_OTHER_NAME
+Aquí el programa no se llama Amigram: actualízalo a mano
+; The program is not called Amigram here: update it by hand
+MSG_S_UPD_OLD_NOT_KEPT
+No se pudo guardar el programa viejo como Amigram.old
+; Could not keep the old program as Amigram.old
+MSG_S_UPD_NOT_WRITTEN
+No se pudo escribir el programa nuevo: vuelve el viejo
+; Could not write the new program: the old one is back
+MSG_S_UPD_NOT_CONNECTED
+Sin conexión con Telegram
+; Not connected to Telegram
+MSG_S_NO_RECENT_FILE
+no hay archivos recientes en este chat
+; no recent file in this chat
+MSG_T_ANOTHER_ALPHABET
+(otro alfabeto)
+; (another alphabet)
+MSG_T_EMOJI
+(emoji)
+; (emoji)
+MSG_S_TOPIC_NUMBER
+Tema %lu
+; Topic %lu
+MSG_S_DL_NEED_ROOM
+Hacen falta %lu KB, solo hay %lu KB libres en %.16s
+; Need %lu KB, only %lu KB free in %.16s
+MSG_S_DL_VOLUME_FULL
+%.20s está lleno, detenido en %lu KB
+; %.20s is full, stopped at %lu KB
+MSG_S_YOU
+Tú
+; You
+MSG_S_FORWARDED_FROM
+Reenviado de %s
+; Forwarded from %s
+MSG_S_FORWARDED
+Mensaje reenviado
+; Forwarded message
+MSG_S_EDITED
+editado
+; edited
+MSG_S_READ_BY_NOBODY
+Nadie lo ha leído todavía.
+; Nobody has read it yet.
+MSG_S_READ_AND_1_MORE
+y 1 más
+; and 1 more
+MSG_S_READ_AND_MORE
+y %lu más
+; and %lu more
+MSG_S_THIS_DEVICE
+este dispositivo
+; this device
+MSG_S_LANGUAGE_CODE
+es
+; en
+MSG_T_CODE_IN_TELEGRAM
+Busca el código en tus otras apps de Telegram (móvil/escritorio/web).
+; Check your other Telegram apps (mobile/desktop/web) for the code.
+MSG_T_CODE_BY_SMS
+Telegram está enviando el código por SMS a tu teléfono.
+; Telegram is sending the code by SMS to your phone.
+MSG_T_CODE_BY_CALL
+Telegram llamará a tu teléfono y te dirá el código.
+; Telegram will call your phone and speak the code.
+MSG_T_CODE_FLASH_CALL
+Telegram está llamando: las últimas cifras del número que llama son el código.
+; Telegram is calling: the last digits of the caller ID are the code.
+MSG_T_CODE_BY_EMAIL
+Busca el código en tu correo.
+; Check your email for the code.
+MSG_T_CODE_WANTS_EMAIL
+No llegará ningún código: Telegram quiere que esta cuenta añada y verifique un correo de acceso. Hazlo una vez en una app oficial de Telegram y luego vuelve a entrar aquí.
+; No code is coming: Telegram wants this account to add and verify a login email. Do that once in an official Telegram app, then sign in here again.
+MSG_T_CODE_UNKNOWN_TYPE
+Telegram no dijo adónde envió el código (tipo de entrega 0x%08lx).\n
+; Telegram did not say where it sent the code (delivery type 0x%08lx).\n
+MSG_T_REACTION_REMOVED
+Reacción quitada.
+; Reaction removed.
+MSG_T_REACTION_SENT
+Reacción enviada.
+; Reaction sent.
+MSG_T_HELP_EVERY_DAY
+Cada día:
+; Every day:
+MSG_T_HELP_TEXT_ENTER_SEND
+  texto + Enter   enviar un mensaje
+;   text + Enter    send a message
+MSG_T_HELP_ENTER_READ_NEW
+  Enter           leer ahora los mensajes nuevos
+;   Enter           read new messages now
+MSG_T_HELP_1_2_3
+  1, 2, 3 ...     abrir el chat 1, 2, 3 (o F1..F10, con shift 11..20)
+;   1, 2, 3 ...     open chat 1, 2, 3 (or F1..F10, with shift 11..20)
+MSG_T_HELP_F1_F10_KEEP
+                  F1..F10 guardan lo escrito como borrador del chat que dejas
+;                   F1..F10 keep text typed as the draft of the chat left
+MSG_T_HELP_0_SAVED_MESSAGES
+  0               Mensajes guardados, tu cajón en la nube
+;   0               Saved Messages, your cloud drawer
+MSG_T_HELP_TAB_BACK_TO
+  Tab             volver al chat anterior
+;   Tab             back to the previous chat
+MSG_T_HELP_SHIFT_UP_DOWN
+  Shift+Arr/Abajo mensajes anteriores, y vuelta
+;   Shift+Up/Down   older messages, and back
+MSG_T_HELP_LIST_YOUR_CHATS
+  /list           tus chats
+;   /list           your chats
+MSG_T_HELP_HELP_KEY_THIS
+  Tecla Help      esta lista
+;   Help key        this list
+MSG_T_HELP_QUIT_EXIT
+  /quit           salir
+;   /quit           exit
+MSG_T_HELP_MORE
+Más:
+; More:
+MSG_T_HELP_SEARCH_TEXT_FIND
+  /search texto   buscar un chat de la lista por nombre o usuario
+;   /search text    find a chat in the list by name or username
+MSG_T_HELP_ADD_NAME_SEARCH
+  /add nombre     buscar en Telegram y añadir un chat a la lista
+;   /add name       search Telegram and add a chat to the list
+MSG_T_HELP_MOVE_5_1
+  /move 5 1       el chat 5 pasa a ser el 1, el que abre F1
+;   /move 5 1       chat 5 becomes number 1, the one F1 opens
+MSG_T_HELP_REMOVE_N_REMOVE
+  /remove n       quitar el chat n de la lista
+;   /remove n       remove chat n from the list
+MSG_T_HELP_HISTORY_SHOW_THE
+  /history        volver a mostrar los mensajes recientes
+;   /history        show the recent messages again
+MSG_T_HELP_FIND_WORDS_FIND
+  /find palabras  buscar mensajes en este chat, los diez más recientes
+;   /find words     find messages in this chat, the newest ten
+MSG_T_HELP_FORWARD_ID_FORWARD
+  /forward [id]   reenviar el último (o ese id) a Mensajes guardados
+;   /forward [id]   forward the latest (or that id) to Saved Messages
+MSG_T_HELP_FORWARDTO_N_ID
+  /forwardto n [id]  reenviar el último (o ese id) al chat n
+;   /forwardto n [id]  forward the latest (or that id) to chat n
+MSG_T_HELP_REACT_ID_NAME
+  /react [id] nombre  reaccionar al último recibido (o a ese id):
+;   /react [id] name   react to the last one received (or that id):
+MSG_T_HELP_UP_HEART_FIRE
+                  up heart fire laugh surprise sad party pray
+;                   up heart fire laugh surprise sad party pray
+MSG_T_HELP_CLAP_OK_NONE
+                  clap ok; none quita tus reacciones
+;                   clap ok; none removes your reactions
+MSG_T_HELP_REACTIONS_EVERY_NAME
+  /reactions      todos los nombres que acepta /react
+;   /reactions      every name /react takes
+MSG_T_HELP_IDS_MESSAGE_IDS
+  /ids            activa o desactiva los ids antes de cada mensaje
+;   /ids            message ids before each message, on or off
+MSG_T_HELP_HIDE_ID_HIDE
+  /hide [id]      ocultar el último recibido (o ese id) en un grupo
+;   /hide [id]      hide the last one received (or that id) in a group
+MSG_T_HELP_UNHIDE_BRING_BACK
+  /unhide         recuperar los mensajes ocultos de este chat
+;   /unhide         bring back this chat's hidden messages
+MSG_T_HELP_GETFILE_DOWNLOAD_THE
+  /getfile        descargar en downloads/ el archivo más reciente
+;   /getfile        download the newest file here to downloads/
+MSG_T_HELP_SENDFILE_PATH_SEND
+  /sendfile ruta  enviar un archivo
+;   /sendfile path  send a file
+MSG_T_HELP_PHOTO_PATH_SEND
+  /photo ruta     enviar un JPEG como foto (más de 10 MiB: como archivo)
+;   /photo path     send a JPEG as a photo (over 10 MiB: as a file)
+MSG_T_HELP_WATCH_SEC_READ
+  /watch seg      leer mensajes nuevos cada seg segundos (off: nunca)
+;   /watch sec      read new messages every sec seconds (off: never)
+MSG_T_HELP_RESIZE_REDRAW_AFTER
+  /resize         redibujar tras cambiar el tamaño de la ventana
+;   /resize         redraw after the window changed size
+MSG_T_HELP_DIFF_BACKGROUND_CATCH
+  /diff           activa o desactiva la puesta al día en segundo plano
+;   /diff           background catch-up, on or off
+MSG_T_HELP_COLOR_COLOURS_ON
+  /color          activa o desactiva los colores
+;   /color          colours, on or off
+MSG_T_HELP_BELL_FLASH_ON
+  /bell           activa o desactiva el destello con mensajes nuevos
+;   /bell           flash on new messages, on or off
+MSG_T_HELP_RING_DOES_THIS
+  /ring           ¿suena este chat? /ring on u off lo cambia
+;   /ring           does this chat ring? /ring on or off changes it
+MSG_T_HELP_MUTE_1H_8H
+  /mute [1h|8h|2d]  silenciar este chat en Telegram, siempre o un rato
+;   /mute [1h|8h|2d]  mute this chat on Telegram, for good or for a while
+MSG_T_HELP_UNMUTE_TAKE_THE
+  /unmute         quitar el silencio
+;   /unmute         take the mute back
+MSG_T_HELP_MARKREAD_MARK_THIS
+  /markread       marcar este chat como leído en todos los dispositivos
+;   /markread       mark this chat as read on every device
+MSG_T_HELP_MARKUNREAD_MARK_THIS
+  /markunread     marcar este chat como no leído
+;   /markunread     mark this chat as unread
+MSG_T_HELP_VOTE_N_N
+  /vote n [n..]   votar la última encuesta mostrada; /vote none lo retira
+;   /vote n [n..]   vote the last poll shown here; /vote none takes it back
+MSG_T_HELP_VOTERS_WHO_VOTED
+  /voters         quién votó en esa encuesta, si los votos son públicos
+;   /voters         who voted in that poll, when its votes are public
+MSG_T_HELP_TOPICS_THE_TOPICS
+  /topics         los temas de este grupo, si es un foro
+;   /topics         the topics of this group, when it is a forum
+MSG_T_HELP_TOPIC_N_ONLY
+  /topic n        solo el tema n de esa lista; /topic solo: todos otra vez
+;   /topic n        only topic n of that list; /topic alone: all again
+MSG_T_HELP_TOPIC_NEW_X
+  /topic new x    un tema nuevo x; rename x, close, reopen: el elegido
+;   /topic new x    a new topic x; rename x, close, reopen: the chosen one
+MSG_T_HELP_UPDATE_A_NEW
+  /update         ¿versión nueva? /update yes la instala
+;   /update         a new version? /update yes installs it
+MSG_T_HELP_LOGOUT_LOG_OUT
+  /logout         cerrar sesión en este ordenador (/logout yes)
+;   /logout         log out on this computer (/logout yes)
+MSG_T_HELP_SWAP_SAVED_PEERS
+  /swap /saved /peers  lo mismo que Tab, 0 y /list
+;   /swap /saved /peers  the same as Tab, 0 and /list
+MSG_T_HELP_SUPPORT_MY_WORK
+Apoya mi trabajo en Patreon: www.patreon.com/c/kaffeine1
+; Support my work on Patreon: www.patreon.com/c/kaffeine1
+MSG_T_HELP_OR_WITH_A
+o con una propina puntual en Ko-fi: ko-fi.com/kaffeine1
+; or with a one-time tip on Ko-fi: ko-fi.com/kaffeine1
+MSG_T_HELP_CONTRIBUTIONS_ARE_VOLUNTARY
+Las contribuciones son voluntarias; no hace falta suscripción.
+; Contributions are voluntary; no subscription is required.
+MSG_T_TELEGRAM_KNOWS_THIS_COMPUTER_NO_CODE
+Telegram conoce este ordenador: no hace falta código.\n
+; Telegram knows this computer: no code needed.\n
+MSG_T_TELEGRAM_KNOWS_THIS_COMPUTER_SIGNED_IN
+Telegram conoce este ordenador: sesión iniciada sin código.\n
+; Telegram knows this computer: signed in without a code.\n
+MSG_T_LOGIN_CODE_SENT
+Código de acceso enviado.\n
+; Login code sent.\n
+MSG_T_RESEND_FAILED_NO_OTHER_WAY_TO
+Falló el reenvío: no hay otra forma de enviarlo\n
+; Resend failed: no other way to send it\n
+MSG_T_RESEND_FAILED_THE_CODE_EXPIRED_PRESS
+Falló el reenvío: el código caducó, pulsa ESC\n
+; Resend failed: the code expired, press ESC\n
+MSG_T_RESEND_FAILED_TOO_MANY_TRIES_WAIT
+Falló el reenvío: demasiados intentos, espera %.10s s\n
+; Resend failed: too many tries, wait %.10s s\n
+MSG_T_LOGIN_CODE_SENT_AGAIN
+Código de acceso enviado de nuevo.\n
+; Login code sent again.\n
+MSG_T_VERIFYING_PASSWORD
+Verificando la contraseña
+; Verifying password
+MSG_T_KEY_READY_ASKING_TELEGRAM_TO_CHECK
+Clave lista. Pidiendo a Telegram que la compruebe.\n
+; Key ready. Asking Telegram to check it.\n
+MSG_T_THE_ACCOUNT_S_PASSWORD_CHANGED_WHILE
+La contraseña de la cuenta cambió mientras se comprobaba esta. Entra de nuevo con la nueva.\n
+; The account's password changed while this one was being checked. Sign in again with the new one.\n
+MSG_T_GETTING_A_QR_CODE_FROM_TELEGRAM
+Pidiendo un código QR a Telegram.\n
+; Getting a QR code from Telegram.\n
+MSG_T_THE_QR_CODE_CANNOT_BE_SHOWN
+El código QR no se puede mostrar aquí.\n
+; The QR code cannot be shown here.\n
+MSG_T_SCAN_THE_QR_CODE_WITH_TELEGRAM
+Escanea el código QR con Telegram en tu teléfono: Ajustes > Dispositivos > Vincular dispositivo.\n\
+Se renueva cada 30 segundos. Escribe P y pulsa Return para usar tu número de teléfono.\n
+MSG_T_NO_SCAN_IN_TEN_MINUTES
+Sin escaneo en diez minutos.\n
+; No scan in ten minutes.\n
+MSG_T_SCANNED_YOUR_ACCOUNT_LIVES_ON_TELEGRAM
+Escaneado. Tu cuenta está en el DC %s de Telegram.\n
+; Scanned. Your account lives on Telegram DC %s.\n
+MSG_T_STOPPED
+Detenido.\n
+; Stopped.\n
+MSG_T_SIGNED_IN_WITH_THE_QR_CODE
+Sesión iniciada con el código QR.\n
+; Signed in with the QR code.\n
+MSG_T_SCANNED
+Escaneado.\n
+; Scanned.\n
+MSG_T_CONNECTING_TO_TELEGRAM
+Conectando con Telegram.\n
+; Connecting to Telegram.\n
+MSG_T_YOU_NEED_A_TELEGRAM_ACCOUNT_TO
+Necesitas una cuenta de Telegram para entrar aquí.\n\
+%s.\n
+MSG_T_PHONE_NUMBER
+Número de teléfono: 
+; Phone number: 
+MSG_T_USING_PHONE_NUMBER_S
+Usando el número de teléfono %s.\n
+; Using phone number %s.\n
+MSG_T_SENDING_LOGIN_CODE_REQUEST
+Enviando la petición del código de acceso.\n
+; Sending login code request.\n
+MSG_T_USING_TELEGRAM_DC_S
+Usando el DC %s de Telegram.\n
+; Using Telegram DC %s.\n
+MSG_T_TYPE_THE_NUMBER_AGAIN_EMPTY_INPUT
+Escribe otra vez el número (vacío cancela).\n
+; Type the number again (empty input aborts).\n
+MSG_T_TELEGRAM_LOGIN_CODE_RECEIVED
+\n\
+Código de acceso de Telegram recibido.\n
+MSG_T_TYPE_THE_TELEGRAM_CODE_AND_PRESS
+Escribe el código de Telegram y pulsa Return.\n
+; Type the Telegram code and press Return.\n
+MSG_T_NO_CODE_TYPE_S_AND_PRESS
+¿Sin código? Escribe S y pulsa Return para recibirlo %s.\n
+; No code? Type S and press Return to get it %s.\n
+MSG_T_TELEGRAM_CODE_EMPTY_TO_ABORT
+Código de Telegram (vacío cancela): 
+; Telegram code (empty to abort): 
+MSG_T_TELEGRAM_OFFERED_NO_OTHER_WAY_TO
+Telegram no ofreció otra forma de enviar este código.\n
+; Telegram offered no other way to send this code.\n
+MSG_T_TELEGRAM_ALLOWS_THAT_IN_LU_SECONDS
+Telegram lo permite dentro de %lu segundos: escribe S otra vez entonces.\n
+; Telegram allows that in %lu seconds: type S again then.\n
+MSG_T_ASKING_TELEGRAM_TO_SEND_THE_CODE
+Pidiendo a Telegram que envíe el código %s.\n
+; Asking Telegram to send the code %s.\n
+MSG_T_CHECKING_TELEGRAM_CODE
+Comprobando el código de Telegram.\n
+; Checking Telegram code.\n
+MSG_T_THAT_CODE_HAS_EXPIRED_ASKING_TELEGRAM
+Ese código ha caducado. Pidiendo uno nuevo a Telegram.\n
+; That code has expired. Asking Telegram for a new one.\n
+MSG_T_THAT_CODE_WAS_NOT_ACCEPTED_CHECK
+Ese código no fue aceptado. Mira el último mensaje de Telegram y vuelve a intentarlo.\n
+; That code was not accepted. Check the latest Telegram message and try again.\n
+MSG_T_2FA_PASSWORD_REQUIRED_CHECKING_IT_DERIVE
+Se requiere la contraseña 2FA.\n\
+Comprobarla deriva una clave con PBKDF2 (100000 rondas de SHA-512). En un 68k lento, como un 68020 de serie a 14 MHz, tarda media hora o más; los puntos muestran que trabaja. Con la clave lista, el cliente pide a Telegram un reto nuevo, así la espera no pierde el acceso. Escribe la contraseña (vacía cancela).\n
+MSG_T_2FA_PASSWORD_EMPTY_TO_ABORT
+Contraseña 2FA, vacía cancela: 
+; 2FA password, empty to abort: 
+MSG_T_THAT_PASSWORD_WAS_NOT_ACCEPTED_TRY
+Esa contraseña no fue aceptada. Inténtalo de nuevo (vacía cancela).\n
+; That password was not accepted. Try again (empty to abort).\n
+MSG_T_LOGIN_COMPLETE
+Acceso completado.\n
+; Login complete.\n
+MSG_T_NO_CHATS_AVAILABLE
+No hay chats disponibles.\n
+; No chats available.\n
+MSG_T_SINGLE_CHATS
+Chats individuales:
+; Single chats:
+MSG_T_GROUPS_AND_CHANNELS
+Grupos y canales:
+; Groups and channels:
+MSG_T_LU_NEW
+ %lu nuevos
+;  %lu new
+MSG_T_NO_CACHED_CHATS_YET
+Aún no hay chats en caché.\n
+; No cached chats yet.\n
+MSG_T_0_SAVED_MESSAGES_YOUR_CLOUD_DRAWER
+0. Mensajes guardados (tu cajón en la nube)\n
+; 0. Saved Messages (your cloud drawer)\n
+MSG_T_TYPE_SOMETHING_TO_SEARCH_FOR
+Escribe algo que buscar.\n
+; Type something to search for.\n
+MSG_T_NO_CACHED_CHATS_YET_ADD_ONE
+Aún no hay chats en caché. Añade uno con /add @usuario.\n
+; No cached chats yet. Add one with /add @username.\n
+MSG_T_MATCHES
+Coincidencias:\n
+; Matches:\n
+MSG_T_NO_CACHED_CHAT_MATCHES_THAT_NAME
+Ningún chat en caché coincide con ese nombre.\n
+; No cached chat matches that name.\n
+MSG_T_TYPE_THE_NUMBER_TO_SWITCH_CHAT
+Escribe el número para cambiar de chat.\n
+; Type the number to switch chat.\n
+MSG_T_USE_REMOVE_NUMBER
+Usa /remove <número>.\n
+; Use /remove <number>.\n
+MSG_T_NO_CACHED_CHATS_TO_REMOVE
+No hay chats en caché que quitar.\n
+; No cached chats to remove.\n
+MSG_T_CHAT_NUMBER_NOT_FOUND
+Número de chat no encontrado.\n
+; Chat number not found.\n
+MSG_T_COULD_NOT_UPDATE_CACHED_CHATS
+No se pudieron actualizar los chats en caché.\n
+; Could not update cached chats.\n
+MSG_T_NO_CACHED_CHATS_TO_REORDER
+No hay chats en caché que reordenar.\n
+; No cached chats to reorder.\n
+MSG_T_COULD_NOT_SAVE_CHAT_ORDER
+No se pudo guardar el orden de los chats.\n
+; Could not save chat order.\n
+MSG_T_CANNOT_OPEN
+, no se puede abrir
+; , cannot open
+MSG_T_THIS_CHAT_IS_NOT_IN_THE
+Este chat no está en la lista de chats.
+; This chat is not in the chat list.
+MSG_T_ONLY_MESSAGES_IN_GROUPS_AND_CHANNELS
+Solo se pueden ocultar mensajes de grupos y canales.
+; Only messages in groups and channels can be hidden.
+MSG_T_NO_HIDDEN_MESSAGES_IN_THIS_CHAT
+No hay mensajes ocultos en este chat.
+; No hidden messages in this chat.
+MSG_T_COULD_NOT_SAVE_THE_HIDDEN_MESSAGE
+No se pudo guardar el mensaje oculto.
+; Could not save the hidden message.
+MSG_T_SAVED_MESSAGES_NEVER_RING
+Mensajes guardados nunca suena.
+; Saved Messages never ring.
+MSG_T_THIS_CHAT_STAYS_QUIET_RING_ON
+Este chat no suena; /ring on lo hace sonar.
+; This chat stays quiet; /ring on lets it ring.
+MSG_T_THIS_CHAT_STAYS_QUIET_IT_IS
+Este chat no suena: está silenciado en Telegram, aquí o en otro dispositivo.
+; This chat stays quiet: it is muted in Telegram, here or on another device.
+MSG_T_THIS_CHAT_RINGS_BUT_BELL_IS
+Este chat suena, pero /bell está desactivado para todos los chats.
+; This chat rings, but /bell is off for every chat.
+MSG_T_THIS_CHAT_RINGS_WHEN_A_MESSAGE
+Este chat suena cuando llega un mensaje con otro chat abierto.
+; This chat rings when a message arrives while another chat is open.
+MSG_T_CHOOSE_A_CHAT_BEFORE_RING
+Elige un chat antes de /ring.
+; Choose a chat before /ring.
+MSG_T_USE_RING_TO_SEE_WHAT_THIS
+Usa /ring para ver qué hace este chat, /ring on o /ring off para cambiarlo.
+; Use /ring to see what this chat does, /ring on or /ring off to change it.
+MSG_T_COULD_NOT_SAVE_THIS_CHAT_S
+No se pudo guardar el timbre de este chat.
+; Could not save this chat's ring choice.
+MSG_T_GROUP
+ (grupo)
+;  (group)
+MSG_T_GROUP_MESSAGE
+mensaje de grupo
+; group message
+MSG_T_NEW_MESSAGE
+mensaje nuevo
+; new message
+MSG_T_LU_MORE
+(+%lu más)
+; (+%lu more)
+MSG_T_LU_ELSEWHERE
+(+%lu en otros chats)
+; (+%lu elsewhere)
+MSG_T_REACTIONS_FOR_REACT_MESSAGE_ID_NAME
+\n\
+Reacciones para /react [id-mensaje] <nombre>:\n
+MSG_T_NONE_REMOVES_YOUR_REACTIONS
+  none quita tus reacciones\n
+;   none removes your reactions\n
+MSG_T_FILE_DRAG_AND_DROP_S
+  arrastrar y soltar archivos: %s
+;   file drag-and-drop: %s
+MSG_T_TOPICS_TOPIC_N_READS_ONE
+Temas (/topic n lee uno):\n
+; Topics (/topic n reads one):\n
+MSG_T_NO_TITLE
+(sin título)
+; (no title)
+MSG_T_LU_NEW_2
+  (%lu nuevos)
+;   (%lu new)
+MSG_T_CLOSED
+  [cerrado]
+;   [closed]
+MSG_T_DRAFT
+  [borrador]
+;   [draft]
+MSG_T_READING
+  <- leyendo
+;   <- reading
+MSG_T_LU_READ_LU_OF_LU
+  #%lu leídos %lu de %lu
+;   #%lu read %lu of %lu
+MSG_T_THE_LU_MOST_ACTIVE_OF_LU
+(los %lu más activos de %lu)\n
+; (the %lu most active of %lu)\n
+MSG_T_OPENING_CHAT
+Abriendo el chat
+; Opening chat
+MSG_T_NO_REPLY_YET_SLOW_LINK_PRESS
+Aún sin respuesta (conexión lenta). Pulsa Enter para volver a leer.\n
+; No reply yet (slow link). Press Enter to retry reading.\n
+MSG_T_COULD_NOT_LOAD_RECENT_MESSAGES_NOW
+No se pudieron cargar ahora los mensajes recientes (error %d).\n
+; Could not load recent messages now (error %d).\n
+MSG_T_REACTIONS_ON_MESSAGE_LU
+Reacciones al mensaje %lu:
+; Reactions on message %lu:
+MSG_T_USAGE_TOPIC_NEW_NAME
+Uso: /topic new <nombre>
+; Usage: /topic new <name>
+MSG_T_USAGE_TOPIC_RENAME_NAME
+Uso: /topic rename <nombre>
+; Usage: /topic rename <name>
+MSG_T_CHOOSE_THE_TOPIC_FIRST_WITH_TOPIC
+Elige antes el tema con /topic y su número.
+; Choose the topic first with /topic and its number.
+MSG_T_THIS_CHAT_HAS_NO_TOPICS
+Este chat no tiene temas.
+; This chat has no topics.
+MSG_T_NO_ANSWER_FROM_TELEGRAM_TRY_AGAIN
+Telegram no responde. Inténtalo de nuevo.
+; No answer from Telegram. Try again.
+MSG_T_TOPIC_MADE
+Tema creado.
+; Topic made.
+MSG_T_TOPIC_RENAMED
+Tema renombrado.
+; Topic renamed.
+MSG_T_TOPIC_CLOSED_ONLY_ADMINS_CAN_WRITE
+Tema cerrado: solo los admins pueden escribir en él.
+; Topic closed: only admins can write in it.
+MSG_T_TOPIC_OPEN_AGAIN
+Tema reabierto.
+; Topic open again.
+MSG_T_KEPT_AS_A_DRAFT_IN
+Guardado como borrador en 
+; Kept as a draft in 
+MSG_T_COULD_NOT_KEEP_THE_TEXT_AS
+No se pudo guardar el texto como borrador (¿red?).
+; Could not keep the text as a draft (network?).
+MSG_T_DRAFT_2
+Borrador: 
+; Draft: 
+MSG_T_SENDFILE_PATH_SEND_A_FILE
+/sendfile ruta: enviar un archivo
+; /sendfile path: send a file
+MSG_T_LOADING_CHATS
+Cargando chats...
+; Loading chats...
+MSG_T_NO_CACHED_CHATS_YET_2
+Aún no hay chats en caché.
+; No cached chats yet.
+MSG_T_USE_ADD_NAME_TO_SEARCH_USERS
+Usa /add nombre para buscar usuarios o grupos.
+; Use /add name to search users or groups.
+MSG_T_USING_CACHED_CHATS
+Usando los chats en caché.
+; Using cached chats.
+MSG_T_OPENING_SESSION
+Abriendo la sesión...
+; Opening session...
+MSG_T_SLOW_START_RETRYING_ONCE
+Inicio lento, reintentando una vez...
+; Slow start, retrying once...
+MSG_T_LOADING_PROFILE
+Cargando el perfil...
+; Loading profile...
+MSG_T_CHOOSE_A_CHAT
+Elige un chat:
+; Choose a chat:
+MSG_T_CHAT_NUMBER
+\n\
+Número de chat: 
+MSG_T_TYPE_ADD_NAME_TO_FIND_A
+Escribe /add nombre para buscar un chat.
+; Type /add name to find a chat.
+MSG_T_INPUT_CLOSED
+Entrada cerrada.
+; Input closed.
+MSG_T_CHOOSE_A_CHAT_FIRST_WITH_ADD
+Elige antes un chat con /add nombre.
+; Choose a chat first with /add name.
+MSG_T_NO_REPLY_YET_SLOW_LINK_PRESS_2
+Aún sin respuesta (conexión lenta). Pulsa Enter para reintentar.\n
+; No reply yet (slow link). Press Enter to retry.\n
+MSG_T_COULD_NOT_READ_MESSAGES_NOW_ERROR
+No se pudieron leer ahora los mensajes (error %d).\n
+; Could not read messages now (error %d).\n
+MSG_T_THIS_SYSTEM_HAS_NO_UPDATE_TO
+Este sistema no tiene ninguna actualización que instalar.
+; This system has no update to install.
+MSG_T_UPDATE_SAYS_WHETHER_A_NEW_VERSION
+/update dice si hay una versión nueva; /update yes la instala.
+; /update says whether a new version is out; /update yes installs it.
+MSG_T_LOOKING_FOR_A_NEW_VERSION
+Buscando una versión nueva...
+; Looking for a new version...
+MSG_T_LOGGING_OUT
+Cerrando sesión...
+; Logging out...
+MSG_T_TELEGRAM_COULD_NOT_BE_REACHED_NOTHING
+No se pudo contactar con Telegram: no se borró nada. /logout here borra de todos modos los archivos de este ordenador; la sesión sigue entonces en la lista de dispositivos de Telegram hasta que la cierres desde otro dispositivo.
+; Telegram could not be reached: nothing was removed. /logout here removes the files on this computer anyway; the session then stays in Telegram's list of devices until you end it from another device.
+MSG_T_LOGOUT_YES_LOGS_OUT_OF_TELEGRAM
+/logout yes cierra la sesión de Telegram en este ordenador: termina esta sesión en Telegram, borra telegram-auth.bin y lo que se guarda aquí de la cuenta (la lista de chats, los chats ocultos; las descargas se quedan) y sale. El próximo inicio muestra el acceso.
+; /logout yes logs out of Telegram on this computer: it ends this session at Telegram, removes telegram-auth.bin and what is kept here of the account (the chat list, hidden chats; downloads stay) and quits. The next start shows the login.
+MSG_T_LOGGED_OUT_THE_NEXT_START_SHOWS
+Sesión cerrada. El próximo inicio muestra el acceso.
+; Logged out. The next start shows the login.
+MSG_T_THE_FILES_ARE_REMOVED_FROM_THIS
+Los archivos se han borrado de este ordenador. El próximo inicio muestra el acceso.
+; The files are removed from this computer. The next start shows the login.
+MSG_T_COLORS_ON
+Colores activados.
+; Colors on.
+MSG_T_COLORS_OFF
+Colores desactivados.
+; Colors off.
+MSG_T_BELL_ON
+Timbre activado.
+; Bell on.
+MSG_T_BELL_OFF
+Timbre desactivado.
+; Bell off.
+MSG_T_MESSAGE_IDS_ON_REACT_FORWARD_AND
+Ids de mensaje activados: /react, /forward y /forwardto usan el número tras #.
+; Message ids on: /react, /forward and /forwardto take the number after #.
+MSG_T_MESSAGE_IDS_OFF
+Ids de mensaje desactivados.
+; Message ids off.
+MSG_T_NO_PREVIOUS_CHAT_YET
+Aún no hay chat anterior.
+; No previous chat yet.
+MSG_T_CURRENT_CHAT
+Chat actual: 
+; Current chat: 
+MSG_T_CHOOSE_A_CHAT_2
+\n\
+Elige un chat:\n\
+\n
+MSG_T_TYPE_A_NUMBER_SEARCH_TEXT_OR
+Escribe un número, /search texto, o /add nombre.\n
+; Type a number, /search text, or /add name.\n
+MSG_T_CHOOSE_A_CHAT_FIRST_WITH_LIST
+Elige antes un chat con /list o /add nombre.
+; Choose a chat first with /list or /add name.
+MSG_T_USE_FIND_WORDS_IT_SEARCHES_THIS
+Usa /find palabras: busca en los mensajes de este chat.
+; Use /find words: it searches this chat's messages.
+MSG_T_COULD_NOT_SEARCH_NOW
+No se pudo buscar ahora.\n
+; Could not search now.\n
+MSG_T_NO_MESSAGE_FOUND
+No se encontró ningún mensaje.\n
+; No message found.\n
+MSG_T_EVERY_TOPIC_AGAIN_HISTORY_SHOWS_THEM
+De nuevo todos los temas: /history los muestra.
+; Every topic again: /history shows them.
+MSG_T_USE_TOPIC_AND_A_NUMBER_FROM
+Usa /topic y un número de /topics.
+; Use /topic and a number from /topics.
+MSG_T_TELEGRAM_DID_NOT_GIVE_THE_TOPICS
+Telegram no dio los temas. Inténtalo de nuevo.
+; Telegram did not give the topics. Try again.
+MSG_T_NO_TOPIC_WITH_THAT_NUMBER_TOPICS
+No hay tema con ese número: /topics los lista.
+; No topic with that number: /topics lists them.
+MSG_T_TOPIC
+Tema: 
+; Topic: 
+MSG_T_WHAT_YOU_WRITE_GOES_THERE_TOPIC
+ (lo que escribas va ahí; /topic solo: todos los temas)\n
+;  (what you write goes there; /topic alone: every topic)\n
+MSG_T_COULD_NOT_READ_MESSAGE_HISTORY_NOW
+No se pudo leer ahora el historial de mensajes.\n
+; Could not read message history now.\n
+MSG_T_DOWNLOADING
+Descargando...
+; Downloading...
+MSG_T_SAVED_TO_S
+Guardado en %s\n
+; Saved to %s\n
+MSG_T_FILE_IS_ON_ANOTHER_SERVER_NOT
+El archivo está en otro servidor - aún no soportado.\n
+; File is on another server - not supported yet.\n
+MSG_T_120S_THE_PART_WAS_REMOVED
+%.120s, se borró la parte descargada.\n
+; %.120s, the part was removed.\n
+MSG_T_COULD_NOT_WRITE_TO_DOWNLOADS
+No se pudo escribir en downloads/.\n
+; Could not write to downloads/.\n
+MSG_T_NOT_ENOUGH_ROOM_FOR_THAT_FILE
+No hay espacio para ese archivo
+; Not enough room for that file
+MSG_T_TRANSFER_FAILED_110S
+Falló la transferencia: %.110s\n
+; Transfer failed: %.110s\n
+MSG_T_TRANSFER_FAILED_SERVER_ERROR
+Falló la transferencia (error del servidor).\n
+; Transfer failed (server error).\n
+MSG_T_NO_FILE_120S
+Sin archivo: %.120s\n
+; No file: %.120s\n
+MSG_T_DOWNLOAD_FAILED
+Falló la descarga.\n
+; Download failed.\n
+MSG_T_USAGE_PHOTO_JPEG_OR_PNG_PATH
+Uso: /photo <ruta-jpeg-o-png> [pie]
+; Usage: /photo <jpeg-or-png-path> [caption]
+MSG_T_USAGE_SENDFILE_PATH
+Uso: /sendfile <ruta>
+; Usage: /sendfile <path>
+MSG_T_UPLOADING_PHOTO
+Subiendo la foto...
+; Uploading photo...
+MSG_T_UPLOADING
+Subiendo...
+; Uploading...
+MSG_T_FILE_SENT_PHOTO_WAS_OVER_10
+Archivo enviado (la foto pasaba de 10 MiB).\n
+; File sent (photo was over 10 MiB).\n
+MSG_T_PHOTO_SENT
+Foto enviada.\n
+; Photo sent.\n
+MSG_T_FILE_SENT
+Archivo enviado.\n
+; File sent.\n
+MSG_T_FILE_TOO_BIG_LU_MIB_LIMIT
+Archivo demasiado grande (límite de %lu MiB en esta versión).\n
+; File too big (%lu MiB limit on this build).\n
+MSG_T_COULD_NOT_READ_THAT_PHOTO
+No se pudo leer esa foto.\n
+; Could not read that photo.\n
+MSG_T_COULD_NOT_READ_THAT_FILE
+No se pudo leer ese archivo.\n
+; Could not read that file.\n
+MSG_T_THAT_FILE_IS_EMPTY_0_BYTES
+Ese archivo está vacío (0 bytes).\n
+; That file is empty (0 bytes).\n
+MSG_T_NOT_SENT_AS_A_PHOTO_100S
+No enviado como foto: %.100s.\n
+; Not sent as a photo: %.100s.\n
+MSG_T_UPLOAD_FAILED_100S
+Falló la subida: %.100s\n
+; Upload failed: %.100s\n
+MSG_T_UPLOAD_FAILED
+Falló la subida.\n
+; Upload failed.\n
+MSG_T_CURRENT_CHAT_SAVED_MESSAGES
+Chat actual: Mensajes guardados\n
+; Current chat: Saved Messages\n
+MSG_T_BACKGROUND_CATCH_UP_ON
+Puesta al día en segundo plano activada.
+; Background catch-up on.
+MSG_T_BACKGROUND_CATCH_UP_OFF
+Puesta al día en segundo plano desactivada.
+; Background catch-up off.
+MSG_T_WINDOW_SIZE_UNCHANGED
+El tamaño de la ventana no ha cambiado.
+; Window size unchanged.
+MSG_T_FULL_SCREEN_MODE_IS_NOT_ACTIVE
+El modo pantalla completa no está activo.
+; Full-screen mode is not active.
+MSG_T_SEARCH
+Buscar: 
+; Search: 
+MSG_T_USAGE_MOVE_5_1_MAKES_CHAT
+Uso: /move 5 1 convierte el chat 5 en el número 1, en F1.
+; Usage: /move 5 1 makes chat 5 number 1, on F1.
+MSG_T_NO_SUCH_CHAT_NUMBER_LIST_SHOWS
+No existe ese número de chat: /list los muestra.
+; No such chat number: /list shows them.
+MSG_T_MOVED
+Movido 
+; Moved 
+MSG_T_THE_CHAT
+el chat
+; the chat
+MSG_T_TO_NUMBER_LU
+ al número %lu
+;  to number %lu
+MSG_T_REMOVE_CHAT_NUMBER
+Quitar el chat número: 
+; Remove chat number: 
+MSG_T_REMOVED
+Quitado 
+; Removed 
+MSG_T_NO_CACHED_CHATS_ADD_ONE_WITH
+No hay chats en caché. Añade uno con /add nombre.
+; No cached chats. Add one with /add name.
+MSG_T_CHAT_NUMBER_2
+Número de chat: 
+; Chat number: 
+MSG_T_NAME_USERNAME_OR_T_ME_LINK
+Nombre, usuario o enlace t.me: 
+; Name, username or t.me link: 
+MSG_T_COULD_NOT_ADD_THAT_CHAT_TRY
+No se pudo añadir ese chat. Prueba con @usuario o un enlace t.me.
+; Could not add that chat. Try @username or a t.me link.
+MSG_T_CHAT_ADDED_CACHED_CHATS
+\n\
+Chat añadido. Chats en caché:\n\
+\n
+MSG_T_TYPE_A_NUMBER_TO_SWITCH
+Escribe un número para cambiar.\n
+; Type a number to switch.\n
+MSG_T_CHOOSE_A_CHAT_BEFORE_FORWARDING_A
+Elige un chat antes de reenviar un mensaje.
+; Choose a chat before forwarding a message.
+MSG_T_USE_FORWARDTO_CHAT_NUMBER_MESSAGE_ID
+Usa /forwardto <número-chat> [id-mensaje].
+; Use /forwardto <chat-number> [message-id].
+MSG_T_NO_RECENT_MESSAGE_IS_AVAILABLE_TO
+No hay ningún mensaje reciente que reenviar.
+; No recent message is available to forward.
+MSG_T_FORWARDED_TO
+Reenviado a 
+; Forwarded to 
+MSG_T_SAVED_MESSAGES_HAS_NO_MUTE_AND
+Mensajes guardados no tiene silencio ni marca de leído.
+; Saved Messages has no mute and no read mark.
+MSG_T_USE_MUTE_OR_MUTE_WITH_A
+Usa /mute, o /mute con un tiempo: 30m, 1h, 8h, 2d. /unmute lo retira.
+; Use /mute, or /mute with a time: 30m, 1h, 8h, 2d. /unmute takes it back.
+MSG_T_MARKED_AS_UNREAD
+Marcado como no leído.
+; Marked as unread.
+MSG_T_MUTED_ON_TELEGRAM_UNTIL_UNMUTE
+Silenciado en Telegram, hasta /unmute.
+; Muted on Telegram, until /unmute.
+MSG_T_MUTED_ON_TELEGRAM_FOR_THAT_LONG
+Silenciado en Telegram durante ese tiempo.
+; Muted on Telegram for that long.
+MSG_T_NOT_MUTED_ANY_MORE
+Ya no está silenciado.
+; Not muted any more.
+MSG_T_MARKED_AS_READ
+Marcado como leído.
+; Marked as read.
+MSG_T_TELEGRAM_DID_NOT_TAKE_IT_TRY
+Telegram no lo aceptó. Inténtalo de nuevo.
+; Telegram did not take it. Try again.
+MSG_T_NO_POLL_SHOWN_HERE_YET_HISTORY
+Aún no se ha mostrado ninguna encuesta: /history vuelve a mostrar los mensajes recientes.
+; No poll shown here yet: /history shows the recent messages again.
+MSG_T_THE_VOTES_OF_THAT_POLL_ARE
+Los votos de esa encuesta son anónimos.
+; The votes of that poll are anonymous.
+MSG_T_WHO_VOTED
+Quién votó:\n
+; Who voted:\n
+MSG_T_VOTE_FIRST_VOTE_THEN_TELEGRAM_SAYS
+Vota antes (/vote): luego Telegram dice quién votó.
+; Vote first (/vote): then Telegram says who voted.
+MSG_T_TELEGRAM_DID_NOT_SAY_WHO_VOTED
+Telegram no dijo quién votó. Inténtalo de nuevo.
+; Telegram did not say who voted. Try again.
+MSG_T_THAT_POLL_IS_CLOSED
+Esa encuesta está cerrada.
+; That poll is closed.
+MSG_T_USE_VOTE_WITH_THE_NUMBERS_OF
+Usa /vote con los números de tus respuestas (/vote 1 3), o /vote none.
+; Use /vote with the numbers of your answers (/vote 1 3), or /vote none.
+MSG_T_USE_VOTE_WITH_THE_NUMBER_OF
+Usa /vote con el número de una respuesta, o /vote none.
+; Use /vote with the number of one answer, or /vote none.
+MSG_T_VOTED
+Votado.
+; Voted.
+MSG_T_VOTE_TAKEN_BACK
+Voto retirado.
+; Vote taken back.
+MSG_T_THIS_POLL_DOES_NOT_LET_A
+Esta encuesta no permite cambiar el voto.
+; This poll does not let a vote be changed.
+MSG_T_TELEGRAM_DID_NOT_TAKE_THE_VOTE
+Telegram no aceptó el voto. Inténtalo de nuevo.
+; Telegram did not take the vote. Try again.
+MSG_T_CHOOSE_A_CHAT_BEFORE_REACTING_TO
+Elige un chat antes de reaccionar a un mensaje.
+; Choose a chat before reacting to a message.
+MSG_T_USE_REACT_MESSAGE_ID_NAME_OR
+Usa /react [id-mensaje] <nombre>, o /react [id-mensaje] none; /reactions lista los nombres, /ids muestra los ids.
+; Use /react [message-id] <name>, or /react [message-id] none; /reactions lists the names, /ids shows the ids.
+MSG_T_NO_MESSAGE_FROM_THE_OTHERS_TO
+Aún no hay mensajes de los demás a los que reaccionar.
+; No message from the others to react to yet.
+MSG_T_CHOOSE_A_CHAT_BEFORE_HIDING_A
+Elige un chat antes de ocultar un mensaje.
+; Choose a chat before hiding a message.
+MSG_T_USE_HIDE_OR_HIDE_MESSAGE_ID
+Usa /hide o /hide <id-mensaje>; /unhide los recupera.
+; Use /hide or /hide <message-id>; /unhide brings them back.
+MSG_T_NO_MESSAGE_FROM_THE_OTHERS_TO_2
+Aún no hay mensajes de los demás que ocultar.
+; No message from the others to hide yet.
+MSG_T_CHOOSE_A_CHAT_FIRST
+Elige antes un chat.
+; Choose a chat first.
+MSG_T_USE_FORWARD_OR_FORWARD_MESSAGE_ID
+Usa /forward o /forward <id-mensaje>.
+; Use /forward or /forward <message-id>.
+MSG_T_FORWARDED_TO_SAVED_MESSAGES
+Reenviado a Mensajes guardados.
+; Forwarded to Saved Messages.
+MSG_T_USE_WATCH_SECONDS_3600_OR_WATCH
+Usa /watch <segundos <= 3600> o /watch off.
+; Use /watch <seconds <= 3600> or /watch off.
+MSG_T_AUTO_READ_DISABLED
+Lectura automática desactivada.
+; Auto-read disabled.
+MSG_T_MESSAGE_NOT_CONFIRMED_PRESS_ENTER_TO
+Mensaje sin confirmar. Pulsa Enter para actualizar.
+; Message not confirmed. Press Enter to refresh.
+MSG_T_COULD_NOT_SEND_MESSAGE
+No se pudo enviar el mensaje.
+; Could not send message.
+MSG_T_DROPPED
+Descartado: %.280s
+; Dropped: %.280s
+MSG_T_LINE_FULL
+Son %u caracteres, lo máximo que cabe en un mensaje.
+; That is %u characters, the most one message holds.
+MSG_T_ELSEWHERE_STATUS
+(+%lu en otros chats) 
+; (+%lu elsewhere) 
+MSG_T_HIDDEN_BACK_1
+%lu mensaje oculto recuperado; /history lo muestra.
+; %lu hidden message back; /history shows it.
+MSG_T_HIDDEN_BACK
+%lu mensajes ocultos recuperados; /history los muestra.
+; %lu hidden messages back; /history shows them.
+MSG_T_HIDDEN_FROM_NOW
+#%lu oculto desde ahora; /unhide recupera los %lu ocultos aquí.
+; #%lu hidden from now on; /unhide brings back the %lu hidden here.
+MSG_T_TELEGRAM_REFUSED
+Telegram lo rechazó: %.48s
+; Telegram refused: %.48s
+MSG_T_TOPIC_MADE_NUMBER
+Tema creado, número %lu: lo que escribas va ahí.
+; Topic made, number %lu: what you write goes there.
+MSG_T_UPD_COULD_NOT_ASK
+No se pudo preguntar a @%.32s%s%.60s.
+; Could not ask @%.32s%s%.60s.
+MSG_T_UPD_NEWEST
+Tienes la versión más reciente, %s.
+; You have the newest version, %s.
+MSG_T_UPD_IS_OUT
+Ha salido %s %.15s: tienes la %s. /update yes la instala: viene de @%.32s, firmada por su autor, y esta versión se guarda como Amigram.old.
+; %s %.15s is out: you have %s. /update yes installs it: it comes from @%.32s, signed by its author, and this version is kept as Amigram.old.
+MSG_T_UPD_FETCHING
+Descargando %s %.15s...
+; Fetching %s %.15s...
+MSG_T_UPD_INSTALLED
+%s %.15s está instalado. Sal con /quit y vuelve a iniciar Amigram para usarlo.
+; %s %.15s is installed. Quit with /quit and start Amigram again to use it.
+MSG_T_UPD_FAILED
+La actualización falló
+; The update failed
+MSG_T_CAPTION_MAX
+Un pie de foto admite como máximo %u caracteres.
+; A caption holds %u characters at most.
+MSG_T_USE_PEER_NUMBER
+%.64s: usa /peer <número>
+; %.64s: use /peer <number>
+MSG_T_COULD_NOT_FORWARD
+No se pudo reenviar el mensaje: %.80s
+; Could not forward message: %.80s
+MSG_T_NO_REPLY
+sin respuesta
+; no reply
+MSG_T_AUTO_READ_1
+Lectura automática cada %lu segundo.
+; Auto-read every %lu second.
+MSG_T_AUTO_READ
+Lectura automática cada %lu segundos.
+; Auto-read every %lu seconds.
+MSG_T_SOMEONE_COLON
+alguien:
+; someone:
+MSG_T_THEM_COLON
+el otro:
+; them:
+MSG_T_QUICK_SEND
+Escribe un mensaje y pulsa Enter para enviarlo.
+; Type a message and press Enter to send it.
+MSG_T_QUICK_CHATS
+F1-F10 o un número de chat: cambiar de chat. 0: Mensajes guardados. Tab: volver.
+; F1-F10 or a chat number: change chat. 0: Saved Messages. Tab: back.
+MSG_T_QUICK_COMMANDS
+/list: tus chats.  /help: todos los comandos.  /quit: salir.
+; /list: your chats.  /help: all commands.  /quit: exit.
+MSG_T_SETUP_CANNOT_READ
+Hay que configurar el acceso: no se puede leer %s (%s).\n
+; Login setup required: cannot read %s (%s).\n
+MSG_T_SETUP_NOT_FOUND
+Configuración del acceso: no se encontró %s.\n
+; Login setup: %s was not found.\n
+MSG_T_SETUP_WILL_CREATE
+%s lo creará ahora.\n
+; %s will create it now.\n
+MSG_T_SETUP_ENTER_API
+Escribe las credenciales de la API de Telegram para este cliente.
+; Enter the Telegram API credentials for this client.
+MSG_T_SETUP_SAVED
+Guardado %s.\n
+; Saved %s.\n
+MSG_T_SIGNED_IN_RENAME
+Sesión iniciada, pero no se pudo escribir %s: renombra %s con ese nombre.\n
+; Signed in, but %s could not be written: rename %s to it.\n
+MSG_T_NO_SAVED_LOGIN
+No hay acceso guardado. Iniciando el asistente de acceso.
+; No saved login found. Starting login wizard.
+MSG_T_SAVED_LOGIN_UNUSABLE
+El acceso guardado no se puede usar. Iniciando el asistente de acceso.
+; Saved login is not usable. Starting login wizard.
+MSG_T_68000_LOGIN_WHY
+--------------------------------------------------------\n\
+PRIMER ACCESO EN UN 68000: LÉELO, POR FAVOR\n\
+\n\
+Entrar por primera vez requiere un intercambio de claves\n\
+Diffie-Hellman. En un 68000 sencillo tarda muchísimo y\n\
+puede quedarse sin pila. Hazlo una vez en otro sitio:\n
+MSG_T_68000_LOGIN_STEPS
+ 1. Ejecuta %s en un Amiga más rápido (68020 o mejor)\n\
+    o en un emulador (WinUAE, FS-UAE, vAmiga) con el\n\
+    paquete estándar, e inicia sesión allí.\n\
+ 2. Copia telegram-auth.bin de ese cajón a ESTE\n\
+    cajón, junto a %s. Si copias también\n\
+    data/telegram-peers.txt tendrás tu lista de chats.\n\
+ 3. Vuelve a iniciar este programa: reutiliza ese acceso\n\
+    y va directo a los chats.\n
+MSG_T_68000_LOGIN_PRESS
+Después el acceso funciona en ambas máquinas, de una en una:\n\
+Telegram cierra un acceso que ve en dos sitios a la vez.\n\
+\n\
+Pulsa RETURN para intentar el acceso aquí de todos modos,\n\
+o Ctrl+C para salir y seguir los pasos de arriba.\n\
+--------------------------------------------------------\n
+MSG_T_START_LOGIN_COMPLETE
+Acceso completado.
+; Login complete.
+MSG_T_START_NO_CHAT_LIST
+No se encontró ninguna lista de chats en caché.
+; No cached chat list found.
+MSG_T_START_USE_ADD
+Usa /add nombre dentro de %s para buscar usuarios o grupos.\n
+; Use /add name inside %s to search users or groups.\n
+MSG_T_START_OPENING_CHAT
+Abriendo el chat.
+; Opening chat.
+MSG_T_NO_MEMORY_FOR_WINDOW
+No hay memoria libre suficiente para la ventana.
+; Not enough free memory for the window.
+MSG_T_NO_GUI_BUILD
+Esta versión no tiene ventana: es el paquete del cliente de texto.
+; This build has no GUI: it is the text-client package.
+MSG_T_OLDER_SEPARATOR
+---- mensajes anteriores -- Shift+Abajo: volver al presente -----------------------
+; ---- older messages -- Shift+Down: back to live ----------------------------------
+MSG_T_LU_NEW_ONE
+ %lu nuevo
+;  %lu new
+MSG_T_LU_MORE_ONE
+(+%lu más)
+; (+%lu more)
+MSG_T_TOPIC_NEW_ONE
+  (%lu nuevo)
+;   (%lu new)
+MSG_T_BYE
+Adiós.
+; Bye.
+MSG_T_YOU_COLON
+Tú:
+; You:
+MSG_T_MON_JAN
+ene
+; Jan
+MSG_T_MON_FEB
+feb
+; Feb
+MSG_T_MON_MAR
+mar
+; Mar
+MSG_T_MON_APR
+abr
+; Apr
+MSG_T_MON_MAY
+may
+; May
+MSG_T_MON_JUN
+jun
+; Jun
+MSG_T_MON_JUL
+jul
+; Jul
+MSG_T_MON_AUG
+ago
+; Aug
+MSG_T_MON_SEP
+sep
+; Sep
+MSG_T_MON_OCT
+oct
+; Oct
+MSG_T_MON_NOV
+nov
+; Nov
+MSG_T_MON_DEC
+dic
+; Dec
+MSG_T_HELP_SILENT_TEXT_SEND
+  /silent texto   enviar el texto sin sonido para los demás
+;   /silent text    send the text without a sound for the others
+MSG_T_USE_SILENT_TEXT
+Uso: /silent <texto>
+; Use: /silent <text>
+MSG_T_HELP_BLOCK_UNBLOCK
+  /block /unblock  bloquear en Telegram a la persona de este chat, o deshacerlo
+;   /block /unblock  block this chat's person on Telegram, or take it back
+MSG_T_BLOCKED_ON_TELEGRAM
+Bloqueado en Telegram: ya no puede escribirte. /unblock lo deshace.
+; Blocked on Telegram: they can no longer write to you. /unblock takes it back.
+MSG_T_NOT_BLOCKED_ANY_MORE
+Ya no está bloqueado.
+; Not blocked any more.
+MSG_T_ONLY_A_PERSON_CAN_BE_BLOCKED
+Solo se puede bloquear el chat privado con una persona.
+; Only the private chat with a person can be blocked.
+MSG_T_HELP_PRESS_N
+  /press [n]      lista los botones de un bot; /press 2 pulsa el segundo
+;   /press [n]      list a bot's buttons; /press 2 presses the second
+MSG_T_NO_BUTTONS_SHOWN_HERE_YET
+Aún no se ha mostrado ningún mensaje con botones (/history muestra los últimos).
+; No message with buttons shown here yet (/history shows the last ones).
+MSG_T_THAT_MESSAGE_HAS_NO_BUTTONS
+Ese mensaje ya no tiene botones.
+; That message has no buttons any more.
+MSG_T_BUTTONS_PRESS_ONE
+Botones (pulsa uno con /press y su número):\n
+; Buttons (press one with /press and its number):\n
+MSG_T_NO_SUCH_BUTTON
+No existe ese botón: /press solo los lista.
+; No such button: /press alone lists them.
+MSG_T_BUTTON_PRESSED
+Pulsado.
+; Pressed.
+MSG_T_BUTTON_NEEDS_TELEGRAM_APP
+Ese botón requiere la app oficial de Telegram.
+; That button needs Telegram's own app.
+MSG_T_THE_BOT_SAYS
+El bot dice: 
+; The bot says: 
+MSG_T_THE_BUTTON_LINK
+Enlace del botón: 
+; The button's link: 
+MSG_T_THE_BUTTON_TEXT
+Texto del botón: 
+; The button's text: 
+MSG_T_HELP_DEVICES
+  /devices        dónde está abierta la cuenta; /devices end yes cierra el resto
+;   /devices        where the account is open; /devices end yes ends the rest
+MSG_T_THIS_ACCOUNT_IS_OPEN_HERE
+Esta cuenta está abierta aquí:\n
+; This account is open here:\n
+MSG_T_USE_DEVICES_END_YES
+Usa /devices end yes: todos los demás dispositivos salen de Telegram.
+; Use /devices end yes: every other device is logged out of Telegram.
+MSG_T_OTHER_SESSIONS_ENDED
+Las demás sesiones están cerradas.
+; The other sessions are ended.
+MSG_T_HELP_TRANSLATE
+  /translate      el último mensaje recibido, en tu idioma
+;   /translate      the last message received, in your language
+MSG_T_TRANSLATION
+Traducción: 
+; Translation: 
+MSG_T_NO_MESSAGE_TO_TRANSLATE
+Aún no se ha recibido aquí ningún mensaje que traducir.
+; No message received here to translate yet.
+MSG_T_COULD_NOT_TRANSLATE
+Telegram no lo tradujo.
+; Telegram did not translate it.
+MSG_T_HELP_LATER
+  /later t texto  enviar a la hora t (21:30, 28/11 21:30); /later los lista
+;   /later t text   send at time t (21:30, 28/11 21:30); /later lists them
+MSG_T_HELP_LATER_SEND
+  /later send n   enviar ya el mensaje programado n; /later delete n lo borra
+;   /later send n   send scheduled message n now; /later delete n deletes it
+MSG_T_SCHEDULED_FOR_S
+Programado para %s.
+; Scheduled for %s.
+MSG_T_NO_SCHEDULED_MESSAGES_HERE
+No hay mensajes programados en este chat.
+; No scheduled messages in this chat.
+MSG_T_SCHEDULED_MESSAGES
+Mensajes programados:\n
+; Scheduled messages:\n
+MSG_T_NO_SUCH_SCHEDULED_MESSAGE
+No existe ese mensaje programado: /later los lista.
+; No such scheduled message: /later lists them.
+MSG_T_SCHEDULED_SENT_NOW
+Enviado ahora.
+; Sent now.
+MSG_T_SCHEDULED_DELETED
+Mensaje programado eliminado.
+; Scheduled message deleted.
+MSG_T_USE_LATER
+Usa /later 21:30 texto, /later 28/11 21:30 texto, /later send n o /later delete n.
+; Use /later 21:30 text, /later 28/11 21:30 text, /later send n or /later delete n.
+MSG_T_THAT_TIME_HAS_PASSED
+Esa hora ya pasó, o falta más de un año.
+; That time has passed, or is more than a year away.
+MSG_T_HELP_CONTACTS
+  /contacts       tus contactos: elige uno para abrir su chat
+;   /contacts       your contacts: pick one to open its chat
+MSG_T_YOUR_CONTACTS
+Tus contactos:\n
+; Your contacts:\n
+MSG_T_NO_CONTACTS
+Esta cuenta no tiene contactos.\n
+; This account has no contacts.\n
+MSG_T_FIRST_CONTACTS
+(Los primeros %lu de %lu por nombre: /add nombre encuentra los demás.)\n
+; (The first %lu of %lu by name: /add name finds the others.)\n
+MSG_T_FORGOT_IT_TYPE_RECOVER
+¿La olvidaste? Escribe /recover para recibir un código por correo.\n
+; Forgot it? Type /recover for a code by email.\n
+MSG_T_NO_RECOVERY_EMAIL
+Esta cuenta no tiene correo de recuperación: solo las apps de Telegram pueden restablecer la contraseña, tras una semana.\n
+; This account has no recovery email: only Telegram's apps can reset the password, after a week.\n
+MSG_T_COULD_NOT_SEND_RECOVERY_CODE
+Telegram no envió un código de recuperación. Inténtalo de nuevo.\n
+; Telegram did not send a recovery code. Try again.\n
+MSG_T_RECOVERY_CODE_SENT_TO_S
+Se envió un código a %s.\n
+; A code was sent to %s.\n
+MSG_T_RECOVERY_CODE_EMPTY_TO_GO_BACK
+Código de recuperación, vacío para volver: 
+; Recovery code, empty to go back: 
+MSG_T_THAT_RECOVERY_CODE_WAS_NOT
+Ese código no fue aceptado, o ha caducado.\n
+; That code was not accepted, or has expired.\n
+MSG_T_PASSWORD_REMOVED_SET_A_NEW
+Sesión iniciada. Telegram quitó la contraseña en la nube: pon una nueva en los ajustes de Telegram.\n
+; Signed in. Telegram removed the cloud password: set a new one in Telegram's settings.\n
+MSG_T_HELP_PROFILE
+  /profile        tu nombre y biografía; /profile name A B, /profile bio texto
+;   /profile        your name and bio; /profile name A B, /profile bio text
+MSG_T_PROFILE_NAME
+Nombre: 
+; Name: 
+MSG_T_PROFILE_BIO
+Biografía: 
+; Bio: 
+MSG_T_PROFILE_CHANGED
+Perfil cambiado.
+; Profile changed.
+MSG_T_USE_PROFILE
+Usa /profile, /profile name Nombre Apellido o /profile bio texto.
+; Use /profile, /profile name First Last or /profile bio text.
+MSG_T_BIO_TOO_LONG
+La biografía es demasiado larga: 70 letras como máximo.
+; The bio is too long: 70 letters at most.
+MSG_T_HELP_ADDCONTACT
+  /addcontact     añadir a tus contactos a la persona de este chat (o: Nombre Apellido)
+;   /addcontact     put this chat's person in your contacts (or: First Last)
+MSG_T_HELP_DELCONTACT
+  /delcontact     quitar de tus contactos a la persona de este chat
+;   /delcontact     take this chat's person out of your contacts
+MSG_T_NOW_IN_YOUR_CONTACTS
+Ahora está en tus contactos.
+; Now in your contacts.
+MSG_T_NO_LONGER_IN_YOUR_CONTACTS
+Ya no está en tus contactos.
+; No longer in your contacts.
+MSG_T_ONLY_A_PERSON_IN_CONTACTS
+Solo una persona puede estar en tus contactos.
+; Only a person can be in your contacts.
+MSG_SET_LANGUAGE
+Idioma...
+; Language...
+MSG_SETV_ENGLISH
+Inglés
+; English
+MSG_RQ_LANGUAGE
+Idioma
+; Language
+MSG_RQ_LANG_CHOOSE_IN_LOCALE
+Amigram habla el idioma elegido en las preferencias\nLocale, y ahora piden inglés.\n\nElige allí tu idioma y vuelve aquí\npara descargar su traducción.
+; Amigram speaks the language chosen in the Locale\npreferences, and they ask for English now.\n\nChoose your language there, then come back here\nto fetch its translation.
+MSG_RQ_LANG_FETCH
+¿Descargar de %s la traducción al idioma\nde las preferencias Locale?\n\nVa en Catalogs/ junto a Amigram y se ve\ndesde el próximo inicio.
+; Fetch the translation into the language of the\nLocale preferences from %s?\n\nIt goes in Catalogs/ next to Amigram and shows\nfrom the next start.
+MSG_ST_FETCHING_THE_TRANSLATION
+Descargando la traducción...
+; Fetching the translation...
+MSG_RQ_LANG_INSTALLED
+La traducción (%s) está instalada.\n\nSal y vuelve a iniciar Amigram para verla.
+; The translation into %s is installed.\n\nQuit and start Amigram again to see it.
+MSG_ST_NO_TRANSLATION_INTO_YOUR_LANGUAGE
+Aún no hay traducción a tu idioma
+; No translation into your language yet
+MSG_ST_THE_TRANSLATION_WAS_NOT_INSTALLED
+La traducción no se instaló
+; The translation was not installed
+MSG_T_HELP_LANGUAGE
+  /language       descargar la traducción al idioma de Locale
+;   /language       fetch the translation into your Locale language
+MSG_T_LANG_FETCHING
+Descargando la traducción...
+; Fetching the translation...
+MSG_T_LANG_INSTALLED
+La traducción (%s) está instalada. Sal con /quit y vuelve a iniciar Amigram para verla.
+; The translation into %s is installed. Quit with /quit and start Amigram again to see it.
+MSG_T_LANG_ENGLISH
+Las preferencias Locale piden inglés: elige antes allí tu idioma.
+; The Locale preferences ask for English: choose your language there first.
+MSG_T_LANG_NONE
+El canal de actualizaciones aún no tiene traducción a tu idioma.
+; The update channel has no translation into your language yet.
+MSG_T_LANG_FAILED
+La traducción no se instaló
+; The translation was not installed

@@ -589,6 +589,21 @@ being the language the catalog itself names. Tried live with the test
 account, Saved Messages standing in for the channel: the program and
 the Italian catalog installed, a catalog naming a path left out.
 
+After 0.7: nine more languages (Danish, German, Spanish, French, Dutch,
+Norwegian, Portuguese, Finnish, Swedish), every text, made with an LLM
+and checked by the self-tests with each catalog (layout, status line,
+service lines); a reading by speakers of each language is still to
+come. The drawers under Catalogs/ are named without accents
+("francais"), as the .ct files are: an archive made on the Mac would
+carry the accent in the wrong letters, so Amigram looks for the name
+with accents and then for that one. "Language..." in the Settings and
+/language fetch the catalog of the running version for the Locale's
+language from the update channel; an update fetches only the catalogs
+of the Locale's languages. The 0.7 clients read a manifest of 32 lines
+at most, so it holds twelve languages: past them the catalogs need a
+manifest of their own. Polish waits for its letters (see "Letters
+outside Latin-1").
+
 ## Done for 0.0.95: two-step verification on slow 68k
 
 Signing in with Two-Step Verification derives the key with PBKDF2 (100000
