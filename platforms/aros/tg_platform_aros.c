@@ -561,6 +561,14 @@ static unsigned long tg_aros_timebase(void)
     unsigned int hi = 0;
     __asm__ volatile("rdtsc" : "=a"(lo), "=d"(hi));
     tb = (unsigned long)lo ^ ((unsigned long)hi << 13);
+#elif defined(__aarch64__)
+    /* The ARM generic timer, 54 MHz on a Pi 4: the TSC of this lane, where
+       gettimeofday() moves by whole microseconds. A program may read it
+       (seen in the AROS raspi VM, 2026-11-30: 688 ticks between two
+       reads a short loop apart). */
+    unsigned long long v;
+    __asm__ volatile("mrs %0, cntvct_el0" : "=r"(v));
+    tb = (unsigned long)v;
 #else
     struct timeval tv;
     gettimeofday(&tv, 0);
@@ -568,6 +576,53 @@ static unsigned long tg_aros_timebase(void)
 #endif
     return tb;
 }
+
+#if defined(__AROS__)
+#include <aros/libcall.h>
+/* entropy.resource, where the system has it (from 2026; a Pi with its
+   random number generator in the device tree marks EIF_HARDWARE). Its
+   bytes are only mixed in, never counted on: GetEntropy() says yes even
+   when nothing seeded it (aros-matter ISSUE-0011), so the pool keeps its
+   own sources whatever it gives. Called through its vector, as the
+   sysroots we build with may lack the resource's headers: GetEntropy is
+   vector 1 since version 1. */
+static struct Library *tg_aros_entropy_base;
+static int tg_aros_entropy_looked;
+
+static unsigned long tg_aros_entropy_resource(unsigned char *out,
+                                              unsigned long n)
+{
+    struct Library *EntropyBase;
+    LONG got;
+
+    if (!tg_aros_entropy_looked) {
+        tg_aros_entropy_looked = 1;
+        tg_aros_entropy_base =
+            (struct Library *)OpenResource((CONST_STRPTR)"entropy.resource");
+        if (tg_aros_entropy_base != 0 &&
+            tg_aros_entropy_base->lib_Version < 1) {
+            tg_aros_entropy_base = 0;
+        }
+    }
+    EntropyBase = tg_aros_entropy_base;
+    if (EntropyBase == 0 || n == 0UL) {
+        return 0UL;
+    }
+    got = AROS_LC2(LONG, GetEntropy,
+                   AROS_LCA(APTR, (APTR)out, A0),
+                   AROS_LCA(ULONG, (ULONG)n, D0),
+                   struct Library *, EntropyBase, 1, Entropy);
+    return got > 0 && (unsigned long)got <= n ? (unsigned long)got : 0UL;
+}
+#else
+static unsigned long tg_aros_entropy_resource(unsigned char *out,
+                                              unsigned long n)
+{
+    (void)out;
+    (void)n;
+    return 0UL;
+}
+#endif
 
 static unsigned long tg_aros_entropy_gather(unsigned char *buf,
                                             unsigned long cap)
@@ -582,6 +637,9 @@ static unsigned long tg_aros_entropy_gather(unsigned char *buf,
     if (n + sizeof(now) <= cap) {
         memcpy(buf + n, &now, sizeof(now));
         n += sizeof(now);
+    }
+    if (n + 64UL <= cap) {
+        n += tg_aros_entropy_resource(buf + n, 64UL);
     }
     for (i = 0; i < 96UL && n + sizeof(unsigned long) <= cap; ++i) {
         unsigned long tb = tg_aros_timebase();
@@ -633,7 +691,8 @@ static void tg_aros_drbg_seed(void)
 
 static void tg_aros_drbg_generate(unsigned char *out, unsigned long n)
 {
-    unsigned char extra[32 + sizeof(tg_aros_key_ring) + sizeof(unsigned long)];
+    unsigned char extra[32 + sizeof(tg_aros_key_ring) + sizeof(unsigned long) +
+                        32];
     unsigned long en = 0UL;
     struct timeval tv;
     unsigned long tb;
@@ -653,6 +712,8 @@ static void tg_aros_drbg_generate(unsigned char *out, unsigned long n)
     en += sizeof(tg_aros_key_ring);
     memcpy(extra + en, &tg_aros_key_ring_pos, sizeof(tg_aros_key_ring_pos));
     en += sizeof(tg_aros_key_ring_pos);
+    /* entropy.resource, where there is one: mixed in, not counted on */
+    en += tg_aros_entropy_resource(extra + en, 32UL);
     tg_platform_drbg_step(tg_aros_drbg_state, extra, en, out, n);
     memset(extra, 0, sizeof(extra));
 }
