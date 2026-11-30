@@ -19,7 +19,10 @@ the program, replaces them. The Locale preferences choose the language.
 ## A new language
 
 1. Copy `locale/italiano.ct` to `locale/<language>.ct` and change the
-   `## language` line (and the name in `## version`).
+   `## language` line (and the name in `## version`). Name the file
+   after the language without accents, in lower case: `francais.ct`
+   for `## language français`, `espanol.ct` for `español`. Amigram
+   finds a translation in the update channel by that name.
 2. Under each `MSG_...` line write the text in your language. A line
    starting with `;` is a comment: the English text is kept there as a
    reminder. `\n` is a line break, and a line ending in a backslash goes
@@ -60,6 +63,12 @@ log, the self-tests, the command line's own messages) stay English, and
 so do the commands of the text client (`/list`, `/react heart`).
 
 ## Trying it
+
+Amigram also fetches a translation by itself: "Language..." in the
+Settings (in the text client, /language) takes the catalog of its own
+version for the language of the Locale preferences from the update
+channel, and an update brings the new catalogs of those languages only.
+A catalog reaches the channel with a release.
 
 Put `Catalogs/<language>/amigram.catalog` in the Amigram drawer, choose
 the language in the Locale preferences and start Amigram. On the host

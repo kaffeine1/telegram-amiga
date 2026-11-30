@@ -1324,6 +1324,7 @@ int tg_gui_attachment_is_photo(const char *path);
 #define TG_GUI_SET_TYPING 23      /* the others see "is typing..." */
 #define TG_GUI_SET_AREXX_NEWS 24  /* action: the script news runs, or none */
 #define TG_GUI_SET_UPDATE_AUTO 25 /* a newer version installs by itself */
+#define TG_GUI_SET_LANGUAGE 26    /* action: fetch the Locale language's catalog */
 #define TG_GUI_SET_KIND_HEADING 0
 #define TG_GUI_SET_KIND_SWITCH 1
 #define TG_GUI_SET_KIND_CHOICE 2

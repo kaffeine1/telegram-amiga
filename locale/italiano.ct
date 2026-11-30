@@ -4445,3 +4445,48 @@ Non è più nella tua rubrica.
 MSG_T_ONLY_A_PERSON_IN_CONTACTS
 In rubrica può stare solo una persona.
 ; Only a person can be in your contacts.
+MSG_SET_LANGUAGE
+Lingua...
+; Language...
+MSG_SETV_ENGLISH
+Inglese
+; English
+MSG_RQ_LANGUAGE
+Lingua
+; Language
+MSG_RQ_LANG_CHOOSE_IN_LOCALE
+Amigram parla la lingua scelta nelle preferenze\nLocale, e ora chiedono l'inglese.\n\nScegli lì la tua lingua, poi torna qui per\nscaricarne la traduzione.
+; Amigram speaks the language chosen in the Locale\npreferences, and they ask for English now.\n\nChoose your language there, then come back here\nto fetch its translation.
+MSG_RQ_LANG_FETCH
+Scaricare da %s la traduzione nella lingua\ndelle preferenze Locale?\n\nVa in Catalogs/ accanto ad Amigram e si vede\ndal prossimo avvio.
+; Fetch the translation into the language of the\nLocale preferences from %s?\n\nIt goes in Catalogs/ next to Amigram and shows\nfrom the next start.
+MSG_ST_FETCHING_THE_TRANSLATION
+Scarico la traduzione...
+; Fetching the translation...
+MSG_RQ_LANG_INSTALLED
+La traduzione in %s è installata.\n\nEsci e riavvia Amigram per vederla.
+; The translation into %s is installed.\n\nQuit and start Amigram again to see it.
+MSG_ST_NO_TRANSLATION_INTO_YOUR_LANGUAGE
+Ancora nessuna traduzione nella tua lingua
+; No translation into your language yet
+MSG_ST_THE_TRANSLATION_WAS_NOT_INSTALLED
+La traduzione non è stata installata
+; The translation was not installed
+MSG_T_HELP_LANGUAGE
+  /language       scarica la traduzione nella lingua del Locale
+;   /language       fetch the translation into your Locale language
+MSG_T_LANG_FETCHING
+Scarico la traduzione...
+; Fetching the translation...
+MSG_T_LANG_INSTALLED
+La traduzione in %s è installata. Esci con /quit e riavvia Amigram per vederla.
+; The translation into %s is installed. Quit with /quit and start Amigram again to see it.
+MSG_T_LANG_ENGLISH
+Le preferenze Locale chiedono l'inglese: scegli prima lì la tua lingua.
+; The Locale preferences ask for English: choose your language there first.
+MSG_T_LANG_NONE
+Il canale degli aggiornamenti non ha ancora una traduzione nella tua lingua.
+; The update channel has no translation into your language yet.
+MSG_T_LANG_FAILED
+La traduzione non è stata installata
+; The translation was not installed

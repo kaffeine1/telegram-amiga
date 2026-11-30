@@ -1622,9 +1622,13 @@ $first_start_en
 ${coming_en}${window_section}Language
 --------
 Amigram speaks the language chosen in the system's Locale preferences,
-when the Catalogs drawer next to the program has it: Italian so far,
-English everywhere else. Nothing has to be installed. A translation is
-one text file: docs/TRANSLATING.md in the sources says how to make one.
+when the Catalogs drawer next to the program has it: Dansk, Deutsch,
+Espanol, Francais, Italiano, Nederlands, Norsk, Portugues, Suomi and
+Svenska, English everywhere else. Nothing has to be installed. A
+catalog missing here comes from the update channel with "Language..."
+in the Settings (in the text client, /language), and an update brings
+the new catalogs of the Locale's languages. A translation is one text
+file: docs/TRANSLATING.md in the sources says how to make one.
 
 Message times
 -------------
@@ -1754,8 +1758,12 @@ $first_start_it
 ${coming_it}${window_section}Lingua
 ------
 Amigram parla la lingua scelta nelle preferenze Locale del sistema,
-quando il cassetto Catalogs accanto al programma ce l'ha: per ora
-l'italiano, altrimenti l'inglese. Non c'e' niente da installare. Una
+quando il cassetto Catalogs accanto al programma ce l'ha: danese,
+tedesco, spagnolo, francese, italiano, olandese, norvegese, portoghese,
+finlandese e svedese, altrimenti l'inglese. Non c'e' niente da
+installare. Un catalogo che manca arriva dal canale degli aggiornamenti
+con "Lingua..." nelle Impostazioni (nel client testuale, /language), e
+un aggiornamento porta i cataloghi nuovi delle lingue del Locale. Una
 traduzione e' un file di testo: docs/TRANSLATING.md nei sorgenti dice
 come farla.
 
@@ -2179,8 +2187,9 @@ package_one() {
     fi
 
     # The translations (locale/<language>.ct, made into Catalogs/ by
-    # scripts/catalog.py): the system's locale.library finds
-    # Catalogs/<language>/amigram.catalog next to the program. The window
+    # scripts/catalog.py): each drawer named without accents ("francais"),
+    # which an archive carries right everywhere; locale.library finds the
+    # ones without accents, Amigram the others by itself (tg_locale.c). The window
     # packages get every text; the 68000 text client gets only what it
     # says (about half the size: its memory is the scarce thing there).
     if ! python3 "$ROOT_DIR/scripts/catalog.py" check >/dev/null; then

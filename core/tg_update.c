@@ -246,6 +246,20 @@ int tg_update_entry_is_catalog(const tg_update_entry *e, const char *lane)
     return strncmp(e->lane, "cat-", 4U) == 0;
 }
 
+const char *tg_update_catalog_tag(const tg_update_entry *e)
+{
+    if (e == 0) {
+        return "";
+    }
+    if (strncmp(e->lane, "catt-", 5U) == 0) {
+        return e->lane + 5;
+    }
+    if (strncmp(e->lane, "cat-", 4U) == 0) {
+        return e->lane + 4;
+    }
+    return "";
+}
+
 int tg_update_catalog_language(const unsigned char *data,
                                unsigned long length, char *out,
                                unsigned long out_size)
@@ -530,7 +544,8 @@ int tg_update_self_test(void)
         }
         strcpy(e.lane, "catt-italiano");
         if (tg_update_entry_is_catalog(&e, "os3") ||
-            !tg_update_entry_is_catalog(&e, "os3-68000")) {
+            !tg_update_entry_is_catalog(&e, "os3-68000") ||
+            strcmp(tg_update_catalog_tag(&e), "italiano") != 0) {
             puts("update self-test: a text catalog's line misread");
             return 2;
         }

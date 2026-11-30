@@ -148,11 +148,15 @@ struct LocaleIFace *ILocale = 0;
 static struct Catalog *tg_locale_catalog = 0;
 
 /* No catalog from locale.library: the program's own drawer, by hand, in
-   the user's languages in their order, English ending the search. */
+   the user's languages in their order, English ending the search. Each
+   language under its own name ("fran\xe7ais") and then without accents
+   ("francais"), the name the packages and the update give its drawer:
+   an archive made on another system cannot carry the accent right. */
 static void tg_locale_open_by_hand(void)
 {
     struct Locale *loc = OpenLocale(0);
     char path[96];
+    char folded[48];
     int i;
 
     if (loc == 0) {
@@ -167,6 +171,13 @@ static void tg_locale_open_by_hand(void)
         sprintf(path, "PROGDIR:Catalogs/%s/amigram.catalog", lang);
         if (tg_locale_load(path) == 0) {
             break;
+        }
+        tg_locale_fold(lang, folded, sizeof(folded));
+        if (folded[0] != '\0' && strcmp(folded, lang) != 0) {
+            sprintf(path, "PROGDIR:Catalogs/%s/amigram.catalog", folded);
+            if (tg_locale_load(path) == 0) {
+                break;
+            }
         }
     }
     CloseLocale(loc);
@@ -274,6 +285,109 @@ const char *tg_str(long id, const char *builtin)
     return s != 0 ? s : builtin;
 }
 
+#endif
+
+void tg_locale_fold(const char *name, char *out, unsigned long size)
+{
+    /* 0xc0-0xff without their accents; 0 for the two signs among them */
+    static const char plain[65] =
+        "aaaaaaaceeeeiiiidnooooo\0ouuuuyts"
+        "aaaaaaaceeeeiiiidnooooo\0ouuuuyty";
+    const unsigned char *p = (const unsigned char *)name;
+    unsigned long n = 0UL;
+
+    if (out == 0 || size == 0UL) {
+        return;
+    }
+    while (p != 0 && *p != '\0' && n + 1UL < size) {
+        unsigned char c = *p++;
+
+        if (c == 0xc3U && *p >= 0x80U && *p < 0xc0U) {
+            c = (unsigned char)(*p++ + 0x40U); /* UTF-8, U+00C0..U+00FF */
+        }
+        if (c >= 'A' && c <= 'Z') {
+            c = (unsigned char)(c - 'A' + 'a');
+        }
+        if (c >= 0xc0U) {
+            c = (unsigned char)plain[c - 0xc0U];
+        }
+        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+            out[n++] = (char)c;
+        }
+    }
+    out[n] = '\0';
+}
+
+#if defined(TG_LOCALE_AMIGA)
+int tg_locale_wanted(int index, char *out, unsigned long size)
+{
+    struct Locale *loc;
+    int i;
+    int k = 0;
+    int found = 0;
+
+    if (out == 0 || size == 0UL) {
+        return 0;
+    }
+    out[0] = '\0';
+    if (LocaleBase == 0 || index < 0 || (loc = OpenLocale(0)) == 0) {
+        return 0;
+    }
+    for (i = 0; i < 10 && loc->loc_PrefLanguages[i] != 0; ++i) {
+        const char *lang = (const char *)loc->loc_PrefLanguages[i];
+
+        if (strcmp(lang, "english") == 0) {
+            break;
+        }
+        tg_locale_fold(lang, out, size);
+        if (out[0] != '\0' && k++ == index) {
+            found = 1;
+            break;
+        }
+    }
+    CloseLocale(loc);
+    if (!found) {
+        out[0] = '\0';
+    }
+    return found;
+}
+#else
+int tg_locale_wanted(int index, char *out, unsigned long size)
+{
+    const char *p = getenv("TG_LANGUAGES");
+    char one[48];
+    int k = 0;
+
+    if (out == 0 || size == 0UL) {
+        return 0;
+    }
+    out[0] = '\0';
+    while (p != 0 && *p != '\0' && index >= 0) {
+        unsigned long n = 0UL;
+
+        while (*p == ',' || *p == ' ') {
+            ++p;
+        }
+        while (p[n] != '\0' && p[n] != ',' && n + 1UL < sizeof(one)) {
+            one[n] = p[n];
+            ++n;
+        }
+        one[n] = '\0';
+        p += n;
+        while (*p != '\0' && *p != ',') {
+            ++p; /* a name too long for one: its tail passed over */
+        }
+        if (strcmp(one, "english") == 0) {
+            break;
+        }
+        tg_locale_fold(one, out, size);
+        if (out[0] != '\0' && k++ == index) {
+            return 1;
+        }
+    }
+    out[0] = '\0';
+    return 0;
+}
 #endif
 
 const char *tg_locale_language(void)
@@ -463,6 +577,33 @@ int tg_locale_self_test(void)
         strcmp(tg_str(999999L, "fallback"), "fallback") != 0) {
         puts("locale self-test: an unknown id lost its fallback");
         return 2;
+    }
+    /* a language's name as the update channel names its translation */
+    {
+        static const char *const in[6] = {
+            "fran\xe7" "ais", "fran\xc3\xa7" "ais", "Espa\xf1ol",
+            "portugu\xeas", "polski", "\xe6\xf7x9"
+        };
+        static const char *const want[6] = {
+            "francais", "francais", "espanol", "portugues", "polski", "ax9"
+        };
+        char out[16];
+        char tiny[4];
+        int i;
+
+        for (i = 0; i < 6; ++i) {
+            tg_locale_fold(in[i], out, sizeof(out));
+            if (strcmp(out, want[i]) != 0) {
+                printf("locale self-test: \"%s\" folded to \"%s\"\n",
+                       want[i], out);
+                return 2;
+            }
+        }
+        tg_locale_fold("deutsch", tiny, sizeof(tiny));
+        if (strcmp(tiny, "deu") != 0) {
+            puts("locale self-test: a folded name ran past its buffer");
+            return 2;
+        }
     }
     /* the bounded formatter: as sprintf where it fits, cut where not */
     {

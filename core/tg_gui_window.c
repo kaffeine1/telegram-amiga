@@ -1541,6 +1541,7 @@ static int tg_gui_amiga_afa_text_compat(void)
 #define TG_MENU_CONTACTS 46
 #define TG_MENU_PROFILE 47
 #define TG_MENU_AREXX_NEWS 48 /* the settings' "Script for new messages..." */
+#define TG_MENU_LANGUAGE 49   /* the settings' "Language..." */
 
 /* Dark-theme palette: one RGB triplet per pen role and per avatar tint. The
    backend resolves the renderer's pen indices to obtained pens here; a future
@@ -13694,6 +13695,74 @@ static void tg_gui_window_webp_install(tg_gui_state *state,
     tg_gui_window_paint(state, backend);
 }
 
+/* The translation into the language of the Locale preferences, fetched
+   from the update channel (the "Language..." line of the settings): the
+   requester says where it comes from and where it goes before anything is
+   fetched; the catalog shows from the next start, since the menus and the
+   panels took their texts when the window opened. */
+static void tg_gui_window_language_fetch(tg_gui_state *state,
+                                         struct Window *win,
+                                         tg_gui_backend *backend)
+{
+    static char body[512];
+    struct EasyStruct es;
+    char want[48];
+    char language[32];
+    char why[96];
+    char line[96]; /* the status line is shorter: cut on the copy */
+    int rc;
+
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    /* APTR: the fields are STRPTR on some systems and UBYTE * on others. */
+    es.es_Title = (APTR)TG_STR(MSG_RQ_LANGUAGE);
+    if (!tg_locale_wanted(0, want, sizeof(want))) {
+        tg_gui_amiga_easyreq(win, TG_STR(MSG_RQ_LANGUAGE),
+                             TG_STR(MSG_RQ_LANG_CHOOSE_IN_LOCALE));
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    tg_locale_format(body, sizeof(body), TG_STR(MSG_RQ_LANG_FETCH),
+                     "@" TG_UPDATE_FILES_CHANNEL);
+    es.es_TextFormat = (APTR)body;
+    es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_INSTALL_CANCEL);
+    if (tg_gui_amiga_easyreq_cancel_args(win, &es) != 1L) {
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_FETCHING_THE_TRANSLATION));
+    tg_gui_window_paint(state, backend);
+    rc = tg_gui_session_language_fetch(language, why, sizeof(why), stdout);
+    if (rc == 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status), "");
+        tg_gui_window_paint(state, backend);
+        tg_locale_format(body, sizeof(body), TG_STR(MSG_RQ_LANG_INSTALLED),
+                         language);
+        tg_gui_amiga_easyreq(win, TG_STR(MSG_RQ_LANGUAGE), body);
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    if (rc == 7) {
+        tg_gui_window_copy(line, sizeof(line), "");
+        tg_gui_amiga_easyreq(win, TG_STR(MSG_RQ_LANGUAGE),
+                             TG_STR(MSG_RQ_LANG_CHOOSE_IN_LOCALE));
+    } else if (rc == 3) {
+        tg_gui_window_copy(line, sizeof(line),
+                           TG_STR(MSG_ST_NO_TRANSLATION_INTO_YOUR_LANGUAGE));
+    } else if (rc == 1) {
+        tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_TELEGRAM_REFUSED_28S),
+                why[0] != '\0' ? why : TG_STR(MSG_ST_NO_REASON_GIVEN));
+    } else if (why[0] != '\0') {
+        tg_gui_window_copy(line, sizeof(line), why);
+    } else {
+        tg_gui_window_copy(line, sizeof(line),
+                           TG_STR(MSG_ST_THE_TRANSLATION_WAS_NOT_INSTALLED));
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status), line);
+    tg_gui_window_paint(state, backend);
+}
+
 static void tg_gui_window_poll_stop(tg_gui_state *state, struct Window *win,
                                     tg_gui_backend *backend,
                                     const tg_gui_message *m)
@@ -17663,6 +17732,7 @@ static APTR tg_gui_window_settings_action(tg_gui_state *state, int id,
     case TG_GUI_SET_DOWNLOAD: return (APTR)TG_MENU_DLDIR;
     case TG_GUI_SET_PLAYER: return (APTR)TG_MENU_PLAYER;
     case TG_GUI_SET_AREXX_NEWS: return (APTR)TG_MENU_AREXX_NEWS;
+    case TG_GUI_SET_LANGUAGE: return (APTR)TG_MENU_LANGUAGE;
     case TG_GUI_SET_UPDATES:
         /* Kept by the session, with what it knows of the channel. */
         state->update_check = !state->update_check;
@@ -19699,6 +19769,9 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         } else if (ud == (APTR)TG_MENU_WEBP_DT) {
                             tg_gui_window_webp_install(state, ctx.window,
                                                        &backend);
+                        } else if (ud == (APTR)TG_MENU_LANGUAGE) {
+                            tg_gui_window_language_fetch(state, ctx.window,
+                                                         &backend);
                         } else if (ud == (APTR)TG_MENU_COPY) {
                             /* Copy the highlighted message's text (issue #5).
                                Selection = the row the user last right-clicked

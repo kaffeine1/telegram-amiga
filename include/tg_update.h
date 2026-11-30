@@ -84,6 +84,12 @@ const tg_update_entry *tg_update_manifest_lane(const tg_update_manifest *m,
    or a "catt-" line on the plain-68000 text client. */
 int tg_update_entry_is_catalog(const tg_update_entry *e, const char *lane);
 
+/* What follows the hyphen of a catalog's line ("deutsch" of "cat-deutsch"):
+   the language's name folded as tg_locale_fold() does, which the client
+   matches against the languages of the Locale preferences. "" when the
+   line is no catalog. */
+const char *tg_update_catalog_tag(const tg_update_entry *e);
+
 #define TG_UPDATE_LANGUAGE_MAX 32
 
 /* The language a catalog names (its LANG chunk; `data` is the start of

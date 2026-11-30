@@ -76,13 +76,38 @@ for ct in locale/*.ct; do
             echo "$ct: name it with up to ten letters a-z, 0-9" >&2; exit 1 ;;
     esac
     language=$(sed -n 's/^## language //p' "$ct" | head -1)
-    catalog "cat-$tag" "Catalogs/$language/amigram.catalog" \
+    # The client matches the line to the Locale preferences by the
+    # language's name without accents (tg_locale_fold): the file is named so.
+    folded=$(printf '%s' "$language" | python3 -c '
+import sys, unicodedata
+raw = sys.stdin.buffer.read()
+try:
+    s = raw.decode("utf-8")
+except UnicodeDecodeError:
+    s = raw.decode("latin-1")
+s = s.lower().translate(str.maketrans("\u00f8\u00e6\u00df\u00f0\u00fe", "oasdt"))
+s = unicodedata.normalize("NFKD", s)
+print("".join(c for c in s if c.isascii() and c.isalnum()))')
+    [ "$folded" = "$tag" ] || {
+        echo "$ct: name it $folded.ct, its language without accents" >&2; exit 1; }
+    catalog "cat-$tag" "Catalogs/$tag/amigram.catalog" \
         "Amigram-$VERSION-$tag.catalog"
-    catalog "catt-$tag" "$OUT/.text/$language/amigram.catalog" \
+    catalog "catt-$tag" "$OUT/.text/$tag/amigram.catalog" \
         "Amigram-$VERSION-$tag-text.catalog"
 done
 rm -rf "$OUT/.text"
 
+# The 0.7 clients read a manifest of 32 lines and 4095 bytes at most: a
+# longer one would leave them unable to update at all. Seven programs and
+# two catalogs a language: twelve languages at most, until the catalogs
+# move to a manifest of their own.
+lines=$(wc -l < "$manifest.part" | tr -d ' ')
+bytes=$(wc -c < "$manifest.part" | tr -d ' ')
+if [ "$lines" -gt 34 ] || [ "$bytes" -gt 3560 ]; then
+    echo "manifest too long for the 0.7 clients: $lines lines, $bytes bytes" >&2
+    echo "(32 programs and catalogs at most, 3560 bytes before the signature)" >&2
+    exit 1
+fi
 openssl dgst -sha256 -sign "$KEY" -out "$OUT/.sig" "$manifest.part"
 openssl rsa -in "$KEY" -pubout -out "$OUT/.pub" 2>/dev/null
 openssl dgst -sha256 -verify "$OUT/.pub" -signature "$OUT/.sig" "$manifest.part" >/dev/null

@@ -15968,7 +15968,7 @@ static void tg_chat_history_add(const char *text)
     "          /voters /markread /markunread /topics /topic /silent\n" \
     "          /block /unblock /press /devices /translate /later\n" \
     "          /contacts /addcontact /delcontact /profile\n" \
-    "          /help /update /logout /quit\n"
+    "          /help /update /language /logout /quit\n"
 
 /*
  * Chat input reader. In raw mode it echoes characters itself and supports
@@ -20181,6 +20181,7 @@ static const struct {
     TG_HELP(MSG_T_HELP_TOPIC_N_ONLY),
     TG_HELP(MSG_T_HELP_TOPIC_NEW_X),
     TG_HELP(MSG_T_HELP_UPDATE_A_NEW),
+    TG_HELP(MSG_T_HELP_LANGUAGE),
     TG_HELP(MSG_T_HELP_LOGOUT_LOG_OUT),
     TG_HELP(MSG_T_HELP_SWAP_SAVED_PEERS),
     {0L, ""},
@@ -21396,6 +21397,10 @@ static int tg_mtproto_update_install_on(const tg_mtproto_file_ctx *q,
                                         const tg_mtproto_file_ctx *fc,
                                         const char *version, char *emsg,
                                         unsigned long emsg_size, FILE *stream);
+static int tg_mtproto_language_fetch_on(const tg_mtproto_file_ctx *q,
+                                        const tg_mtproto_file_ctx *fc,
+                                        char *language, char *emsg,
+                                        unsigned long emsg_size, FILE *stream);
 
 int tg_mtproto_auth_chat_file(const char *host,
                               const char *port,
@@ -22005,6 +22010,56 @@ int tg_mtproto_auth_chat_file(const char *host,
                                     &chat_context, peer_cache_file,
                                     peer_index, peer_label, stream, quiet);
             tg_mtproto_close_quiet_stream(quiet, stream);
+        }
+        if (tg_mtproto_chat_named_command_arg(line, "/language", &cmd_arg)) {
+            /* The translation of this version into the language of the
+               Locale preferences, from the update channel (the window's
+               "Language..." line); it shows from the next start. */
+            tg_mtproto_file_ctx lfc;
+            char language[TG_UPDATE_LANGUAGE_MAX];
+            char why[96];
+            char say[400];
+            int lrc;
+
+            lfc.host = host;
+            lfc.port = port;
+            lfc.api_id = api_id;
+            lfc.auth_file = auth_file;
+            lfc.dc_id_text = dc_id_text;
+            lfc.context = &chat_context;
+            lfc.peer_cache_file = peer_cache_file;
+            lfc.peer_index = peer_index;
+            if (!tg_gui_session_update_can_install()) {
+                tg_mtproto_chat_print_system_line(
+                    stream, TG_TSTR(MSG_T_THIS_SYSTEM_HAS_NO_UPDATE_TO));
+            } else {
+                tg_mtproto_chat_print_system_line(
+                    stream, TG_TSTR(MSG_T_LANG_FETCHING));
+                quiet = tg_mtproto_open_quiet_stream(stream);
+                lrc = tg_mtproto_language_fetch_on(&lfc, &lfc, language, why,
+                                                   sizeof(why), quiet);
+                tg_mtproto_close_quiet_stream(quiet, stream);
+                if (lrc == 0) {
+                    tg_locale_format(say, sizeof(say),
+                                     TG_TSTR(MSG_T_LANG_INSTALLED),
+                                     tg_tui_text(language));
+                } else if (lrc == 7) {
+                    tg_locale_format(say, sizeof(say), "%s",
+                                     TG_TSTR(MSG_T_LANG_ENGLISH));
+                } else if (lrc == 3) {
+                    tg_locale_format(say, sizeof(say), "%s",
+                                     TG_TSTR(MSG_T_LANG_NONE));
+                } else {
+                    tg_locale_format(say, sizeof(say), "%.150s.",
+                                     why[0] != '\0'
+                                         ? tg_tui_text(why)
+                                         : TG_TSTR(MSG_T_LANG_FAILED));
+                }
+                tg_mtproto_chat_print_system_line(stream, say);
+            }
+            tg_mtproto_chat_show_prompt(stream, own_label, peer_label, 0, 0UL,
+                                        tg_chat_input_raw);
+            continue;
         }
         if (tg_mtproto_chat_named_command_arg(line, "/update", &cmd_arg)) {
             /* Amigram's own update (tg_update.h): /update says whether the
@@ -22835,7 +22890,7 @@ int tg_mtproto_auth_chat_file(const char *host,
                 if (removed_label[0] != '\0') {
                     tg_mtproto_print_cache_text(tui_cap, removed_label);
                 } else {
-                    fprintf(tui_cap, "chat");
+                    fputs(TG_TSTR(MSG_T_THE_CHAT), tui_cap);
                 }
                 fprintf(tui_cap, ".\n");
                 tg_console_tui_capture_end(tui_cap, stream);
@@ -45694,67 +45749,193 @@ int tg_gui_session_update_can_install(void)
     return strcmp(tg_update_lane(), "host") != 0 || tg_gui_update_host_ok;
 }
 
-/* The translations of the update, after the program is in place: each
-   catalog the manifest has for this build (tg_update_entry_is_catalog) is
-   fetched, checked against its size and SHA-256 like the program, and put
-   in Catalogs/<language>/, the language being the one the catalog itself
-   names. A catalog that does not come, or cannot be written, leaves what
-   was there: the new program then says in English what the old catalog
-   lacks. Nothing here fails the update. */
+/* 1 when tag (a catalog line's "deutsch") names one of the languages of
+   the Locale preferences. */
+static int tg_mtproto_language_wanted(const char *tag)
+{
+    char want[48];
+    int i;
+
+    for (i = 0; tag != 0 && tag[0] != '\0' &&
+                tg_locale_wanted(i, want, sizeof(want)); ++i) {
+        if (strcmp(want, tag) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* One catalog of a manifest: fetched, checked against its size and
+   SHA-256 like the program, and put in Catalogs/<tag>/, the drawer named
+   without accents as in the packages ("francais"); the language the
+   catalog itself names must fold to that tag. A drawer under the name
+   with accents, which a 0.7 update made, loses its catalog: it would hide
+   the new one from locale.library. language (TG_UPDATE_LANGUAGE_MAX) gets
+   the language's name. 0 = installed;
+   otherwise as tg_mtproto_fetch_channel_file_on, 4 for a catalog that is
+   not the language its line says, 6 when it cannot be written. */
+static int tg_mtproto_update_catalog_one(const tg_mtproto_file_ctx *q,
+                                         const tg_mtproto_file_ctx *fc,
+                                         const tg_update_entry *e,
+                                         char *language, char *why,
+                                         unsigned long why_size, FILE *stream)
+{
+    static const char part[] = "data/telegram-update-catalog.tmp";
+    unsigned char head[256]; /* the language is in the first hundred bytes */
+    char folded[TG_UPDATE_LANGUAGE_MAX];
+    char path[16 + TG_UPDATE_LANGUAGE_MAX + 24];
+    size_t got;
+    FILE *f;
+    int rc;
+
+    language[0] = '\0';
+    (void)mkdir("data", 0777);
+    (void)remove(part);
+    rc = tg_mtproto_fetch_channel_file_on(q, fc, tg_gui_update_files_channel,
+                                          e->file_name, e->size,
+                                          e->sha256_hex, part, why, why_size,
+                                          stream);
+    if (rc != 0) {
+        (void)remove(part);
+        return rc;
+    }
+    got = 0U;
+    f = fopen(part, "rb");
+    if (f != 0) {
+        got = fread(head, 1, sizeof(head), f);
+        fclose(f);
+    }
+    if (!tg_update_catalog_language(head, (unsigned long)got, language,
+                                    TG_UPDATE_LANGUAGE_MAX)) {
+        (void)remove(part);
+        return 4;
+    }
+    tg_locale_fold(language, folded, sizeof(folded));
+    if (strcmp(folded, tg_update_catalog_tag(e)) != 0) {
+        (void)remove(part);
+        return 4; /* not the language its line names */
+    }
+    (void)mkdir("Catalogs", 0777);
+    sprintf(path, "Catalogs/%.31s", folded);
+    (void)mkdir(path, 0777);
+    sprintf(path, "Catalogs/%.31s/amigram.catalog", folded);
+    (void)remove(path);
+    rc = tg_gui_install_copy(part, path, e->sha256_hex) != 0 ? 6 : 0;
+    if (rc == 0 && strcmp(folded, language) != 0) {
+        sprintf(path, "Catalogs/%.31s/amigram.catalog", language);
+        (void)remove(path);
+        sprintf(path, "Catalogs/%.31s", language);
+        (void)remove(path); /* the drawer too, when nothing else is in it */
+    }
+    (void)remove(part);
+    return rc;
+}
+
+/* The translations of the update, after the program is in place: of the
+   catalogs the manifest has for this build (tg_update_entry_is_catalog),
+   the ones of the languages chosen in the Locale preferences, each with
+   tg_mtproto_update_catalog_one. The others are not fetched: a manifest
+   carries a dozen languages, and nobody reads more than one or two. A
+   catalog that does not come, or cannot be written, leaves what was there:
+   the new program then says in English what the old catalog lacks.
+   Nothing here fails the update. */
 static void tg_mtproto_update_catalogs_on(const tg_mtproto_file_ctx *q,
                                           const tg_mtproto_file_ctx *fc,
                                           const tg_update_manifest *m,
                                           FILE *stream)
 {
-    static const char part[] = "data/telegram-update-catalog.tmp";
-    unsigned char head[256]; /* the language is in the first hundred bytes */
     char language[TG_UPDATE_LANGUAGE_MAX];
-    char path[16 + TG_UPDATE_LANGUAGE_MAX + 24];
     char why[96];
     unsigned int i;
-    size_t got;
-    FILE *f;
+    int rc;
 
     for (i = 0U; i < m->count; ++i) {
         const tg_update_entry *e = &m->entries[i];
 
-        if (!tg_update_entry_is_catalog(e, tg_update_lane())) {
+        if (!tg_update_entry_is_catalog(e, tg_update_lane()) ||
+            !tg_mtproto_language_wanted(tg_update_catalog_tag(e))) {
             continue;
         }
-        (void)remove(part);
-        if (tg_mtproto_fetch_channel_file_on(q, fc,
-                                             tg_gui_update_files_channel,
-                                             e->file_name, e->size,
-                                             e->sha256_hex, part, why,
-                                             sizeof(why), stream) != 0) {
-            tg_gui_log("update: a catalog did not come, the old one stays");
-            (void)remove(part);
-            continue;
-        }
-        got = 0U;
-        f = fopen(part, "rb");
-        if (f != 0) {
-            got = fread(head, 1, sizeof(head), f);
-            fclose(f);
-        }
-        if (!tg_update_catalog_language(head, (unsigned long)got, language,
-                                        sizeof(language))) {
-            tg_gui_log("update: a catalog names no language, left out");
-            (void)remove(part);
-            continue;
-        }
-        (void)mkdir("Catalogs", 0777);
-        sprintf(path, "Catalogs/%.31s", language);
-        (void)mkdir(path, 0777);
-        sprintf(path, "Catalogs/%.31s/amigram.catalog", language);
-        (void)remove(path);
-        if (tg_gui_install_copy(part, path, e->sha256_hex) != 0) {
-            tg_gui_log("update: a catalog could not be written");
-        } else {
-            tg_gui_log("update: a catalog installed");
-        }
-        (void)remove(part);
+        rc = tg_mtproto_update_catalog_one(q, fc, e, language, why,
+                                           sizeof(why), stream);
+        tg_gui_log(rc == 0   ? "update: a catalog installed"
+                   : rc == 6 ? "update: a catalog could not be written"
+                   : rc == 4 ? "update: a catalog is not its language, left out"
+                             : "update: a catalog did not come, the old one stays");
     }
+}
+
+/* The translation of this very version into the first language of the
+   Locale preferences that the update channel has one for, fetched now:
+   the manifest of this version (signed by the author, as for an update),
+   then that language's catalog, put in Catalogs/<language>/. language
+   (TG_UPDATE_LANGUAGE_MAX) gets its name. 0 = installed (it shows at the
+   next start); 7 = the preferences ask for English only; 3 = the channel
+   has no translation into those languages for this version; 5 = the
+   manifest is not the author's; otherwise as the update. */
+static int tg_mtproto_language_fetch_on(const tg_mtproto_file_ctx *q,
+                                        const tg_mtproto_file_ctx *fc,
+                                        char *language, char *emsg,
+                                        unsigned long emsg_size, FILE *stream)
+{
+    static char text[4096];
+    static tg_update_manifest m;
+    const tg_update_entry *e = 0;
+    char want[48];
+    char name[48];
+    unsigned int i;
+    int k;
+    size_t got;
+    FILE *f;
+    int rc;
+
+    language[0] = '\0';
+    tg_gui_install_say(emsg, emsg_size, "");
+    if (!tg_locale_wanted(0, want, sizeof(want))) {
+        return 7;
+    }
+    tg_update_manifest_name(tg_update_own_version, name, sizeof(name));
+    (void)mkdir("data", 0777);
+    rc = tg_mtproto_fetch_channel_file_on(q, fc, tg_gui_update_files_channel,
+                                          name, 0UL, 0,
+                                          tg_gui_update_manifest_path, emsg,
+                                          emsg_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    f = fopen(tg_gui_update_manifest_path, "rb");
+    got = 0U;
+    if (f != 0) {
+        got = fread(text, 1, sizeof(text) - 1U, f);
+        fclose(f);
+    }
+    (void)remove(tg_gui_update_manifest_path);
+    text[got] = '\0';
+    rc = tg_update_manifest_read(text, (unsigned long)got, &m);
+    if (rc != TG_UPDATE_OK || strcmp(m.version, tg_update_own_version) != 0) {
+        tg_gui_install_say(emsg, emsg_size,
+                           rc == TG_UPDATE_BAD_SIGNATURE
+                               ? TG_STR(MSG_S_UPD_NOT_SIGNED)
+                               : TG_STR(MSG_S_UPD_BAD_MANIFEST));
+        return 5;
+    }
+    for (k = 0; e == 0 && tg_locale_wanted(k, want, sizeof(want)); ++k) {
+        for (i = 0U; i < m.count; ++i) {
+            if (tg_update_entry_is_catalog(&m.entries[i], tg_update_lane()) &&
+                strcmp(tg_update_catalog_tag(&m.entries[i]), want) == 0) {
+                e = &m.entries[i];
+                break;
+            }
+        }
+    }
+    if (e == 0) {
+        return 3;
+    }
+    rc = tg_mtproto_update_catalog_one(q, fc, e, language, emsg, emsg_size,
+                                       stream);
+    tg_gui_log(rc == 0 ? "language: a catalog installed"
+                       : "language: the catalog was not installed");
+    return rc;
 }
 
 /* Fetches and installs `version`, on any session. 0 = installed (it runs at the next start); 1 = Telegram
@@ -46434,6 +46615,25 @@ int tg_gui_session_update_install(const char *version, char *emsg,
     tg_gui_session_query_ctx(&q);
     tg_gui_session_file_ctx(&fc);
     return tg_mtproto_update_install_on(&q, &fc, version, emsg, emsg_size,
+                                        stream);
+}
+
+/* Public: the translation into the user's language, fetched now on the
+   window's session; see tg_mtproto_language_fetch_on. */
+int tg_gui_session_language_fetch(char *language, char *emsg,
+                                  unsigned long emsg_size, FILE *stream)
+{
+    tg_mtproto_file_ctx q;
+    tg_mtproto_file_ctx fc;
+
+    language[0] = '\0';
+    if (!tg_gui_session_state.open || tg_gui_dl.active) {
+        tg_gui_install_say(emsg, emsg_size, TG_STR(MSG_S_UPD_NOT_CONNECTED));
+        return 2;
+    }
+    tg_gui_session_query_ctx(&q);
+    tg_gui_session_file_ctx(&fc);
+    return tg_mtproto_language_fetch_on(&q, &fc, language, emsg, emsg_size,
                                         stream);
 }
 

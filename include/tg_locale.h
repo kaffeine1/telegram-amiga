@@ -62,6 +62,16 @@ const char *tg_locale_format(char *dst, size_t size, const char *fmt, ...)
 /* The language of the catalog open ("italiano"), "" when none. */
 const char *tg_locale_language(void);
 
+/* A language's name as its translation is named in the update channel:
+   lower-case a-z and 0-9 only, an accented letter without its accent
+   ("fran\xe7ais", Latin-1 or UTF-8, gives "francais"). */
+void tg_locale_fold(const char *name, char *out, unsigned long size);
+
+/* The index-th language the user chose in the Locale preferences, in
+   their order, folded as above; English ends the list. 1 when there is
+   one. The host reads them from TG_LANGUAGES ("deutsch,fran\xe7ais"). */
+int tg_locale_wanted(int index, char *out, unsigned long size);
+
 int tg_locale_self_test(void);
 
 #endif

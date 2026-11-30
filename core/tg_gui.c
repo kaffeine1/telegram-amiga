@@ -9861,6 +9861,7 @@ static const tg_gui_settings_line tg_gui_settings_table[] = {
     {MSG_SET_USE_OWN_SCREEN, MSG_SET_USE_OWN_SCREEN_STR, TG_GUI_SET_OWN_SCREEN},
     {MSG_SET_DOWNLOAD_DRAWER, MSG_SET_DOWNLOAD_DRAWER_STR, TG_GUI_SET_DOWNLOAD},
     {MSG_SET_MEDIA_PLAYER, MSG_SET_MEDIA_PLAYER_STR, TG_GUI_SET_PLAYER},
+    {MSG_SET_LANGUAGE, MSG_SET_LANGUAGE_STR, TG_GUI_SET_LANGUAGE},
     {MSG_SET_CHECK_FOR_UPDATES, MSG_SET_CHECK_FOR_UPDATES_STR, TG_GUI_SET_UPDATES},
     {MSG_SET_INSTALL_UPDATES_BY_THEMSELVES, MSG_SET_INSTALL_UPDATES_BY_THEMSELVES_STR, TG_GUI_SET_UPDATE_AUTO},
     {MSG_SET_AREXX, MSG_SET_AREXX_STR, 0},
@@ -9904,6 +9905,7 @@ int tg_gui_settings_kind(int id)
     case TG_GUI_SET_DOWNLOAD:
     case TG_GUI_SET_PLAYER:
     case TG_GUI_SET_AREXX_NEWS:
+    case TG_GUI_SET_LANGUAGE:
         return TG_GUI_SET_KIND_ACTION;
     case 0:
         return TG_GUI_SET_KIND_HEADING;
@@ -9923,6 +9925,7 @@ int tg_gui_settings_disabled(const tg_gui_state *state, int id)
            (id == TG_GUI_SET_AREXX_SEND && !state->arexx_port) ||
            (id == TG_GUI_SET_AREXX_NEWS && !state->arexx_port) ||
            (id == TG_GUI_SET_UPDATES && !state->update_can) ||
+           (id == TG_GUI_SET_LANGUAGE && !state->update_can) ||
            (id == TG_GUI_SET_UPDATE_AUTO &&
             (!state->update_can || !state->update_check));
 }
@@ -10012,6 +10015,11 @@ void tg_gui_settings_value(const tg_gui_state *state, int id, char *out,
         text = state->arexx_news[0] != '\0'
                    ? tg_gui_settings_leaf(state->arexx_news)
                    : TG_STR(MSG_SETV_NO_SCRIPT);
+        break;
+    case TG_GUI_SET_LANGUAGE:
+        /* the catalog in use: Amigram speaks it from start to quit */
+        text = tg_locale_language()[0] != '\0' ? tg_locale_language()
+                                                 : TG_STR(MSG_SETV_ENGLISH);
         break;
     case TG_GUI_SET_BEEP: on = state->notify_beep; break;
     case TG_GUI_SET_INLINE: on = state->inline_photos; break;
@@ -15248,7 +15256,7 @@ int tg_gui_self_test(void)
             /* every line has a label, and every id shows up once */
             ok_set = ok_set && tg_gui_settings_line_label(i)[0] != '\0';
         }
-        ok_set = ok_set && lines == 30 && switches == 15 &&
+        ok_set = ok_set && lines == 31 && switches == 15 &&
                  tg_gui_settings_line_id(0) == 0 &&
                  tg_gui_settings_kind(TG_GUI_SET_NOTIFY) ==
                      TG_GUI_SET_KIND_CHOICE &&
@@ -15403,6 +15411,27 @@ int tg_gui_self_test(void)
         ok_set = ok_set &&
                  tg_gui_settings_disabled(&state, TG_GUI_SET_AREXX_SEND);
         state.arexx_port = 1;
+        /* the language: the catalog in use, English without one; an
+           action, and off where the update channel cannot be reached */
+        tg_gui_settings_value(&state, TG_GUI_SET_LANGUAGE, value,
+                              sizeof(value));
+        ok_set = ok_set &&
+                 tg_gui_settings_kind(TG_GUI_SET_LANGUAGE) ==
+                     TG_GUI_SET_KIND_ACTION &&
+                 strcmp(value, tg_locale_language()[0] != '\0'
+                                   ? tg_locale_language()
+                                   : TG_STR(MSG_SETV_ENGLISH)) == 0;
+        {
+            int saved_can_update = state.update_can;
+
+            state.update_can = 0;
+            ok_set = ok_set &&
+                     tg_gui_settings_disabled(&state, TG_GUI_SET_LANGUAGE);
+            state.update_can = 1;
+            ok_set = ok_set &&
+                     !tg_gui_settings_disabled(&state, TG_GUI_SET_LANGUAGE);
+            state.update_can = saved_can_update;
+        }
         /* Installing by itself: a switch that waits for the look, and
            shows off while the look is off, whatever it holds. */
         {

@@ -4,10 +4,10 @@
 """Amigram's catalogs, without FlexCat or CatComp.
 
     python3 scripts/catalog.py header            include/tg_strings.h from locale/amigram.cd
-    python3 scripts/catalog.py catalog <x.ct>    Catalogs/<language>/amigram.catalog from a translation
+    python3 scripts/catalog.py catalog <x.ct>    Catalogs/<x>/amigram.catalog from a translation
     python3 scripts/catalog.py all               the header and every locale/*.ct
     python3 scripts/catalog.py check             the header is up to date, every translation is sound
-    python3 scripts/catalog.py text-client <dir> <dir>/<language>/amigram.catalog with only what the
+    python3 scripts/catalog.py text-client <dir> <dir>/<x>/amigram.catalog with only what the
                                                  text client says (the plain-68000 package's catalogs)
 
 locale/amigram.cd is a catalog description in the CatComp/FlexCat form:
@@ -27,6 +27,7 @@ import os
 import re
 import struct
 import sys
+import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRCDIR = os.path.join(ROOT, "locale")  # not "catalogs": Catalogs/ is the same name on APFS
@@ -318,6 +319,26 @@ def read_catalog(data):
     return language, strings
 
 
+def fold(language):
+    """A language's name without accents, in lower case: the name of its
+    .ct file and of its drawer under Catalogs/ ("fran\u00e7ais" -> "francais").
+    The drawer is named so, not after the language, because an archive
+    made on another system would carry a name with accents in the wrong
+    letters; Amigram looks for it by this name too (tg_locale_fold)."""
+    s = language.lower().translate(str.maketrans("\u00f8\u00e6\u00df\u00f0\u00fe",
+                                                 "oasdt"))
+    s = unicodedata.normalize("NFKD", s)
+    return "".join(ch for ch in s if ch.isascii() and ch.isalnum())
+
+
+def drawer_of(ct_path, language):
+    stem = os.path.splitext(os.path.basename(ct_path))[0]
+    if stem != fold(language):
+        raise CatalogError("%s: name it %s.ct, its language without accents"
+                           % (ct_path, fold(language)))
+    return stem
+
+
 def write_catalog(entries, ct_path, outdir=None, prefixes=None):
     meta, texts = parse_ct(ct_path)
     problems, missing = check_translation(entries, meta, texts, ct_path)
@@ -330,7 +351,8 @@ def write_catalog(entries, ct_path, outdir=None, prefixes=None):
     by_name = {name: ident for name, ident, _ in entries}
     if lang2 != language or any(strings[by_name[n]] != t for n, t in texts.items()):
         raise CatalogError("%s: the catalog does not read back" % ct_path)
-    out = os.path.join(outdir or OUTDIR, language, CATALOG_NAME)
+    out = os.path.join(outdir or OUTDIR, drawer_of(ct_path, language),
+                       CATALOG_NAME)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "wb") as f:
         f.write(data)
@@ -383,7 +405,8 @@ def main(argv):
                 bad += len(problems)
                 if not problems:
                     language, data = make_catalog(entries, meta, texts)
-                    out = os.path.join(OUTDIR, language, CATALOG_NAME)
+                    out = os.path.join(OUTDIR, drawer_of(path, language),
+                                       CATALOG_NAME)
                     try:
                         with open(out, "rb") as f:
                             same = f.read() == data

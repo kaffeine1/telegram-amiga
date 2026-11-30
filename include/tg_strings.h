@@ -2953,8 +2953,38 @@
 #define MSG_T_NO_LONGER_IN_YOUR_CONTACTS_STR "No longer in your contacts."
 #define MSG_T_ONLY_A_PERSON_IN_CONTACTS 2400
 #define MSG_T_ONLY_A_PERSON_IN_CONTACTS_STR "Only a person can be in your contacts."
+#define MSG_SET_LANGUAGE 2401
+#define MSG_SET_LANGUAGE_STR "Language..."
+#define MSG_SETV_ENGLISH 2402
+#define MSG_SETV_ENGLISH_STR "English"
+#define MSG_RQ_LANGUAGE 2403
+#define MSG_RQ_LANGUAGE_STR "Language"
+#define MSG_RQ_LANG_CHOOSE_IN_LOCALE 2404
+#define MSG_RQ_LANG_CHOOSE_IN_LOCALE_STR "Amigram speaks the language chosen in the Locale\npreferences, and they ask for English now.\n\nChoose your language there, then come back here\nto fetch its translation."
+#define MSG_RQ_LANG_FETCH 2405
+#define MSG_RQ_LANG_FETCH_STR "Fetch the translation into the language of the\nLocale preferences from %s?\n\nIt goes in Catalogs/ next to Amigram and shows\nfrom the next start."
+#define MSG_ST_FETCHING_THE_TRANSLATION 2406
+#define MSG_ST_FETCHING_THE_TRANSLATION_STR "Fetching the translation..."
+#define MSG_RQ_LANG_INSTALLED 2407
+#define MSG_RQ_LANG_INSTALLED_STR "The translation into %s is installed.\n\nQuit and start Amigram again to see it."
+#define MSG_ST_NO_TRANSLATION_INTO_YOUR_LANGUAGE 2408
+#define MSG_ST_NO_TRANSLATION_INTO_YOUR_LANGUAGE_STR "No translation into your language yet"
+#define MSG_ST_THE_TRANSLATION_WAS_NOT_INSTALLED 2409
+#define MSG_ST_THE_TRANSLATION_WAS_NOT_INSTALLED_STR "The translation was not installed"
+#define MSG_T_HELP_LANGUAGE 2410
+#define MSG_T_HELP_LANGUAGE_STR "  /language       fetch the translation into your Locale language"
+#define MSG_T_LANG_FETCHING 2411
+#define MSG_T_LANG_FETCHING_STR "Fetching the translation..."
+#define MSG_T_LANG_INSTALLED 2412
+#define MSG_T_LANG_INSTALLED_STR "The translation into %s is installed. Quit with /quit and start Amigram again to see it."
+#define MSG_T_LANG_ENGLISH 2413
+#define MSG_T_LANG_ENGLISH_STR "The Locale preferences ask for English: choose your language there first."
+#define MSG_T_LANG_NONE 2414
+#define MSG_T_LANG_NONE_STR "The update channel has no translation into your language yet."
+#define MSG_T_LANG_FAILED 2415
+#define MSG_T_LANG_FAILED_STR "The translation was not installed"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 2400
+#define TG_STRINGS_ID_MAX 2415
 
 #endif

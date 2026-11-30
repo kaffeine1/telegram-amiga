@@ -1757,6 +1757,31 @@ static void tg_gui_driver_emit(tg_chat_driver *driver, unsigned long epoch,
     driver->on_message(driver->ctx, &row);
 }
 
+/* A line of the webpage self-test in the catalog's words: "[Link: " is
+   built with MSG_S_W_LINK, which a translation changes ("[Lien: "). A ring
+   of four, for the few lines one check compares at once. */
+static const char *tg_gui_driver_link_text_in(const char *english,
+                                              int latin1)
+{
+    static char ring[4][256];
+    static int next;
+    const char *at = strstr(english, "[Link: ");
+    char *out = ring[next];
+
+    next = (next + 1) % 4;
+    if (at == 0) {
+        return english;
+    }
+    sprintf(out, "%.*s[%.40s: %.180s", (int)(at - english), english,
+            latin1 ? TG_STR(MSG_S_W_LINK) : TG_STR_U8(MSG_S_W_LINK), at + 7);
+    return out;
+}
+
+/* as the window's message shows it (Latin-1), and as the parser hands it
+   over (UTF-8) */
+#define tg_gui_driver_link_text(e) tg_gui_driver_link_text_in((e), 1)
+#define tg_gui_driver_link_text_u8(e) tg_gui_driver_link_text_in((e), 0)
+
 static int tg_gui_driver_webpage_self_test(void)
 {
     tg_gui_state *state = tg_gui_test_scratch_state();
@@ -1859,7 +1884,7 @@ static int tg_gui_driver_webpage_self_test(void)
             if (!tg_mtproto_test_webpage_update(&gui, wire, w.length, 0UL,
                                                 pass == 4 ? 99UL : 0UL) ||
                 state->message_count != 2 || state->msg_gen == gen ||
-                !strstr(state->messages[0].text, "\n[Link: Test site - Late title]\nFirst description.") ||
+                !strstr(state->messages[0].text, tg_gui_driver_link_text("\n[Link: Test site - Late title]\nFirst description.")) ||
                 strstr(state->messages[0].text, "Ignored") ||
                 strcmp(state->messages[0].sender, "Test sender") ||
                 strcmp(state->messages[0].reply_text, "Test reply") ||
@@ -1869,13 +1894,13 @@ static int tg_gui_driver_webpage_self_test(void)
                 !state->messages[0].photo_is_link ||
                 (pass == 3 &&
                  strcmp(state->messages[0].text,
-                        "https://example.invalid/late\n"
-                        "[Link: Test site - Late title]\nFirst description.") != 0) ||
+                        tg_gui_driver_link_text("https://example.invalid/late\n"
+                        "[Link: Test site - Late title]\nFirst description.")) != 0) ||
                 (pass == 4 &&
                  strcmp(state->messages[0].text,
-                        "Channel link\n"
+                        tg_gui_driver_link_text("Channel link\n"
                         "[Link: Test site - Late title]\nFirst description.\n"
-                        "https://example.invalid/late") != 0) ||
+                        "https://example.invalid/late")) != 0) ||
                 state->messages[0].photo_width != 320UL || state->inline_photos != 0 ||
                 !state->messages[1].is_own || state->messages[1].read_state != TG_GUI_READ_SENT ||
                 strcmp(state->messages[1].reply_text, "Own reply") ||
@@ -1901,7 +1926,7 @@ static int tg_gui_driver_webpage_self_test(void)
     if (!ok || tg_mtproto_parse_updates_summary(0x9015e101UL, wire, w.length,
             &sent) != TG_MTPROTO_TL_OK || sent.id != 702UL || sent.webpage.pending ||
         sent.webpage.id_hi != hi || sent.webpage.id_lo != lo + 1UL ||
-        strcmp(sent.webpage.text, "[Link: Test site - Cached title]\nCached description.") != 0) return 0;
+        strcmp(sent.webpage.text, tg_gui_driver_link_text_u8("[Link: Test site - Cached title]\nCached description.")) != 0) return 0;
     tg_gui_driver_append_own(&gui, "Cached link", "Me", 0, sent.id);
     tg_gui_driver_set_pending_webpage(&gui, sent.id, sent.webpage.id_hi, sent.webpage.id_lo);
     gen = state->msg_gen;
@@ -1911,8 +1936,8 @@ static int tg_gui_driver_webpage_self_test(void)
         /* The text does not show the address: it goes under the label,
            so that there is something to click. No picture, no link on it. */
         strcmp(state->messages[2].text,
-               "Cached link\n[Link: Test site - Cached title]\nCached description."
-               "\nhttps://example.invalid/cached") != 0 ||
+               tg_gui_driver_link_text("Cached link\n[Link: Test site - Cached title]\nCached description."
+               "\nhttps://example.invalid/cached")) != 0 ||
         state->messages[2].photo_is_link) return 0;
 
     /* Saved Messages: the same cached page inside the Message of a full Updates. */
@@ -1928,13 +1953,13 @@ static int tg_gui_driver_webpage_self_test(void)
     if (!ok || tg_mtproto_parse_updates_summary(0x74ae4240UL, wire, w.length,
             &sent) != TG_MTPROTO_TL_OK || sent.id != 703UL || sent.webpage.pending ||
         sent.webpage.id_hi != hi || sent.webpage.id_lo != lo + 2UL ||
-        strcmp(sent.webpage.text, "[Link: Test site - Cached title]\nCached description.") != 0) return 0;
+        strcmp(sent.webpage.text, tg_gui_driver_link_text_u8("[Link: Test site - Cached title]\nCached description.")) != 0) return 0;
     tg_gui_driver_append_own(&gui, "Saved link", "Me", 0, sent.id);
     tg_gui_driver_set_pending_webpage(&gui, sent.id, sent.webpage.id_hi, sent.webpage.id_lo);
     if (!tg_gui_driver_apply_webpage(&gui, &sent.webpage, 0) || state->message_count != 4 ||
         strcmp(state->messages[3].text,
-               "Saved link\n[Link: Test site - Cached title]\nCached description."
-               "\nhttps://example.invalid/cached") != 0) return 0;
+               tg_gui_driver_link_text("Saved link\n[Link: Test site - Cached title]\nCached description."
+               "\nhttps://example.invalid/cached")) != 0) return 0;
 
     /* A page read off ANOTHER message of the same Updates must not leak onto
        ours (no Message matches the sent id here), and a plain message hands

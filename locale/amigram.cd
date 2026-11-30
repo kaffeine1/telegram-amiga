@@ -3135,3 +3135,34 @@ MSG_T_NO_LONGER_IN_YOUR_CONTACTS (2399//)
 No longer in your contacts.
 MSG_T_ONLY_A_PERSON_IN_CONTACTS (2400//)
 Only a person can be in your contacts.
+; --- translations fetched from the update channel (0.8) ---------------------
+MSG_SET_LANGUAGE (2401//)
+Language...
+MSG_SETV_ENGLISH (2402//)
+English
+MSG_RQ_LANGUAGE (2403//)
+Language
+MSG_RQ_LANG_CHOOSE_IN_LOCALE (2404//)
+Amigram speaks the language chosen in the Locale\npreferences, and they ask for English now.\n\nChoose your language there, then come back here\nto fetch its translation.
+MSG_RQ_LANG_FETCH (2405//)
+Fetch the translation into the language of the\nLocale preferences from %s?\n\nIt goes in Catalogs/ next to Amigram and shows\nfrom the next start.
+MSG_ST_FETCHING_THE_TRANSLATION (2406//)
+Fetching the translation...
+MSG_RQ_LANG_INSTALLED (2407//)
+The translation into %s is installed.\n\nQuit and start Amigram again to see it.
+MSG_ST_NO_TRANSLATION_INTO_YOUR_LANGUAGE (2408//)
+No translation into your language yet
+MSG_ST_THE_TRANSLATION_WAS_NOT_INSTALLED (2409//)
+The translation was not installed
+MSG_T_HELP_LANGUAGE (2410//)
+  /language       fetch the translation into your Locale language
+MSG_T_LANG_FETCHING (2411//)
+Fetching the translation...
+MSG_T_LANG_INSTALLED (2412//)
+The translation into %s is installed. Quit with /quit and start Amigram again to see it.
+MSG_T_LANG_ENGLISH (2413//)
+The Locale preferences ask for English: choose your language there first.
+MSG_T_LANG_NONE (2414//)
+The update channel has no translation into your language yet.
+MSG_T_LANG_FAILED (2415//)
+The translation was not installed

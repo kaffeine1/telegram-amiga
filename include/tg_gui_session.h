@@ -277,6 +277,16 @@ int tg_gui_session_update_can_install(void);
 int tg_gui_session_update_install(const char *version, char *emsg,
                                   unsigned long emsg_size, FILE *stream);
 
+/* The translation of this version into the user's language (the first of
+   the Locale preferences the update channel has one for), fetched and put
+   in Catalogs/<language>/; language (32 bytes) gets its name. 0 =
+   installed, shown from the next start; 7 = the preferences ask for
+   English only; 3 = the channel has no translation into them; 5 = the
+   manifest is not the author's; 2 = not connected or failed; 4 = a file
+   came wrong; 6 = it could not be written. Blocking. */
+int tg_gui_session_language_fetch(char *language, char *emsg,
+                                  unsigned long emsg_size, FILE *stream);
+
 /* The QR login (auth.exportLoginToken): the first call makes the key and
    gets a code, the next ones ask whether the phone has scanned it.
    TG_GUI_LOGIN_QR_WAIT = keep showing tg_gui_session_login_qr_link() and

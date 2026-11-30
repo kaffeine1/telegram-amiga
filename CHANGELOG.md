@@ -8,6 +8,26 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 
 ## [Unreleased]
 
+### Added
+- A translation fetched from inside Amigram: "Language..." in the
+  Settings fetches, from the update channel (@amigram1), the catalog of
+  this version for the language chosen in the Locale preferences (the
+  first of them the channel has), checks it against the manifest signed
+  by the author, as for an update, and puts it in Catalogs/<language>/;
+  it shows from the next start. The line shows the language in use. The
+  text client has /language. The Locale preferences asking for English
+  only, or no translation into them in the channel, are said as such.
+
+### Changed
+- An update fetches only the translations of the languages chosen in the
+  Locale preferences, not every catalog the manifest names: with a dozen
+  languages that is a megabyte a 68k user would download for nothing. A
+  catalog is taken only if the language it names is the one its line in
+  the manifest says. scripts/update-manifest.sh names each catalog line
+  after the language without accents (locale/francais.ct for
+  "français") and refuses a manifest longer than the 0.7 clients
+  read (32 programs and catalogs, about 3.5 KB before the signature).
+
 ## [0.7] - 2026-11-29
 
 ### Added
