@@ -24888,6 +24888,7 @@ static int tg_gui_follow_open_self_test(void);
 static int tg_gui_reload_room_self_test(void);
 #if !defined(TG_NO_GUI)
 static int tg_gui_drafts_self_test(void);
+static int tg_gui_newchat_room_self_test(void);
 static int tg_gui_mentions_self_test(void);
 static int tg_gui_presence_self_test(void);
 static int tg_gui_markdown_send_self_test(void);
@@ -27373,7 +27374,8 @@ int tg_mtproto_probe_self_test(void)
         tg_devices_text_self_test() != 0 ||
         tg_gui_day_start_self_test() != 0 ||
         tg_gui_who_read_self_test() != 0 ||
-        tg_gui_topic_change_self_test() != 0) {
+        tg_gui_topic_change_self_test() != 0 ||
+        tg_gui_newchat_room_self_test() != 0) {
         return 2;
     }
 #endif
@@ -32984,6 +32986,146 @@ static void tg_gui_reload_make_room(tg_mtproto_peer_cache *dest,
 {
     tg_gui_reload_make_room_in(dest, fresh, TG_GUI_HIDDEN_FILE);
 }
+
+/* --- a chat that writes and is not in the list ----------------------------
+   The list grows only by Search and Reload chat list, so a message from
+   someone new (or from a group one was just added to) had no row: the
+   notification was dropped and the chat had to be searched for (a tester,
+   2026-12-03). Its first message is now kept waiting; with the main list
+   on show the first page of Telegram's dialogs, where that chat is at the
+   top, is read, and only that chat joins the list, at its top. The page's
+   other chats are left as they are. Its message is then told like any
+   other: count, pop-up and chime. A chat hidden here or in the Archive is
+   not asked for, and each chat is asked for once a run. */
+#if !defined(TG_NO_GUI)
+#define TG_GUI_NEWCHAT_MAX 4
+#define TG_GUI_NEWCHAT_ASKED 8
+static tg_chat_notify_entry tg_gui_newchat_wait[TG_GUI_NEWCHAT_MAX];
+static int tg_gui_newchat_n = 0;
+static unsigned long tg_gui_newchat_at = 0UL; /* not before, after a failure */
+static int tg_gui_newchat_tries = 0;
+static tg_gui_archived_peer tg_gui_newchat_asked[TG_GUI_NEWCHAT_ASKED];
+static unsigned long tg_gui_newchat_asked_n = 0UL; /* ever, a ring */
+
+static int tg_gui_newchat_wanted(const tg_mtproto_peer_cache_entry *e)
+{
+    int k;
+
+    for (k = 0; k < tg_gui_newchat_n; ++k) {
+        if (tg_gui_newchat_wait[k].peer_constructor == e->peer_constructor &&
+            tg_gui_newchat_wait[k].peer_id_hi == e->id_hi &&
+            tg_gui_newchat_wait[k].peer_id_lo == e->id_lo) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The page read for the waiting chats keeps their dialogs and nothing
+   else, then makes room for them as Reload chat list does. */
+static void tg_gui_newchat_make_room_in(tg_mtproto_peer_cache *dest,
+                                        tg_mtproto_peer_cache *fresh,
+                                        const char *hidden_path)
+{
+    unsigned long i;
+    unsigned long out_n = 0UL;
+
+    for (i = 0UL; i < fresh->count; ++i) {
+        if (!fresh->entries[i].from_dialog || fresh->entries[i].is_self ||
+            !tg_gui_newchat_wanted(&fresh->entries[i])) {
+            continue;
+        }
+        if (out_n != i) {
+            fresh->entries[out_n] = fresh->entries[i];
+        }
+        ++out_n;
+    }
+    fresh->count = out_n;
+    tg_mtproto_recount_peer_cache(fresh);
+    tg_gui_reload_make_room_in(dest, fresh, hidden_path);
+}
+
+static void tg_gui_newchat_make_room(tg_mtproto_peer_cache *dest,
+                                     tg_mtproto_peer_cache *fresh)
+{
+    tg_gui_newchat_make_room_in(dest, fresh, TG_GUI_HIDDEN_FILE);
+}
+
+#if !defined(TG_NO_SELFTEST)
+/* The page read for a chat that wrote brings in that chat only: not a
+   chat already listed twice, not another new one of the page. */
+static int tg_gui_newchat_room_self_test(void)
+{
+#define dest tg_peer_work_a /* scratch: see tg_peer_work_a */
+#define fresh tg_peer_work_b /* scratch: see tg_peer_work_a */
+    static const char hidden[] = "tg-newchat-hidden-test.txt";
+    int saved_n = tg_gui_newchat_n;
+    tg_chat_notify_entry saved_wait0 = tg_gui_newchat_wait[0];
+    int saved_arch_n = tg_gui_archived_count;
+    int saved_arch_loaded = tg_gui_archived_loaded;
+    int saved_pin_count = tg_gui_pin_count;
+    unsigned long k;
+    int ok;
+
+    remove(hidden);
+    tg_gui_archived_loaded = 1;
+    tg_gui_archived_count = 0;
+    tg_gui_pin_count = 0;
+    tg_gui_reload_seen_n = 0UL;
+    tg_gui_reload_full = 0;
+    memset(&tg_gui_newchat_wait[0], 0, sizeof(tg_gui_newchat_wait[0]));
+    tg_gui_newchat_wait[0].peer_constructor = TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    tg_gui_newchat_wait[0].peer_id_lo = 40UL;
+    tg_gui_newchat_n = 1;
+    memset(&dest, 0, sizeof(dest));
+    dest.entries[0].peer_constructor = TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    dest.entries[0].id_lo = 1UL;
+    dest.entries[0].is_self = 1;
+    dest.entries[1].peer_constructor = TG_MTPROTO_PEER_CHAT_CONSTRUCTOR;
+    dest.entries[1].id_lo = 10UL;
+    dest.entries[2].peer_constructor = TG_MTPROTO_PEER_CHAT_CONSTRUCTOR;
+    dest.entries[2].id_lo = 20UL;
+    dest.count = 3UL;
+    memset(&fresh, 0, sizeof(fresh));
+    for (k = 0UL; k < 4UL; ++k) {
+        fresh.entries[k].from_dialog = 1;
+        fresh.entries[k].has_access_hash = 1;
+        fresh.entries[k].peer_constructor = TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    }
+    fresh.entries[0].peer_constructor = TG_MTPROTO_PEER_CHAT_CONSTRUCTOR;
+    fresh.entries[0].has_access_hash = 0;
+    fresh.entries[0].id_lo = 20UL;                 /* listed */
+    fresh.entries[1].id_lo = 41UL;                 /* new, did not write */
+    fresh.entries[2].id_lo = 40UL;                 /* the one that wrote */
+    fresh.entries[3].peer_constructor = TG_MTPROTO_PEER_CHAT_CONSTRUCTOR;
+    fresh.entries[3].has_access_hash = 0;
+    fresh.entries[3].id_lo = 40UL;                 /* same id, a group */
+    fresh.count = 4UL;
+    tg_gui_newchat_make_room_in(&dest, &fresh, hidden);
+    ok = dest.count == 4UL && dest.entries[3].id_lo == 40UL &&
+         dest.entries[3].peer_constructor ==
+             TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
+         fresh.count == 1UL && fresh.entries[0].id_lo == 40UL &&
+         tg_mtproto_peer_cache_find_local(
+             &dest, TG_MTPROTO_PEER_USER_CONSTRUCTOR, 0UL, 41UL) == 0;
+
+    tg_gui_newchat_wait[0] = saved_wait0;
+    tg_gui_newchat_n = saved_n;
+    tg_gui_archived_count = saved_arch_n;
+    tg_gui_archived_loaded = saved_arch_loaded;
+    tg_gui_pin_count = saved_pin_count;
+    tg_gui_reload_seen_n = 0UL;
+    tg_gui_reload_full = 0;
+    if (!ok) {
+        puts("probe self-test: a chat that writes does not join the list");
+        return 2;
+    }
+    return 0;
+#undef dest
+#undef fresh
+}
+#endif
+#endif
 
 #if !defined(TG_NO_SELFTEST)
 /* Pinned chats join the list: a new one, and none of a chat already there,
@@ -48070,6 +48212,203 @@ static int tg_gui_session_apply_read_update(void)
     return dirty;
 }
 
+/* Before the notifications reach the window: the ones from a chat the
+   list does not have wait for it (see tg_gui_newchat_wait). */
+static void tg_gui_newchat_take(void)
+{
+#if !defined(TG_NO_GUI)
+    unsigned long i;
+    int loaded = 0;
+
+    for (i = 0UL; i < tg_gui_session_state.engine.notify.count &&
+                  tg_gui_newchat_n < TG_GUI_NEWCHAT_MAX;
+         ++i) {
+        const tg_chat_notify_entry *n =
+            &tg_gui_session_state.engine.notify.queue[i];
+        int is_user = n->peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+        tg_mtproto_peer_cache_entry probe;
+        unsigned long k;
+        int skip = 0;
+
+        if (n->is_out || (n->peer_id_hi == 0UL && n->peer_id_lo == 0UL) ||
+            (!is_user &&
+             n->peer_constructor != TG_MTPROTO_PEER_CHAT_CONSTRUCTOR &&
+             n->peer_constructor != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR)) {
+            continue;
+        }
+        memset(&probe, 0, sizeof(probe));
+        probe.peer_constructor = n->peer_constructor;
+        probe.id_hi = n->peer_id_hi;
+        probe.id_lo = n->peer_id_lo;
+        if (tg_gui_newchat_wanted(&probe)) {
+            continue; /* waiting already */
+        }
+        for (k = 0UL; k < TG_GUI_NEWCHAT_ASKED &&
+                      k < tg_gui_newchat_asked_n;
+             ++k) {
+            if (tg_gui_newchat_asked[k].is_user == is_user &&
+                tg_gui_newchat_asked[k].id_hi == n->peer_id_hi &&
+                tg_gui_newchat_asked[k].id_lo == n->peer_id_lo) {
+                skip = 1;
+                break;
+            }
+        }
+        if (skip || tg_gui_hidden_contains(n->peer_id_hi, n->peer_id_lo) ||
+            tg_gui_archived_find(is_user, n->peer_id_hi, n->peer_id_lo) >= 0) {
+            continue;
+        }
+        if (!loaded) {
+            if (tg_mtproto_load_peer_cache_file(
+                    tg_gui_session_state.peer_cache_file,
+                    &tg_gui_probe_cache) != 0) {
+                return; /* no list to add to */
+            }
+            loaded = 1;
+        }
+        if (tg_mtproto_peer_cache_find_local(&tg_gui_probe_cache,
+                                             n->peer_constructor,
+                                             n->peer_id_hi,
+                                             n->peer_id_lo) != 0) {
+            continue;
+        }
+        tg_gui_newchat_wait[tg_gui_newchat_n++] = *n;
+        tg_gui_log("new chat: a chat not in the list wrote");
+    }
+#endif
+}
+
+#if !defined(TG_NO_GUI)
+static void tg_gui_newchat_asked_note(const tg_chat_notify_entry *n)
+{
+    tg_gui_archived_peer *a =
+        &tg_gui_newchat_asked[tg_gui_newchat_asked_n % TG_GUI_NEWCHAT_ASKED];
+
+    a->is_user = n->peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    a->id_hi = n->peer_id_hi;
+    a->id_lo = n->peer_id_lo;
+    ++tg_gui_newchat_asked_n;
+}
+#endif
+
+/* The chats waiting to join the list: read from Telegram's first page of
+   dialogs, put at the top of the list, and their messages told. Only
+   with the main list on show (not under a search, a filter, a menu, the
+   Archive or a forum's topics: the next tick tries again). A read that
+   fails is tried twice more, half a minute apart. */
+static int tg_gui_session_apply_new_chats(FILE *stream)
+{
+#if defined(TG_NO_GUI)
+    (void)stream;
+    return 0;
+#else
+    tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+    tg_chat_notify_entry joined[TG_GUI_NEWCHAT_MAX];
+    int joined_n = 0;
+    unsigned long now;
+    FILE *q;
+    int rc;
+    int k;
+
+    if (tg_gui_newchat_n == 0 || stream == 0 || gst == 0 ||
+        !tg_gui_session_state.open || gst->in_search || gst->in_filter ||
+        gst->forward_pick_active || gst->ctx_visible || gst->archive_view ||
+        gst->topic_view || tg_gui_topics_listed(gst)) {
+        return 0;
+    }
+    now = (unsigned long)time(0);
+    if (now < tg_gui_newchat_at) {
+        return 0;
+    }
+    tg_gui_log("new chat: read the top of the dialogs");
+    q = tg_mtproto_open_quiet_stream(stream);
+    tg_gui_reload_seen_n = 0UL;
+    tg_gui_reload_full = 0;
+    tg_list_peers_make_room = tg_gui_newchat_make_room;
+    rc = tg_mtproto_list_peers_paged(
+        0, tg_gui_session_state.host, tg_gui_session_state.api_file,
+        tg_gui_session_state.auth_file, tg_gui_session_state.dc_id_text,
+        "10", tg_gui_session_state.peer_cache_file, q);
+    tg_list_peers_make_room = 0;
+    tg_gui_reload_seen_n = 0UL;
+    tg_gui_reload_full = 0;
+    tg_mtproto_close_quiet_stream(q, stream);
+    if (rc != 0) {
+        if (++tg_gui_newchat_tries < 3) {
+            tg_gui_newchat_at = now + 30UL;
+            return 0;
+        }
+    }
+    /* Each one at the top, in the order they wrote: the last on top. */
+    for (k = 0; k < tg_gui_newchat_n; ++k) {
+        const tg_chat_notify_entry *n = &tg_gui_newchat_wait[k];
+        unsigned long pub = 0UL;
+        unsigned long i;
+        int found = 0;
+
+        tg_gui_newchat_asked_note(n);
+        if (rc != 0 ||
+            tg_mtproto_load_peer_cache_file(
+                tg_gui_session_state.peer_cache_file, &tg_gui_probe_cache) !=
+                0) {
+            continue;
+        }
+        for (i = 0UL; i < tg_gui_probe_cache.count; ++i) {
+            const tg_mtproto_peer_cache_entry *e =
+                &tg_gui_probe_cache.entries[i];
+
+            if (e->is_self) {
+                continue;
+            }
+            ++pub;
+            if (e->peer_constructor == n->peer_constructor &&
+                e->id_hi == n->peer_id_hi && e->id_lo == n->peer_id_lo) {
+                found = 1;
+                break;
+            }
+        }
+        if (!found) {
+            tg_gui_log("new chat: not at the top of the dialogs");
+            continue;
+        }
+        if (pub > 1UL) {
+            (void)tg_mtproto_peer_cache_reorder_public_index(
+                tg_gui_session_state.peer_cache_file, pub, 1UL, 0);
+        }
+        joined[joined_n++] = *n;
+    }
+    tg_gui_newchat_n = 0;
+    tg_gui_newchat_tries = 0;
+    tg_gui_newchat_at = 0UL;
+    if (joined_n == 0) {
+        return 0;
+    }
+    tg_gui_session_reload_chats();
+    /* The row came with Telegram's unread count, which has these messages
+       in it already: told now, each would count twice. */
+    for (k = 0; k < joined_n; ++k) {
+        int r;
+
+        for (r = 0; r < gst->chat_count; ++r) {
+            if (gst->chats[r].peer_id_hi == joined[k].peer_id_hi &&
+                gst->chats[r].peer_id_lo == joined[k].peer_id_lo &&
+                gst->chats[r].index != TG_GUI_SAVED_PEER_INDEX) {
+                if (gst->chats[r].unread > 0) {
+                    gst->chats[r].unread -= 1;
+                }
+                break;
+            }
+        }
+        if (tg_gui_session_state.driver.on_notification != 0) {
+            tg_gui_session_state.driver.on_notification(
+                tg_gui_session_state.driver.ctx, &joined[k]);
+        }
+    }
+    tg_gui_session_persist_unread();
+    tg_gui_log("new chat: joined the list");
+    return 1;
+#endif
+}
+
 static int tg_gui_session_dispatch_notifications(FILE *stream)
 {
     unsigned long i;
@@ -48078,6 +48417,7 @@ static int tg_gui_session_dispatch_notifications(FILE *stream)
         return 0;
     }
     tg_gui_session_learn_notify_peers(stream);
+    tg_gui_newchat_take();
     for (i = 0UL; i < tg_gui_session_state.engine.notify.count; ++i) {
         if (tg_gui_session_state.driver.on_notification != 0) {
             tg_gui_session_state.driver.on_notification(
@@ -50530,6 +50870,9 @@ static int tg_gui_session_apply_pushes(FILE *stream, int allow_member_fetch)
         dirty = 1;
     }
     if (tg_gui_session_dispatch_notifications(stream)) {
+        dirty = 1;
+    }
+    if (tg_gui_session_apply_new_chats(stream)) {
         dirty = 1;
     }
     if (dirty) {

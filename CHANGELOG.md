@@ -28,6 +28,15 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   "français") and refuses a manifest longer than the 0.7 clients
   read (32 programs and catalogs, about 3.5 KB before the signature).
 
+### Fixed
+- A chat that is not in the list now joins it when a message comes from
+  it: someone writing for the first time, or a group one was added to.
+  Before, the message was not shown anywhere and the chat had to be
+  found with Search. Amigram reads the top of Telegram's chat list, puts
+  that chat at the top of its own, alone, and tells its message with
+  the count, pop-up and chime of any other. A hidden chat or one in the
+  Archive stays where it is.
+
 ## [0.7] - 2026-11-29
 
 ### Added
