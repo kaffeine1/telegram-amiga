@@ -4640,3 +4640,9 @@ Gesendet.
 MSG_T_COULD_NOT_SEND_IT
 Gerade nicht sendbar
 ; Could not send it now
+MSG_ST_LIST_TOO_BIG
+Die Liste ist zu groß für diesen Rechner
+; The list is too big for this machine
+MSG_T_LIST_TOO_BIG
+Die Liste ist zu groß für diesen Rechner.
+; The list is too big for this machine.

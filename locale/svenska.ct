@@ -4755,3 +4755,9 @@ Skickat.
 MSG_T_COULD_NOT_SEND_IT
 Kunde inte skicka nu
 ; Could not send it now
+MSG_ST_LIST_TOO_BIG
+Listan är för stor för den här datorn
+; The list is too big for this machine
+MSG_T_LIST_TOO_BIG
+Listan är för stor för den här datorn.
+; The list is too big for this machine.

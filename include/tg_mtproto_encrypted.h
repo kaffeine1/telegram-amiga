@@ -16,7 +16,10 @@
    transfer reads as "no reply". PPC/AROS have RAM to spare -> 72 KB (a 64 KB
    chunk); m68k uses 40 KB for a 32 KB chunk -- big enough that a 16 MB file is
    ~512 round-trips instead of ~2000 (an interminable, machine-locking download
-   on a Vampire), still modest static RAM for a stock A1200. */
+   on a Vampire), still modest static RAM for a stock A1200.
+   0.8: PPC/AROS take 136 KB, for the replies Telegram will not page: the
+   saved GIFs come all at once, 87 KB packed on a real account. Only what
+   receives grows; what sends stays at 72 KB (TG_MTPROTO_QUERY_SEND_MAX). */
 #if defined(__m68k__)
 #ifndef TG_MTPROTO_ENCRYPTED_BODY_MAX /* overridable: the 68000 LOWMEM build
                                          trades body size for fast RAM */
@@ -25,7 +28,7 @@
 #else
 #ifndef TG_MTPROTO_ENCRYPTED_BODY_MAX /* overridable here too: a host sanitizer
                                          run can wear the 68000 profile */
-#define TG_MTPROTO_ENCRYPTED_BODY_MAX 73728U
+#define TG_MTPROTO_ENCRYPTED_BODY_MAX 139264U
 #endif
 #endif
 

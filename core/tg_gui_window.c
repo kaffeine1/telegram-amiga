@@ -9690,6 +9690,21 @@ static int tg_gui_window_box_dialog(tg_gui_sendphoto_ui *ui,
     lh = main_ctx->line_h;
     screen = parent->WScreen;
     ui->iw = 300;
+    /* wide enough for the line above the field (drawn at x 8 in the
+       window's font): "Latitude, longitude in degrees (...)" did not fit */
+    if (ui->info != 0 && ui->info[0] != '\0' && main_ctx->rport != 0 &&
+        main_ctx->rport->Font != 0) {
+        unsigned long n = (unsigned long)strlen(ui->info);
+        int w = main_ctx->bitmap_text_compat
+                    ? tg_gui_amiga_bitmap_text_width(main_ctx->rport,
+                                                     ui->info, n)
+                    : (int)TextLength(main_ctx->rport, (STRPTR)ui->info,
+                                      (UWORD)n);
+
+        if (w + 16 > ui->iw) {
+            ui->iw = w + 16;
+        }
+    }
     if (screen != 0 && ui->iw > (int)screen->Width - 60) {
         ui->iw = (int)screen->Width - 60;
     }
@@ -13540,12 +13555,14 @@ static void tg_gui_window_media(tg_gui_state *state, tg_gui_backend *backend,
     state->poll_multiple = 0;
     state->poll_item_count = 0;
     n = tg_gui_session_media_list(gifs, stdout);
-    if (n < 0 || (n == 0 && !gifs)) {
+    if ((n < 0 && !gifs) || (n == 0 && !gifs)) {
         tg_gui_window_copy(state->status, sizeof(state->status),
-                           n < 0 ? TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM)
-                                 : TG_STR(MSG_ST_NO_STICKERS));
+                           n == -2 ? TG_STR(MSG_ST_LIST_TOO_BIG)
+                           : n < 0 ? TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM)
+                                   : TG_STR(MSG_ST_NO_STICKERS));
         return;
     }
+    /* GIFs whose list did not come still have From a file... */
     for (k = 0; k < n && k < max; ++k) {
         tg_gui_session_media_label(k, gifs, label, sizeof(label));
         tg_gui_driver_text_from_utf8(latin, sizeof(latin), label);
@@ -13561,7 +13578,10 @@ static void tg_gui_window_media(tg_gui_state *state, tg_gui_backend *backend,
     state->poll_item_count = k;
     tg_gui_media_menu_open(state, lh, gifs ? 6 : 5);
     state->ctx_w = tg_gui_context_menu_measure(state, backend);
-    tg_gui_window_copy(state->status, sizeof(state->status), "");
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       n == -2 ? TG_STR(MSG_ST_LIST_TOO_BIG)
+                       : n < 0 ? TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM)
+                               : "");
 }
 
 /* One of them picked: it goes to the open chat. 1 = sent (the chat reads

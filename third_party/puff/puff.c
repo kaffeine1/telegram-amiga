@@ -836,5 +836,9 @@ int puff(unsigned char *dest,           /* pointer to destination pointer */
         *destlen = s.outcnt;
         *sourcelen = s.incnt;
     }
+    else if (err == 1 && dest != NIL)
+        /* Amigram: out of output space, the first *destlen bytes written are
+           good (a reader of a long list can use what fits); sourcelen stays */
+        *destlen = s.outcnt;
     return err;
 }

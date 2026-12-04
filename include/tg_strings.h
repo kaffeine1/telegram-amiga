@@ -3085,8 +3085,12 @@
 #define MSG_ST_CHARSET_NEXT_START_STR "Characters: %s from the next start"
 #define MSG_ST_COULD_NOT_SAVE_CHARSET 2420
 #define MSG_ST_COULD_NOT_SAVE_CHARSET_STR "Could not save the character set"
+#define MSG_ST_LIST_TOO_BIG 2442
+#define MSG_ST_LIST_TOO_BIG_STR "The list is too big for this machine"
+#define MSG_T_LIST_TOO_BIG 2443
+#define MSG_T_LIST_TOO_BIG_STR "The list is too big for this machine."
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 2441
+#define TG_STRINGS_ID_MAX 2443
 
 #endif

@@ -4735,3 +4735,9 @@ Lähetetty.
 MSG_T_COULD_NOT_SEND_IT
 Lähetys ei onnistunut nyt
 ; Could not send it now
+MSG_ST_LIST_TOO_BIG
+Luettelo on liian suuri tälle koneelle
+; The list is too big for this machine
+MSG_T_LIST_TOO_BIG
+Luettelo on liian suuri tälle koneelle.
+; The list is too big for this machine.

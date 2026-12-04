@@ -4732,3 +4732,9 @@ Enviado.
 MSG_T_COULD_NOT_SEND_IT
 Não foi possível enviar agora
 ; Could not send it now
+MSG_ST_LIST_TOO_BIG
+A lista é grande demais para esta máquina
+; The list is too big for this machine
+MSG_T_LIST_TOO_BIG
+A lista é grande demais para esta máquina.
+; The list is too big for this machine.

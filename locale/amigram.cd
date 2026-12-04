@@ -3268,3 +3268,7 @@ MSG_ST_CHARSET_NEXT_START (2419//)
 Characters: %s from the next start
 MSG_ST_COULD_NOT_SAVE_CHARSET (2420//)
 Could not save the character set
+MSG_ST_LIST_TOO_BIG (2442//)
+The list is too big for this machine
+MSG_T_LIST_TOO_BIG (2443//)
+The list is too big for this machine.

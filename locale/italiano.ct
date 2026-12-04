@@ -4644,3 +4644,9 @@ Caratteri: %s dal prossimo avvio
 MSG_ST_COULD_NOT_SAVE_CHARSET
 Impossibile salvare il set di caratteri
 ; Could not save the character set
+MSG_ST_LIST_TOO_BIG
+La lista è troppo grande per questa macchina
+; The list is too big for this machine
+MSG_T_LIST_TOO_BIG
+La lista è troppo grande per questa macchina.
+; The list is too big for this machine.

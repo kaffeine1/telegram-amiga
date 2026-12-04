@@ -4651,3 +4651,9 @@ Sendt.
 MSG_T_COULD_NOT_SEND_IT
 Kunne ikke sende nå
 ; Could not send it now
+MSG_ST_LIST_TOO_BIG
+Listen er for stor for denne maskinen
+; The list is too big for this machine
+MSG_T_LIST_TOO_BIG
+Listen er for stor for denne maskinen.
+; The list is too big for this machine.

@@ -63,7 +63,13 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   "Forwarded from". A place received now reads "[Location 45.46420,
   9.19000]". The text client has /sticker [n], /gif [n] and /location
   lat, long. There is no sticker panel yet: the sets themselves come
-  later.
+  later. Telegram sends the saved GIFs all in one reply, 87 KB packed
+  for two hundred of them on a real account: on PowerPC and AROS the
+  reply buffers grow to 136 KB for it (only what receives; what sends
+  stays at 72 KB) and a list longer than the unpacking buffer gives its
+  first part, which is all the menu shows. On the 68k, where it does
+  not fit, GIF... says "The list is too big for this machine" and still
+  has From a file....
 
 ### Changed
 - An update fetches only the translations of the languages chosen in the

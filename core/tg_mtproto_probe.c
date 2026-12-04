@@ -326,7 +326,8 @@ static const char *tg_tui_text(const char *latin1)
 #if defined(__m68k__)
 #define TG_MTPROTO_REPLY_RECV_MAX 49152U
 #else
-#define TG_MTPROTO_REPLY_RECV_MAX 131072U
+/* the 136 KB decrypted body and its envelope and padding (0.8) */
+#define TG_MTPROTO_REPLY_RECV_MAX 141312U
 #endif
 #endif
 /* Send-side buffers that must hold a whole upload chunk. The saveFilePart query
@@ -336,7 +337,9 @@ static const char *tg_tui_text(const char *latin1)
    "Upload failed". Reuse the per-platform message-body bound (12 KB m68k / 72 KB
    others), which comfortably holds an 8 KB / 64 KB chunk plus the wrap+envelope.
    This is the send-direction twin of the download PACKET_MAX/body fix. */
-#define TG_MTPROTO_QUERY_SEND_MAX TG_MTPROTO_ENCRYPTED_BODY_MAX
+#define TG_MTPROTO_QUERY_SEND_MAX                                            \
+    (TG_MTPROTO_ENCRYPTED_BODY_MAX < 73728U ? TG_MTPROTO_ENCRYPTED_BODY_MAX \
+                                            : 73728U)
 /* Transient "is typing" updates (layer 214; verified hashes). These never ride
    getDifference, only the live push stream -- so the indicator is best-effort
    and surfaces only where pushes flow (not the suppressed MorphOS path). */
@@ -384,6 +387,9 @@ static unsigned char tg_mtproto_gzip_unpacked[TG_MTPROTO_GZIP_UNPACKED_MAX];
 /* Set by tg_mtproto_unpack_gzip_result() when the answer it was given did not
    fit that buffer, and by nothing else: whoever asked can ask for less. */
 static int tg_mtproto_gzip_overflow = 0;
+/* With tg_mtproto_gzip_overflow: how many bytes at the start of the buffer
+   were unpacked right before it ran out (tg_mtproto_gzip_take_prefix). */
+static unsigned long tg_mtproto_gzip_prefix = 0UL;
 #endif
 
 static int tg_mtproto_auth_check_password_text(const char *host,
@@ -1650,6 +1656,12 @@ static tg_net_status tg_mtproto_recv_exact(tg_net_connection *connection,
     return TG_NET_OK;
 }
 
+/* The length of the last reply that was too big for this build's boxes
+   (the receive buffer or the decrypted body), 0 if none since the query
+   began: a list Telegram sends whole can say "too big" instead of "no
+   answer". */
+static unsigned long tg_mtproto_reply_too_big = 0UL;
+
 static tg_net_status tg_mtproto_recv_abridged_packet(
     tg_net_connection *connection,
     unsigned char *payload,
@@ -1694,6 +1706,7 @@ static tg_net_status tg_mtproto_recv_abridged_packet(
 
     *payload_length = length_words * 4UL;
     if (*payload_length > payload_capacity) {
+        tg_mtproto_reply_too_big = *payload_length;
         return TG_NET_RECV_FAILED;
     }
 
@@ -2229,6 +2242,7 @@ static int tg_mtproto_send_encrypted_query_limited(
     /* Cleared ONCE per query, not per attempt: a retry used to wipe the reason
        recorded by the attempt that actually failed, leaving a bare "no reply". */
     tg_mtproto_query_fail[0] = '\0';
+    tg_mtproto_reply_too_big = 0UL;
 
 #ifdef TG_MTPROTO_DIAG
     fprintf(stream, "%s: encrypted query phase enter.\n", label);
@@ -2366,8 +2380,13 @@ static int tg_mtproto_send_encrypted_query_limited(
                 continue;
             }
             if (net_status != TG_NET_OK) {
-                sprintf(tg_mtproto_query_fail, "transport %.40s",
-                        tg_net_status_name(net_status));
+                if (tg_mtproto_reply_too_big != 0UL) {
+                    sprintf(tg_mtproto_query_fail, "reply %lu bytes",
+                            tg_mtproto_reply_too_big);
+                } else {
+                    sprintf(tg_mtproto_query_fail, "transport %.40s",
+                            tg_net_status_name(net_status));
+                }
                 fprintf(stream, "%s: transport-failed (%s)\n", label,
                         tg_net_status_name(net_status));
                 return 2;
@@ -2391,6 +2410,14 @@ static int tg_mtproto_send_encrypted_query_limited(
                                                      context->auth_key,
                                                      &decrypted) !=
                 TG_MTPROTO_TL_OK) {
+                /* the frame's length says whether it was too big for the
+                   decrypted box (TG_MTPROTO_ENCRYPTED_BODY_MAX) */
+                sprintf(tg_mtproto_query_fail, "decrypt %lu bytes",
+                        response_length);
+                if (response_length >= 24UL &&
+                    response_length - 24UL > TG_MTPROTO_ENCRYPTED_BODY_MAX) {
+                    tg_mtproto_reply_too_big = response_length;
+                }
                 fprintf(stream, "%s: encrypted-response-decrypt-failed\n",
                         label);
                 return 2;
@@ -4009,7 +4036,11 @@ static int tg_mtproto_gzip_unpack_puff(const unsigned char *packed_data,
     rc = puff(tg_mtproto_gzip_unpacked, &dest_length,
               packed_data + offset, &source_length);
     if (rc == 1) {
-        return 3; /* sound so far, but larger than the buffer */
+        /* sound so far, but larger than the buffer; dest_length bytes of it
+           are good (our puff says so on running out) */
+        *unpacked_length = dest_length <= TG_MTPROTO_GZIP_UNPACKED_MAX
+                               ? dest_length : 0UL;
+        return 3;
     }
     if (rc != 0 || dest_length < 4UL) {
         return 2;
@@ -4017,6 +4048,8 @@ static int tg_mtproto_gzip_unpack_puff(const unsigned char *packed_data,
     *unpacked_length = dest_length;
     return 0;
 }
+
+static int tg_mtproto_gzip_take_prefix(tg_mtproto_rpc_result *result);
 
 #if !defined(TG_NO_SELFTEST)
 /* The three kinds of deflate block a gzip_packed answer can hold: stored,
@@ -4102,6 +4135,52 @@ static int tg_mtproto_gzip_self_test(void)
             return 2;
         }
     }
+    /* 200000 times 'x', more than the buffer on every lane: it runs out,
+       and what was written before is kept as good (the saved GIFs). */
+    {
+        static unsigned char gz_big[229] = {
+            0x1fU, 0x8bU, 0x08U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
+            0x02U, 0xffU, 0xedU, 0xc1U, 0x31U, 0x01U, 0x00U, 0x00U,
+            0x00U, 0xc2U, 0xa0U, 0xdaU, 0x8bU, 0x6fU, 0x06U, 0x7fU,
+            0xa0U /* then zeros up to the last block and the trailer */
+        };
+        static const unsigned char gz_big_tail[11] = {
+            0x80U, 0xd7U, 0x00U, 0x72U, 0x02U, 0xbfU, 0x51U, 0x40U,
+            0x0dU, 0x03U, 0x00U
+        };
+        tg_mtproto_rpc_result r;
+        unsigned long i;
+
+        memcpy(gz_big + 218U, gz_big_tail, sizeof(gz_big_tail));
+        n = 0UL;
+        if (tg_mtproto_gzip_unpack_puff(gz_big, sizeof(gz_big), &n) != 3 ||
+            n + 258UL < TG_MTPROTO_GZIP_UNPACKED_MAX ||
+            n > TG_MTPROTO_GZIP_UNPACKED_MAX) {
+            printf("probe self-test: gzip overflow kept %lu\n", n);
+            return 2;
+        }
+        for (i = 0UL; i < n; ++i) {
+            if (tg_mtproto_gzip_unpacked[i] != 'x') {
+                puts("probe self-test: gzip overflow prefix wrong");
+                return 2;
+            }
+        }
+        tg_mtproto_gzip_overflow = 1;
+        tg_mtproto_gzip_prefix = n;
+        memset(&r, 0, sizeof(r));
+        if (tg_mtproto_gzip_take_prefix(&r) != 0 ||
+            r.result_constructor != 0x78787878UL ||
+            r.result_body_length != n - 4UL) {
+            puts("probe self-test: gzip overflow prefix not taken");
+            return 2;
+        }
+        tg_mtproto_gzip_overflow = 0;
+        tg_mtproto_gzip_prefix = 0UL;
+        if (tg_mtproto_gzip_take_prefix(&r) == 0) {
+            puts("probe self-test: gzip prefix taken without overflow");
+            return 2;
+        }
+    }
     return 0;
 }
 #endif
@@ -4116,6 +4195,7 @@ static int tg_mtproto_unpack_gzip_result(tg_mtproto_rpc_result *result,
     tg_mtproto_tl_reader reader;
 
     tg_mtproto_gzip_overflow = 0;
+    tg_mtproto_gzip_prefix = 0UL;
     if (result == 0 || stream == 0 || label == 0 ||
         result->result_constructor != TG_MTPROTO_GZIP_PACKED_CONSTRUCTOR) {
         return 0;
@@ -4154,6 +4234,8 @@ static int tg_mtproto_unpack_gzip_result(tg_mtproto_rpc_result *result,
         if (zrc != Z_STREAM_END || zs.total_out < 4UL) {
             tg_mtproto_gzip_overflow =
                 (zrc != Z_STREAM_END && zs.avail_out == 0U) ? 1 : 0;
+            tg_mtproto_gzip_prefix =
+                tg_mtproto_gzip_overflow ? (unsigned long)zs.total_out : 0UL;
             fprintf(stream, "%s: gzip-unpack-failed\n", label);
             return 2;
         }
@@ -4173,6 +4255,8 @@ static int tg_mtproto_unpack_gzip_result(tg_mtproto_rpc_result *result,
                                                 &unpacked_length);
         if (unpack_rc != 0) {
             tg_mtproto_gzip_overflow = (unpack_rc == 3) ? 1 : 0;
+            tg_mtproto_gzip_prefix =
+                tg_mtproto_gzip_overflow ? unpacked_length : 0UL;
             fprintf(stream, "%s: gzip-unpack-failed\n", label);
             return 2;
         }
@@ -4187,6 +4271,29 @@ static int tg_mtproto_unpack_gzip_result(tg_mtproto_rpc_result *result,
     (void)packed_data;
     (void)packed_length;
     fprintf(stream, "%s: gzip-packed-response-unsupported\n", label);
+    return 2;
+#endif
+}
+
+/* After tg_mtproto_unpack_gzip_result() ran out of buffer: the part that was
+   unpacked, as the result, for a reader that can use a list cut short (the
+   saved GIFs come all at once, two hundred of them, and a menu wants the
+   first eleven). 0 = done. */
+static int tg_mtproto_gzip_take_prefix(tg_mtproto_rpc_result *result)
+{
+#if TG_ENABLE_GZIP || TG_ENABLE_GZIP_PUFF
+    if (result == 0 || !tg_mtproto_gzip_overflow ||
+        tg_mtproto_gzip_prefix < 8UL ||
+        tg_mtproto_gzip_prefix > TG_MTPROTO_GZIP_UNPACKED_MAX) {
+        return 2;
+    }
+    result->result_constructor =
+        tg_mtproto_read_u32_le(tg_mtproto_gzip_unpacked);
+    result->result_body = tg_mtproto_gzip_unpacked + 4;
+    result->result_body_length = tg_mtproto_gzip_prefix - 4UL;
+    return 0;
+#else
+    (void)result;
     return 2;
 #endif
 }
@@ -22558,6 +22665,7 @@ int tg_mtproto_auth_chat_file(const char *host,
                                         0UL, tg_chat_input_raw);
             continue;
         }
+        cmd_arg = 0; /* the /folder test above leaves "" in it */
         if (strcmp(line, "/sticker") == 0 || strcmp(line, "/gif") == 0 ||
             tg_mtproto_chat_named_command_arg(line, "/sticker", &cmd_arg) ||
             tg_mtproto_chat_named_command_arg(line, "/gif", &cmd_arg) ||
@@ -22577,6 +22685,9 @@ int tg_mtproto_auth_chat_file(const char *host,
             int n;
             int k;
 
+            if (cmd_arg != 0 && cmd_arg[0] == '\0') {
+                cmd_arg = 0; /* "/sticker " lists, as "/sticker" does */
+            }
             mc.host = host;
             mc.port = port;
             mc.api_id = api_id;
@@ -22611,9 +22722,10 @@ int tg_mtproto_auth_chat_file(const char *host,
                 continue;
             }
             if (!geo && (cmd_arg == 0 || tg_media_list_kind != gifs) &&
-                tg_media_list_fetch(&mc, gifs, stream) < 0) {
+                (n = tg_media_list_fetch(&mc, gifs, stream)) < 0) {
                 tg_mtproto_chat_print_system_line(
-                    stream, TG_TSTR(MSG_T_COULD_NOT_READ_THE_LIST));
+                    stream, n == -2 ? TG_TSTR(MSG_T_LIST_TOO_BIG)
+                                    : TG_TSTR(MSG_T_COULD_NOT_READ_THE_LIST));
                 tg_mtproto_chat_show_prompt(stream, own_label, peer_label, 0,
                                             0UL, tg_chat_input_raw);
                 continue;
@@ -34520,6 +34632,7 @@ static int tg_media_list_fetch(const tg_media_conn *c, int gifs,
     unsigned char query[16];
     tg_mtproto_rpc_result result;
     tg_mtproto_tl_writer writer;
+    char line[80];
     FILE *quiet;
     int round;
     int rc = 0;
@@ -34543,13 +34656,32 @@ static int tg_media_list_fetch(const tg_media_conn *c, int gifs,
             c->context, query, writer.length, &result, quiet,
             gifs ? "mtproto messages.getSavedGifs"
                  : "mtproto messages.getStickers", 200U);
+        if (rc != 0) {
+            sprintf(line, "media: list no answer (%.31s)",
+                    tg_mtproto_query_fail);
+            tg_gui_log(line);
+        }
         if (rc == 0 &&
             result.result_constructor == TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
+            long ecode = 0L;
+            char text[48];
+
+            text[0] = '\0';
+            (void)tg_mtproto_parse_rpc_error(result.result_body - 4U,
+                                             result.result_body_length + 4U,
+                                             &ecode, text, sizeof(text));
+            sprintf(line, "media: list rpc error %ld %.47s", ecode, text);
+            tg_gui_log(line);
             rc = 1;
         }
         if (rc == 0 &&
             tg_mtproto_unpack_gzip_result(&result, quiet, "stickers") != 0) {
-            rc = 1;
+            /* longer than the buffer: the start of it is enough */
+            rc = tg_mtproto_gzip_take_prefix(&result) == 0 ? 0 : 1;
+            sprintf(line, rc == 0 ? "media: list over the buffer, %lu kept"
+                                  : "media: list unpack fail (%lu)",
+                    result.result_body_length);
+            tg_gui_log(line);
         }
         if (rc == 0 &&
             tg_mtproto_parse_document_list(result.result_constructor,
@@ -34557,11 +34689,17 @@ static int tg_media_list_fetch(const tg_media_conn *c, int gifs,
                                            result.result_body_length,
                                            &tg_media_list) !=
                 TG_MTPROTO_TL_OK) {
+            sprintf(line, "media: list parse fail %08lx %lu",
+                    result.result_constructor, result.result_body_length);
+            tg_gui_log(line);
             rc = 1;
         }
     }
     tg_mtproto_close_quiet_stream(quiet, stream);
     tg_media_list_kind = rc == 0 || tg_media_list.count > 0UL ? gifs : -1;
+    if (tg_media_list_kind < 0 && tg_mtproto_reply_too_big != 0UL) {
+        return -2; /* more than this machine's boxes hold */
+    }
     return tg_media_list_kind >= 0 ? (int)tg_media_list.count : -1;
 }
 
@@ -34704,7 +34842,8 @@ int tg_gui_session_media_list(int gifs, FILE *stream)
     }
     tg_gui_media_conn(&c);
     n = tg_media_list_fetch(&c, gifs, stream);
-    tg_gui_log(n < 0 ? "media: list failed" : "media: list read");
+    tg_gui_log(n == -2 ? "media: list too big"
+                       : n < 0 ? "media: list failed" : "media: list read");
     return n;
 }
 
