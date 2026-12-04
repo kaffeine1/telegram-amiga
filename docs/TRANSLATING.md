@@ -48,10 +48,21 @@ the program, replaces them. The Locale preferences choose the language.
    console and of the session may have (`MSG_T_`, `MSG_S_`, `MSG_SV_`),
    and says which texts are still missing (those stay English).
 
-The file can be UTF-8 or Latin-1; the catalog is Latin-1, the letters the
-window draws today. Languages written with other letters (Polish, Czech,
-Greek, Russian) wait for the window to draw them (see ROADMAP.md,
-"Letters outside Latin-1").
+The file can be UTF-8 or, from an Amiga editor, in the catalog's own
+set. `## codeset` names that set by its number: 4 Latin-1 (the default,
+for Western European languages), 5 ISO-8859-2 (Polish, Czech, Slovak,
+Hungarian...), 111 ISO-8859-15, 12 ISO-8859-9 (Turkish), 10 ISO-8859-7
+(Greek), 8 ISO-8859-5, 2251 windows-1251 and 2084 KOI8-R (Cyrillic). Use
+the set the system's own catalogs of your language use: for Polish that
+is 5, as on OS 3.2, OS4 and AROS. catalog.py refuses a letter the set
+does not have.
+
+Amigram shows its texts in the character set of the screen's font (see
+ROADMAP.md, "Letters outside Latin-1"): it takes the system's, or the
+catalog's when the system does not say, and the choice in Settings >
+Character set. A catalog in another set than the one in use is
+converted when it is read; a letter the set in use lacks loses its
+accent, or is spelled in Latin letters.
 
 ## What is translated
 
@@ -95,12 +106,13 @@ not an "s" added in the code. Requesters show their text as written.
 
 Three forms of the same text, by where it goes:
 
-- `TG_STR(MSG_NAME)`: Latin-1, for the window and its status line.
+- `TG_STR(MSG_NAME)`: the set in use (Latin-1 unless the system or
+  Settings say otherwise), for the window and its status line.
 - `TG_STR_U8(MSG_NAME)`: UTF-8, for what is joined to Telegram's own
   text before the window or the console converts it: a media label, a
   service line, a chat's name.
 - `TG_TSTR(MSG_NAME)` in the text client (`TG_ATXT` in tg_app.c): the
-  text made ready for the console, Latin-1 on an Amiga console and
+  text made ready for the console, in the set in use on an Amiga console and
   UTF-8 under `--charset utf8`. `fprintf(stream, TG_TSTR(MSG_X), ...)`
   is fine for a stream; a text with no argument goes out with `fputs`.
 

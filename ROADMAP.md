@@ -63,7 +63,9 @@ Open, each in its section below:
 - sending stickers, a panel that suits each processor;
 - voice messages heard in the window on 68k, through opusfile.library
   when it is installed;
-- letters outside Latin-1, Cyrillic first;
+- letters outside Latin-1: on `main` for 0.8 one set at a time (see
+  "Letters outside Latin-1"); a second font for Cyrillic beside a Latin
+  one is still open;
 - in the text client: a line longer than one message.
 
 A Bot-API text path stays available as a fallback for tokens and bots.
@@ -557,8 +559,8 @@ in it, then any language a user offers to translate: a translation is
 one text file, turned into a catalog without touching the program. The
 text client shares the catalog, and dates and times follow the locale as
 well. Languages written outside Latin-1, such as Polish, Czech, Greek or
-Russian, also wait for the second codepage in "Letters outside Latin-1"
-below: the window has to draw their letters before it can speak them.
+Russian, waited for the second codepage in "Letters outside Latin-1"
+below, on `main` for 0.8 with Polish as the first of them.
 
 Started after 0.6, translations first and skins after them. The texts
 are in locale/amigram.cd, the Italian catalog in locale/italiano.ct, and
@@ -601,8 +603,10 @@ with accents and then for that one. "Language..." in the Settings and
 language from the update channel; an update fetches only the catalogs
 of the Locale's languages. The 0.7 clients read a manifest of 32 lines
 at most, so it holds twelve languages: past them the catalogs need a
-manifest of their own. Polish waits for its letters (see "Letters
-outside Latin-1").
+manifest of their own. Polish, the eleventh, came with its letters for
+0.8 (see "Letters outside Latin-1"), in ISO-8859-2 as the systems' own
+Polish catalogs; catalog.py writes a catalog in the set its codeset
+names.
 
 ## Done for 0.0.95: two-step verification on slow 68k
 
@@ -1331,6 +1335,26 @@ Two steps, in this order.
 
 Neither step touches the wire: what goes out has always been UTF-8.
 
+The second step is on `main` for 0.8, one set at a time. The text stays
+one byte a letter, but the bytes from 0xA0 up are letters of the set the
+screen's font is in, not always Latin-1; 0x80 to 0x9F stay free for the
+emoji escape, so measuring, wrapping, the composer and the search are
+untouched (the case-insensitive search lowers letters in the set).
+core/tg_charset.c holds the tables of the sets: ISO-8859-1, -2, -15,
+-9, -7 and -5, Amiga-1251, windows-1251, KOI8-R (their letters from 0xA0)
+and AmigaPL, the Polish set of the OS 3.1 and 3.9 years. The two
+conversions every text goes through use them: UTF-8 to the window's
+bytes (a codepoint the set lacks falls back to its Latin-1 letter
+without accent, then to the old folds), and the composer's bytes back to
+UTF-8, which also cures the Polish keyboard sending Latin-1 letters. The
+set is chosen at start: data/telegram-charset.txt (Settings > Character
+set writes it), else the system's (loc_CodeSet of the Locale, on AROS
+ENV:CHARSET), else the catalog's codeset, else Latin-1; a catalog in
+another set is converted as it is read. Still to see on real systems:
+OS4 and MorphOS with a Polish and a Russian Locale, AROS with
+ENV:CHARSET, OS 3.2 with the Polish locale disk and its ISO-8859-2
+fonts.
+
 The fold has grown a second table in 0.0.97: Cyrillic and Greek spelled in
 Latin letters, one letter per sound ("Privet", "Ellada"), after a screen
 from the plain-68000 user full of question marks. The other scripts stay
@@ -1378,6 +1402,12 @@ Unicode data files, which is where everyone else gets them anyway.
 Asked for by several users. Since 0.0.97 Cyrillic reads as Latin letters
 ("Privet"), which is a fallback, not support: a Russian or Ukrainian user
 wants to read and write in their own alphabet.
+
+For 0.8 the single-set step above covers the user whose screen font is
+Cyrillic: with an Amiga-1251, windows-1251, ISO-8859-5 or KOI8-R font
+and the system or Settings saying so, Cyrillic is drawn and typed, in
+the window and in the text client alike. What follows is the harder
+case, Cyrillic beside Latin accents in one window, and stays planned.
 
 The text model stays as it is. Cyrillic letters travel inside the
 Latin-1 text as pairs with a prefix of their own, the way received emoji

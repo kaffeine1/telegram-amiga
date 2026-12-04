@@ -3166,3 +3166,13 @@ MSG_T_LANG_NONE (2414//)
 The update channel has no translation into your language yet.
 MSG_T_LANG_FAILED (2415//)
 The translation was not installed
+MSG_SET_CHARACTERS (2416//)
+Character set
+MSG_SETV_CHARSET_AUTO (2417//)
+< Auto (%s) >
+MSG_SETV_AUTOMATIC (2418//)
+automatic
+MSG_ST_CHARSET_NEXT_START (2419//)
+Characters: %s from the next start
+MSG_ST_COULD_NOT_SAVE_CHARSET (2420//)
+Could not save the character set

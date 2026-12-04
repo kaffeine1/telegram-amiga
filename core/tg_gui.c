@@ -12,6 +12,7 @@
 #include "tg_gui.h"
 #include "tg_qr.h"
 #include "tg_locale.h"
+#include "tg_charset.h"
 #include "tg_avatar.h"
 #include "tg_version.h"
 #include "tg_file.h"
@@ -1308,6 +1309,7 @@ void tg_gui_demo_state(tg_gui_state *state)
     state->emoji_enabled = 1;
     state->emoticon_replace = 1;
     state->emoticon_undo_at = -1;
+    state->charset_choice = -1;
     state->markdown = 1;
     state->list_previews = 1;
     state->avatars_enabled = 1;
@@ -8782,15 +8784,8 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
 
 static int tg_gui_fold(int c)
 {
-    c &= 0xff;
-    if (c >= 'A' && c <= 'Z') {
-        return c - 'A' + 'a';
-    }
-    /* Latin-1 capitals, the multiplication sign aside. */
-    if (c >= 0xc0 && c <= 0xde && c != 0xd7) {
-        return c + 0x20;
-    }
-    return c;
+    /* lower case in the text's character set (tg_charset.h) */
+    return (int)tg_charset_lower_byte((unsigned char)(c & 0xff));
 }
 
 int tg_gui_rexx_command(char *text, const char **arg)
@@ -9862,6 +9857,7 @@ static const tg_gui_settings_line tg_gui_settings_table[] = {
     {MSG_SET_DOWNLOAD_DRAWER, MSG_SET_DOWNLOAD_DRAWER_STR, TG_GUI_SET_DOWNLOAD},
     {MSG_SET_MEDIA_PLAYER, MSG_SET_MEDIA_PLAYER_STR, TG_GUI_SET_PLAYER},
     {MSG_SET_LANGUAGE, MSG_SET_LANGUAGE_STR, TG_GUI_SET_LANGUAGE},
+    {MSG_SET_CHARACTERS, MSG_SET_CHARACTERS_STR, TG_GUI_SET_CHARSET},
     {MSG_SET_CHECK_FOR_UPDATES, MSG_SET_CHECK_FOR_UPDATES_STR, TG_GUI_SET_UPDATES},
     {MSG_SET_INSTALL_UPDATES_BY_THEMSELVES, MSG_SET_INSTALL_UPDATES_BY_THEMSELVES_STR, TG_GUI_SET_UPDATE_AUTO},
     {MSG_SET_AREXX, MSG_SET_AREXX_STR, 0},
@@ -9898,6 +9894,7 @@ int tg_gui_settings_kind(int id)
     case TG_GUI_SET_QUIET:
     case TG_GUI_SET_DITHER:
     case TG_GUI_SET_CACHE:
+    case TG_GUI_SET_CHARSET:
         return TG_GUI_SET_KIND_CHOICE;
     case TG_GUI_SET_SOUND_FILE:
     case TG_GUI_SET_CHIME:
@@ -10021,6 +10018,18 @@ void tg_gui_settings_value(const tg_gui_state *state, int id, char *out,
         text = tg_locale_language()[0] != '\0' ? tg_locale_language()
                                                  : TG_STR(MSG_SETV_ENGLISH);
         break;
+    case TG_GUI_SET_CHARSET:
+        /* What the file asks for; "automatic" names the set in use (the
+           system's, the catalog's or Latin-1). A choice made now is used
+           from the next start, so the set in use may differ from it. */
+        if (state->charset_choice < 0) {
+            tg_locale_format(out, out_size, TG_STR(MSG_SETV_CHARSET_AUTO),
+                             tg_charset_name(tg_charset_current()));
+        } else {
+            tg_locale_format(out, out_size, "< %s >",
+                             tg_charset_name(state->charset_choice));
+        }
+        return;
     case TG_GUI_SET_BEEP: on = state->notify_beep; break;
     case TG_GUI_SET_INLINE: on = state->inline_photos; break;
     case TG_GUI_SET_FULLSIZE: on = state->photo_full_size; break;
@@ -10069,6 +10078,9 @@ void tg_gui_settings_show(tg_gui_state *state, int open)
     }
     state->settings_open = open ? 1 : 0;
     state->settings_scroll = 0;
+    if (open) {
+        state->charset_choice = tg_locale_charset_choice();
+    }
     state->settings_sel = tg_gui_settings_first_line();
     state->set_rows = 0;
     state->set_close_w = 0;
@@ -15256,7 +15268,7 @@ int tg_gui_self_test(void)
             /* every line has a label, and every id shows up once */
             ok_set = ok_set && tg_gui_settings_line_label(i)[0] != '\0';
         }
-        ok_set = ok_set && lines == 31 && switches == 15 &&
+        ok_set = ok_set && lines == 32 && switches == 15 &&
                  tg_gui_settings_line_id(0) == 0 &&
                  tg_gui_settings_kind(TG_GUI_SET_NOTIFY) ==
                      TG_GUI_SET_KIND_CHOICE &&
@@ -15431,6 +15443,27 @@ int tg_gui_self_test(void)
             ok_set = ok_set &&
                      !tg_gui_settings_disabled(&state, TG_GUI_SET_LANGUAGE);
             state.update_can = saved_can_update;
+        }
+        /* the character set: a choice, automatic naming the set in use */
+        {
+            char want[64];
+            int saved_choice = state.charset_choice;
+
+            state.charset_choice = -1;
+            tg_gui_settings_value(&state, TG_GUI_SET_CHARSET, value,
+                                  sizeof(value));
+            tg_locale_format(want, sizeof(want), TG_STR(MSG_SETV_CHARSET_AUTO),
+                             tg_charset_name(tg_charset_current()));
+            ok_set = ok_set &&
+                     tg_gui_settings_kind(TG_GUI_SET_CHARSET) ==
+                         TG_GUI_SET_KIND_CHOICE &&
+                     strcmp(value, want) == 0 &&
+                     !tg_gui_settings_disabled(&state, TG_GUI_SET_CHARSET);
+            state.charset_choice = TG_CHARSET_LATIN2;
+            tg_gui_settings_value(&state, TG_GUI_SET_CHARSET, value,
+                                  sizeof(value));
+            ok_set = ok_set && strcmp(value, "< ISO-8859-2 >") == 0;
+            state.charset_choice = saved_choice;
         }
         /* Installing by itself: a switch that waits for the look, and
            shows off while the look is off, whatever it holds. */

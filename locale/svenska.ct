@@ -4602,3 +4602,18 @@ Uppdateringskanalen har ingen översättning till ditt språk än.
 MSG_T_LANG_FAILED
 Översättningen installerades inte
 ; The translation was not installed
+MSG_SET_CHARACTERS
+Teckenuppsättning
+; Character set
+MSG_SETV_CHARSET_AUTO
+< Auto (%s) >
+; < Auto (%s) >
+MSG_SETV_AUTOMATIC
+automatisk
+; automatic
+MSG_ST_CHARSET_NEXT_START
+Tecken: %s från nästa start
+; Characters: %s from the next start
+MSG_ST_COULD_NOT_SAVE_CHARSET
+Kunde inte spara teckenuppsättningen
+; Could not save the character set

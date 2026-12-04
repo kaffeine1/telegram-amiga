@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "tg_locale.h"
+#include "tg_charset.h"
 
 #if defined(__amigaos3__) || defined(__amigaos4__) || defined(__MORPHOS__) || \
     defined(__AROS__)
@@ -29,6 +30,9 @@
 static unsigned char *tg_locale_data = 0;
 static const char **tg_locale_texts = 0;
 static char tg_locale_lang[32];
+/* The code set the catalog read by hand names in its CSET chunk (an IANA
+   MIBenum, 4 = Latin-1), 0 when it names none. */
+static unsigned long tg_locale_hand_codeset = 0UL;
 
 static unsigned long tg_locale_be32(const unsigned char *p)
 {
@@ -38,6 +42,7 @@ static unsigned long tg_locale_be32(const unsigned char *p)
 
 static void tg_locale_hand_free(void)
 {
+    tg_locale_hand_codeset = 0UL;
     free((void *)tg_locale_texts);
     tg_locale_texts = 0;
     free(tg_locale_data);
@@ -88,7 +93,10 @@ static int tg_locale_load(const char *path)
         if (i + 8UL + len > end) {
             break;
         }
-        if (memcmp(tg_locale_data + i, "LANG", 4U) == 0 && len > 0UL) {
+        if (memcmp(tg_locale_data + i, "CSET", 4U) == 0 && len >= 4UL) {
+            tg_locale_hand_codeset = tg_locale_be32(body);
+        } else if (memcmp(tg_locale_data + i, "LANG", 4U) == 0 &&
+                   len > 0UL) {
             unsigned long n = len < sizeof(tg_locale_lang) - 1U
                                   ? len
                                   : sizeof(tg_locale_lang) - 1U;
@@ -125,6 +133,102 @@ static const char *tg_locale_hand_str(long id)
     return 0;
 }
 
+/* --- the character set of the text (tg_charset.h) ----------------------
+   data/telegram-charset.txt holds the user's choice from the Settings: a
+   set's name, or "auto" (the same as no file). Automatic is the set the
+   system names (the Locale's code set; ENV:CHARSET on AROS), else the
+   catalog's code set, else Latin-1. A catalog read by hand in another
+   set than the chosen one has its letters moved into it. */
+#define TG_LOCALE_CHARSET_FILE "data/telegram-charset.txt"
+
+static int tg_locale_charset_explicit = 0;
+
+/* The set the file names, -1 for automatic. */
+static int tg_locale_charset_file(void)
+{
+    FILE *f = fopen(TG_LOCALE_CHARSET_FILE, "r");
+    char line[32];
+    int id = -1;
+
+    if (f == 0) {
+        return -1;
+    }
+    if (fgets(line, sizeof(line), f) != 0) {
+        id = tg_charset_from_name(line);
+    }
+    fclose(f);
+    return id;
+}
+
+int tg_locale_charset_choice(void)
+{
+    return tg_locale_charset_file();
+}
+
+int tg_locale_charset_save(int id)
+{
+    FILE *f = fopen(TG_LOCALE_CHARSET_FILE, "w");
+
+    if (f == 0) {
+        return 2;
+    }
+    fprintf(f, "%s\n", id >= 0 ? tg_charset_name(id) : "auto");
+    return fclose(f) == 0 ? 0 : 2;
+}
+
+/* The chosen set, before the catalog: the file's, else the system's. */
+static void tg_locale_charset_begin(unsigned long system_mib,
+                                    const char *system_name)
+{
+    int id = tg_locale_charset_file();
+
+    tg_locale_charset_explicit = id >= 0;
+    if (id < 0 && system_mib != 0UL) {
+        id = tg_charset_from_mib(system_mib);
+    }
+    if (id < 0 && system_name != 0 && system_name[0] != '\0') {
+        id = tg_charset_from_name(system_name);
+    }
+    tg_charset_select(id >= 0 ? id : TG_CHARSET_LATIN1);
+}
+
+/* After the catalog: with the set automatic and the system silent, the
+   catalog's own set; then a catalog read by hand in another set has its
+   letters moved into the chosen one (a letter the set lacks loses its
+   accent, or becomes '?'). */
+static void tg_locale_charset_end(int system_named, unsigned long cat_mib)
+{
+    int cat_id;
+    unsigned long k;
+
+    cat_id = cat_mib != 0UL ? tg_charset_from_mib(cat_mib) : -1;
+    if (!tg_locale_charset_explicit && !system_named && cat_id >= 0) {
+        tg_charset_select(cat_id);
+    }
+    if (tg_locale_texts == 0 || cat_id < 0 ||
+        cat_id == tg_charset_current()) {
+        return;
+    }
+    for (k = 0UL; k < (unsigned long)TG_LOCALE_TEXTS_MAX; ++k) {
+        unsigned char *t = (unsigned char *)tg_locale_texts[k];
+
+        for (; t != 0 && *t != '\0'; ++t) {
+            unsigned long cp;
+            int b;
+
+            if (*t < 0xA0U) {
+                continue;
+            }
+            cp = tg_charset_to_unicode_in(cat_id, *t);
+            b = tg_charset_from_unicode(cp);
+            if (b < 0) {
+                b = tg_charset_plain_latin1(cp);
+            }
+            *t = (unsigned char)(b > 0 ? b : '?');
+        }
+    }
+}
+
 #if defined(TG_LOCALE_AMIGA)
 
 #if defined(__amigaos4__)
@@ -137,6 +241,58 @@ static const char *tg_locale_hand_str(long id)
 #include <utility/tagitem.h>
 #include <proto/exec.h>
 #include <proto/locale.h>
+#if defined(__AROS__)
+#include <dos/var.h>
+#include <proto/dos.h>
+#endif
+#if defined(__amigaos4__)
+#include <diskfont/diskfonttag.h>
+#include <proto/diskfont.h>
+#endif
+#if defined(__MORPHOS__)
+#include <proto/charsets.h>
+#endif
+
+/* The system's character set where the Locale does not name one: OS4's
+   diskfont keeps the default the Locale preferences set, MorphOS asks
+   charsets.library. 0 when nothing says. (OS 3.2's diskfont has the same
+   control, but what it answers there is not known: the catalog decides
+   on OS 3.x.) */
+static unsigned long tg_locale_system_charset(char *name, unsigned long size)
+{
+    unsigned long mib = 0UL;
+#if defined(__amigaos4__)
+    struct Library *DiskfontBase =
+        OpenLibrary((CONST_STRPTR)"diskfont.library", 50L);
+    struct DiskfontIFace *IDiskfont = 0;
+
+    (void)name;
+    (void)size;
+    if (DiskfontBase != 0) {
+        IDiskfont = (struct DiskfontIFace *)GetInterface(
+            DiskfontBase, (CONST_STRPTR)"main", 1L, 0);
+        if (IDiskfont != 0) {
+            mib = (unsigned long)GetDiskFontCtrl(DFCTRL_CHARSET);
+            DropInterface((struct Interface *)IDiskfont);
+        }
+        CloseLibrary(DiskfontBase);
+    }
+#elif defined(__MORPHOS__)
+    struct Library *CharsetsBase =
+        OpenLibrary((CONST_STRPTR)"charsets.library", 0L);
+
+    if (CharsetsBase != 0) {
+        LONG n = GetSystemCharset((STRPTR)name, (ULONG)size);
+
+        mib = n > 0 ? (unsigned long)n : 0UL;
+        CloseLibrary(CharsetsBase);
+    }
+#else
+    (void)name;
+    (void)size;
+#endif
+    return mib;
+}
 
 /* The base the SDK declares, of the type it declares it with (it differs
    from one system to the next). */
@@ -146,6 +302,7 @@ struct LocaleIFace *ILocale = 0;
 #endif
 
 static struct Catalog *tg_locale_catalog = 0;
+static int tg_locale_system_named = 0;
 
 /* No catalog from locale.library: the program's own drawer, by hand, in
    the user's languages in their order, English ending the search. Each
@@ -208,6 +365,30 @@ void tg_locale_open(void)
         return;
     }
 #endif
+    {
+        struct Locale *loc = OpenLocale(0);
+        unsigned long mib = 0UL;
+        char name[32];
+
+        name[0] = '\0';
+        if (loc != 0) {
+            mib = (unsigned long)loc->loc_CodeSet;
+            CloseLocale(loc);
+        }
+        if (tg_charset_from_mib(mib) < 0) {
+            mib = tg_locale_system_charset(name, sizeof(name));
+        }
+#if defined(__AROS__)
+        /* AROS keeps it in the Locale preferences' ENV:CHARSET */
+        if (GetVar((CONST_STRPTR)"CHARSET", (STRPTR)name, sizeof(name),
+                   GVF_GLOBAL_ONLY) <= 0) {
+            name[0] = '\0';
+        }
+#endif
+        tg_locale_system_named = tg_charset_from_mib(mib) >= 0 ||
+                                 tg_charset_from_name(name) >= 0;
+        tg_locale_charset_begin(mib, name);
+    }
     tags[0].ti_Tag = OC_BuiltInLanguage;
 #if defined(__AROS__)
     tags[0].ti_Data = (IPTR)"english";
@@ -226,6 +407,10 @@ void tg_locale_open(void)
     } else if (tg_locale_catalog == 0) {
         tg_locale_open_by_hand();
     }
+    tg_locale_charset_end(tg_locale_system_named,
+                          tg_locale_catalog != 0
+                              ? (unsigned long)tg_locale_catalog->cat_CodeSet
+                              : tg_locale_hand_codeset);
 }
 
 void tg_locale_close(void)
@@ -266,10 +451,14 @@ const char *tg_str(long id, const char *builtin)
 void tg_locale_open(void)
 {
     const char *path = getenv("TG_CATALOG");
+    const char *system = getenv("TG_CHARSET"); /* the system's, on the host */
 
+    tg_locale_charset_begin(0UL, system);
     if (tg_locale_data == 0 && path != 0 && path[0] != '\0') {
         (void)tg_locale_load(path);
     }
+    tg_locale_charset_end(system != 0 && tg_charset_from_name(system) >= 0,
+                          tg_locale_hand_codeset);
 }
 
 void tg_locale_close(void)
@@ -421,11 +610,16 @@ const char *tg_locale_utf8(const char *latin1)
             }
             out[n++] = (char)*p;
         } else {
-            if (n + 2U >= (size_t)TG_LOCALE_UTF8_MAX) {
+            /* a letter of the text's character set (tg_charset.h) */
+            char u[8];
+            size_t k = (size_t)tg_charset_utf8_put(
+                tg_charset_to_unicode(*p), u);
+
+            if (n + k >= (size_t)TG_LOCALE_UTF8_MAX) {
                 break; /* never half a letter */
             }
-            out[n++] = (char)(0xc0U | (*p >> 6));
-            out[n++] = (char)(0x80U | (*p & 0x3fU));
+            memcpy(out + n, u, k);
+            n += k;
         }
     }
     out[n] = '\0';
@@ -578,6 +772,23 @@ int tg_locale_self_test(void)
         puts("locale self-test: an unknown id lost its fallback");
         return 2;
     }
+    /* a catalog text as UTF-8 follows the text's character set */
+    {
+        int saved = tg_charset_current();
+        int ok;
+
+        tg_charset_select(TG_CHARSET_LATIN2);
+        ok = strcmp(tg_locale_utf8("\xb3\xf3" "d\xbc"),
+                    "\xc5\x82\xc3\xb3" "d\xc5\xba") == 0;
+        tg_charset_select(TG_CHARSET_AMIGA1251);
+        ok = ok && strcmp(tg_locale_utf8("\xcf\xf0\xe8"),
+                          "\xd0\x9f\xd1\x80\xd0\xb8") == 0;
+        tg_charset_select(saved);
+        if (!ok) {
+            puts("locale self-test: a catalog text in the wrong set");
+            return 2;
+        }
+    }
     /* a language's name as the update channel names its translation */
     {
         static const char *const in[6] = {
@@ -671,4 +882,5 @@ int tg_locale_self_test(void)
     }
     return 0;
 }
+
 #endif

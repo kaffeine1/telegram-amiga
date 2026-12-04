@@ -72,6 +72,12 @@ void tg_locale_fold(const char *name, char *out, unsigned long size);
    one. The host reads them from TG_LANGUAGES ("deutsch,fran\xe7ais"). */
 int tg_locale_wanted(int index, char *out, unsigned long size);
 
+/* The character set chosen in the Settings (tg_charset.h): its id, or -1
+   for automatic. Saving one (-1 = automatic) takes effect at the next
+   start, before the catalog opens. 0 = saved. */
+int tg_locale_charset_choice(void);
+int tg_locale_charset_save(int id);
+
 int tg_locale_self_test(void);
 
 #endif

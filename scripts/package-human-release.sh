@@ -1623,12 +1623,28 @@ ${coming_en}${window_section}Language
 --------
 Amigram speaks the language chosen in the system's Locale preferences,
 when the Catalogs drawer next to the program has it: Dansk, Deutsch,
-Espanol, Francais, Italiano, Nederlands, Norsk, Portugues, Suomi and
-Svenska, English everywhere else. Nothing has to be installed. A
+Espanol, Francais, Italiano, Nederlands, Norsk, Polski, Portugues, Suomi
+and Svenska, English everywhere else. Nothing has to be installed. A
 catalog missing here comes from the update channel with "Language..."
 in the Settings (in the text client, /language), and an update brings
 the new catalogs of the Locale's languages. A translation is one text
 file: docs/TRANSLATING.md in the sources says how to make one.
+
+Letters
+-------
+Amigram writes text in the character set of the screen's font, so
+Polish, Czech, Greek or Russian show with their own letters when the
+font has them, and the keyboard writes them in messages. OS4, MorphOS
+and AROS say which set they use (Locale preferences); on OS 3.x it is
+the catalog's (ISO-8859-2 for Polish), or Latin-1. Settings > Character
+set chooses another one, from the next start: ISO-8859-1, -2, -15, -9,
+-7, -5, Amiga-1251, windows-1251, KOI8-R or AmigaPL (the Polish fonts
+of OS 3.1 and 3.9). Choose the set of the font you use. The choice is
+kept in data/telegram-charset.txt, which the text client reads too:
+from a Shell, Echo >data/telegram-charset.txt ISO-8859-2, or auto for
+the automatic choice. A letter the set lacks loses its accent, other
+alphabets are spelled in Latin letters. One set at a time: with a
+Polish font, a message in Russian reads in Latin letters.
 
 Message times
 -------------
@@ -1759,13 +1775,29 @@ ${coming_it}${window_section}Lingua
 ------
 Amigram parla la lingua scelta nelle preferenze Locale del sistema,
 quando il cassetto Catalogs accanto al programma ce l'ha: danese,
-tedesco, spagnolo, francese, italiano, olandese, norvegese, portoghese,
-finlandese e svedese, altrimenti l'inglese. Non c'e' niente da
+tedesco, spagnolo, francese, italiano, olandese, norvegese, polacco,
+portoghese, finlandese e svedese, altrimenti l'inglese. Non c'e' niente da
 installare. Un catalogo che manca arriva dal canale degli aggiornamenti
 con "Lingua..." nelle Impostazioni (nel client testuale, /language), e
 un aggiornamento porta i cataloghi nuovi delle lingue del Locale. Una
 traduzione e' un file di testo: docs/TRANSLATING.md nei sorgenti dice
 come farla.
+
+Lettere
+-------
+Amigram scrive il testo nel set di caratteri del font dello schermo:
+polacco, ceco, greco o russo si vedono con le loro lettere quando il
+font le ha, e la tastiera le scrive nei messaggi. OS4, MorphOS e AROS
+dicono quale set usano (preferenze Locale); su OS 3.x vale quello del
+catalogo (ISO-8859-2 per il polacco), altrimenti Latin-1. Impostazioni
+> Set di caratteri ne sceglie un altro, dal prossimo avvio: ISO-8859-1,
+-2, -15, -9, -7, -5, Amiga-1251, windows-1251, KOI8-R o AmigaPL (i font
+polacchi di OS 3.1 e 3.9). Va scelto il set del font in uso. La scelta
+sta in data/telegram-charset.txt, che legge anche il client testuale:
+da Shell, Echo >data/telegram-charset.txt ISO-8859-2, o auto per la
+scelta automatica. Una lettera che il set non ha perde l'accento, gli
+altri alfabeti si scrivono in lettere latine. Un set alla volta: con un
+font polacco, un messaggio in russo si legge in lettere latine.
 
 Orari dei messaggi
 ------------------

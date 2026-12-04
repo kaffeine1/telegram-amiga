@@ -4,12 +4,14 @@
  */
 
 #include <stdio.h>
+#include <string.h>
 
 #include "tg_app.h"
 #include "tg_notify.h"
 #include "tg_gui_session.h" /* tg_gui_log: diagnostic trace */
 #include "tg_version.h"
 #include "tg_locale.h"
+#include "tg_charset.h"
 
 /* Amiga $VER version tag (GitHub issue #3): lets the shell "Version" command
    report the binary's version on every Amiga-like OS. Must be a real string
@@ -199,6 +201,20 @@ static int tg_main_body(int argc, char **argv)
        this build does, and what it says stays English. The window and the
        text client both read the catalog, the 68000 package included. */
     tg_locale_open();
+    {
+        /* The self-tests' texts are Latin-1: a system or a TG_CHARSET in
+           another set would make them fail (the character set's own tests
+           choose their sets themselves). */
+        int a;
+        size_t n;
+
+        for (a = 1; a < argc; ++a) {
+            n = strlen(argv[a]);
+            if (n > 10U && strcmp(argv[a] + n - 10U, "-self-test") == 0) {
+                tg_charset_select(TG_CHARSET_LATIN1);
+            }
+        }
+    }
     if (argc == 0) {
         /* Workbench: pick GUI vs TUI from the launch icon's name. A tool icon
            for the binary launches the GUI; the TUI ships as a project icon

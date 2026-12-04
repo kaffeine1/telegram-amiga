@@ -17,6 +17,24 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   it shows from the next start. The line shows the language in use. The
   text client has /language. The Locale preferences asking for English
   only, or no translation into them in the channel, are said as such.
+- Letters outside Latin-1: Amigram now keeps its text in the character
+  set of the screen's font instead of always Latin-1, so Polish, Czech,
+  Turkish, Greek and Cyrillic show with their own letters where the
+  font has them, and typing them with the system's keymap sends the
+  right letters (before, a Polish keyboard sent "³" for "ł"). The set
+  is the system's (the Locale's on OS4 and MorphOS, ENV:CHARSET on
+  AROS), else the catalog's, else Latin-1; "Character set" in the
+  Settings chooses another from the next start: ISO-8859-1, -2, -15,
+  -9, -7, -5, Amiga-1251, windows-1251, KOI8-R and AmigaPL (the Polish
+  fonts of OS 3.1 and 3.9). It is kept in data/telegram-charset.txt,
+  which the text client reads too. A catalog in another set is
+  converted as it is read, and a letter the set lacks still loses its
+  accent or is spelled in Latin letters. One set at a time: with a
+  Polish font a Russian message still reads in Latin letters.
+- A Polish translation (polski, ISO-8859-2, as the system's own Polish
+  catalogs), made with an LLM like the other nine; a reading by Polish
+  speakers is welcome. scripts/catalog.py writes and reads catalogs in
+  the set their "## codeset" line names.
 
 ### Changed
 - An update fetches only the translations of the languages chosen in the

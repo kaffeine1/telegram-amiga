@@ -4487,3 +4487,18 @@ Der Update-Kanal hat noch keine Übersetzung in deine Sprache.
 MSG_T_LANG_FAILED
 Die Übersetzung wurde nicht installiert
 ; The translation was not installed
+MSG_SET_CHARACTERS
+Zeichensatz
+; Character set
+MSG_SETV_CHARSET_AUTO
+< Auto (%s) >
+; < Auto (%s) >
+MSG_SETV_AUTOMATIC
+automatisch
+; automatic
+MSG_ST_CHARSET_NEXT_START
+Zeichensatz: %s ab dem nächsten Start
+; Characters: %s from the next start
+MSG_ST_COULD_NOT_SAVE_CHARSET
+Zeichensatz konnte nicht gespeichert werden
+; Could not save the character set

@@ -4579,3 +4579,18 @@ O canal de atualizações ainda não tem tradução para o seu idioma.
 MSG_T_LANG_FAILED
 A tradução não foi instalada
 ; The translation was not installed
+MSG_SET_CHARACTERS
+Conjunto de caracteres
+; Character set
+MSG_SETV_CHARSET_AUTO
+< Auto (%s) >
+; < Auto (%s) >
+MSG_SETV_AUTOMATIC
+automático
+; automatic
+MSG_ST_CHARSET_NEXT_START
+Caracteres: %s no próximo início
+; Characters: %s from the next start
+MSG_ST_COULD_NOT_SAVE_CHARSET
+Não foi possível guardar os caracteres
+; Could not save the character set

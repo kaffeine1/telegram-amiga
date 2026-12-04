@@ -31,6 +31,7 @@
 #include "tg_mtproto_message_id.h"
 #include "tg_mtproto_probe.h"
 #include "tg_locale.h"
+#include "tg_charset.h"
 #include "tg_qr.h"
 #include "tg_update.h"
 #include "tg_emoji_sheet.h"
@@ -9981,9 +9982,24 @@ unsigned long tg_mtproto_display_codepoint_to_latin1(unsigned long cp,
         out[0] = ' ';
         return 1UL;
     }
-    if (cp < 0x100UL) {
+    if (cp < 0xA0UL) {
         out[0] = (char)(unsigned char)cp;
         return 1UL;
+    }
+    /* The letter in the character set of the text (tg_charset.h), else a
+       Latin-1 letter without its accent, else the folds below. */
+    {
+        int b = tg_charset_from_unicode(cp);
+
+        if (b >= 0) {
+            out[0] = (char)(unsigned char)b;
+            return 1UL;
+        }
+        b = tg_charset_plain_latin1(cp);
+        if (b != 0) {
+            out[0] = (char)b;
+            return 1UL;
+        }
     }
     switch (cp) {
     case 0x2018UL:
@@ -10455,12 +10471,17 @@ static int tg_mtproto_latin1_to_utf8(const char *src, char *dst,
             }
             dst[o++] = (char)c;
         } else {
-            if (o + 2UL >= dst_size) {
+            /* a byte of the text's character set: its letter as UTF-8 */
+            char u[8];
+            unsigned long n = tg_charset_utf8_put(
+                tg_charset_to_unicode(c), u);
+
+            if (o + n >= dst_size) {
                 dst[0] = '\0';
                 return 0;
             }
-            dst[o++] = (char)(0xc0U | (c >> 6));
-            dst[o++] = (char)(0x80U | (c & 0x3fU));
+            memcpy(dst + o, u, (size_t)n);
+            o += n;
         }
     }
     dst[o] = '\0';

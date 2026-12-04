@@ -4486,3 +4486,18 @@ Het updatekanaal heeft nog geen vertaling naar jouw taal.
 MSG_T_LANG_FAILED
 De vertaling is niet geïnstalleerd
 ; The translation was not installed
+MSG_SET_CHARACTERS
+Tekenset
+; Character set
+MSG_SETV_CHARSET_AUTO
+< Auto (%s) >
+; < Auto (%s) >
+MSG_SETV_AUTOMATIC
+automatisch
+; automatic
+MSG_ST_CHARSET_NEXT_START
+Tekenset: %s vanaf de volgende start
+; Characters: %s from the next start
+MSG_ST_COULD_NOT_SAVE_CHARSET
+Kon de tekenset niet opslaan
+; Could not save the character set

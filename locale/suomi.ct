@@ -4582,3 +4582,18 @@ Päivityskanavalla ei ole vielä käännöstä kielellesi.
 MSG_T_LANG_FAILED
 Käännöstä ei asennettu
 ; The translation was not installed
+MSG_SET_CHARACTERS
+Merkistö
+; Character set
+MSG_SETV_CHARSET_AUTO
+< Auto (%s) >
+; < Auto (%s) >
+MSG_SETV_AUTOMATIC
+automaattinen
+; automatic
+MSG_ST_CHARSET_NEXT_START
+Merkistö: %s ensi käynnistyksestä
+; Characters: %s from the next start
+MSG_ST_COULD_NOT_SAVE_CHARSET
+Merkistöä ei voitu tallentaa
+; Could not save the character set

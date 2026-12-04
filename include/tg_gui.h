@@ -820,6 +820,7 @@ typedef struct tg_gui_state {
     int update_can;
     int update_check;
     int update_auto;       /* it installs by itself (still only signed) */
+    int charset_choice;    /* data/telegram-charset.txt: -1 automatic */
     /* The settings panel, drawn over the chat while it is open: the line
        the keyboard is on, how far the lines are scrolled when they do not
        all fit, and two values only the window knows (it sets them when it
@@ -1325,6 +1326,7 @@ int tg_gui_attachment_is_photo(const char *path);
 #define TG_GUI_SET_AREXX_NEWS 24  /* action: the script news runs, or none */
 #define TG_GUI_SET_UPDATE_AUTO 25 /* a newer version installs by itself */
 #define TG_GUI_SET_LANGUAGE 26    /* action: fetch the Locale language's catalog */
+#define TG_GUI_SET_CHARSET 27     /* choice: automatic or a character set */
 #define TG_GUI_SET_KIND_HEADING 0
 #define TG_GUI_SET_KIND_SWITCH 1
 #define TG_GUI_SET_KIND_CHOICE 2

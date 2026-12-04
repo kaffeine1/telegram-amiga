@@ -45,6 +45,19 @@ CONSOLE_MAX = 600
 TEXT_CLIENT_PREFIXES = ("MSG_T_", "MSG_S_", "MSG_SV_", "MSG_ST_LG_",
                         "MSG_ST_CODE_", "MSG_ST_REACT")
 
+# A catalog's codeset (its CSET, IANA MIBenum) and the codec its texts are
+# written in; Amigram reads the same numbers (core/tg_charset.c).
+CODESETS = {4: "latin-1", 5: "iso8859-2", 111: "iso8859-15", 12: "iso8859-9",
+            10: "iso8859-7", 8: "iso8859-5", 2251: "cp1251", 2084: "koi8-r"}
+
+
+def codec_of(codeset):
+    if codeset not in CODESETS:
+        raise CatalogError("codeset %d: not one catalog.py can write (%s)"
+                           % (codeset, ", ".join(str(c) for c in sorted(CODESETS))))
+    return CODESETS[codeset]
+
+
 NAME_RE = re.compile(r"^(MSG_[A-Z0-9_]+)\s*\((\d+)/(\d*)/(\d*)\)\s*$")
 CT_NAME_RE = re.compile(r"^(MSG_[A-Z0-9_]+)\s*$")
 FORMAT_RE = re.compile(r"%(?:%|[-+ #0]*\d*(?:\.\d+)?(?:l|h)?[sdiuxXcp])")
@@ -159,6 +172,16 @@ def parse_ct(path):
     for key in ("version", "language"):
         if key not in meta:
             raise CatalogError("%s: no '## %s' line" % (path, key))
+    codec = codec_of(int(meta.get("codeset", "4")))
+    with open(path, "rb") as f:
+        raw = f.read()
+    try:
+        raw.decode("utf-8")
+    except UnicodeDecodeError:
+        if codec != "latin-1":
+            # an Amiga editor's file in its own set: read it again so
+            texts = {n: s.encode("latin-1").decode(codec)
+                     for n, s in texts.items()}
     return meta, texts
 
 
@@ -276,14 +299,15 @@ def make_catalog(entries, meta, texts):
         version = "$VER: " + version
     language = meta["language"]
     codeset = int(meta.get("codeset", "4"))
+    codec = codec_of(codeset)
     strs = b""
     for name, _, _ in entries:
         if name not in texts:
             continue  # the English one, built in, stands
         try:
-            raw = texts[name].encode("latin-1") + b"\0"
+            raw = texts[name].encode(codec) + b"\0"
         except UnicodeEncodeError:
-            raise CatalogError("%s has a letter outside Latin-1" % name)
+            raise CatalogError("%s has a letter outside %s" % (name, codec))
         strs += struct.pack(">II", by_name[name], len(raw)) + raw
         strs += b"\0" * ((4 - len(raw) % 4) % 4)
     body = b"CTLG"
@@ -302,18 +326,21 @@ def read_catalog(data):
     i = 12
     language = None
     strings = {}
+    codec = "latin-1"
     while i < end:
         cid = data[i:i + 4]
         size = struct.unpack(">I", data[i + 4:i + 8])[0]
         body = data[i + 8:i + 8 + size]
         if cid == b"LANG":
             language = body.rstrip(b"\0").decode("latin-1")
+        elif cid == b"CSET":
+            codec = CODESETS.get(struct.unpack(">I", body[:4])[0], "latin-1")
         elif cid == b"STRS":
             j = 0
             while j < size:
                 ident, length = struct.unpack(">II", body[j:j + 8])
                 raw = body[j + 8:j + 8 + length]
-                strings[ident] = raw.rstrip(b"\0").decode("latin-1")
+                strings[ident] = raw.rstrip(b"\0").decode(codec)
                 j += 8 + ((length + 3) & ~3)
         i += 8 + size + (size & 1)
     return language, strings

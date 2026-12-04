@@ -17,6 +17,7 @@
 #include "tg_gui.h"
 #include "tg_qr.h"
 #include "tg_locale.h"
+#include "tg_charset.h"
 #include "tg_file.h"
 #include "tg_gui_session.h"
 #if defined(TG_DIAG_XFER)
@@ -17733,6 +17734,23 @@ static APTR tg_gui_window_settings_action(tg_gui_state *state, int id,
     case TG_GUI_SET_PLAYER: return (APTR)TG_MENU_PLAYER;
     case TG_GUI_SET_AREXX_NEWS: return (APTR)TG_MENU_AREXX_NEWS;
     case TG_GUI_SET_LANGUAGE: return (APTR)TG_MENU_LANGUAGE;
+    case TG_GUI_SET_CHARSET:
+        /* automatic, then every set, round; read once, at the next start */
+        at = state->charset_choice < 0 ? -1 : state->charset_choice;
+        at = (at + 1 + (dir < 0 ? TG_CHARSET_COUNT : 1)) %
+                 (TG_CHARSET_COUNT + 1) - 1;
+        (void)mkdir("data", 0777);
+        if (tg_locale_charset_save(at) == 0) {
+            state->charset_choice = at;
+            tg_locale_format(state->status, sizeof(state->status),
+                             TG_STR(MSG_ST_CHARSET_NEXT_START),
+                             at < 0 ? TG_STR(MSG_SETV_AUTOMATIC)
+                                    : tg_charset_name(at));
+        } else {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_COULD_NOT_SAVE_CHARSET));
+        }
+        return 0;
     case TG_GUI_SET_UPDATES:
         /* Kept by the session, with what it knows of the channel. */
         state->update_check = !state->update_check;

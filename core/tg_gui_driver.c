@@ -9,6 +9,7 @@
 
 #include "tg_gui_driver.h"
 #include "tg_locale.h"
+#include "tg_charset.h"
 #include "tg_mtproto_probe.h"
 #include "tg_gui_session.h"
 #include "tg_text_style.h"
@@ -105,7 +106,10 @@ static void tg_gui_driver_copy_latin1(char *dest, unsigned long size,
             /* other control bytes -> space; a C1 one passed through would
                read as the first byte of an emoji pair */
             dest[o++] = ' ';
-        } else if (cp < 0x100UL) {
+        } else if (cp < 0xA0UL ||
+                   (cp < 0x100UL && tg_charset_from_unicode(cp) == (int)cp)) {
+            /* where the text's character set has the letter in its Latin-1
+               place (tg_charset.h) */
             dest[o++] = (char)cp;
         } else {
             char tmp[8];
@@ -3817,6 +3821,35 @@ int tg_gui_driver_self_test(void)
                 puts("gui driver self-test: deleting the highlighted row");
                 return 2;
             }
+        }
+    }
+
+    /* The text's character set (tg_charset.h): Polish in Latin-2,
+       Russian in Amiga-1251, a letter the set lacks without its accent or
+       in Latin letters, and Latin-1 as before. */
+    {
+        int saved = tg_charset_current();
+        char out[64];
+        int ok;
+
+        tg_charset_select(TG_CHARSET_LATIN2);
+        tg_gui_driver_text_from_utf8(out, sizeof(out),
+                                     "Za\xc5\xbc\xc3\xb3\xc5\x82\xc4\x87 "
+                                     "\xc3\xa0");
+        ok = strcmp(out, "Za\xbf\xf3\xb3\xe6 a") == 0;
+        tg_charset_select(TG_CHARSET_AMIGA1251);
+        tg_gui_driver_text_from_utf8(out, sizeof(out),
+                                     "\xd0\x9f\xd1\x80\xd0\xb8 \xc3\xa9");
+        ok = ok && strcmp(out, "\xcf\xf0\xe8 e") == 0;
+        tg_charset_select(TG_CHARSET_LATIN1);
+        tg_gui_driver_text_from_utf8(out, sizeof(out),
+                                     "\xc5\x82\xc3\xa0 \xd0\x9f\xd1\x80\xd0\xb8");
+        ok = ok && strcmp(out, "l\xe0 Pri") == 0;
+        tg_charset_select(saved);
+        if (!ok) {
+            printf("gui driver self-test: a letter in the wrong set [%s]\n",
+                   out);
+            return 2;
         }
     }
 

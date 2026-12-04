@@ -4478,3 +4478,18 @@ Opdateringskanalen har endnu ingen oversættelse til dit sprog.
 MSG_T_LANG_FAILED
 Oversættelsen blev ikke installeret
 ; The translation was not installed
+MSG_SET_CHARACTERS
+Tegnsæt
+; Character set
+MSG_SETV_CHARSET_AUTO
+< Auto (%s) >
+; < Auto (%s) >
+MSG_SETV_AUTOMATIC
+automatisk
+; automatic
+MSG_ST_CHARSET_NEXT_START
+Tegnsæt: %s fra næste start
+; Characters: %s from the next start
+MSG_ST_COULD_NOT_SAVE_CHARSET
+Kunne ikke gemme tegnsættet
+; Could not save the character set

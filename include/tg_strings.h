@@ -2983,8 +2983,18 @@
 #define MSG_T_LANG_NONE_STR "The update channel has no translation into your language yet."
 #define MSG_T_LANG_FAILED 2415
 #define MSG_T_LANG_FAILED_STR "The translation was not installed"
+#define MSG_SET_CHARACTERS 2416
+#define MSG_SET_CHARACTERS_STR "Character set"
+#define MSG_SETV_CHARSET_AUTO 2417
+#define MSG_SETV_CHARSET_AUTO_STR "< Auto (%s) >"
+#define MSG_SETV_AUTOMATIC 2418
+#define MSG_SETV_AUTOMATIC_STR "automatic"
+#define MSG_ST_CHARSET_NEXT_START 2419
+#define MSG_ST_CHARSET_NEXT_START_STR "Characters: %s from the next start"
+#define MSG_ST_COULD_NOT_SAVE_CHARSET 2420
+#define MSG_ST_COULD_NOT_SAVE_CHARSET_STR "Could not save the character set"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 2415
+#define TG_STRINGS_ID_MAX 2420
 
 #endif

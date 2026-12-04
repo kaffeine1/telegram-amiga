@@ -4579,3 +4579,18 @@ Le canal de mise à jour n'a pas encore de traduction dans votre langue.
 MSG_T_LANG_FAILED
 La traduction n'a pas été installée
 ; The translation was not installed
+MSG_SET_CHARACTERS
+Jeu de caractères
+; Character set
+MSG_SETV_CHARSET_AUTO
+< Auto (%s) >
+; < Auto (%s) >
+MSG_SETV_AUTOMATIC
+automatique
+; automatic
+MSG_ST_CHARSET_NEXT_START
+Caractères : %s au prochain démarrage
+; Characters: %s from the next start
+MSG_ST_COULD_NOT_SAVE_CHARSET
+Impossible d'enregistrer le jeu de caractères
+; Could not save the character set
