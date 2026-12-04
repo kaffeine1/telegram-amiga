@@ -79,6 +79,12 @@ Rubrica...
 MSG_MENU_PROFILE
 Il mio profilo...
 ; My profile...
+MSG_MENU_FOLDER_NEXT
+Cartella successiva
+; Next folder
+MSG_MENU_FOLDER_PREV
+Cartella precedente
+; Previous folder
 MSG_QR_STEP1
 1. Apri Telegram sul telefono
 ; 1. Open Telegram on your phone
@@ -1563,6 +1569,9 @@ Gli aggiornamenti firmati si installano da soli
 MSG_ST_UPDATES_ARE_OFFERED_FIRST
 Gli aggiornamenti si propongono prima
 ; Updates are offered before they install
+MSG_ST_NO_CHAT_FOLDERS
+Questo account non ha cartelle di chat
+; This account has no chat folders
 MSG_RQ_OK
 OK
 ; OK
@@ -2630,6 +2639,12 @@ Account eliminato
 MSG_G_OPEN_CHAT
 Apri la chat
 ; Open chat
+MSG_G_FOLDER_BAND
+Cartella: %s
+; Folder: %s
+MSG_G_ALL_CHATS
+Tutte le chat
+; All chats
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -4445,6 +4460,22 @@ Non è più nella tua rubrica.
 MSG_T_ONLY_A_PERSON_IN_CONTACTS
 In rubrica può stare solo una persona.
 ; Only a person can be in your contacts.
+MSG_T_HELP_FOLDERS
+  /folders       le tue cartelle di chat; /folder n ne mostra una
+;   /folders       your chat folders; /folder n shows one
+MSG_T_USE_FOLDER_N
+Usa /folder n, con n come le numera /folders
+; Use /folder n, with n as /folders numbers them
+MSG_T_COULD_NOT_READ_THE_FOLDERS
+Impossibile leggere le cartelle ora
+; Could not read the chat folders now
+MSG_T_NO_CHAT_FOLDERS
+Questo account non ha cartelle di chat.\n
+MSG_T_CHAT_FOLDERS
+Cartelle di chat:
+; Chat folders:
+MSG_T_FOLDER_N_SHOWS_ONE
+/folder n mostra solo le sue chat in /list.\n
 MSG_SET_LANGUAGE
 Lingua...
 ; Language...
@@ -4455,17 +4486,24 @@ MSG_RQ_LANGUAGE
 Lingua
 ; Language
 MSG_RQ_LANG_CHOOSE_IN_LOCALE
-Amigram parla la lingua scelta nelle preferenze\nLocale, e ora chiedono l'inglese.\n\nScegli lì la tua lingua, poi torna qui per\nscaricarne la traduzione.
-; Amigram speaks the language chosen in the Locale\npreferences, and they ask for English now.\n\nChoose your language there, then come back here\nto fetch its translation.
+Amigram parla la lingua scelta nelle preferenze\n\
+Locale, e ora chiedono l'inglese.\n\
+\n\
+Scegli lì la tua lingua, poi torna qui per\n\
+scaricarne la traduzione.
 MSG_RQ_LANG_FETCH
-Scaricare da %s la traduzione nella lingua\ndelle preferenze Locale?\n\nVa in Catalogs/ accanto ad Amigram e si vede\ndal prossimo avvio.
-; Fetch the translation into the language of the\nLocale preferences from %s?\n\nIt goes in Catalogs/ next to Amigram and shows\nfrom the next start.
+Scaricare da %s la traduzione nella lingua\n\
+delle preferenze Locale?\n\
+\n\
+Va in Catalogs/ accanto ad Amigram e si vede\n\
+dal prossimo avvio.
 MSG_ST_FETCHING_THE_TRANSLATION
 Scarico la traduzione...
 ; Fetching the translation...
 MSG_RQ_LANG_INSTALLED
-La traduzione in %s è installata.\n\nEsci e riavvia Amigram per vederla.
-; The translation into %s is installed.\n\nQuit and start Amigram again to see it.
+La traduzione in %s è installata.\n\
+\n\
+Esci e riavvia Amigram per vederla.
 MSG_ST_NO_TRANSLATION_INTO_YOUR_LANGUAGE
 Ancora nessuna traduzione nella tua lingua
 ; No translation into your language yet

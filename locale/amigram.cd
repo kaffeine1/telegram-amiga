@@ -60,6 +60,10 @@ MSG_MENU_CONTACTS (24//)
 Contacts...
 MSG_MENU_PROFILE (25//)
 My profile...
+MSG_MENU_FOLDER_NEXT (26//)
+Next folder
+MSG_MENU_FOLDER_PREV (27//)
+Previous folder
 ; --- the QR login screen (30-39) ---------------------------------------------
 MSG_QR_STEP1 (30//)
 1. Open Telegram on your phone
@@ -1068,6 +1072,8 @@ MSG_ST_UPDATES_INSTALL_BY_THEMSELVES (564//)
 Updates install by themselves, if signed
 MSG_ST_UPDATES_ARE_OFFERED_FIRST (565//)
 Updates are offered before they install
+MSG_ST_NO_CHAT_FOLDERS (566//)
+This account has no chat folders
 ; --- requesters (600-799) --------------------------------------------------
 MSG_RQ_OK (600//)
 OK
@@ -1841,6 +1847,10 @@ MSG_G_DELETED_ACCOUNT (1469//)
 Deleted account
 MSG_G_OPEN_CHAT (1470//)
 Open chat
+MSG_G_FOLDER_BAND (1471//)
+Folder: %s
+MSG_G_ALL_CHATS (1472//)
+All chats
 ; --- what the session says (1600-1999) -------------------------------------
 MSG_S_LBL_PHOTO (1600//)
 [Photo]
@@ -3135,6 +3145,18 @@ MSG_T_NO_LONGER_IN_YOUR_CONTACTS (2399//)
 No longer in your contacts.
 MSG_T_ONLY_A_PERSON_IN_CONTACTS (2400//)
 Only a person can be in your contacts.
+MSG_T_HELP_FOLDERS (2421//)
+  /folders       your chat folders; /folder n shows one
+MSG_T_USE_FOLDER_N (2422//)
+Use /folder n, with n as /folders numbers them
+MSG_T_COULD_NOT_READ_THE_FOLDERS (2423//)
+Could not read the chat folders now
+MSG_T_NO_CHAT_FOLDERS (2424//)
+This account has no chat folders.\n
+MSG_T_CHAT_FOLDERS (2425//)
+Chat folders:
+MSG_T_FOLDER_N_SHOWS_ONE (2426//)
+/folder n shows only its chats in /list.\n
 ; --- translations fetched from the update channel (0.8) ---------------------
 MSG_SET_LANGUAGE (2401//)
 Language...

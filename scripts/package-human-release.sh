@@ -688,6 +688,13 @@ Chats
   click on it, or ESC, goes back to the chats. A large Archive shows its
   most recent chats and ends with "More archived chats...": a click
   lists the rest, a click on one opens it, ESC goes back to the Archive.
+- Chat folders made on Telegram (on the phone) show as a line over the
+  list, "Folder: All chats" or the folder's name: a click on it lists
+  the folders, and Chats > Next folder (Amiga+.) and Previous folder
+  (Amiga+,) go through them. A folder shows its own chats, its pinned
+  ones first; the choice stays for the next start. A chat the folder
+  names but the list does not hold yet comes with Reload chat list or
+  a search. The text client has /folders and /folder n.
 - Chats > Contacts... lists your address book in the sidebar, by name;
   a click opens the chat with that person, even one you never wrote to,
   and ESC goes back to the chats. A right click on a name gives its own
@@ -1120,6 +1127,14 @@ Chat
   riporta alle chat. Un Archivio grande mostra le chat piu' recenti e
   finisce con "More archived chats...": un clic elenca le altre, un clic
   su una la apre, ESC torna all'Archivio.
+- Le cartelle di chat create su Telegram (sul telefono) compaiono come
+  una riga sopra la lista, "Cartella: Tutte le chat" o il nome della
+  cartella: un clic elenca le cartelle, e Chat > Cartella successiva
+  (Amiga+.) e Cartella precedente (Amiga+,) le scorrono. Una cartella
+  mostra le sue chat, prima quelle fissate in essa; la scelta resta per
+  il prossimo avvio. Una chat che la cartella nomina ma che la lista
+  non ha ancora arriva con Ricarica l'elenco chat o con una ricerca. Il
+  client testuale ha /folders e /folder n.
 - Chat > Rubrica... mette la tua rubrica nella colonna di sinistra, per
   nome; un clic apre la chat con quella persona, anche se non le hai
   mai scritto, e ESC torna alle chat. Un clic destro su un nome da' il
@@ -1604,6 +1619,9 @@ number; /delcontact takes them out.
 /contacts lists your address book by name; type a number to open the
 chat with that person (a big one shows its first names: /add name finds
 the others).
+/folders lists the chat folders made on Telegram; /folder 2 makes /list
+show only the chats of the second, /folder 1 shows all of them again.
+The choice stays for the next start.
 /later 21:30 text sends the text at that time (also /later 28/11 21:30
 text or /later 28/11/2026 21:30 text): Telegram keeps it until then,
 even with this computer off. /later lists the chat's scheduled
@@ -1756,6 +1774,9 @@ che vedi (o /addcontact Nome Cognome), senza farle vedere il tuo numero;
 /contacts elenca la tua rubrica per nome; scrivi un numero per aprire la
 chat con quella persona (una rubrica grande mostra i primi nomi: /add
 nome trova gli altri).
+/folders elenca le cartelle di chat create su Telegram; /folder 2 fa
+mostrare a /list solo le chat della seconda, /folder 1 di nuovo tutte.
+La scelta resta per il prossimo avvio.
 /later 21:30 testo manda il testo a quell'ora (anche /later 28/11 21:30
 testo o /later 28/11/2026 21:30 testo): lo tiene Telegram fino ad
 allora, anche con questo computer spento. /later elenca i messaggi

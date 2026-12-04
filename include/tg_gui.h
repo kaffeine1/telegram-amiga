@@ -681,6 +681,11 @@ typedef struct tg_gui_state {
     int archive_band;
     unsigned long archive_unread;
     int archive_unread_loud;
+    /* The thin folder band above it, set likewise: there when the account
+       has chat folders (Telegram's own), with the name of the one on show
+       ("" = All chats). A click opens the list of folders. */
+    int folder_band;
+    char folder_label[48];
     int archive_whole; /* the Archive opened straight on its whole list:
                           ESC there goes back to the chats, not to the
                           few archived chats the list holds */
@@ -1022,6 +1027,8 @@ int tg_gui_input_layout_height(const tg_gui_state *state,
 #define TG_GUI_HIT_PICK_CANCEL (-11)
 /* The "Archived chats" band between the search box and the chat list. */
 #define TG_GUI_HIT_ARCHIVE (-12)
+/* The folder band above it ("Folder: Work"): opens the list of folders. */
+#define TG_GUI_HIT_FOLDER (-13)
 /* Emoji picker cells: TG_GUI_HIT_EMOJI_BASE + cell. Positive on purpose: the
    message and photo ranges are negative and their dispatch tests "<=". */
 #define TG_GUI_HIT_EMOJI_BASE 1000
@@ -1485,6 +1492,10 @@ void tg_gui_attach_menu_open(tg_gui_state *state, int x, int y, int lh);
    the paperclip's menu, at the place it opened: ctx_poll 3, item i =
    TG_GUI_CTX_POLL_FIRST + i. */
 void tg_gui_scheduled_menu_open(tg_gui_state *state, int lh);
+/* The chat folders (poll_items, poll_item_count, as the window wrote
+   them) in a menu under the folder band: ctx_poll 4, item i =
+   TG_GUI_CTX_POLL_FIRST + i. */
+void tg_gui_folder_menu_open(tg_gui_state *state, int lh);
 /* 1 when the currently selected sidebar row is the pinned Saved Messages
    (self) chat -- the row whose index carries TG_GUI_SAVED_PEER_INDEX. There
    the server clears the out flag on every message (nothing in Saved Messages

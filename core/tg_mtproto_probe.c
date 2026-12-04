@@ -275,6 +275,15 @@ static const char *tg_tui_text(const char *latin1)
 #define TG_MTPROTO_UPDATE_DIALOG_UNREAD_MARK_CONSTRUCTOR 0xb658f23eUL
 #define TG_MTPROTO_DIALOG_PEER_CONSTRUCTOR 0xe56dbf05UL
 #define TG_MTPROTO_DIALOG_PEER_FOLDER_CONSTRUCTOR 0x514519e2UL
+/* updateDialogFilter#26ffde7d flags:# id:int filter:flags.0?DialogFilter;
+   updateDialogFilterOrder#a5d72105 order:Vector<int>;
+   updateDialogFilters#3504914f; the three DialogFilter forms. Layer 214. */
+#define TG_MTPROTO_UPDATE_DIALOG_FILTER_CONSTRUCTOR 0x26ffde7dUL
+#define TG_MTPROTO_UPDATE_DIALOG_FILTER_ORDER_CONSTRUCTOR 0xa5d72105UL
+#define TG_MTPROTO_UPDATE_DIALOG_FILTERS_CONSTRUCTOR 0x3504914fUL
+#define TG_MTPROTO_DIALOG_FILTER_CONSTRUCTOR 0xaa472651UL
+#define TG_MTPROTO_DIALOG_FILTER_DEFAULT_CONSTRUCTOR 0x363293aeUL
+#define TG_MTPROTO_DIALOG_FILTER_CHATLIST_CONSTRUCTOR 0x96537bd7UL
 #define TG_MTPROTO_UPDATE_DRAFT_MESSAGE_CONSTRUCTOR 0xedfc111eUL
 #define TG_MTPROTO_UPDATE_NOTIFY_SETTINGS_CONSTRUCTOR 0xbec268efUL
 #define TG_MTPROTO_UPDATE_PINNED_MESSAGES_CONSTRUCTOR 0xed85eab5UL
@@ -789,6 +798,7 @@ static void tg_gui_block_parse_update(tg_mtproto_tl_reader *reader)
    the change together from the update. */
 static int tg_chat_pins_stale = 0;
 static int tg_chat_marks_stale = 0;
+static int tg_chat_folders_stale = 0; /* the chat folders, likewise */
 /* The last message sent came back with a mention by name in it. */
 static int tg_chat_sent_named_mention = 0;
 /* A draft written, changed or deleted on another device: the window's
@@ -5244,6 +5254,42 @@ static void tg_chat_list_marks_parse_update(tg_mtproto_tl_reader *reader,
     tg_chat_pins_stale = 1;
 }
 
+/* updateDialogFilter, updateDialogFilterOrder or updateDialogFilters, the
+   reader just past the constructor: the folders changed on another device
+   and are read again. As above, only when what follows reads as the
+   schema puts it (updateDialogFilters has nothing after it). */
+static void tg_chat_folders_parse_update(tg_mtproto_tl_reader *reader,
+                                         unsigned long constructor)
+{
+    unsigned long flags;
+    unsigned long word;
+
+    if (tg_chat_delete_target == 0) {
+        return;
+    }
+    if (constructor == TG_MTPROTO_UPDATE_DIALOG_FILTER_CONSTRUCTOR) {
+        if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
+            (flags & ~1UL) != 0UL ||
+            tg_mtproto_tl_read_u32(reader, &word) != TG_MTPROTO_TL_OK) {
+            return; /* flags, id */
+        }
+        if ((flags & 1UL) != 0UL &&
+            (tg_mtproto_tl_read_u32(reader, &word) != TG_MTPROTO_TL_OK ||
+             (word != TG_MTPROTO_DIALOG_FILTER_CONSTRUCTOR &&
+              word != TG_MTPROTO_DIALOG_FILTER_DEFAULT_CONSTRUCTOR &&
+              word != TG_MTPROTO_DIALOG_FILTER_CHATLIST_CONSTRUCTOR))) {
+            return;
+        }
+    } else if (constructor ==
+               TG_MTPROTO_UPDATE_DIALOG_FILTER_ORDER_CONSTRUCTOR) {
+        if (tg_mtproto_tl_read_u32(reader, &word) != TG_MTPROTO_TL_OK ||
+            word != TG_MTPROTO_TL_VECTOR_CONSTRUCTOR) {
+            return;
+        }
+    }
+    tg_chat_folders_stale = 1;
+}
+
 /* updateMessagePoll, the reader just past the constructor: the poll kept
    takes the new votes, and the window shows them. The envelope scan
    offers any aligned match: the reader counts it only when it reads as a
@@ -5687,6 +5733,15 @@ static void tg_chat_edit_scan_updates(const unsigned char *body,
             tg_mtproto_tl_reader_init(&reader, body, body_length);
             reader.offset = offset + 4UL;
             tg_chat_list_marks_parse_update(&reader, constructor);
+        } else if (constructor ==
+                       TG_MTPROTO_UPDATE_DIALOG_FILTER_CONSTRUCTOR ||
+                   constructor ==
+                       TG_MTPROTO_UPDATE_DIALOG_FILTER_ORDER_CONSTRUCTOR ||
+                   constructor ==
+                       TG_MTPROTO_UPDATE_DIALOG_FILTERS_CONSTRUCTOR) {
+            tg_mtproto_tl_reader_init(&reader, body, body_length);
+            reader.offset = offset + 4UL;
+            tg_chat_folders_parse_update(&reader, constructor);
         } else if (constructor == TG_MTPROTO_UPDATE_DRAFT_MESSAGE_CONSTRUCTOR) {
             tg_mtproto_tl_reader_init(&reader, body, body_length);
             reader.offset = offset + 4UL;
@@ -5858,6 +5913,12 @@ static void tg_chat_collect_update_item(tg_mtproto_tl_reader *reader,
         update_ctor == TG_MTPROTO_UPDATE_PINNED_DIALOGS_CONSTRUCTOR ||
         update_ctor == TG_MTPROTO_UPDATE_DIALOG_UNREAD_MARK_CONSTRUCTOR) {
         tg_chat_list_marks_parse_update(reader, update_ctor);
+        return;
+    }
+    if (update_ctor == TG_MTPROTO_UPDATE_DIALOG_FILTER_CONSTRUCTOR ||
+        update_ctor == TG_MTPROTO_UPDATE_DIALOG_FILTER_ORDER_CONSTRUCTOR ||
+        update_ctor == TG_MTPROTO_UPDATE_DIALOG_FILTERS_CONSTRUCTOR) {
+        tg_chat_folders_parse_update(reader, update_ctor);
         return;
     }
     if (update_ctor == TG_MTPROTO_UPDATE_DRAFT_MESSAGE_CONSTRUCTOR) {
@@ -10883,6 +10944,7 @@ typedef struct tg_mtproto_peer_line {
     unsigned long unread_count;
     int is_self;
     int is_bot;
+    int kind; /* TG_MTPROTO_PEER_KIND_*: the optional "kind" word */
 } tg_mtproto_peer_line;
 
 static void tg_peer_line_skip(const char **p)
@@ -11065,6 +11127,20 @@ static int tg_mtproto_parse_peer_line(const char *line,
         return 8;
     }
     out->is_bot = strcmp(flag, "yes") == 0;
+    /* Since 0.8 a "kind" word may follow; older files have none, and older
+       programs read past it (they find username and title by name). */
+    if (tg_peer_line_word(&p, "kind") &&
+        tg_peer_line_token(&p, flag, sizeof(flag))) {
+        out->kind = strcmp(flag, "contact") == 0
+                        ? TG_MTPROTO_PEER_KIND_CONTACT
+                        : strcmp(flag, "person") == 0
+                              ? TG_MTPROTO_PEER_KIND_PERSON
+                              : strcmp(flag, "channel") == 0
+                                    ? TG_MTPROTO_PEER_KIND_BROADCAST
+                                    : strcmp(flag, "group") == 0
+                                          ? TG_MTPROTO_PEER_KIND_GROUP
+                                          : TG_MTPROTO_PEER_KIND_UNKNOWN;
+    }
     return 9;
 }
 
@@ -11156,6 +11232,7 @@ static int tg_mtproto_load_peer_cache_file(const char *path,
         entry->unread_count = pl.unread_count;
         entry->is_self = pl.is_self;
         entry->is_bot = pl.is_bot;
+        entry->kind = pl.kind;
         entry->has_access_hash = pl.has_access_hash;
         entry->access_hash_hi = pl.access_hash_hi;
         entry->access_hash_lo = pl.access_hash_lo;
@@ -11317,10 +11394,18 @@ static int tg_mtproto_save_peer_cache_file(
         } else {
             fprintf(file, "-");
         }
-        fprintf(file, " top %lu unread %lu self %s bot %s username ",
+        fprintf(file, " top %lu unread %lu self %s bot %s ",
                 entry->top_message, entry->unread_count,
                 entry->is_self ? "yes" : "no",
                 entry->is_bot ? "yes" : "no");
+        if (entry->kind != TG_MTPROTO_PEER_KIND_UNKNOWN) {
+            fprintf(file, "kind %s ",
+                    entry->kind == TG_MTPROTO_PEER_KIND_CONTACT ? "contact"
+                    : entry->kind == TG_MTPROTO_PEER_KIND_PERSON ? "person"
+                    : entry->kind == TG_MTPROTO_PEER_KIND_BROADCAST
+                        ? "channel" : "group");
+        }
+        fprintf(file, "username ");
         if (entry->username[0] != '\0') {
             tg_mtproto_write_cache_text(file, entry->username);
         } else {
@@ -12282,6 +12367,8 @@ int tg_mtproto_chat_list_parse(const char *path, unsigned long current_index,
         row = &rows[count];
         row->index = pl.index;
         row->is_user = strcmp(pl.type, "user") == 0;
+        row->is_bot = pl.is_bot;
+        row->kind = pl.kind;
         row->unread = pl.unread_count;
         row->is_current = (current_index != 0UL && pl.index == current_index);
         /* The peer id (id 0x<hi8><lo8>) lets a driver match a notification to
@@ -12404,6 +12491,20 @@ static void tg_mtproto_chat_list_render_console(FILE *stream,
 /* Shared static scratch for chat-list projections (never on stack). */
 static tg_chat_list_row tg_chat_list_scratch[TG_CHAT_LIST_MAX];
 
+/* The chat folders (defined with the window's list, further down): the
+   text client lists, chooses and filters by the same ones. */
+static tg_mtproto_folder_list tg_gui_folders;
+static const tg_mtproto_folder *tg_gui_folder_current(void);
+static void tg_gui_folder_load_choice(void);
+static void tg_gui_folder_filter(const tg_mtproto_folder_list *list,
+                                 const tg_mtproto_folder *f,
+                                 tg_chat_list_row *rows, int *count);
+static int tg_folders_fetch(const char *host, const char *port,
+                            const char *api_id, const char *auth_file,
+                            const char *dc_id_text,
+                            tg_mtproto_auth_context *context, FILE *stream);
+static int tg_gui_folder_choose(int k);
+
 static void tg_mtproto_print_peer_cache_public(const char *path, FILE *stream,
                                                const char *current_index_text)
 {
@@ -12432,8 +12533,13 @@ static void tg_mtproto_print_peer_cache_public(const char *path, FILE *stream,
         return;
     }
     /* The chats the window keeps in Telegram's Archive stay out of this
-       list too; their numbers still open them. */
-    {
+       list too; their numbers still open them. A folder chosen with
+       /folder keeps only its chats, archived or not, as the folder says. */
+    tg_gui_folder_load_choice();
+    if (tg_gui_folder_current() != 0) {
+        tg_gui_folder_filter(&tg_gui_folders, tg_gui_folder_current(), rows,
+                             &count);
+    } else {
         int in = 0;
         int out = 0;
 
@@ -15988,7 +16094,7 @@ static void tg_chat_history_add(const char *text)
     "          /diff /color /bell /ring /find /mute /unmute /vote\n" \
     "          /voters /markread /markunread /topics /topic /silent\n" \
     "          /block /unblock /press /devices /translate /later\n" \
-    "          /contacts /addcontact /delcontact /profile\n" \
+    "          /contacts /addcontact /delcontact /profile /folders\n" \
     "          /help /update /language /logout /quit\n"
 
 /*
@@ -20161,6 +20267,7 @@ static const struct {
     TG_HELP(MSG_T_HELP_ADD_NAME_SEARCH),
     TG_HELP(MSG_T_HELP_MOVE_5_1),
     TG_HELP(MSG_T_HELP_REMOVE_N_REMOVE),
+    TG_HELP(MSG_T_HELP_FOLDERS),
     TG_HELP(MSG_T_HELP_HISTORY_SHOW_THE),
     TG_HELP(MSG_T_HELP_FIND_WORDS_FIND),
     TG_HELP(MSG_T_HELP_FORWARD_ID_FORWARD),
@@ -22344,6 +22451,76 @@ int tg_mtproto_auth_chat_file(const char *host,
             fputs(TG_TSTR(MSG_T_TYPE_A_NUMBER_SEARCH_TEXT_OR), tui_cap);
             tg_console_tui_capture_end(tui_cap, stream);
         }
+            tg_mtproto_chat_show_prompt(stream, own_label, peer_label, 0,
+                                        0UL, tg_chat_input_raw);
+            continue;
+        }
+        cmd_arg = 0;
+        if (strcmp(line, "/folders") == 0 ||
+            tg_mtproto_chat_named_command_arg(line, "/folder", &cmd_arg)) {
+            /* Telegram's chat folders: /folders lists them (read again each
+               time: they change on the phone), /folder n shows only the
+               chats of the n-th in /chats, /folder 1 is All chats again. */
+            FILE *tui_cap;
+            unsigned long want = 0UL;
+            int n;
+            int k;
+
+            if (cmd_arg != 0 &&
+                (tg_mtproto_parse_ulong_arg(cmd_arg, &want) != 0 ||
+                 want == 0UL)) {
+                tg_mtproto_chat_print_system_line(
+                    stream, TG_TSTR(MSG_T_USE_FOLDER_N));
+                tg_mtproto_chat_show_prompt(stream, own_label, peer_label, 0,
+                                            0UL, tg_chat_input_raw);
+                continue;
+            }
+            if ((cmd_arg == 0 || tg_gui_session_folder_count() == 0) &&
+                tg_folders_fetch(host, port, api_id, auth_file, dc_id_text,
+                                 &chat_context, stream) != 0) {
+                tg_mtproto_chat_print_system_line(
+                    stream, TG_TSTR(MSG_T_COULD_NOT_READ_THE_FOLDERS));
+                tg_mtproto_chat_show_prompt(stream, own_label, peer_label, 0,
+                                            0UL, tg_chat_input_raw);
+                continue;
+            }
+            n = tg_gui_session_folder_count();
+            tui_cap = tg_console_tui_capture_begin(stream);
+            if (n == 0) {
+                fputs(TG_TSTR(MSG_T_NO_CHAT_FOLDERS), tui_cap);
+            } else if (cmd_arg == 0) {
+                int current = tg_gui_session_folder_current();
+
+                fputs(TG_TSTR(MSG_T_CHAT_FOLDERS), tui_cap);
+                tg_console_ui_end_line(tui_cap);
+                for (k = 0; k < n; ++k) {
+                    const char *title = tg_gui_session_folder_title(k);
+
+                    if (k == current) {
+                        tg_console_ui_role(tui_cap, TG_UI_ROLE_PROMPT);
+                    }
+                    fprintf(tui_cap, "%d. ", k + 1);
+                    if (title[0] != '\0') {
+                        tg_mtproto_print_cache_text(tui_cap, title);
+                    } else {
+                        fputs(TG_TSTR(MSG_G_ALL_CHATS), tui_cap);
+                    }
+                    if (k == current) {
+                        fputs(" *", tui_cap);
+                        tg_console_ui_reset(tui_cap);
+                    }
+                    tg_console_ui_end_line(tui_cap);
+                }
+                fputs(TG_TSTR(MSG_T_FOLDER_N_SHOWS_ONE), tui_cap);
+            } else if (want > (unsigned long)n ||
+                       !tg_gui_folder_choose((int)want - 1)) {
+                fputs(TG_TSTR(MSG_T_USE_FOLDER_N), tui_cap);
+                tg_console_ui_end_line(tui_cap);
+            } else {
+                tg_mtproto_print_peer_cache_public(peer_cache_file, tui_cap,
+                                                   peer_index);
+            }
+            tg_console_tui_capture_end(tui_cap, stream);
             tg_mtproto_chat_show_prompt(stream, own_label, peer_label, 0,
                                         0UL, tg_chat_input_raw);
             continue;
@@ -24899,6 +25076,7 @@ int tg_mtproto_req_dh_probe(const char *host, const char *port,
 
 #if !defined(TG_NO_SELFTEST)
 static int tg_gui_hidden_projection_self_test(void);
+static int tg_gui_folder_self_test(void);
 static int tg_gui_pins_self_test(void);
 static int tg_gui_pins_join_self_test(void);
 static int tg_gui_pins_order_self_test(void);
@@ -27351,7 +27529,8 @@ int tg_mtproto_probe_self_test(void)
     if (tg_mtproto_login_failure_text_self_test() != 0) {
         return 2;
     }
-    if (tg_gui_hidden_projection_self_test() != 0) {
+    if (tg_gui_hidden_projection_self_test() != 0 ||
+        tg_gui_folder_self_test() != 0) {
         return 2;
     }
     if (tg_gui_pins_self_test() != 0 || tg_gui_pins_join_self_test() != 0 ||
@@ -28320,6 +28499,8 @@ static int tg_gui_archived_set(int is_user, unsigned long id_hi,
     return 1;
 }
 
+static const tg_mtproto_folder *tg_gui_folder_current(void);
+
 static int tg_gui_chat_list_project(const char *cache_path,
                                     const char *hidden_path,
                                     unsigned long current_index,
@@ -28343,12 +28524,18 @@ static int tg_gui_chat_list_project(const char *cache_path,
             continue;
         }
         /* The main list leaves the archived chats out and the Archive view
-           shows only them; the name filter (include_hidden) sees them all. */
-        if (!include_hidden &&
-            (tg_gui_archived_find(rows[i].is_user, rows[i].peer_id_hi,
-                                  rows[i].peer_id_lo) >= 0) !=
-                (tg_gui_archive_view != 0)) {
-            continue;
+           shows only them; the name filter (include_hidden) sees them all.
+           A folder on show keeps them: the folder decides. */
+        if (!include_hidden) {
+            int archived = tg_gui_archived_find(rows[i].is_user,
+                                                rows[i].peer_id_hi,
+                                                rows[i].peer_id_lo) >= 0;
+
+            if (archived != (tg_gui_archive_view != 0) &&
+                !(archived && !tg_gui_archive_view &&
+                  tg_gui_folder_current() != 0)) {
+                continue;
+            }
         }
         if (out != i) {
             rows[out] = rows[i];
@@ -29943,10 +30130,413 @@ static void tg_gui_pins_apply(tg_chat_list_row *rows, int count)
     }
 }
 
+/* --- chat folders ---------------------------------------------------------
+   Telegram's folders (dialog filters), read with messages.getDialogFilters
+   when the session opens, on Reload chat list and when another device
+   changes them. Choosing one filters the list as Telegram does: what the
+   folder excludes is out, what it includes or pins is in, the rest by kind
+   (contacts, other people, bots, groups, channels) and the exclusions of
+   muted, read and archived chats; its pinned chats come first, in order.
+   The choice is kept in data/telegram-folder.txt (the folder's id). Only
+   the chats the peer cache holds can show: one the folder names but the
+   cache does not is not fetched. */
+static tg_mtproto_folder_list tg_gui_folders;
+static unsigned long tg_gui_folder_id = 0UL; /* 0: All chats */
+static int tg_gui_folder_loaded = 0;         /* the file was read */
+#define TG_GUI_FOLDER_FILE "data/telegram-folder.txt"
+
+static void tg_gui_folder_load_choice(void)
+{
+    FILE *f;
+    unsigned long id = 0UL;
+
+    if (tg_gui_folder_loaded) {
+        return;
+    }
+    tg_gui_folder_loaded = 1;
+    f = fopen(TG_GUI_FOLDER_FILE, "r");
+    if (f != 0) {
+        if (fscanf(f, "%lu", &id) == 1) {
+            tg_gui_folder_id = id;
+        }
+        fclose(f);
+    }
+}
+
+static void tg_gui_folder_save_choice(void)
+{
+    FILE *f;
+
+    if (tg_gui_folder_id == 0UL) {
+        (void)remove(TG_GUI_FOLDER_FILE);
+        return;
+    }
+    (void)mkdir("data", 0777);
+    f = fopen(TG_GUI_FOLDER_FILE, "w");
+    if (f != 0) {
+        fprintf(f, "%lu\n", tg_gui_folder_id);
+        fclose(f);
+    }
+}
+
+/* The folder on show, 0 for All chats (or one no longer there). */
+static const tg_mtproto_folder *tg_gui_folder_current(void)
+{
+    unsigned long k;
+
+    if (tg_gui_folder_id == 0UL) {
+        return 0;
+    }
+    for (k = 0UL; k < tg_gui_folders.count; ++k) {
+        if (!tg_gui_folders.folders[k].is_default &&
+            tg_gui_folders.folders[k].id == tg_gui_folder_id) {
+            return &tg_gui_folders.folders[k];
+        }
+    }
+    return 0;
+}
+
+static int tg_gui_folder_peer_in(const tg_mtproto_folder_peer *peers,
+                                 unsigned long n, const tg_chat_list_row *row)
+{
+    unsigned long k;
+    int saved = row->index == TG_GUI_SAVED_PEER_INDEX;
+
+    for (k = 0UL; k < n; ++k) {
+        if (peers[k].constructor == 0UL) { /* the account: Saved Messages */
+            if (saved) {
+                return 1;
+            }
+            continue;
+        }
+        if (!saved && row->peer_id_hi == peers[k].id_hi &&
+            row->peer_id_lo == peers[k].id_lo &&
+            (row->is_user ? 1 : 0) ==
+                (peers[k].constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Whether the folder holds the row, by Telegram's rules. A chat whose kind
+   is not known yet (a peers file from before 0.8) counts as either kind of
+   its sort: better shown once too often than missing. */
+static int tg_gui_folder_contains(const tg_mtproto_folder_list *list,
+                                  const tg_mtproto_folder *f,
+                                  const tg_chat_list_row *row, int archived)
+{
+    const tg_mtproto_folder_peer *peers = &list->peers[f->first];
+    unsigned long want;
+
+    if (tg_gui_folder_peer_in(peers + f->pinned_n + f->include_n,
+                              f->exclude_n, row)) {
+        return 0;
+    }
+    if (tg_gui_folder_peer_in(peers, f->pinned_n + f->include_n, row)) {
+        return 1;
+    }
+    if (row->index == TG_GUI_SAVED_PEER_INDEX) {
+        return 0;
+    }
+    if (row->is_user) {
+        want = row->is_bot ? TG_MTPROTO_FOLDER_BOTS
+               : row->kind == TG_MTPROTO_PEER_KIND_CONTACT
+                   ? TG_MTPROTO_FOLDER_CONTACTS
+               : row->kind == TG_MTPROTO_PEER_KIND_PERSON
+                   ? TG_MTPROTO_FOLDER_NON_CONTACTS
+                   : TG_MTPROTO_FOLDER_CONTACTS |
+                         TG_MTPROTO_FOLDER_NON_CONTACTS;
+    } else {
+        want = row->kind == TG_MTPROTO_PEER_KIND_BROADCAST
+                   ? TG_MTPROTO_FOLDER_BROADCASTS
+               : row->kind == TG_MTPROTO_PEER_KIND_GROUP
+                   ? TG_MTPROTO_FOLDER_GROUPS
+                   : TG_MTPROTO_FOLDER_GROUPS | TG_MTPROTO_FOLDER_BROADCASTS;
+    }
+    if ((f->flags & want) == 0UL) {
+        return 0;
+    }
+    if ((f->flags & TG_MTPROTO_FOLDER_EXCLUDE_MUTED) != 0UL && row->muted) {
+        return 0;
+    }
+    if ((f->flags & TG_MTPROTO_FOLDER_EXCLUDE_READ) != 0UL &&
+        row->unread == 0UL && !row->unread_mark) {
+        return 0;
+    }
+    if ((f->flags & TG_MTPROTO_FOLDER_EXCLUDE_ARCHIVED) != 0UL && archived) {
+        return 0;
+    }
+    return 1;
+}
+
+/* The list keeps the rows the folder holds, its pinned chats first in the
+   folder's order (marked pinned in place of Telegram's own pins). */
+static void tg_gui_folder_filter(const tg_mtproto_folder_list *list,
+                                 const tg_mtproto_folder *f,
+                                 tg_chat_list_row *rows, int *count)
+{
+    int out = 0;
+    int j;
+    unsigned long p;
+
+    for (j = 0; j < *count; ++j) {
+        int archived =
+            rows[j].index != TG_GUI_SAVED_PEER_INDEX &&
+            tg_gui_archived_find(rows[j].is_user, rows[j].peer_id_hi,
+                                 rows[j].peer_id_lo) >= 0;
+
+        if (tg_gui_folder_contains(list, f, &rows[j], archived)) {
+            if (out != j) {
+                rows[out] = rows[j];
+            }
+            rows[out].pinned = 0;
+            ++out;
+        }
+    }
+    *count = out;
+    out = 0;
+    for (p = 0UL; p < f->pinned_n && out < *count; ++p) {
+        for (j = out; j < *count; ++j) {
+            if (tg_gui_folder_peer_in(&list->peers[f->first + p], 1UL,
+                                      &rows[j])) {
+                tg_chat_list_row moved = rows[j];
+
+                memmove(&rows[out + 1], &rows[out],
+                        (size_t)(j - out) * sizeof(rows[0]));
+                rows[out] = moved;
+                rows[out].pinned = 1;
+                ++out;
+                break;
+            }
+        }
+    }
+}
+
+/* The folder on show filters the list (not over the Archive). */
+static void tg_gui_folder_apply(tg_chat_list_row *rows, int *count)
+{
+    const tg_mtproto_folder *f;
+
+    if (tg_gui_archive_view) {
+        return;
+    }
+    f = tg_gui_folder_current();
+    if (f != 0) {
+        tg_gui_folder_filter(&tg_gui_folders, f, rows, count);
+    }
+}
+
+/* The folders in Telegram's order, "All chats" (k = 0 when Telegram puts
+   it first, as it does unless the user moved it) where the default stands:
+   *at gets the folder index for the k-th entry, -1 for All chats. Returns
+   the number of entries, 0 when the account has no folders. */
+static int tg_gui_folder_entry(int k, long *at)
+{
+    unsigned long i;
+    int n = 0;
+    int have_default = 0;
+
+    if (tg_gui_folders.count == 0UL) {
+        return 0;
+    }
+    for (i = 0UL; i < tg_gui_folders.count; ++i) {
+        have_default = have_default || tg_gui_folders.folders[i].is_default;
+    }
+    if (!have_default) {
+        if (k == 0) {
+            *at = -1L;
+        }
+        ++n;
+    }
+    for (i = 0UL; i < tg_gui_folders.count; ++i) {
+        if (n == k) {
+            *at = tg_gui_folders.folders[i].is_default ? -1L : (long)i;
+        }
+        ++n;
+    }
+    return n == 1 ? 0 : n; /* All chats alone: no folders */
+}
+
+int tg_gui_session_folder_count(void)
+{
+    long at = 0L;
+
+    return tg_gui_folder_entry(-1, &at);
+}
+
+/* The k-th entry's title, as Telegram wrote it (UTF-8), "" for All chats. */
+const char *tg_gui_session_folder_title(int k)
+{
+    long at = -1L;
+
+    if (k < 0 || k >= tg_gui_folder_entry(k, &at) || at < 0L) {
+        return "";
+    }
+    return tg_gui_folders.folders[at].title;
+}
+
+int tg_gui_session_folder_current(void)
+{
+    int n;
+    int k;
+    long at;
+    const tg_mtproto_folder *f;
+
+    tg_gui_folder_load_choice();
+    f = tg_gui_folder_current();
+    n = tg_gui_session_folder_count();
+    for (k = 0; k < n; ++k) {
+        at = -1L;
+        (void)tg_gui_folder_entry(k, &at);
+        if (f == 0 ? at < 0L : (at >= 0L && &tg_gui_folders.folders[at] == f)) {
+            return k;
+        }
+    }
+    return 0;
+}
+
+/* The k-th entry becomes the folder on show, kept for the next start.
+   0 when there is no such entry. */
+static int tg_gui_folder_choose(int k)
+{
+    long at = -1L;
+    int n = tg_gui_folder_entry(k, &at);
+
+    if (n == 0 || k < 0 || k >= n) {
+        return 0;
+    }
+    tg_gui_folder_load_choice();
+    tg_gui_folder_id = at < 0L ? 0UL : tg_gui_folders.folders[at].id;
+    tg_gui_folder_save_choice();
+    return 1;
+}
+
+static void tg_gui_session_reload_chats(void);
+
+void tg_gui_session_folder_select(int k)
+{
+    if (tg_gui_folder_choose(k)) {
+        tg_gui_session_reload_chats();
+    }
+}
+
+#if !defined(TG_NO_SELFTEST)
+/* A folder of contacts and groups without the muted ones, a person pinned
+   in it, a channel named in it and a contact left out: the list keeps the
+   pinned person first, then the contact, the group and the channel. The
+   entries put All chats where Telegram's default stands. */
+static int tg_gui_folder_self_test(void)
+{
+    static tg_mtproto_folder_list list;
+    static tg_chat_list_row rows[9];
+    static const struct {
+        int is_user;
+        unsigned long id;
+        int kind;
+        int bot;
+        int muted;
+    } spec[9] = {
+        { 1, 1UL, TG_MTPROTO_PEER_KIND_CONTACT, 0, 0 },
+        { 1, 2UL, TG_MTPROTO_PEER_KIND_CONTACT, 0, 0 }, /* excluded */
+        { 1, 3UL, TG_MTPROTO_PEER_KIND_PERSON, 0, 0 },
+        { 1, 4UL, TG_MTPROTO_PEER_KIND_PERSON, 1, 0 },  /* a bot */
+        { 0, 6UL, TG_MTPROTO_PEER_KIND_GROUP, 0, 0 },
+        { 0, 7UL, TG_MTPROTO_PEER_KIND_GROUP, 0, 1 },   /* muted */
+        { 0, 9UL, TG_MTPROTO_PEER_KIND_BROADCAST, 0, 0 }, /* included */
+        { 1, 5UL, TG_MTPROTO_PEER_KIND_PERSON, 0, 0 },  /* pinned */
+        { 1, 8UL, TG_MTPROTO_PEER_KIND_CONTACT, 0, 0 }  /* Saved Messages */
+    };
+    static const unsigned long want[4] = { 5UL, 1UL, 6UL, 9UL };
+    tg_mtproto_folder_list saved_list;
+    unsigned long saved_id = tg_gui_folder_id;
+    int saved_loaded = tg_gui_folder_loaded;
+    long at = 0L;
+    int count = 9;
+    int ok = 1;
+    int j;
+
+    memset(&list, 0, sizeof(list));
+    memset(rows, 0, sizeof(rows));
+    for (j = 0; j < 9; ++j) {
+        rows[j].index = (unsigned long)j + 1UL;
+        rows[j].is_user = spec[j].is_user;
+        rows[j].peer_id_lo = spec[j].id;
+        rows[j].kind = spec[j].kind;
+        rows[j].is_bot = spec[j].bot;
+        rows[j].muted = spec[j].muted;
+        rows[j].pinned = j == 0; /* Telegram's own pin: not the folder's */
+    }
+    rows[8].index = TG_GUI_SAVED_PEER_INDEX;
+    list.count = 2UL;
+    list.folders[0].id = 2UL;
+    list.folders[0].flags = TG_MTPROTO_FOLDER_CONTACTS |
+                            TG_MTPROTO_FOLDER_GROUPS |
+                            TG_MTPROTO_FOLDER_EXCLUDE_MUTED;
+    strcpy(list.folders[0].title, "Work");
+    list.folders[0].first = 0UL;
+    list.folders[0].pinned_n = 1UL;
+    list.folders[0].include_n = 1UL;
+    list.folders[0].exclude_n = 1UL;
+    list.folders[1].is_default = 1;
+    list.peer_count = 3UL;
+    list.peers[0].constructor = TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    list.peers[0].id_lo = 5UL;
+    list.peers[1].constructor = TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+    list.peers[1].id_lo = 9UL;
+    list.peers[2].constructor = TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    list.peers[2].id_lo = 2UL;
+    tg_gui_folder_filter(&list, &list.folders[0], rows, &count);
+    if (count != 4) {
+        ok = 0;
+    }
+    for (j = 0; ok && j < 4; ++j) {
+        if (rows[j].peer_id_lo != want[j] || rows[j].pinned != (j == 0)) {
+            ok = 0;
+        }
+    }
+    if (!ok) {
+        puts("probe self-test: a chat folder filters the list wrong");
+        return 2;
+    }
+    saved_list = tg_gui_folders;
+    tg_gui_folders = list;
+    tg_gui_folder_loaded = 1;
+    tg_gui_folder_id = 2UL;
+    if (tg_gui_session_folder_count() != 2 ||
+        strcmp(tg_gui_session_folder_title(0), "Work") != 0 ||
+        tg_gui_session_folder_title(1)[0] != '\0' ||
+        tg_gui_session_folder_current() != 0 ||
+        tg_gui_folder_entry(1, &at) != 2 || at != -1L) {
+        ok = 0;
+    }
+    tg_gui_folders.folders[1].is_default = 0; /* no default: All chats first */
+    tg_gui_folders.count = 1UL;
+    if (ok && (tg_gui_session_folder_count() != 2 ||
+               tg_gui_session_folder_title(0)[0] != '\0' ||
+               tg_gui_session_folder_current() != 1)) {
+        ok = 0;
+    }
+    tg_gui_folders.count = 0UL; /* no folders at all */
+    if (ok && (tg_gui_session_folder_count() != 0 ||
+               tg_gui_folder_current() != 0)) {
+        ok = 0;
+    }
+    tg_gui_folders = saved_list;
+    tg_gui_folder_id = saved_id;
+    tg_gui_folder_loaded = saved_loaded;
+    if (!ok) {
+        puts("probe self-test: the chat folders' entries are wrong");
+        return 2;
+    }
+    return 0;
+}
+#endif
+
 static int tg_gui_session_fetch_pins(FILE *stream);
 static int tg_gui_session_fetch_marks(FILE *stream);
 static int tg_gui_session_fetch_drafts(FILE *stream);
-static void tg_gui_session_reload_chats(void);
+static int tg_gui_session_fetch_folders(FILE *stream);
 
 #if !defined(TG_NO_SELFTEST)
 /* Pins move their rows to the top in Telegram's order and mark them; the
@@ -30504,6 +31094,8 @@ int tg_gui_session_project_cached(const char *peer_cache_file,
                                      rows, TG_CHAT_LIST_MAX, &missing, 0, 0);
     tg_gui_saved_messages_row(rows, &count, TG_CHAT_LIST_MAX);
     tg_gui_pins_apply(rows, count);
+    tg_gui_folder_load_choice();
+    tg_gui_folder_apply(rows, &count);
     if (tg_gui_session_state.driver.on_chat_list_changed != 0 && count > 0) {
         tg_gui_session_state.driver.on_chat_list_changed(
             tg_gui_session_state.driver.ctx, rows, count);
@@ -30703,6 +31295,7 @@ int tg_gui_session_open(const char *api_file, const char *auth_file,
                                          0, 0);
         tg_gui_saved_messages_row(rows, &count, TG_CHAT_LIST_MAX);
         tg_gui_pins_apply(rows, count);
+        tg_gui_folder_apply(rows, &count);
         if (tg_gui_session_state.driver.on_chat_list_changed != 0 &&
             count > 0) {
             tg_gui_session_state.driver.on_chat_list_changed(
@@ -30720,6 +31313,8 @@ int tg_gui_session_open(const char *api_file, const char *auth_file,
         int marks_ok = tg_gui_session_fetch_marks(stream) == 0 &&
                        tg_gui_mark_count > 0;
         int drafts_ok = tg_gui_session_fetch_drafts(stream) == 0;
+        int folders_ok = tg_gui_session_fetch_folders(stream) == 0 &&
+                         tg_gui_folders.count > 0UL;
 
 #if !defined(TG_NO_GUI)
         drafts_ok = drafts_ok && tg_gui_draft_count > 0;
@@ -30729,7 +31324,7 @@ int tg_gui_session_open(const char *api_file, const char *auth_file,
         drafts_ok = 0;
 #endif
         /* ...and the Archive's band, when there is an Archive. */
-        if (pins_ok || marks_ok || drafts_ok ||
+        if (pins_ok || marks_ok || drafts_ok || folders_ok ||
             tg_gui_archive_folder_listed ||
             tg_gui_session_archived_count() > 0) {
             tg_gui_session_reload_chats();
@@ -32544,10 +33139,35 @@ static void tg_gui_archive_band_set(tg_gui_state *g)
     unsigned long unmuted = 0UL;
 
     (void)tg_mtproto_archive_unread(&muted, &unmuted);
-    g->archive_band = tg_gui_archive_folder_listed ||
-                      tg_gui_session_archived_count() > 0;
+    /* Inside a folder the Archive is not a band: the folder says whether
+       its archived chats show. */
+    g->archive_band = (tg_gui_archive_folder_listed ||
+                       tg_gui_session_archived_count() > 0) &&
+                      (tg_gui_archive_view || tg_gui_folder_current() == 0);
     g->archive_unread = tg_gui_archive_folder_listed ? muted + unmuted : 0UL;
     g->archive_unread_loud = tg_gui_archive_folder_listed && unmuted > 0UL;
+}
+
+/* The folder band over the list: there when the account has folders and
+   the list is not the Archive, with the name of the folder on show. */
+static void tg_gui_folder_band_set(tg_gui_state *g)
+{
+#if defined(TG_NO_GUI)
+    (void)g;
+#else
+    int n = tg_gui_session_folder_count();
+
+    g->folder_band = n > 0 && !tg_gui_archive_view;
+    g->folder_label[0] = '\0';
+    if (g->folder_band) {
+        int k = tg_gui_session_folder_current();
+
+        if (k > 0 || tg_gui_session_folder_title(k)[0] != '\0') {
+            tg_gui_driver_text_from_utf8(g->folder_label, sizeof(g->folder_label),
+                                  tg_gui_session_folder_title(k));
+        }
+    }
+#endif
 }
 
 /* Re-project the peer cache into the GUI sidebar (after it changed, e.g. a search
@@ -32621,6 +33241,7 @@ static void tg_gui_session_reload_chats(void)
         }
     }
     tg_gui_pins_apply(rows, count);
+    tg_gui_folder_apply(rows, &count);
     if (tg_gui_archive_view && tg_gui_archive_partial) {
         /* A larger Archive than its view: the rest one click away. */
         tg_gui_archive_more_row(rows, &count, TG_CHAT_LIST_MAX);
@@ -32634,6 +33255,7 @@ static void tg_gui_session_reload_chats(void)
         tg_gui_session_state.gui_driver.state->archive_view =
             tg_gui_archive_view;
         tg_gui_archive_band_set(tg_gui_session_state.gui_driver.state);
+        tg_gui_folder_band_set(tg_gui_session_state.gui_driver.state);
     }
     tg_gui_session_reselect_open();
 }
@@ -33685,6 +34307,76 @@ static int tg_gui_session_fetch_marks(FILE *stream)
     return 0;
 }
 
+/* Read the chat folders into tg_gui_folders, on the given connection (the
+   window's or the text client's). 0 = read (an account may have none),
+   non-zero = the request failed and the old folders stay. */
+static int tg_folders_fetch(const char *host, const char *port,
+                            const char *api_id, const char *auth_file,
+                            const char *dc_id_text,
+                            tg_mtproto_auth_context *context, FILE *stream)
+{
+    unsigned char query[8];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    static tg_mtproto_folder_list read;
+    static const char label[] = "mtproto messages.getDialogFilters";
+    FILE *quiet;
+    int rc;
+
+    if (stream == 0) {
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_messages_get_dialog_filters(&writer) !=
+        TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    memset(&result, 0, sizeof(result));
+    rc = tg_mtproto_send_saved_query_on_context(
+        host, port, api_id, auth_file, dc_id_text, context, query,
+        writer.length, &result, quiet, label, 16U);
+    if (rc == 0 &&
+        result.result_constructor == TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
+        (void)tg_mtproto_print_rpc_error(label, &result, quiet);
+        rc = 1;
+    }
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0) {
+        rc = 1;
+    }
+    if (rc == 0 &&
+        tg_mtproto_parse_dialog_filters(result.result_constructor,
+                                        result.result_body,
+                                        result.result_body_length,
+                                        &read) != TG_MTPROTO_TL_OK) {
+        rc = 1;
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    tg_gui_folders = read;
+    return 0;
+}
+
+static int tg_gui_session_fetch_folders(FILE *stream)
+{
+    int rc;
+
+    if (!tg_gui_session_state.open || stream == 0) {
+        return 2;
+    }
+    rc = tg_folders_fetch(tg_gui_session_state.host, tg_gui_session_state.port,
+                          tg_gui_session_state.api_id,
+                          tg_gui_session_state.auth_file,
+                          tg_gui_session_state.dc_id_text,
+                          &tg_gui_session_state.context, stream);
+    if (rc != 0) {
+        tg_gui_log("folders: fetch failed");
+    }
+    return rc;
+}
+
 /* Reads every draft Telegram holds (messages.getAllDrafts: an Updates
    with one updateDraftMessage per chat) and replaces the ones kept here.
    0 = read, anything else = the drafts stay as they were. */
@@ -34537,6 +35229,7 @@ int tg_gui_session_reload_chat_list(FILE *stream)
         (void)tg_gui_session_fetch_pins(stream); /* pins changed elsewhere */
         (void)tg_gui_session_fetch_marks(stream); /* and the unread marks */
         (void)tg_gui_session_fetch_drafts(stream); /* and the drafts */
+        (void)tg_gui_session_fetch_folders(stream); /* and the folders */
         (void)tg_gui_session_archive_refresh(stream); /* and the Archive */
         tg_gui_session_reload_chats();
         return 0;
@@ -40451,6 +41144,9 @@ int tg_gui_session_message_sender(unsigned long message_id, char *emsg,
     entry.access_hash_lo = user.access_hash_lo;
     entry.has_access_hash = 1;
     entry.is_bot = user.is_bot;
+    entry.kind = (user.flags & (1UL << 11)) != 0UL
+                     ? TG_MTPROTO_PEER_KIND_CONTACT
+                     : TG_MTPROTO_PEER_KIND_PERSON;
     sprintf(entry.title, "%.60s%s%.60s", user.first_name,
             user.first_name[0] != '\0' && user.last_name[0] != '\0' ? " "
                                                                      : "",
@@ -50792,6 +51488,7 @@ static int tg_gui_session_apply_list_mark_updates(FILE *stream)
     (void)stream;
     tg_chat_pins_stale = 0;
     tg_chat_marks_stale = 0;
+    tg_chat_folders_stale = 0;
     return 0;
 #else
     tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
@@ -50803,8 +51500,9 @@ static int tg_gui_session_apply_list_mark_updates(FILE *stream)
             TG_GUI_ARCHIVE_COUNT_SECONDS) {
         tg_chat_pins_stale = 1;
     }
-    if ((!tg_chat_pins_stale && !tg_chat_marks_stale) || stream == 0 ||
-        gst == 0 || gst->in_search || gst->in_filter ||
+    if ((!tg_chat_pins_stale && !tg_chat_marks_stale &&
+         !tg_chat_folders_stale) ||
+        stream == 0 || gst == 0 || gst->in_search || gst->in_filter ||
         gst->forward_pick_active || gst->ctx_visible) {
         return 0;
     }
@@ -50816,7 +51514,11 @@ static int tg_gui_session_apply_list_mark_updates(FILE *stream)
         tg_chat_marks_stale = 0;
         (void)tg_gui_session_fetch_marks(stream);
     }
-    tg_gui_log("list: pins or unread marks changed, read again");
+    if (tg_chat_folders_stale) {
+        tg_chat_folders_stale = 0;
+        (void)tg_gui_session_fetch_folders(stream);
+    }
+    tg_gui_log("list: pins, marks or folders changed, read again");
     tg_gui_session_reload_chats();
     return 1;
 #endif

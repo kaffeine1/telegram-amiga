@@ -35,6 +35,20 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   catalogs), made with an LLM like the other nine; a reading by Polish
   speakers is welcome. scripts/catalog.py writes and reads catalogs in
   the set their "## codeset" line names.
+- Chat folders: the folders made on Telegram (on the phone or another
+  client) are read when Amigram starts, on Reload chat list and when
+  they change elsewhere. With folders, a thin band over the list reads
+  "Folder: All chats" or the folder's name; a click on it lists them
+  (up to twelve), and Next folder (Amiga+.) and Previous folder
+  (Amiga+,) in the Chats menu go through all of them. A folder shows
+  the chats it names and the kinds it takes (contacts, other people,
+  groups, channels, bots), less the muted, read or archived ones when
+  it says so, its pinned chats first in its order. The choice is kept
+  in data/telegram-folder.txt for the next start. The text client has
+  /folders and /folder n, which filters /list. Only the chats the list
+  already holds show: a chat the folder names but the list lacks comes
+  with Reload chat list or a search. Folders are not made or changed
+  here, and a row is not dragged inside a folder.
 
 ### Changed
 - An update fetches only the translations of the languages chosen in the

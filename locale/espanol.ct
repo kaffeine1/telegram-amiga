@@ -4594,3 +4594,36 @@ Caracteres: %s al próximo inicio
 MSG_ST_COULD_NOT_SAVE_CHARSET
 No se pudo guardar el juego de caracteres
 ; Could not save the character set
+MSG_G_FOLDER_BAND
+Carpeta: %s
+; Folder: %s
+MSG_G_ALL_CHATS
+Todos los chats
+; All chats
+MSG_MENU_FOLDER_NEXT
+Carpeta siguiente
+; Next folder
+MSG_MENU_FOLDER_PREV
+Carpeta anterior
+; Previous folder
+MSG_ST_NO_CHAT_FOLDERS
+Esta cuenta no tiene carpetas de chats
+; This account has no chat folders
+MSG_T_HELP_FOLDERS
+  /folders       tus carpetas de chats; /folder n muestra una
+;   /folders       your chat folders; /folder n shows one
+MSG_T_USE_FOLDER_N
+Usa /folder n, con n como las numera /folders
+; Use /folder n, with n as /folders numbers them
+MSG_T_COULD_NOT_READ_THE_FOLDERS
+No se pudieron leer las carpetas ahora
+; Could not read the chat folders now
+MSG_T_NO_CHAT_FOLDERS
+Esta cuenta no tiene carpetas de chats.\n
+; This account has no chat folders.\n
+MSG_T_CHAT_FOLDERS
+Carpetas de chats:
+; Chat folders:
+MSG_T_FOLDER_N_SHOWS_ONE
+/folder n muestra solo sus chats en /list.\n
+; /folder n shows only its chats in /list.\n

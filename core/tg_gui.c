@@ -3545,11 +3545,53 @@ static int tg_gui_archive_band_h(const tg_gui_state *state, int nav_lh)
     return nav_lh + 6;
 }
 
-/* Where the chat rows start in the sidebar: under the search box and the
-   Archive's band. Shared by the painter, the clicks and the drops. */
+/* Height of the folder band, 0 when it is not shown: over the main list
+   when the account has chat folders, not over the Archive and not where
+   the Archive's band steps aside. */
+static int tg_gui_folder_band_h(const tg_gui_state *state, int nav_lh)
+{
+    if (state == 0 || !state->folder_band || state->archive_view ||
+        state->in_search || state->in_filter || state->topic_view ||
+        state->forward_pick_active || state->mode != TG_GUI_MODE_CHAT) {
+        return 0;
+    }
+    return nav_lh + 6;
+}
+
+/* Where the chat rows start in the sidebar: under the search box, the
+   folder band and the Archive's band. Shared by the painter, the clicks
+   and the drops. */
 static int tg_gui_sidebar_list_top(const tg_gui_state *state, int nav_lh)
 {
-    return nav_lh + 10 + tg_gui_archive_band_h(state, nav_lh);
+    return nav_lh + 10 + tg_gui_folder_band_h(state, nav_lh) +
+           tg_gui_archive_band_h(state, nav_lh);
+}
+
+/* The folder band: "Folder: Work" (or "Folder: All chats") in the dim pen,
+   and a small down arrow at the right: a click opens the list. */
+static void tg_gui_paint_folder_band(const tg_gui_state *state,
+                                     tg_gui_backend *backend, int y,
+                                     int band_h, int width)
+{
+    char label[80];
+    int base = tg_gui_navigation_baseline(backend, y, band_h);
+    int ax = width - 18;
+    int ay = y + band_h / 2 - 2;
+    int k;
+
+    backend->fill_rect(backend, TG_GUI_PEN_SURFACE,
+                       tg_gui_make_rect(0, y, width, band_h));
+    sprintf(label, TG_STR(MSG_G_FOLDER_BAND),
+            state->folder_label[0] != '\0' ? state->folder_label
+                                            : TG_STR(MSG_G_ALL_CHATS));
+    tg_gui_draw_clipped(backend, TG_GUI_PEN_TEXT_DIM, 10, base, label,
+                        width - 10 - 26);
+    for (k = 0; k < 4; ++k) { /* a small triangle pointing down */
+        backend->fill_rect(backend, TG_GUI_PEN_TEXT_DIM,
+                           tg_gui_make_rect(ax + k, ay + k, 7 - 2 * k, 1));
+    }
+    backend->fill_rect(backend, TG_GUI_PEN_SELECT,
+                       tg_gui_make_rect(0, y + band_h - 1, width, 1));
 }
 
 /* The band: "Archived chats" in the dim pen and, when something in the
@@ -3622,11 +3664,16 @@ static void tg_gui_paint_sidebar(const tg_gui_state *state,
 
     tg_gui_paint_search_box(state, backend);
     {
+        int folder_h = tg_gui_folder_band_h(state, lh);
         int band_h = tg_gui_archive_band_h(state, lh);
 
+        if (folder_h > 0) {
+            tg_gui_paint_folder_band(state, backend, lh + 10, folder_h,
+                                     sidebar_w);
+        }
         if (band_h > 0) {
-            tg_gui_paint_archive_band(state, backend, lh + 10, band_h,
-                                      sidebar_w, lh);
+            tg_gui_paint_archive_band(state, backend, lh + 10 + folder_h,
+                                      band_h, sidebar_w, lh);
         }
     }
     /* below the search box and the Archive's band: the chat rows */
@@ -7272,6 +7319,10 @@ int tg_gui_hit_test(const tg_gui_state *state, int width, int height, int lh,
 
         search_h = tg_gui_sidebar_list_top(state, nav_lh);
         row_h = (2 * nav_lh) + 12;
+        if (y >= nav_lh + 10 &&
+            y < nav_lh + 10 + tg_gui_folder_band_h(state, nav_lh)) {
+            return TG_GUI_HIT_FOLDER; /* the folder band */
+        }
         if (y >= nav_lh + 10 && y < search_h) {
             return TG_GUI_HIT_ARCHIVE; /* the Archive's band */
         }
@@ -8143,6 +8194,30 @@ void tg_gui_scheduled_menu_open(tg_gui_state *state, int lh)
     state->ctx_visible = 1;
 }
 
+void tg_gui_folder_menu_open(tg_gui_state *state, int lh)
+{
+    int nav_lh;
+
+    if (state == 0 || state->poll_item_count <= 0) {
+        return;
+    }
+    nav_lh = tg_gui_navigation_line_height(state, lh);
+    state->ctx_attach = 0;
+    state->ctx_react = 0;
+    state->ctx_poll = 4;
+    state->ctx_chat = 0;
+    state->ctx_sender[0] = '\0';
+    state->ctx_msg = -1;
+    state->ctx_msg_id = 0UL;
+    state->ctx_hover = -1;
+    state->ctx_w = 0;
+    /* under the band, at its left edge */
+    state->ctx_x = 10;
+    state->ctx_y = nav_lh + 10 + tg_gui_folder_band_h(state, nav_lh);
+    state->ctx_open_y = state->ctx_y;
+    state->ctx_visible = 1;
+}
+
 int tg_gui_may_start_iconified(int mode, int session_open)
 {
     return mode == TG_GUI_MODE_CHAT && session_open != 0;
@@ -8452,8 +8527,9 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
 {
     int n = 0;
 
-    if (state->ctx_attach && state->ctx_poll == 3) {
-        /* Scheduled...: the chat's waiting messages, soonest first */
+    if ((state->ctx_attach && state->ctx_poll == 3) || state->ctx_poll == 4) {
+        /* Scheduled...: the chat's waiting messages, soonest first; or
+           the chat folders, from the folder band */
         while (n < state->poll_item_count && n < TG_GUI_POLL_ITEMS_MAX) {
             labels[n] = state->poll_items[n];
             ids[n] = TG_GUI_CTX_POLL_FIRST + n;
@@ -11842,6 +11918,41 @@ static int tg_gui_archive_band_self_test(void)
     if (!ok) {
         puts("gui self-test: the Archive's band is not where it should be");
         return 2;
+    }
+    /* The folder band goes over the Archive's, which moves one band down;
+       a click on it is the folder band's. Not over the Archive. */
+    {
+        char want[80];
+
+        state->folder_band = 1;
+        tg_gui_copy(state->folder_label, sizeof(state->folder_label),
+                    "Work");
+        sprintf(want, TG_STR(MSG_G_FOLDER_BAND), "Work");
+        record.watch_text[3] = want;
+        for (k = 0; k < 5; ++k) {
+            record.watch_hits[k] = 0;
+        }
+        tg_gui_paint(state, &backend);
+        ok = record.watch_hits[3] == 1 && record.watch_hits[0] == 1 &&
+             record.watch_y[3] < record.watch_y[0] &&
+             record.watch_y[1] == row_y + 2 * (nav + 6) &&
+             tg_gui_hit_test(state, 640, 480, 18, 20, nav + 10) ==
+                 TG_GUI_HIT_FOLDER &&
+             tg_gui_hit_test(state, 640, 480, 18, 20, 2 * nav + 16) ==
+                 TG_GUI_HIT_ARCHIVE &&
+             tg_gui_hit_test(state, 640, 480, 18, 20, 3 * nav + 22) == 0;
+        state->archive_view = 1;
+        record.watch_hits[3] = 0;
+        tg_gui_paint(state, &backend);
+        ok = ok && record.watch_hits[3] == 0;
+        state->archive_view = 0;
+        state->folder_band = 0;
+        state->folder_label[0] = '\0';
+        record.watch_text[3] = 0;
+        if (!ok) {
+            puts("gui self-test: the folder band is not where it should be");
+            return 2;
+        }
     }
     /* The search field's hint, in whatever language: the whole text where
        the field has room for it, never cut to the English one's length. */

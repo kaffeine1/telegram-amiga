@@ -4514,3 +4514,36 @@ Znaki: %s od następnego startu
 MSG_ST_COULD_NOT_SAVE_CHARSET
 Nie udało się zapisać zestawu znaków
 ; Could not save the character set
+MSG_G_FOLDER_BAND
+Folder: %s
+; Folder: %s
+MSG_G_ALL_CHATS
+Wszystkie czaty
+; All chats
+MSG_MENU_FOLDER_NEXT
+Następny folder
+; Next folder
+MSG_MENU_FOLDER_PREV
+Poprzedni folder
+; Previous folder
+MSG_ST_NO_CHAT_FOLDERS
+To konto nie ma folderów czatów
+; This account has no chat folders
+MSG_T_HELP_FOLDERS
+  /folders       twoje foldery czatów; /folder n pokazuje jeden
+;   /folders       your chat folders; /folder n shows one
+MSG_T_USE_FOLDER_N
+Użyj /folder n, n jak numeruje je /folders
+; Use /folder n, with n as /folders numbers them
+MSG_T_COULD_NOT_READ_THE_FOLDERS
+Nie udało się teraz odczytać folderów
+; Could not read the chat folders now
+MSG_T_NO_CHAT_FOLDERS
+To konto nie ma folderów czatów.\n
+; This account has no chat folders.\n
+MSG_T_CHAT_FOLDERS
+Foldery czatów:
+; Chat folders:
+MSG_T_FOLDER_N_SHOWS_ONE
+/folder n pokazuje w /list tylko jego czaty.\n
+; /folder n shows only its chats in /list.\n

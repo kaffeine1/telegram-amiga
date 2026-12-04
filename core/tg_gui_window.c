@@ -20,6 +20,7 @@
 #include "tg_charset.h"
 #include "tg_file.h"
 #include "tg_gui_session.h"
+#include "tg_gui_driver.h"
 #if defined(TG_DIAG_XFER)
 #include "tg_net.h"
 #endif
@@ -1543,6 +1544,8 @@ static int tg_gui_amiga_afa_text_compat(void)
 #define TG_MENU_PROFILE 47
 #define TG_MENU_AREXX_NEWS 48 /* the settings' "Script for new messages..." */
 #define TG_MENU_LANGUAGE 49   /* the settings' "Language..." */
+#define TG_MENU_FOLDER_NEXT 50
+#define TG_MENU_FOLDER_PREV 51
 
 /* Dark-theme palette: one RGB triplet per pen role and per avatar tint. The
    backend resolves the renderer's pen indices to obtained pens here; a future
@@ -8807,6 +8810,10 @@ static struct NewMenu tg_gui_newmenu[] = {
       (APTR)TG_MENU_RELOAD },
     { NM_ITEM,  (STRPTR)"Archived chats", (STRPTR)"A", 0, 0,
       (APTR)TG_MENU_ARCHIVE },
+    { NM_ITEM,  (STRPTR)"Next folder", (STRPTR)".", 0, 0,
+      (APTR)TG_MENU_FOLDER_NEXT },
+    { NM_ITEM,  (STRPTR)"Previous folder", (STRPTR)",", 0, 0,
+      (APTR)TG_MENU_FOLDER_PREV },
     { NM_ITEM,  (STRPTR)"Contacts...", 0, 0, 0,
       (APTR)TG_MENU_CONTACTS },
     { NM_ITEM,  (STRPTR)"New topic...", 0, 0, 0,
@@ -8851,6 +8858,8 @@ static void tg_gui_window_localize_menu(void)
         { MSG_MENU_REMOVE_STR, MSG_MENU_REMOVE },
         { MSG_MENU_RELOAD_STR, MSG_MENU_RELOAD },
         { MSG_MENU_ARCHIVE_STR, MSG_MENU_ARCHIVE },
+        { MSG_MENU_FOLDER_NEXT_STR, MSG_MENU_FOLDER_NEXT },
+        { MSG_MENU_FOLDER_PREV_STR, MSG_MENU_FOLDER_PREV },
         { MSG_MENU_CONTACTS_STR, MSG_MENU_CONTACTS },
         { MSG_MENU_TOPIC_NEW_STR, MSG_MENU_TOPIC_NEW },
         { MSG_MENU_SENDFILE_STR, MSG_MENU_SENDFILE },
@@ -14437,6 +14446,78 @@ static void tg_gui_window_run_search(tg_gui_state *state, tg_gui_backend *backen
 
 /* --- The Archive ---------------------------------------------------------- */
 
+/* The k-th chat folder (wrapping round, for Next and Previous folder)
+   filters the list; the status line names it. Out of the Archive first,
+   which no folder filters. */
+static void tg_gui_window_show_archive(tg_gui_state *state,
+                                       tg_gui_backend *backend, int on);
+
+static void tg_gui_window_folder_pick(tg_gui_state *state,
+                                      tg_gui_backend *backend, int k)
+{
+    char line[96];
+    int n = tg_gui_session_folder_count();
+
+    if (!tg_gui_session_is_open() || state->in_search || state->in_filter ||
+        state->forward_pick_active) {
+        return;
+    }
+    if (n == 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_NO_CHAT_FOLDERS));
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    k = ((k % n) + n) % n;
+    if (state->archive_view) {
+        tg_gui_window_show_archive(state, backend, 0);
+    }
+    tg_gui_session_folder_select(k);
+    tg_locale_format(line, sizeof(line), TG_STR(MSG_G_FOLDER_BAND),
+                     state->folder_label[0] != '\0'
+                         ? state->folder_label
+                         : TG_STR(MSG_G_ALL_CHATS));
+    tg_gui_window_copy(state->status, sizeof(state->status), line);
+    tg_gui_window_paint(state, backend);
+}
+
+/* A click on the folder band: the folders in a menu under it, the one on
+   show marked. */
+static void tg_gui_window_folder_menu(tg_gui_state *state,
+                                      tg_gui_backend *backend, int lh)
+{
+    int n = tg_gui_session_folder_count();
+    int current = tg_gui_session_folder_current();
+    int k;
+
+    if (n <= 0) {
+        return;
+    }
+    if (n > TG_GUI_POLL_ITEMS_MAX) {
+        n = TG_GUI_POLL_ITEMS_MAX;
+    }
+    for (k = 0; k < n; ++k) {
+        const char *title = tg_gui_session_folder_title(k);
+        char *item = state->poll_items[k];
+
+        item[0] = k == current ? '>' : ' ';
+        item[1] = ' ';
+        if (title[0] != '\0') {
+            tg_gui_driver_text_from_utf8(item + 2, TG_GUI_POLL_ITEM_LEN - 2,
+                                         title);
+        } else {
+            tg_gui_window_copy(item + 2, TG_GUI_POLL_ITEM_LEN - 2,
+                               TG_STR(MSG_G_ALL_CHATS));
+        }
+    }
+    state->poll_item_count = n;
+    state->poll_mask = 0UL;
+    state->poll_multiple = 0;
+    tg_gui_folder_menu_open(state, lh);
+    state->ctx_w = tg_gui_context_menu_measure(state, backend);
+    tg_gui_window_paint(state, backend);
+}
+
 /* Show Telegram's Archive in the sidebar (on = 1) or go back to the main
    list (0). Entering reads the Archive from the server first; when that
    fails the archived chats already known are shown. The open chat stays
@@ -18818,6 +18899,8 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                 case 'S': key_menu_action = (APTR)TG_MENU_FINDCHAT; break;
                 case 'G': key_menu_action = (APTR)TG_MENU_FINDALL; break;
                 case 'A': key_menu_action = (APTR)TG_MENU_ARCHIVE; break;
+                case '.': key_menu_action = (APTR)TG_MENU_FOLDER_NEXT; break;
+                case ',': key_menu_action = (APTR)TG_MENU_FOLDER_PREV; break;
                 case 'T': key_menu_action = (APTR)TG_MENU_SETTINGS; break;
                 default: break; /* unknown shortcut: swallowed, never typed */
                 }
@@ -19764,6 +19847,13 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         } else if (ud == (APTR)TG_MENU_ARCHIVE) {
                             tg_gui_window_show_archive(
                                 state, &backend, !state->archive_view);
+                        } else if (ud == (APTR)TG_MENU_FOLDER_NEXT ||
+                                   ud == (APTR)TG_MENU_FOLDER_PREV) {
+                            tg_gui_window_folder_pick(
+                                state, &backend,
+                                tg_gui_session_folder_current() +
+                                    (ud == (APTR)TG_MENU_FOLDER_NEXT ? 1
+                                                                      : -1));
                         } else if (ud == (APTR)TG_MENU_TOPIC_NEW) {
                             tg_gui_window_topic_new(state, &ctx, &backend);
                         } else if (ud == (APTR)TG_MENU_SENDFILE) {
@@ -21478,6 +21568,12 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         tg_gui_window_send_later(state, &ctx, &backend);
                     } else if (it == TG_GUI_CTX_SCHEDULED) {
                         tg_gui_window_scheduled(state, &backend, ctx.line_h);
+                    } else if (was_poll == 4 &&
+                               it >= TG_GUI_CTX_POLL_FIRST &&
+                               it < TG_GUI_CTX_POLL_FIRST +
+                                        state->poll_item_count) {
+                        tg_gui_window_folder_pick(state, &backend,
+                                                  it - TG_GUI_CTX_POLL_FIRST);
                     } else if (was_poll == 3 &&
                                it >= TG_GUI_CTX_POLL_FIRST &&
                                it < TG_GUI_CTX_POLL_FIRST +
@@ -22034,6 +22130,11 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         state->drag_active = 0;
                         state->drag_press_y = hy;
                         state->drag_cur_y = hy;
+                    } else if (hit == TG_GUI_HIT_FOLDER) {
+                        tg_gui_window_folder_menu(state, &backend,
+                                                  ctx.line_h);
+                        picked_secs = msg_secs; /* swallow the second click */
+                        picked_micros = msg_micros;
                     } else if (hit == TG_GUI_HIT_ARCHIVE) {
                         /* The band: "Archived chats" opens the Archive, as
                            Amiga+A does; over the Archive, "Back to chats"
@@ -22376,7 +22477,9 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         if (dy < 0) {
                             dy = -dy;
                         }
-                        if (dy >= thresh) {
+                        /* Not inside a folder: its order and its pins are
+                           the folder's, not the list's. */
+                        if (dy >= thresh && state->folder_label[0] == '\0') {
                             state->drag_active = 1;
                         }
                     }

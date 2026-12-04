@@ -4597,3 +4597,36 @@ Merkistö: %s ensi käynnistyksestä
 MSG_ST_COULD_NOT_SAVE_CHARSET
 Merkistöä ei voitu tallentaa
 ; Could not save the character set
+MSG_G_FOLDER_BAND
+Kansio: %s
+; Folder: %s
+MSG_G_ALL_CHATS
+Kaikki keskustelut
+; All chats
+MSG_MENU_FOLDER_NEXT
+Seuraava kansio
+; Next folder
+MSG_MENU_FOLDER_PREV
+Edellinen kansio
+; Previous folder
+MSG_ST_NO_CHAT_FOLDERS
+Tilillä ei ole keskustelukansioita
+; This account has no chat folders
+MSG_T_HELP_FOLDERS
+  /folders       keskustelukansiosi; /folder n näyttää yhden
+;   /folders       your chat folders; /folder n shows one
+MSG_T_USE_FOLDER_N
+Käytä /folder n, n kuten /folders numeroi
+; Use /folder n, with n as /folders numbers them
+MSG_T_COULD_NOT_READ_THE_FOLDERS
+Keskustelukansioita ei voitu lukea nyt
+; Could not read the chat folders now
+MSG_T_NO_CHAT_FOLDERS
+Tilillä ei ole keskustelukansioita.\n
+; This account has no chat folders.\n
+MSG_T_CHAT_FOLDERS
+Keskustelukansiot:
+; Chat folders:
+MSG_T_FOLDER_N_SHOWS_ONE
+/folder n näyttää /list-luettelossa vain sen keskustelut.\n
+; /folder n shows only its chats in /list.\n

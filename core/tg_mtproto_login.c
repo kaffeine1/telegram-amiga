@@ -51,6 +51,19 @@
 #define TG_CHANNELS_READ_HISTORY_CONSTRUCTOR 0xcc104937UL
 #define TG_MESSAGES_MARK_DIALOG_UNREAD_CONSTRUCTOR 0x8c5006f8UL
 #define TG_MESSAGES_GET_DIALOG_UNREAD_MARKS_CONSTRUCTOR 0x21202222UL
+#define TG_MESSAGES_GET_DIALOG_FILTERS_CONSTRUCTOR 0xefd48c89UL
+#define TG_MESSAGES_DIALOG_FILTERS_CONSTRUCTOR 0x2ad93719UL
+#define TG_DIALOG_FILTER_CONSTRUCTOR 0xaa472651UL
+#define TG_DIALOG_FILTER_DEFAULT_CONSTRUCTOR 0x363293aeUL
+#define TG_DIALOG_FILTER_CHATLIST_CONSTRUCTOR 0x96537bd7UL
+#define TG_TEXT_WITH_ENTITIES_CONSTRUCTOR 0x751f3146UL
+#define TG_INPUT_PEER_EMPTY_CONSTRUCTOR_F 0x7f3b18eaUL
+#define TG_INPUT_PEER_SELF_CONSTRUCTOR_F 0x7da07ec9UL
+#define TG_INPUT_PEER_CHAT_CONSTRUCTOR_F 0x35a95cb9UL
+#define TG_INPUT_PEER_USER_CONSTRUCTOR_F 0xdde8a54cUL
+#define TG_INPUT_PEER_CHANNEL_CONSTRUCTOR_F 0x27bcbbfcUL
+#define TG_INPUT_PEER_USER_FROM_MESSAGE_CONSTRUCTOR_F 0xa87b0a1cUL
+#define TG_INPUT_PEER_CHANNEL_FROM_MESSAGE_CONSTRUCTOR_F 0xbd2a0840UL
 #define TG_MESSAGES_SAVE_DRAFT_CONSTRUCTOR 0x54ae308eUL
 #define TG_MESSAGES_UPDATE_PINNED_MESSAGE_CONSTRUCTOR 0xd2aaf7ecUL
 #define TG_MESSAGES_GET_UNREAD_MENTIONS_CONSTRUCTOR 0xf107e790UL
@@ -6586,6 +6599,11 @@ static int tg_peer_cache_apply_user(tg_mtproto_peer_cache *cache,
     entry->access_hash_lo = user->access_hash_lo;
     entry->is_self = user->is_self;
     entry->is_bot = user->is_bot;
+    if ((user->flags & (1UL << 20)) == 0UL) { /* not min: contact is true */
+        entry->kind = (user->flags & (1UL << 11)) != 0UL
+                          ? TG_MTPROTO_PEER_KIND_CONTACT
+                          : TG_MTPROTO_PEER_KIND_PERSON;
+    }
     tg_peer_cache_copy_user_title(entry, user);
     tg_peer_cache_copy_text(entry->username, sizeof(entry->username),
                             user->username);
@@ -7256,6 +7274,16 @@ static tg_mtproto_tl_status tg_read_chat_leading_from_reader(
                                       access_hash_lo, has_access_hash,
                                       title, username)) {
             return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        if ((flags & (1UL << 12)) == 0UL) { /* not min: broadcast:flags.5 */
+            tg_mtproto_peer_cache_entry *entry = tg_peer_cache_find(
+                cache, TG_PEER_CHANNEL_CONSTRUCTOR, id_hi, id_lo);
+
+            if (entry != 0) {
+                entry->kind = (flags & (1UL << 5)) != 0UL
+                                  ? TG_MTPROTO_PEER_KIND_BROADCAST
+                                  : TG_MTPROTO_PEER_KIND_GROUP;
+            }
         }
         tg_chat_photo_capture(reader, cache, TG_PEER_CHANNEL_CONSTRUCTOR,
                               id_hi, id_lo);
@@ -7937,6 +7965,226 @@ static tg_mtproto_tl_status tg_skip_message_entity_vector(
     tg_mtproto_tl_reader *reader)
 {
     return tg_read_message_entity_vector(reader, 0, 0, 0);
+}
+
+/* --- chat folders (messages.getDialogFilters) ------------------------- */
+
+tg_mtproto_tl_status tg_mtproto_build_messages_get_dialog_filters(
+    tg_mtproto_tl_writer *writer)
+{
+    if (writer == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    return tg_mtproto_tl_write_u32(writer,
+                                   TG_MESSAGES_GET_DIALOG_FILTERS_CONSTRUCTOR);
+}
+
+/* One InputPeer: the chat it names, constructor 0 for the account itself,
+   *empty set for inputPeerEmpty (nothing to keep). The "from message"
+   forms name the user or channel after their message reference. */
+static tg_mtproto_tl_status tg_read_folder_input_peer(
+    tg_mtproto_tl_reader *reader, tg_mtproto_folder_peer *peer, int *empty,
+    int depth)
+{
+    unsigned long constructor;
+    unsigned long scratch_hi;
+    unsigned long scratch_lo;
+    tg_mtproto_folder_peer inner;
+    int inner_empty;
+
+    *empty = 0;
+    memset(peer, 0, sizeof(*peer));
+    if (depth > 2 ||
+        tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    switch (constructor) {
+    case TG_INPUT_PEER_EMPTY_CONSTRUCTOR_F:
+        *empty = 1;
+        return TG_MTPROTO_TL_OK;
+    case TG_INPUT_PEER_SELF_CONSTRUCTOR_F:
+        return TG_MTPROTO_TL_OK;
+    case TG_INPUT_PEER_CHAT_CONSTRUCTOR_F:
+        peer->constructor = TG_MTPROTO_PEER_CHAT_CONSTRUCTOR;
+        return tg_mtproto_tl_read_u64(reader, &peer->id_hi, &peer->id_lo);
+    case TG_INPUT_PEER_USER_CONSTRUCTOR_F:
+    case TG_INPUT_PEER_CHANNEL_CONSTRUCTOR_F:
+        peer->constructor = constructor == TG_INPUT_PEER_USER_CONSTRUCTOR_F
+                                ? TG_MTPROTO_PEER_USER_CONSTRUCTOR
+                                : TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+        if (tg_mtproto_tl_read_u64(reader, &peer->id_hi, &peer->id_lo) !=
+            TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        return tg_mtproto_tl_read_u64(reader, &scratch_hi, &scratch_lo);
+    case TG_INPUT_PEER_USER_FROM_MESSAGE_CONSTRUCTOR_F:
+    case TG_INPUT_PEER_CHANNEL_FROM_MESSAGE_CONSTRUCTOR_F:
+        if (tg_read_folder_input_peer(reader, &inner, &inner_empty,
+                                      depth + 1) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(reader, &scratch_lo) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        peer->constructor =
+            constructor == TG_INPUT_PEER_USER_FROM_MESSAGE_CONSTRUCTOR_F
+                ? TG_MTPROTO_PEER_USER_CONSTRUCTOR
+                : TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+        return tg_mtproto_tl_read_u64(reader, &peer->id_hi, &peer->id_lo);
+    default:
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+}
+
+/* A Vector<InputPeer> into the pool; *n counts what was kept. */
+static tg_mtproto_tl_status tg_read_folder_peers(tg_mtproto_tl_reader *reader,
+                                                 tg_mtproto_folder_list *out,
+                                                 tg_mtproto_folder *folder,
+                                                 unsigned long *n)
+{
+    unsigned long count;
+    unsigned long i;
+
+    *n = 0UL;
+    if (tg_read_vector_count(reader, &count) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    for (i = 0UL; i < count; ++i) {
+        tg_mtproto_folder_peer peer;
+        int empty;
+
+        if (tg_read_folder_input_peer(reader, &peer, &empty, 0) !=
+            TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        if (empty) {
+            continue;
+        }
+        if (out->peer_count >= TG_MTPROTO_FOLDER_PEERS_MAX) {
+            folder->truncated = 1;
+            continue;
+        }
+        out->peers[out->peer_count++] = peer;
+        ++*n;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+/* textWithEntities: the text, cut to the buffer; the styles are read past. */
+static tg_mtproto_tl_status tg_read_folder_title(tg_mtproto_tl_reader *reader,
+                                                 char *title,
+                                                 unsigned long size)
+{
+    unsigned long constructor;
+
+    if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK ||
+        constructor != TG_TEXT_WITH_ENTITIES_CONSTRUCTOR ||
+        tg_read_string_copy_cut(reader, title, size, 0) != TG_MTPROTO_TL_OK ||
+        tg_skip_message_entity_vector(reader) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+static tg_mtproto_tl_status tg_read_dialog_filter(tg_mtproto_tl_reader *reader,
+                                                  tg_mtproto_folder_list *out)
+{
+    unsigned long constructor;
+    unsigned long flags = 0UL;
+    unsigned long scratch;
+    tg_mtproto_folder folder;
+    tg_mtproto_folder_list *keep = out;
+    int chatlist;
+
+    memset(&folder, 0, sizeof(folder));
+    if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (constructor == TG_DIALOG_FILTER_DEFAULT_CONSTRUCTOR) {
+        folder.is_default = 1;
+        if (out->count < TG_MTPROTO_FOLDERS_MAX) {
+            out->folders[out->count++] = folder;
+        } else {
+            out->truncated = 1;
+        }
+        return TG_MTPROTO_TL_OK;
+    }
+    chatlist = constructor == TG_DIALOG_FILTER_CHATLIST_CONSTRUCTOR;
+    if ((!chatlist && constructor != TG_DIALOG_FILTER_CONSTRUCTOR) ||
+        tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(reader, &folder.id) != TG_MTPROTO_TL_OK ||
+        tg_read_folder_title(reader, folder.title, sizeof(folder.title)) !=
+            TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if ((flags & (1UL << 25)) != 0UL && /* emoticon */
+        tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if ((flags & (1UL << 27)) != 0UL && /* color */
+        tg_mtproto_tl_read_u32(reader, &scratch) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    folder.is_chatlist = chatlist;
+    folder.flags = chatlist ? 0UL : flags;
+    folder.first = out->peer_count;
+    if (out->count >= TG_MTPROTO_FOLDERS_MAX) {
+        /* read past it, keeping nothing */
+        static tg_mtproto_folder_list spare;
+
+        out->truncated = 1;
+        spare.peer_count = 0UL;
+        keep = &spare;
+    }
+    if (tg_read_folder_peers(reader, keep, &folder, &folder.pinned_n) !=
+            TG_MTPROTO_TL_OK ||
+        tg_read_folder_peers(reader, keep, &folder, &folder.include_n) !=
+            TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (!chatlist &&
+        tg_read_folder_peers(reader, keep, &folder, &folder.exclude_n) !=
+            TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (keep == out) {
+        out->folders[out->count++] = folder;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+tg_mtproto_tl_status tg_mtproto_parse_dialog_filters(
+    unsigned long constructor,
+    const unsigned char *body,
+    unsigned long body_length,
+    tg_mtproto_folder_list *out)
+{
+    tg_mtproto_tl_reader reader;
+    unsigned long flags;
+    unsigned long count;
+    unsigned long i;
+
+    if (body == 0 || out == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    memset(out, 0, sizeof(*out));
+    tg_mtproto_tl_reader_init(&reader, body, body_length);
+    if (constructor == TG_MESSAGES_DIALOG_FILTERS_CONSTRUCTOR) {
+        if (tg_mtproto_tl_read_u32(&reader, &flags) != TG_MTPROTO_TL_OK ||
+            tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+    } else if (constructor == TG_VECTOR_CONSTRUCTOR) {
+        if (tg_mtproto_tl_read_u32(&reader, &count) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+    } else {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    for (i = 0UL; i < count; ++i) {
+        if (tg_read_dialog_filter(&reader, out) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+    }
+    return TG_MTPROTO_TL_OK;
 }
 
 /* A draft's styles, the reader at their vector: the text takes the same
@@ -17057,6 +17305,101 @@ static int tg_album_self_test(void)
 }
 #endif /* !TG_NO_GUI */
 
+/* The chat folders' reply: "All chats" where it stands, a folder with
+   kinds, an emoticon and three lists (an empty peer left out, the account
+   itself kept), a shared folder whose peer comes "from a message". */
+static int tg_folders_parse_self_test(void)
+{
+    static unsigned char buf[512];
+    static tg_mtproto_folder_list folders;
+    tg_mtproto_tl_writer w;
+    const tg_mtproto_folder *f;
+    int ok = 1;
+
+#define W32(v) ok = ok && tg_mtproto_tl_write_u32(&w, (v)) == TG_MTPROTO_TL_OK
+#define W64(h, l) ok = ok && tg_mtproto_tl_write_u64(&w, (h), (l)) == TG_MTPROTO_TL_OK
+#define WSTR(s) ok = ok && tg_mtproto_tl_write_bytes(&w, (const unsigned char *)(s), \
+                                     (unsigned long)strlen(s)) == TG_MTPROTO_TL_OK
+    tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+    W32(0UL);                 /* messages.dialogFilters flags */
+    W32(TG_VECTOR_CONSTRUCTOR);
+    W32(3UL);
+    W32(TG_DIALOG_FILTER_CONSTRUCTOR);
+    W32((1UL << 2) | (1UL << 11) | (1UL << 25)); /* groups, no muted, emoticon */
+    W32(2UL);
+    W32(TG_TEXT_WITH_ENTITIES_CONSTRUCTOR);
+    WSTR("Work");
+    W32(TG_VECTOR_CONSTRUCTOR);
+    W32(0UL);
+    WSTR("\xf0\x9f\x92\xbc");
+    W32(TG_VECTOR_CONSTRUCTOR); /* pinned */
+    W32(1UL);
+    W32(TG_INPUT_PEER_USER_CONSTRUCTOR_F);
+    W64(0UL, 5UL);
+    W64(0x1234UL, 0x5678UL);
+    W32(TG_VECTOR_CONSTRUCTOR); /* included */
+    W32(3UL);
+    W32(TG_INPUT_PEER_CHANNEL_CONSTRUCTOR_F);
+    W64(0UL, 7UL);
+    W64(0UL, 1UL);
+    W32(TG_INPUT_PEER_EMPTY_CONSTRUCTOR_F);
+    W32(TG_INPUT_PEER_SELF_CONSTRUCTOR_F);
+    W32(TG_VECTOR_CONSTRUCTOR); /* excluded */
+    W32(1UL);
+    W32(TG_INPUT_PEER_CHAT_CONSTRUCTOR_F);
+    W64(0UL, 9UL);
+    W32(TG_DIALOG_FILTER_DEFAULT_CONSTRUCTOR);
+    W32(TG_DIALOG_FILTER_CHATLIST_CONSTRUCTOR);
+    W32(0UL);
+    W32(3UL);
+    W32(TG_TEXT_WITH_ENTITIES_CONSTRUCTOR);
+    WSTR("Shared");
+    W32(TG_VECTOR_CONSTRUCTOR);
+    W32(0UL);
+    W32(TG_VECTOR_CONSTRUCTOR); /* pinned */
+    W32(0UL);
+    W32(TG_VECTOR_CONSTRUCTOR); /* included */
+    W32(1UL);
+    W32(TG_INPUT_PEER_USER_FROM_MESSAGE_CONSTRUCTOR_F);
+    W32(TG_INPUT_PEER_CHANNEL_CONSTRUCTOR_F);
+    W64(0UL, 7UL);
+    W64(0UL, 1UL);
+    W32(42UL);
+    W64(0UL, 11UL);
+#undef W32
+#undef W64
+#undef WSTR
+    ok = ok &&
+         tg_mtproto_parse_dialog_filters(TG_MESSAGES_DIALOG_FILTERS_CONSTRUCTOR,
+                                         buf, w.length, &folders) ==
+             TG_MTPROTO_TL_OK &&
+         folders.count == 3UL && folders.peer_count == 5UL;
+    f = &folders.folders[0];
+    ok = ok && f->id == 2UL && strcmp(f->title, "Work") == 0 &&
+         f->flags == ((1UL << 2) | (1UL << 11) | (1UL << 25)) &&
+         f->pinned_n == 1UL && f->include_n == 2UL && f->exclude_n == 1UL &&
+         folders.peers[0].constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
+         folders.peers[0].id_lo == 5UL &&
+         folders.peers[1].constructor == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
+         folders.peers[2].constructor == 0UL && /* the account itself */
+         folders.peers[3].constructor == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR &&
+         folders.peers[3].id_lo == 9UL;
+    ok = ok && folders.folders[1].is_default;
+    f = &folders.folders[2];
+    ok = ok && f->is_chatlist && f->id == 3UL && f->flags == 0UL &&
+         f->first == 4UL && f->include_n == 1UL && f->exclude_n == 0UL &&
+         folders.peers[4].constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
+         folders.peers[4].id_lo == 11UL;
+    /* cut short: refused, not half read */
+    ok = ok && tg_mtproto_parse_dialog_filters(
+                   TG_MESSAGES_DIALOG_FILTERS_CONSTRUCTOR, buf, w.length - 4UL,
+                   &folders) != TG_MTPROTO_TL_OK;
+    if (!ok) {
+        return 1;
+    }
+    return 0;
+}
+
 int tg_mtproto_login_self_test(void)
 {
     static const unsigned char expected_send_code[] = {
@@ -20211,6 +20554,9 @@ int tg_mtproto_login_self_test(void)
                 marks.count != 1UL ||
                 marks.peers[0].peer_constructor != TG_PEER_USER_CONSTRUCTOR ||
                 marks.peers[0].id_lo != 0x00abcdefUL) {
+                return 2;
+            }
+            if (tg_folders_parse_self_test() != 0) {
                 return 2;
             }
             tg_mtproto_tl_writer_init(&pw, pin_query, sizeof(pin_query));

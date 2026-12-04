@@ -61,6 +61,10 @@
 #define MSG_MENU_CONTACTS_STR "Contacts..."
 #define MSG_MENU_PROFILE 25
 #define MSG_MENU_PROFILE_STR "My profile..."
+#define MSG_MENU_FOLDER_NEXT 26
+#define MSG_MENU_FOLDER_NEXT_STR "Next folder"
+#define MSG_MENU_FOLDER_PREV 27
+#define MSG_MENU_FOLDER_PREV_STR "Previous folder"
 #define MSG_QR_STEP1 30
 #define MSG_QR_STEP1_STR "1. Open Telegram on your phone"
 #define MSG_QR_STEP2 31
@@ -1035,6 +1039,8 @@
 #define MSG_ST_UPDATES_INSTALL_BY_THEMSELVES_STR "Updates install by themselves, if signed"
 #define MSG_ST_UPDATES_ARE_OFFERED_FIRST 565
 #define MSG_ST_UPDATES_ARE_OFFERED_FIRST_STR "Updates are offered before they install"
+#define MSG_ST_NO_CHAT_FOLDERS 566
+#define MSG_ST_NO_CHAT_FOLDERS_STR "This account has no chat folders"
 #define MSG_RQ_OK 600
 #define MSG_RQ_OK_STR "OK"
 #define MSG_RQ_UPDATE_OK 601
@@ -1689,6 +1695,10 @@
 #define MSG_G_DELETED_ACCOUNT_STR "Deleted account"
 #define MSG_G_OPEN_CHAT 1470
 #define MSG_G_OPEN_CHAT_STR "Open chat"
+#define MSG_G_FOLDER_BAND 1471
+#define MSG_G_FOLDER_BAND_STR "Folder: %s"
+#define MSG_G_ALL_CHATS 1472
+#define MSG_G_ALL_CHATS_STR "All chats"
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601
@@ -2953,6 +2963,18 @@
 #define MSG_T_NO_LONGER_IN_YOUR_CONTACTS_STR "No longer in your contacts."
 #define MSG_T_ONLY_A_PERSON_IN_CONTACTS 2400
 #define MSG_T_ONLY_A_PERSON_IN_CONTACTS_STR "Only a person can be in your contacts."
+#define MSG_T_HELP_FOLDERS 2421
+#define MSG_T_HELP_FOLDERS_STR "  /folders       your chat folders; /folder n shows one"
+#define MSG_T_USE_FOLDER_N 2422
+#define MSG_T_USE_FOLDER_N_STR "Use /folder n, with n as /folders numbers them"
+#define MSG_T_COULD_NOT_READ_THE_FOLDERS 2423
+#define MSG_T_COULD_NOT_READ_THE_FOLDERS_STR "Could not read the chat folders now"
+#define MSG_T_NO_CHAT_FOLDERS 2424
+#define MSG_T_NO_CHAT_FOLDERS_STR "This account has no chat folders.\n"
+#define MSG_T_CHAT_FOLDERS 2425
+#define MSG_T_CHAT_FOLDERS_STR "Chat folders:"
+#define MSG_T_FOLDER_N_SHOWS_ONE 2426
+#define MSG_T_FOLDER_N_SHOWS_ONE_STR "/folder n shows only its chats in /list.\n"
 #define MSG_SET_LANGUAGE 2401
 #define MSG_SET_LANGUAGE_STR "Language..."
 #define MSG_SETV_ENGLISH 2402
@@ -2995,6 +3017,6 @@
 #define MSG_ST_COULD_NOT_SAVE_CHARSET_STR "Could not save the character set"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 2420
+#define TG_STRINGS_ID_MAX 2426
 
 #endif

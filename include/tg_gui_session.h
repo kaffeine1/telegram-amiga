@@ -435,6 +435,13 @@ int tg_gui_session_search_global_open(unsigned long hit, FILE *stream);
 int tg_gui_session_archive_view(void);       /* 1: the Archive is on show */
 void tg_gui_session_set_archive_view(int on); /* switches and redraws */
 int tg_gui_session_archived_count(void);     /* archived chats known */
+/* Telegram's chat folders, in its order with All chats among them:
+   count 0 = no folders; title "" = All chats (UTF-8 otherwise); select
+   filters the list by the k-th entry and keeps the choice. */
+int tg_gui_session_folder_count(void);
+const char *tg_gui_session_folder_title(int k);
+int tg_gui_session_folder_current(void);
+void tg_gui_session_folder_select(int k);
 int tg_gui_session_archive_partial(void);    /* 1: the last read was cut short */
 
 /* Reads the Archive from Telegram: the archived chats become openable (they

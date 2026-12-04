@@ -177,6 +177,8 @@ typedef struct tg_chat_list_row {
     int pinned;                         /* pinned on Telegram: listed first */
     int unread_mark;                    /* marked as unread on Telegram */
     int muted;                          /* muted on Telegram right now */
+    int is_bot;                         /* a bot (a user) */
+    int kind;                           /* TG_MTPROTO_PEER_KIND_*, 0 unknown */
 } tg_chat_list_row;
 
 /* The driver callback surface. on_message renders one transcript row;

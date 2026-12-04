@@ -51,9 +51,10 @@ profile, contacts, a reply quoting part of a message).
 
 Open, each in its section below:
 
-- for the version after the next one: chat folders, group
-  administration, sending stickers, GIFs and a location, voice in the
-  window;
+- chat folders: on `main` for 0.8, read and chosen (see "Chat
+  folders"); making and changing them stays on the phone;
+- for the version after the next one: group administration, sending
+  stickers, GIFs and a location, voice in the window;
 - left over from the 0.5 list: more than the Archive's latest 32 chats;
 - videos: the resolution in the details, and playing while the video
   still downloads;
@@ -1307,6 +1308,27 @@ page, not a set, and on the 8 MB A1200 the panel must not cost more
 than a chat with photos does. Searching and adding sets
 (`messages.searchStickerSets`, `messages.installStickerSet`) come after
 the panel, and GIFs, which are videos, after Play.
+
+## Chat folders
+
+Asked for 0.8 (the owner's choice: a band over the list,
+like the Archive's). On `main`: `messages.getDialogFilters` when the
+session opens, on Reload chat list and after `updateDialogFilter`,
+`updateDialogFilterOrder` or `updateDialogFilters`; the band "Folder:
+<name>" over the list, a menu of the folders under it (twelve at most,
+the menu's limit), Next and Previous folder (Amiga+. and Amiga+,) for
+all of them; the text client's /folders and /folder n. The rule is
+Telegram's own: excluded first, then included or pinned, then the kind
+(contacts, non-contacts, groups, broadcasts, bots; a user or channel
+whose kind the peers file does not know yet counts as either), then
+exclude_muted, exclude_read and exclude_archived. The peers file
+learns each chat's kind (`kind contact|person|channel|group`) as users
+and channels come by. Inside a folder its pinned chats go first and the
+Archive's band steps aside (the folder decides on archived chats); the
+Archive itself is not filtered. Shared folders (`dialogFilterChatlist`)
+show like the others. Open: fetching the chats a folder names that the
+list does not hold (`messages.getPeerDialogs`), and making or editing a
+folder here.
 
 ## Letters outside Latin-1
 

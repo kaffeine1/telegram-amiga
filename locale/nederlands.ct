@@ -4501,3 +4501,36 @@ Tekenset: %s vanaf de volgende start
 MSG_ST_COULD_NOT_SAVE_CHARSET
 Kon de tekenset niet opslaan
 ; Could not save the character set
+MSG_G_FOLDER_BAND
+Map: %s
+; Folder: %s
+MSG_G_ALL_CHATS
+Alle chats
+; All chats
+MSG_MENU_FOLDER_NEXT
+Volgende map
+; Next folder
+MSG_MENU_FOLDER_PREV
+Vorige map
+; Previous folder
+MSG_ST_NO_CHAT_FOLDERS
+Dit account heeft geen chatmappen
+; This account has no chat folders
+MSG_T_HELP_FOLDERS
+  /folders       je chatmappen; /folder n toont er een
+;   /folders       your chat folders; /folder n shows one
+MSG_T_USE_FOLDER_N
+Gebruik /folder n, n zoals /folders ze nummert
+; Use /folder n, with n as /folders numbers them
+MSG_T_COULD_NOT_READ_THE_FOLDERS
+Kon de chatmappen nu niet lezen
+; Could not read the chat folders now
+MSG_T_NO_CHAT_FOLDERS
+Dit account heeft geen chatmappen.\n
+; This account has no chat folders.\n
+MSG_T_CHAT_FOLDERS
+Chatmappen:
+; Chat folders:
+MSG_T_FOLDER_N_SHOWS_ONE
+/folder n toont alleen zijn chats in /list.\n
+; /folder n shows only its chats in /list.\n

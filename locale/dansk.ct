@@ -4493,3 +4493,36 @@ Tegnsæt: %s fra næste start
 MSG_ST_COULD_NOT_SAVE_CHARSET
 Kunne ikke gemme tegnsættet
 ; Could not save the character set
+MSG_G_FOLDER_BAND
+Mappe: %s
+; Folder: %s
+MSG_G_ALL_CHATS
+Alle chats
+; All chats
+MSG_MENU_FOLDER_NEXT
+Næste mappe
+; Next folder
+MSG_MENU_FOLDER_PREV
+Forrige mappe
+; Previous folder
+MSG_ST_NO_CHAT_FOLDERS
+Kontoen har ingen chatmapper
+; This account has no chat folders
+MSG_T_HELP_FOLDERS
+  /folders       dine chatmapper; /folder n viser én
+;   /folders       your chat folders; /folder n shows one
+MSG_T_USE_FOLDER_N
+Brug /folder n, n som /folders nummererer dem
+; Use /folder n, with n as /folders numbers them
+MSG_T_COULD_NOT_READ_THE_FOLDERS
+Kunne ikke læse chatmapperne nu
+; Could not read the chat folders now
+MSG_T_NO_CHAT_FOLDERS
+Kontoen har ingen chatmapper.\n
+; This account has no chat folders.\n
+MSG_T_CHAT_FOLDERS
+Chatmapper:
+; Chat folders:
+MSG_T_FOLDER_N_SHOWS_ONE
+/folder n viser kun dens chats i /list.\n
+; /folder n shows only its chats in /list.\n

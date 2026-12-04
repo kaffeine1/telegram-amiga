@@ -4502,3 +4502,36 @@ Zeichensatz: %s ab dem nächsten Start
 MSG_ST_COULD_NOT_SAVE_CHARSET
 Zeichensatz konnte nicht gespeichert werden
 ; Could not save the character set
+MSG_G_FOLDER_BAND
+Ordner: %s
+; Folder: %s
+MSG_G_ALL_CHATS
+Alle Chats
+; All chats
+MSG_MENU_FOLDER_NEXT
+Nächster Ordner
+; Next folder
+MSG_MENU_FOLDER_PREV
+Vorheriger Ordner
+; Previous folder
+MSG_ST_NO_CHAT_FOLDERS
+Dieses Konto hat keine Chat-Ordner
+; This account has no chat folders
+MSG_T_HELP_FOLDERS
+  /folders       deine Chat-Ordner; /folder n zeigt einen
+;   /folders       your chat folders; /folder n shows one
+MSG_T_USE_FOLDER_N
+Nutze /folder n, n wie /folders sie nummeriert
+; Use /folder n, with n as /folders numbers them
+MSG_T_COULD_NOT_READ_THE_FOLDERS
+Die Chat-Ordner sind gerade nicht lesbar
+; Could not read the chat folders now
+MSG_T_NO_CHAT_FOLDERS
+Dieses Konto hat keine Chat-Ordner.\n
+; This account has no chat folders.\n
+MSG_T_CHAT_FOLDERS
+Chat-Ordner:
+; Chat folders:
+MSG_T_FOLDER_N_SHOWS_ONE
+/folder n zeigt in /list nur seine Chats.\n
+; /folder n shows only its chats in /list.\n

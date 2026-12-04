@@ -531,6 +531,11 @@ typedef struct tg_mtproto_dialog_peer_list {
 #endif
 #endif
 
+#define TG_MTPROTO_PEER_KIND_UNKNOWN 0
+#define TG_MTPROTO_PEER_KIND_CONTACT 1   /* a user in the address book */
+#define TG_MTPROTO_PEER_KIND_PERSON 2    /* a user who is not */
+#define TG_MTPROTO_PEER_KIND_BROADCAST 3 /* a channel */
+#define TG_MTPROTO_PEER_KIND_GROUP 4     /* a supergroup */
 typedef struct tg_mtproto_peer_cache_entry {
     unsigned long peer_constructor;
     unsigned long id_hi;
@@ -543,6 +548,9 @@ typedef struct tg_mtproto_peer_cache_entry {
     int is_self;
     int is_bot;
     int from_dialog;
+    /* What kind of chat, for the folders' kinds: TG_MTPROTO_PEER_KIND_*,
+       learnt from the user or channel object (a "min" one says nothing). */
+    int kind;
     /* The folder its dialog came in (1 = the Archive), as the last dialog
        list read said. In memory only: the peers file does not keep it. */
     unsigned long folder_id;
@@ -1600,6 +1608,63 @@ tg_mtproto_tl_status tg_mtproto_build_messages_mark_dialog_unread(
     unsigned long access_hash_hi,
     unsigned long access_hash_lo,
     int has_access_hash);
+
+/* Chat folders: messages.getDialogFilters#efd48c89 and its reply,
+   messages.dialogFilters#2ad93719 (layer 214). Each folder keeps its id,
+   its title (UTF-8, its custom emoji left as the text has them), the
+   dialogFilter flags that pick chats by kind and the three peer lists,
+   pinned (in order), included and excluded, in one shared pool.
+   dialogFilterDefault is the place "All chats" takes in the order;
+   dialogFilterChatlist (a shared folder) has no kinds, only its peers. */
+#if defined(__m68k__)
+#define TG_MTPROTO_FOLDERS_MAX 12
+#define TG_MTPROTO_FOLDER_PEERS_MAX 400
+#else
+#define TG_MTPROTO_FOLDERS_MAX 32
+#define TG_MTPROTO_FOLDER_PEERS_MAX 2400
+#endif
+#define TG_MTPROTO_FOLDER_TITLE_MAX 64
+#define TG_MTPROTO_FOLDER_CONTACTS (1UL << 0)
+#define TG_MTPROTO_FOLDER_NON_CONTACTS (1UL << 1)
+#define TG_MTPROTO_FOLDER_GROUPS (1UL << 2)
+#define TG_MTPROTO_FOLDER_BROADCASTS (1UL << 3)
+#define TG_MTPROTO_FOLDER_BOTS (1UL << 4)
+#define TG_MTPROTO_FOLDER_EXCLUDE_MUTED (1UL << 11)
+#define TG_MTPROTO_FOLDER_EXCLUDE_READ (1UL << 12)
+#define TG_MTPROTO_FOLDER_EXCLUDE_ARCHIVED (1UL << 13)
+typedef struct tg_mtproto_folder_peer {
+    unsigned long constructor; /* TG_MTPROTO_PEER_*; 0 = the account itself */
+    unsigned long id_hi;
+    unsigned long id_lo;
+} tg_mtproto_folder_peer;
+typedef struct tg_mtproto_folder {
+    unsigned long id;
+    unsigned long flags;
+    int is_default;  /* "All chats" stands here */
+    int is_chatlist; /* a shared folder */
+    int truncated;   /* its peers did not all fit in the pool */
+    char title[TG_MTPROTO_FOLDER_TITLE_MAX];
+    unsigned long first; /* its peers in the pool: pinned, included, excluded */
+    unsigned long pinned_n;
+    unsigned long include_n;
+    unsigned long exclude_n;
+} tg_mtproto_folder;
+typedef struct tg_mtproto_folder_list {
+    unsigned long count;
+    int truncated; /* more folders than TG_MTPROTO_FOLDERS_MAX */
+    tg_mtproto_folder folders[TG_MTPROTO_FOLDERS_MAX];
+    unsigned long peer_count;
+    tg_mtproto_folder_peer peers[TG_MTPROTO_FOLDER_PEERS_MAX];
+} tg_mtproto_folder_list;
+tg_mtproto_tl_status tg_mtproto_build_messages_get_dialog_filters(
+    tg_mtproto_tl_writer *writer);
+/* constructor is the reply's (messages.dialogFilters, or the bare vector
+   of older layers), body what follows it. */
+tg_mtproto_tl_status tg_mtproto_parse_dialog_filters(
+    unsigned long constructor,
+    const unsigned char *body,
+    unsigned long body_length,
+    tg_mtproto_folder_list *out);
 
 /* messages.getDialogUnreadMarks and its Vector<DialogPeer> reply. */
 tg_mtproto_tl_status tg_mtproto_build_messages_get_dialog_unread_marks(
