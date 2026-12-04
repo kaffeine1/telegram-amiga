@@ -1666,6 +1666,76 @@ tg_mtproto_tl_status tg_mtproto_parse_dialog_filters(
     unsigned long body_length,
     tg_mtproto_folder_list *out);
 
+/* Stickers, GIFs and a location to send (0.8). The lists Telegram keeps
+   for the account: recent stickers (messages.getRecentStickers#9da9403b),
+   favourite ones (getFavedStickers#04f1aaa9) and saved GIFs
+   (getSavedGifs#5cf09635), with hash 0 so the whole list comes back; the
+   parser keeps the first TG_MTPROTO_DOC_LIST_MAX documents of
+   messages.recentStickers#88d37c56, favedStickers#2cb51097 or
+   savedGifs#84a02a0d (the NotModified forms read as empty). */
+#define TG_MTPROTO_DOC_LIST_RECENT 0
+#define TG_MTPROTO_DOC_LIST_FAVED 1
+#define TG_MTPROTO_DOC_LIST_GIFS 2
+#define TG_MTPROTO_DOC_LIST_MAX 12U
+typedef struct tg_mtproto_document_list {
+    unsigned long count;
+    tg_mtproto_document_meta docs[TG_MTPROTO_DOC_LIST_MAX];
+} tg_mtproto_document_list;
+tg_mtproto_tl_status tg_mtproto_build_messages_get_document_list(
+    tg_mtproto_tl_writer *writer, int which);
+/* Appends to out (out->count is not reset): the caller merges lists; a
+   document already in out is not taken twice. */
+tg_mtproto_tl_status tg_mtproto_parse_document_list(
+    unsigned long constructor,
+    const unsigned char *body,
+    unsigned long body_length,
+    tg_mtproto_document_list *out);
+/* messages.sendMedia with inputMediaDocument#a8763ab5 of a document the
+   account already has (a sticker, a saved GIF): its id, access hash and
+   file reference. */
+tg_mtproto_tl_status tg_mtproto_build_messages_send_media_input_document(
+    tg_mtproto_tl_writer *writer,
+    unsigned long peer_constructor,
+    unsigned long peer_id_hi,
+    unsigned long peer_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    int has_access_hash,
+    const tg_mtproto_document_meta *doc,
+    unsigned long random_id_hi,
+    unsigned long random_id_lo);
+/* messages.sendMedia with inputMediaGeoPoint#f9c44144 of
+   inputGeoPoint#48222faf: latitude and longitude in millionths of a
+   degree (no floating point on these lanes). */
+tg_mtproto_tl_status tg_mtproto_build_messages_send_media_geo(
+    tg_mtproto_tl_writer *writer,
+    unsigned long peer_constructor,
+    unsigned long peer_id_hi,
+    unsigned long peer_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    int has_access_hash,
+    long lat_micro,
+    long long_micro,
+    unsigned long random_id_hi,
+    unsigned long random_id_lo);
+/* A TL double (IEEE 754, high and low words) from millionths and back,
+   in integer arithmetic. Good to the millionth for |value| < 2^20. */
+void tg_mtproto_double_from_micro(long micro, unsigned long *hi,
+                                  unsigned long *lo);
+long tg_mtproto_double_to_micro(unsigned long hi, unsigned long lo);
+/* "45.4642, 9.19" (a comma, a space or both between; up to six decimals;
+   a minus for south and west) as millionths. 1 = read and in range
+   (latitude within 90, longitude within 180), 0 = not coordinates. */
+int tg_mtproto_parse_coordinates(const char *text, long *lat_micro,
+                                 long *long_micro);
+/* "45.46420, 9.19000" for a place, out at least 32 bytes. */
+void tg_mtproto_format_coordinates(long lat_micro, long long_micro,
+                                   char *out);
+/* messages.forwardMessages with drop_author (flags.11): the next forwards
+   go as copies, without "Forwarded from". 0 sets it back. */
+void tg_mtproto_forward_set_copy(int on);
+
 /* messages.getDialogUnreadMarks and its Vector<DialogPeer> reply. */
 tg_mtproto_tl_status tg_mtproto_build_messages_get_dialog_unread_marks(
     tg_mtproto_tl_writer *writer);

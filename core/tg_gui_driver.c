@@ -547,6 +547,7 @@ static void tg_gui_driver_on_message(void *ctx, const tg_chat_message_row *row)
     message->is_system = row->is_service ? 1 : 0;
     message->has_document = row->has_document; /* F9: gates the Download item */
     message->playable = row->playable;
+    message->resend_kind = row->resend_kind;
     message->has_photo = row->has_photo;
     message->photo_ready = row->photo_ready;
     message->photo_only = row->photo_only;

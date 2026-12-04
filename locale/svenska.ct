@@ -4650,3 +4650,108 @@ Chattmappar:
 MSG_T_FOLDER_N_SHOWS_ONE
 /folder n visar bara dess chattar i /list.\n
 ; /folder n shows only its chats in /list.\n
+MSG_S_LBL_LOCATION_AT
+[Plats %s]
+; [Location %s]
+MSG_G_STICKER
+Klistermärke...
+; Sticker...
+MSG_G_GIF
+GIF...
+; GIF...
+MSG_G_LOCATION
+Plats...
+; Location...
+MSG_G_SEND_THIS_STICKER
+Skicka detta klistermärke
+; Send this sticker
+MSG_G_SEND_THIS_GIF
+Skicka denna GIF
+; Send this GIF
+MSG_G_STICKER_ITEM
+Klistermärke %d %s
+; Sticker %d %s
+MSG_G_GIF_ITEM
+GIF %d  %s
+; GIF %d  %s
+MSG_G_GIF_FROM_FILE
+Från en fil...
+; From a file...
+MSG_ST_READING_STICKERS
+Läser dina klistermärken...
+; Reading your stickers...
+MSG_ST_READING_GIFS
+Läser dina GIF:ar...
+; Reading your GIFs...
+MSG_ST_NO_STICKERS
+Kontot har inga senaste klistermärken
+; This account has no recent stickers
+MSG_ST_STICKER_SENT
+Klistermärke skickat
+; Sticker sent
+MSG_ST_GIF_SENT
+GIF skickad
+; GIF sent
+MSG_ST_LOCATION_SENT
+Plats skickad
+; Location sent
+MSG_ST_COULD_NOT_SEND_IT
+Kunde inte skicka nu
+; Could not send it now
+MSG_ST_WRITE_COORDINATES
+Skriv latitud, longitud: 45.46, 9.19
+; Write it as latitude, longitude: 45.46, 9.19
+MSG_W_SEND_A_LOCATION
+Skicka en plats
+; Send a location
+MSG_W_LOCATION_PROMPT
+Latitud, longitud i grader (syd och väst under noll):
+; Latitude, longitude in degrees (south and west below zero):
+MSG_W_PLACE
+Plats
+; Place
+MSG_T_HELP_STICKER
+  /sticker [n]   dina klistermärken; /sticker n skickar ett
+;   /sticker [n]   your stickers; /sticker n sends one
+MSG_T_HELP_GIF
+  /gif [n]       dina sparade GIF:ar; /gif n skickar en
+;   /gif [n]       your saved GIFs; /gif n sends one
+MSG_T_HELP_LOCATION
+  /location lat, long  skickar en plats, t.ex. 45.4642, 9.19
+;   /location lat, long  sends a place, as 45.4642, 9.19
+MSG_T_YOUR_STICKERS
+Dina klistermärken:
+; Your stickers:
+MSG_T_YOUR_GIFS
+Dina sparade GIF:ar:
+; Your saved GIFs:
+MSG_T_STICKER_N_SENDS
+/sticker n skickar ett till den öppna chatten.\n
+; /sticker n sends one to the open chat.\n
+MSG_T_GIF_N_SENDS
+/gif n skickar en till den öppna chatten.\n
+; /gif n sends one to the open chat.\n
+MSG_T_NO_STICKERS
+Inga favorit- eller senaste klistermärken på kontot.\n
+; No favourite or recent stickers on this account.\n
+MSG_T_NO_GIFS
+Inga sparade GIF:ar på kontot.\n
+; No saved GIFs on this account.\n
+MSG_T_COULD_NOT_READ_THE_LIST
+Kunde inte läsa listan nu
+; Could not read the list now
+MSG_T_USE_STICKER_N
+Använd /sticker n, n som /sticker numrerar dem
+; Use /sticker n, with n as /sticker numbers them
+MSG_T_USE_GIF_N
+Använd /gif n, n som /gif numrerar dem
+; Use /gif n, with n as /gif numbers them
+MSG_T_USE_LOCATION
+Använd /location latitud, longitud, t.ex. /location 45.4642, 9.19
+; Use /location latitude, longitude, as /location 45.4642, 9.19
+MSG_T_SENT
+Skickat.
+; Sent.
+MSG_T_COULD_NOT_SEND_IT
+Kunde inte skicka nu
+; Could not send it now

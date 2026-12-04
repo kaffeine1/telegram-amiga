@@ -438,6 +438,22 @@ int tg_gui_session_archived_count(void);     /* archived chats known */
 /* Telegram's chat folders, in its order with All chats among them:
    count 0 = no folders; title "" = All chats (UTF-8 otherwise); select
    filters the list by the k-th entry and keeps the choice. */
+/* Stickers, GIFs, a place (0.8). media_list reads the account's favourite
+   and recent stickers (gifs 0) or its saved GIFs (1), twelve at most, and
+   gives how many (-1 failed); media_label names the k-th in UTF-8;
+   media_send sends it to the open chat, send_location a place there
+   (millionths of a degree), resend a copy of a message of the open chat
+   (a sticker or GIF received) without "Forwarded from". 0 = sent,
+   1 = Telegram refused (emsg says why), 2 = failed. */
+int tg_gui_session_media_list(int gifs, FILE *stream);
+void tg_gui_session_media_label(int k, int gifs, char *out,
+                                unsigned long size);
+int tg_gui_session_media_send(int k, char *emsg, unsigned long emsg_size,
+                              FILE *stream);
+int tg_gui_session_send_location(long lat_micro, long long_micro,
+                                 char *emsg, unsigned long emsg_size,
+                                 FILE *stream);
+int tg_gui_session_resend(unsigned long message_id, FILE *stream);
 int tg_gui_session_folder_count(void);
 const char *tg_gui_session_folder_title(int k);
 int tg_gui_session_folder_current(void);

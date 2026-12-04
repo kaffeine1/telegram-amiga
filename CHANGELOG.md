@@ -49,6 +49,21 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   already holds show: a chat the folder names but the list lacks comes
   with Reload chat list or a search. Folders are not made or changed
   here, and a row is not dragged inside a folder.
+- Stickers, GIFs and a place to send. Under the paperclip, Sticker...
+  lists the account's favourite and recent stickers (twelve at most,
+  each as its emoji) and GIF... its saved GIFs (eleven at most, with
+  their length and size), read from Telegram when the menu opens; the
+  one picked goes to the open chat, in reply or into a topic like any
+  message. GIF... ends with From a file..., and any file whose name
+  ends in .gif now goes as a GIF instead of a plain file. Location...
+  asks for a place as latitude, longitude in degrees (45.4642, 9.19;
+  south and west below zero) and sends it as a point on Telegram's map.
+  A sticker or a GIF someone sent has Send this sticker / Send this GIF
+  in its menu: the same one goes again from this account, without
+  "Forwarded from". A place received now reads "[Location 45.46420,
+  9.19000]". The text client has /sticker [n], /gif [n] and /location
+  lat, long. There is no sticker panel yet: the sets themselves come
+  later.
 
 ### Changed
 - An update fetches only the translations of the languages chosen in the

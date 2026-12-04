@@ -4630,3 +4630,108 @@ Keskustelukansiot:
 MSG_T_FOLDER_N_SHOWS_ONE
 /folder n näyttää /list-luettelossa vain sen keskustelut.\n
 ; /folder n shows only its chats in /list.\n
+MSG_S_LBL_LOCATION_AT
+[Sijainti %s]
+; [Location %s]
+MSG_G_STICKER
+Tarra...
+; Sticker...
+MSG_G_GIF
+GIF...
+; GIF...
+MSG_G_LOCATION
+Sijainti...
+; Location...
+MSG_G_SEND_THIS_STICKER
+Lähetä tämä tarra
+; Send this sticker
+MSG_G_SEND_THIS_GIF
+Lähetä tämä GIF
+; Send this GIF
+MSG_G_STICKER_ITEM
+Tarra %d %s
+; Sticker %d %s
+MSG_G_GIF_ITEM
+GIF %d  %s
+; GIF %d  %s
+MSG_G_GIF_FROM_FILE
+Tiedostosta...
+; From a file...
+MSG_ST_READING_STICKERS
+Luetaan tarrojasi...
+; Reading your stickers...
+MSG_ST_READING_GIFS
+Luetaan GIF-kuviasi...
+; Reading your GIFs...
+MSG_ST_NO_STICKERS
+Tilillä ei ole viimeaikaisia tarroja
+; This account has no recent stickers
+MSG_ST_STICKER_SENT
+Tarra lähetetty
+; Sticker sent
+MSG_ST_GIF_SENT
+GIF lähetetty
+; GIF sent
+MSG_ST_LOCATION_SENT
+Sijainti lähetetty
+; Location sent
+MSG_ST_COULD_NOT_SEND_IT
+Lähetys ei onnistunut nyt
+; Could not send it now
+MSG_ST_WRITE_COORDINATES
+Kirjoita leveys, pituus: 45.46, 9.19
+; Write it as latitude, longitude: 45.46, 9.19
+MSG_W_SEND_A_LOCATION
+Lähetä sijainti
+; Send a location
+MSG_W_LOCATION_PROMPT
+Leveys, pituus asteina (etelä ja länsi alle nollan):
+; Latitude, longitude in degrees (south and west below zero):
+MSG_W_PLACE
+Paikka
+; Place
+MSG_T_HELP_STICKER
+  /sticker [n]   tarrasi; /sticker n lähettää yhden
+;   /sticker [n]   your stickers; /sticker n sends one
+MSG_T_HELP_GIF
+  /gif [n]       tallennetut GIF-kuvasi; /gif n lähettää yhden
+;   /gif [n]       your saved GIFs; /gif n sends one
+MSG_T_HELP_LOCATION
+  /location lev, pit  lähettää paikan, esim. 45.4642, 9.19
+;   /location lat, long  sends a place, as 45.4642, 9.19
+MSG_T_YOUR_STICKERS
+Tarrasi:
+; Your stickers:
+MSG_T_YOUR_GIFS
+Tallennetut GIF-kuvasi:
+; Your saved GIFs:
+MSG_T_STICKER_N_SENDS
+/sticker n lähettää yhden avoimeen keskusteluun.\n
+; /sticker n sends one to the open chat.\n
+MSG_T_GIF_N_SENDS
+/gif n lähettää yhden avoimeen keskusteluun.\n
+; /gif n sends one to the open chat.\n
+MSG_T_NO_STICKERS
+Tilillä ei ole suosikki- tai viimeaikaisia tarroja.\n
+; No favourite or recent stickers on this account.\n
+MSG_T_NO_GIFS
+Tilillä ei ole tallennettuja GIF-kuvia.\n
+; No saved GIFs on this account.\n
+MSG_T_COULD_NOT_READ_THE_LIST
+Luetteloa ei voitu lukea nyt
+; Could not read the list now
+MSG_T_USE_STICKER_N
+Käytä /sticker n, n kuten /sticker numeroi
+; Use /sticker n, with n as /sticker numbers them
+MSG_T_USE_GIF_N
+Käytä /gif n, n kuten /gif numeroi
+; Use /gif n, with n as /gif numbers them
+MSG_T_USE_LOCATION
+Käytä /location leveys, pituus, esim. /location 45.4642, 9.19
+; Use /location latitude, longitude, as /location 45.4642, 9.19
+MSG_T_SENT
+Lähetetty.
+; Sent.
+MSG_T_COULD_NOT_SEND_IT
+Lähetys ei onnistunut nyt
+; Could not send it now

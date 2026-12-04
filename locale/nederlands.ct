@@ -4534,3 +4534,108 @@ Chatmappen:
 MSG_T_FOLDER_N_SHOWS_ONE
 /folder n toont alleen zijn chats in /list.\n
 ; /folder n shows only its chats in /list.\n
+MSG_S_LBL_LOCATION_AT
+[Locatie %s]
+; [Location %s]
+MSG_G_STICKER
+Sticker...
+; Sticker...
+MSG_G_GIF
+GIF...
+; GIF...
+MSG_G_LOCATION
+Locatie...
+; Location...
+MSG_G_SEND_THIS_STICKER
+Deze sticker sturen
+; Send this sticker
+MSG_G_SEND_THIS_GIF
+Deze GIF sturen
+; Send this GIF
+MSG_G_STICKER_ITEM
+Sticker %d %s
+; Sticker %d %s
+MSG_G_GIF_ITEM
+GIF %d  %s
+; GIF %d  %s
+MSG_G_GIF_FROM_FILE
+Uit een bestand...
+; From a file...
+MSG_ST_READING_STICKERS
+Je stickers lezen...
+; Reading your stickers...
+MSG_ST_READING_GIFS
+Je GIF's lezen...
+; Reading your GIFs...
+MSG_ST_NO_STICKERS
+Dit account heeft geen recente stickers
+; This account has no recent stickers
+MSG_ST_STICKER_SENT
+Sticker verstuurd
+; Sticker sent
+MSG_ST_GIF_SENT
+GIF verstuurd
+; GIF sent
+MSG_ST_LOCATION_SENT
+Locatie verstuurd
+; Location sent
+MSG_ST_COULD_NOT_SEND_IT
+Kon het nu niet versturen
+; Could not send it now
+MSG_ST_WRITE_COORDINATES
+Schrijf breedte, lengte: 45.46, 9.19
+; Write it as latitude, longitude: 45.46, 9.19
+MSG_W_SEND_A_LOCATION
+Locatie sturen
+; Send a location
+MSG_W_LOCATION_PROMPT
+Breedte, lengte in graden (zuid en west onder nul):
+; Latitude, longitude in degrees (south and west below zero):
+MSG_W_PLACE
+Plaats
+; Place
+MSG_T_HELP_STICKER
+  /sticker [n]   je stickers; /sticker n stuurt er een
+;   /sticker [n]   your stickers; /sticker n sends one
+MSG_T_HELP_GIF
+  /gif [n]       je bewaarde GIF's; /gif n stuurt er een
+;   /gif [n]       your saved GIFs; /gif n sends one
+MSG_T_HELP_LOCATION
+  /location br, lg  stuurt een plaats, zoals 45.4642, 9.19
+;   /location lat, long  sends a place, as 45.4642, 9.19
+MSG_T_YOUR_STICKERS
+Je stickers:
+; Your stickers:
+MSG_T_YOUR_GIFS
+Je bewaarde GIF's:
+; Your saved GIFs:
+MSG_T_STICKER_N_SENDS
+/sticker n stuurt er een naar de open chat.\n
+; /sticker n sends one to the open chat.\n
+MSG_T_GIF_N_SENDS
+/gif n stuurt er een naar de open chat.\n
+; /gif n sends one to the open chat.\n
+MSG_T_NO_STICKERS
+Geen favoriete of recente stickers op dit account.\n
+; No favourite or recent stickers on this account.\n
+MSG_T_NO_GIFS
+Geen bewaarde GIF's op dit account.\n
+; No saved GIFs on this account.\n
+MSG_T_COULD_NOT_READ_THE_LIST
+Kon de lijst nu niet lezen
+; Could not read the list now
+MSG_T_USE_STICKER_N
+Gebruik /sticker n, n zoals /sticker ze nummert
+; Use /sticker n, with n as /sticker numbers them
+MSG_T_USE_GIF_N
+Gebruik /gif n, n zoals /gif ze nummert
+; Use /gif n, with n as /gif numbers them
+MSG_T_USE_LOCATION
+Gebruik /location breedte, lengte, zoals /location 45.4642, 9.19
+; Use /location latitude, longitude, as /location 45.4642, 9.19
+MSG_T_SENT
+Verstuurd.
+; Sent.
+MSG_T_COULD_NOT_SEND_IT
+Kon het nu niet versturen
+; Could not send it now

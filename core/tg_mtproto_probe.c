@@ -12504,6 +12504,27 @@ static int tg_folders_fetch(const char *host, const char *port,
                             const char *dc_id_text,
                             tg_mtproto_auth_context *context, FILE *stream);
 static int tg_gui_folder_choose(int k);
+/* Stickers, GIFs and a place to send (defined with the folders): the
+   window and the text client share them, each on its own connection. */
+typedef struct tg_media_conn {
+    const char *host;
+    const char *port;
+    const char *api_id;
+    const char *auth_file;
+    const char *dc_id_text;
+    tg_mtproto_auth_context *context;
+    const char *peer_cache_file;
+    const char *peer_index;
+} tg_media_conn;
+static tg_mtproto_document_list tg_media_list;
+static int tg_media_list_kind = -1; /* what tg_media_list holds: 0 / 1 */
+static int tg_media_list_fetch(const tg_media_conn *c, int gifs,
+                               FILE *stream);
+static int tg_media_send(const tg_media_conn *c, int k, int geo,
+                         long lat_micro, long long_micro, char *emsg,
+                         unsigned long emsg_size, FILE *stream);
+static void tg_media_item_label(int k, int gifs, char *out,
+                                unsigned long size);
 
 static void tg_mtproto_print_peer_cache_public(const char *path, FILE *stream,
                                                const char *current_index_text)
@@ -16095,6 +16116,7 @@ static void tg_chat_history_add(const char *text)
     "          /voters /markread /markunread /topics /topic /silent\n" \
     "          /block /unblock /press /devices /translate /later\n" \
     "          /contacts /addcontact /delcontact /profile /folders\n" \
+    "          /sticker /gif /location\n" \
     "          /help /update /language /logout /quit\n"
 
 /*
@@ -18968,6 +18990,14 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
                 row.has_document = texts.messages[i].document.has_document;
                 row.playable =
                     tg_gui_doc_playable(&texts.messages[i].document);
+                row.resend_kind =
+                    !texts.messages[i].document.has_document ? 0
+                    : texts.messages[i].document.kind ==
+                              (unsigned char)TG_MTPROTO_DOC_KIND_STICKER
+                        ? 1
+                    : texts.messages[i].document.kind ==
+                              (unsigned char)TG_MTPROTO_DOC_KIND_GIF
+                        ? 2 : 0;
                 row.has_photo = texts.messages[i].photo.has_photo;
                 row.photo_only = texts.messages[i].photo_only;
                 row.photo_is_link = texts.messages[i].photo_is_link;
@@ -20268,6 +20298,9 @@ static const struct {
     TG_HELP(MSG_T_HELP_MOVE_5_1),
     TG_HELP(MSG_T_HELP_REMOVE_N_REMOVE),
     TG_HELP(MSG_T_HELP_FOLDERS),
+    TG_HELP(MSG_T_HELP_STICKER),
+    TG_HELP(MSG_T_HELP_GIF),
+    TG_HELP(MSG_T_HELP_LOCATION),
     TG_HELP(MSG_T_HELP_HISTORY_SHOW_THE),
     TG_HELP(MSG_T_HELP_FIND_WORDS_FIND),
     TG_HELP(MSG_T_HELP_FORWARD_ID_FORWARD),
@@ -22519,6 +22552,120 @@ int tg_mtproto_auth_chat_file(const char *host,
             } else {
                 tg_mtproto_print_peer_cache_public(peer_cache_file, tui_cap,
                                                    peer_index);
+            }
+            tg_console_tui_capture_end(tui_cap, stream);
+            tg_mtproto_chat_show_prompt(stream, own_label, peer_label, 0,
+                                        0UL, tg_chat_input_raw);
+            continue;
+        }
+        if (strcmp(line, "/sticker") == 0 || strcmp(line, "/gif") == 0 ||
+            tg_mtproto_chat_named_command_arg(line, "/sticker", &cmd_arg) ||
+            tg_mtproto_chat_named_command_arg(line, "/gif", &cmd_arg) ||
+            tg_mtproto_chat_named_command_arg(line, "/location", &cmd_arg)) {
+            /* 0.8: /sticker and /gif list what Telegram keeps for the
+               account (favourite and recent stickers, saved GIFs), with a
+               number they send one to the open chat; /location lat, long
+               sends a place. */
+            tg_media_conn mc;
+            FILE *tui_cap;
+            int gifs = strncmp(line, "/gif", 4) == 0;
+            int geo = strncmp(line, "/location", 9) == 0;
+            unsigned long want = 0UL;
+            long lat = 0L;
+            long lon = 0L;
+            char why[48];
+            int n;
+            int k;
+
+            mc.host = host;
+            mc.port = port;
+            mc.api_id = api_id;
+            mc.auth_file = auth_file;
+            mc.dc_id_text = dc_id_text;
+            mc.context = &chat_context;
+            mc.peer_cache_file = peer_cache_file;
+            mc.peer_index = peer_index;
+            if ((geo || cmd_arg != 0) && peer_index[0] == '\0') {
+                tg_mtproto_chat_print_system_line(
+                    stream, TG_TSTR(MSG_T_CHOOSE_A_CHAT_FIRST_WITH_LIST));
+                tg_mtproto_chat_show_prompt(stream, own_label, peer_label, 0,
+                                            0UL, tg_chat_input_raw);
+                continue;
+            }
+            if (geo && (cmd_arg == 0 ||
+                        !tg_mtproto_parse_coordinates(cmd_arg, &lat, &lon))) {
+                tg_mtproto_chat_print_system_line(
+                    stream, TG_TSTR(MSG_T_USE_LOCATION));
+                tg_mtproto_chat_show_prompt(stream, own_label, peer_label, 0,
+                                            0UL, tg_chat_input_raw);
+                continue;
+            }
+            if (!geo && cmd_arg != 0 &&
+                (tg_mtproto_parse_ulong_arg(cmd_arg, &want) != 0 ||
+                 want == 0UL)) {
+                tg_mtproto_chat_print_system_line(
+                    stream, gifs ? TG_TSTR(MSG_T_USE_GIF_N)
+                                 : TG_TSTR(MSG_T_USE_STICKER_N));
+                tg_mtproto_chat_show_prompt(stream, own_label, peer_label, 0,
+                                            0UL, tg_chat_input_raw);
+                continue;
+            }
+            if (!geo && (cmd_arg == 0 || tg_media_list_kind != gifs) &&
+                tg_media_list_fetch(&mc, gifs, stream) < 0) {
+                tg_mtproto_chat_print_system_line(
+                    stream, TG_TSTR(MSG_T_COULD_NOT_READ_THE_LIST));
+                tg_mtproto_chat_show_prompt(stream, own_label, peer_label, 0,
+                                            0UL, tg_chat_input_raw);
+                continue;
+            }
+            n = (int)tg_media_list.count;
+            tui_cap = tg_console_tui_capture_begin(stream);
+            if (!geo && cmd_arg == 0) {
+                if (n == 0) {
+                    fputs(gifs ? TG_TSTR(MSG_T_NO_GIFS)
+                               : TG_TSTR(MSG_T_NO_STICKERS), tui_cap);
+                } else {
+                    char item[96];
+
+                    fputs(gifs ? TG_TSTR(MSG_T_YOUR_GIFS)
+                               : TG_TSTR(MSG_T_YOUR_STICKERS), tui_cap);
+                    tg_console_ui_end_line(tui_cap);
+                    for (k = 0; k < n; ++k) {
+                        tg_media_item_label(k, gifs, item, sizeof(item));
+                        tg_mtproto_print_cache_text(tui_cap, item);
+                        tg_console_ui_end_line(tui_cap);
+                    }
+                    fputs(gifs ? TG_TSTR(MSG_T_GIF_N_SENDS)
+                               : TG_TSTR(MSG_T_STICKER_N_SENDS), tui_cap);
+                }
+            } else if (!geo && want > (unsigned long)n) {
+                fputs(gifs ? TG_TSTR(MSG_T_USE_GIF_N)
+                           : TG_TSTR(MSG_T_USE_STICKER_N), tui_cap);
+                tg_console_ui_end_line(tui_cap);
+            } else {
+                int src = tg_media_send(&mc, geo ? -1 : (int)want - 1, geo,
+                                        lat, lon, why, sizeof(why), stream);
+
+                if (src == 1 && !geo &&
+                    strncmp(why, "FILE_REFERENCE_", 15) == 0 &&
+                    tg_media_list_fetch(&mc, gifs, stream) >= (int)want) {
+                    /* the list was read a while ago: read again, once */
+                    src = tg_media_send(&mc, (int)want - 1, 0, 0L, 0L, why,
+                                        sizeof(why), stream);
+                }
+
+                if (src == 1) {
+                    char said[96];
+
+                    tg_locale_format(said, sizeof(said),
+                                     TG_TSTR(MSG_T_TELEGRAM_REFUSED), why);
+                    fputs(said, tui_cap);
+                } else {
+                    fputs(src == 0 ? TG_TSTR(MSG_T_SENT)
+                                   : TG_TSTR(MSG_T_COULD_NOT_SEND_IT),
+                          tui_cap);
+                }
+                tg_console_ui_end_line(tui_cap);
             }
             tg_console_tui_capture_end(tui_cap, stream);
             tg_mtproto_chat_show_prompt(stream, own_label, peer_label, 0,
@@ -34359,6 +34506,164 @@ static int tg_folders_fetch(const char *host, const char *port,
     return 0;
 }
 
+/* --- stickers, GIFs and a place to send (0.8) ---------------------------
+   The account's favourite and recent stickers (in that order, twelve at
+   most, as many as a menu holds) or its saved GIFs, read when asked for;
+   one of them goes to the open chat as Telegram's own document
+   (inputMediaDocument), and a place as inputMediaGeoPoint. A GIF from a
+   file goes up with Send file (a .gif is sent as a GIF). */
+static int tg_media_list_fetch(const tg_media_conn *c, int gifs,
+                               FILE *stream)
+{
+    static const int lists[2] = { TG_MTPROTO_DOC_LIST_FAVED,
+                                  TG_MTPROTO_DOC_LIST_RECENT };
+    unsigned char query[16];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    FILE *quiet;
+    int round;
+    int rc = 0;
+
+    tg_media_list.count = 0UL;
+    if (c == 0 || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    for (round = 0; round < (gifs ? 1 : 2) && rc == 0; ++round) {
+        tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+        if (tg_mtproto_build_messages_get_document_list(
+                &writer, gifs ? TG_MTPROTO_DOC_LIST_GIFS : lists[round]) !=
+            TG_MTPROTO_TL_OK) {
+            rc = 1;
+            break;
+        }
+        memset(&result, 0, sizeof(result));
+        rc = tg_mtproto_send_saved_query_on_context(
+            c->host, c->port, c->api_id, c->auth_file, c->dc_id_text,
+            c->context, query, writer.length, &result, quiet,
+            gifs ? "mtproto messages.getSavedGifs"
+                 : "mtproto messages.getStickers", 200U);
+        if (rc == 0 &&
+            result.result_constructor == TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
+            rc = 1;
+        }
+        if (rc == 0 &&
+            tg_mtproto_unpack_gzip_result(&result, quiet, "stickers") != 0) {
+            rc = 1;
+        }
+        if (rc == 0 &&
+            tg_mtproto_parse_document_list(result.result_constructor,
+                                           result.result_body,
+                                           result.result_body_length,
+                                           &tg_media_list) !=
+                TG_MTPROTO_TL_OK) {
+            rc = 1;
+        }
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_media_list_kind = rc == 0 || tg_media_list.count > 0UL ? gifs : -1;
+    return tg_media_list_kind >= 0 ? (int)tg_media_list.count : -1;
+}
+
+/* The k-th of the list (geo 0), or the place (geo 1), to the chat c names.
+   0 = sent, 1 = Telegram refused (emsg says why), 2 = failed. */
+static int tg_media_send(const tg_media_conn *c, int k, int geo,
+                         long lat_micro, long long_micro, char *emsg,
+                         unsigned long emsg_size, FILE *stream)
+{
+    static unsigned char query[TG_MTPROTO_FILE_REF_MAX + 256U];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned char rnd[8];
+    unsigned long pc;
+    unsigned long ph;
+    unsigned long pl;
+    unsigned long ahh;
+    unsigned long ahl;
+    int hah;
+    int rc;
+    FILE *quiet;
+
+    if (emsg != 0 && emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    if (c == 0 || stream == 0 || c->peer_index == 0 ||
+        c->peer_index[0] == '\0' ||
+        (!geo && (k < 0 || (unsigned long)k >= tg_media_list.count))) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_mtproto_load_peer_cache_peer(c->peer_cache_file, c->peer_index,
+                                        &pc, &ph, &pl, &ahh, &ahl, &hah,
+                                        quiet, "media peer") != 0) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return 2;
+    }
+    tg_mtproto_saved_session_random(rnd, sizeof(rnd));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if ((geo ? tg_mtproto_build_messages_send_media_geo(
+                   &writer, pc, ph, pl, ahh, ahl, hah, lat_micro,
+                   long_micro, tg_mtproto_read_u32_le(rnd + 4U),
+                   tg_mtproto_read_u32_le(rnd))
+             : tg_mtproto_build_messages_send_media_input_document(
+                   &writer, pc, ph, pl, ahh, ahl, hah,
+                   &tg_media_list.docs[k], tg_mtproto_read_u32_le(rnd + 4U),
+                   tg_mtproto_read_u32_le(rnd))) != TG_MTPROTO_TL_OK) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return 2;
+    }
+    memset(&result, 0, sizeof(result));
+    rc = tg_mtproto_send_saved_query_on_context(
+        c->host, c->port, c->api_id, c->auth_file, c->dc_id_text, c->context,
+        query, writer.length, &result, quiet,
+        geo ? "mtproto sendMedia(geo)" : "mtproto sendMedia(document)",
+        200U) != 0 ? 2 : 0;
+    if (rc == 0 &&
+        result.result_constructor == TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
+        long ecode = 0L;
+        char text[48];
+
+        text[0] = '\0';
+        (void)tg_mtproto_print_rpc_error("sendMedia", &result, quiet);
+        (void)tg_mtproto_parse_rpc_error(result.result_body - 4U,
+                                         result.result_body_length + 4U,
+                                         &ecode, text, sizeof(text));
+        if (emsg != 0 && emsg_size > 0UL) {
+            sprintf(emsg, "%.*s", (int)(emsg_size - 1UL), text);
+        }
+        rc = 1;
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc;
+}
+
+/* "Sticker 3 :)" or "GIF 2  0:04 320x240", UTF-8 (the emoji as Telegram
+   wrote it): the caller makes it ready for its screen. */
+static void tg_media_item_label(int k, int gifs, char *out,
+                                unsigned long size)
+{
+    const tg_mtproto_document_meta *d;
+    char what[64];
+
+    if (out == 0 || size == 0UL) {
+        return;
+    }
+    out[0] = '\0';
+    if (k < 0 || (unsigned long)k >= tg_media_list.count) {
+        return;
+    }
+    d = &tg_media_list.docs[k];
+    if (gifs) {
+        sprintf(what, "%lu:%02lu %lux%lu", (d->duration / 60UL) % 100UL,
+                d->duration % 60UL, d->width % 100000UL,
+                d->height % 100000UL);
+        tg_locale_format(out, size, TG_STR_U8(MSG_G_GIF_ITEM), k + 1, what);
+    } else {
+        tg_locale_format(out, size, TG_STR_U8(MSG_G_STICKER_ITEM), k + 1,
+                         d->alt);
+    }
+}
+
 static int tg_gui_session_fetch_folders(FILE *stream)
 {
     int rc;
@@ -34374,6 +34679,80 @@ static int tg_gui_session_fetch_folders(FILE *stream)
     if (rc != 0) {
         tg_gui_log("folders: fetch failed");
     }
+    return rc;
+}
+
+static void tg_gui_media_conn(tg_media_conn *c)
+{
+    c->host = tg_gui_session_state.host;
+    c->port = tg_gui_session_state.port;
+    c->api_id = tg_gui_session_state.api_id;
+    c->auth_file = tg_gui_session_state.auth_file;
+    c->dc_id_text = tg_gui_session_state.dc_id_text;
+    c->context = &tg_gui_session_state.context;
+    c->peer_cache_file = tg_gui_session_state.peer_cache_file;
+    c->peer_index = tg_gui_session_state.current_peer_index;
+}
+
+int tg_gui_session_media_list(int gifs, FILE *stream)
+{
+    tg_media_conn c;
+    int n;
+
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_gui_media_conn(&c);
+    n = tg_media_list_fetch(&c, gifs, stream);
+    tg_gui_log(n < 0 ? "media: list failed" : "media: list read");
+    return n;
+}
+
+void tg_gui_session_media_label(int k, int gifs, char *out,
+                                unsigned long size)
+{
+    tg_media_item_label(k, gifs, out, size);
+}
+
+int tg_gui_session_media_send(int k, char *emsg, unsigned long emsg_size,
+                              FILE *stream)
+{
+    tg_media_conn c;
+
+    if (!tg_gui_session_state.open ||
+        tg_gui_session_state.current_peer_index[0] == '\0') {
+        return 2;
+    }
+    tg_gui_media_conn(&c);
+    return tg_media_send(&c, k, 0, 0L, 0L, emsg, emsg_size, stream);
+}
+
+int tg_gui_session_send_location(long lat_micro, long long_micro,
+                                 char *emsg, unsigned long emsg_size,
+                                 FILE *stream)
+{
+    tg_media_conn c;
+
+    if (!tg_gui_session_state.open ||
+        tg_gui_session_state.current_peer_index[0] == '\0') {
+        return 2;
+    }
+    tg_gui_media_conn(&c);
+    return tg_media_send(&c, -1, 1, lat_micro, long_micro, emsg, emsg_size,
+                         stream);
+}
+
+int tg_gui_session_resend(unsigned long message_id, FILE *stream)
+{
+    unsigned long here = tg_gui_session_current_peer_index();
+    int rc;
+
+    if (here == 0UL) {
+        return 2;
+    }
+    tg_mtproto_forward_set_copy(1);
+    rc = tg_gui_session_forward(message_id, here, stream);
+    tg_mtproto_forward_set_copy(0);
     return rc;
 }
 
@@ -42217,6 +42596,21 @@ typedef struct tg_gui_ul_state {
 
 static tg_gui_ul_state tg_gui_ul;
 
+/* The mime type a file goes with (0.8): a .gif as image/gif, which the
+   media writer sends as an animation, everything else as a plain file. */
+static const char *tg_upload_mime(const char *name)
+{
+    unsigned long n = (unsigned long)strlen(name);
+
+    if (n > 4UL && name[n - 4UL] == '.' &&
+        tg_mtproto_ascii_lower((unsigned char)name[n - 3UL]) == 'g' &&
+        tg_mtproto_ascii_lower((unsigned char)name[n - 2UL]) == 'i' &&
+        tg_mtproto_ascii_lower((unsigned char)name[n - 1UL]) == 'f') {
+        return "image/gif";
+    }
+    return "application/octet-stream";
+}
+
 #if !defined(TG_NO_GUI)
 /* Several files picked together. The chat is read ONCE, as the batch
    begins: uploads are long, the list can change order and the user can open
@@ -43430,7 +43824,7 @@ static int tg_mtproto_upload_step(void)
                 tg_gui_ul.ahh, tg_gui_ul.ahl, tg_gui_ul.hah,
                 tg_gui_ul.file_id_hi, tg_gui_ul.file_id_lo,
                 tg_gui_ul.parts, tg_gui_ul.name,
-                "application/octet-stream", tg_gui_ul.caption,
+                tg_upload_mime(tg_gui_ul.name), tg_gui_ul.caption,
                 rand_hi, rand_lo);
             query_name = "mtproto sendMedia(document)";
         } else {
@@ -43439,7 +43833,7 @@ static int tg_mtproto_upload_step(void)
                 tg_gui_ul.ahh, tg_gui_ul.ahl, tg_gui_ul.hah,
                 tg_gui_ul.file_id_hi, tg_gui_ul.file_id_lo,
                 tg_gui_ul.parts, tg_gui_ul.name,
-                "application/octet-stream", tg_gui_ul.caption,
+                tg_upload_mime(tg_gui_ul.name), tg_gui_ul.caption,
                 rand_hi, rand_lo);
             query_name = "mtproto sendMedia(document)";
         }

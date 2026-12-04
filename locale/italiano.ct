@@ -1572,6 +1572,30 @@ Gli aggiornamenti si propongono prima
 MSG_ST_NO_CHAT_FOLDERS
 Questo account non ha cartelle di chat
 ; This account has no chat folders
+MSG_ST_READING_STICKERS
+Leggo i tuoi sticker...
+; Reading your stickers...
+MSG_ST_READING_GIFS
+Leggo le tue GIF...
+; Reading your GIFs...
+MSG_ST_NO_STICKERS
+Questo account non ha sticker recenti
+; This account has no recent stickers
+MSG_ST_STICKER_SENT
+Sticker inviato
+; Sticker sent
+MSG_ST_GIF_SENT
+GIF inviata
+; GIF sent
+MSG_ST_LOCATION_SENT
+Posizione inviata
+; Location sent
+MSG_ST_COULD_NOT_SEND_IT
+Impossibile inviarlo ora
+; Could not send it now
+MSG_ST_WRITE_COORDINATES
+Scrivi latitudine, longitudine: 45.46, 9.19
+; Write it as latitude, longitude: 45.46, 9.19
 MSG_RQ_OK
 OK
 ; OK
@@ -2126,6 +2150,15 @@ Far vedere anche il tuo numero a %s?
 MSG_W_NEW_MESSAGES_RUN_S
 I messaggi nuovi avviano\n\
 %s
+MSG_W_SEND_A_LOCATION
+Invia una posizione
+; Send a location
+MSG_W_LOCATION_PROMPT
+Latitudine, longitudine in gradi (sud e ovest sotto zero):
+; Latitude, longitude in degrees (south and west below zero):
+MSG_W_PLACE
+Luogo
+; Place
 MSG_G_CHOOSE_DESTINATION
 Scegli la destinazione...
 ; Choose destination...
@@ -2645,6 +2678,30 @@ Cartella: %s
 MSG_G_ALL_CHATS
 Tutte le chat
 ; All chats
+MSG_G_STICKER
+Sticker...
+; Sticker...
+MSG_G_GIF
+GIF...
+; GIF...
+MSG_G_LOCATION
+Posizione...
+; Location...
+MSG_G_SEND_THIS_STICKER
+Manda questo sticker
+; Send this sticker
+MSG_G_SEND_THIS_GIF
+Manda questa GIF
+; Send this GIF
+MSG_G_STICKER_ITEM
+Sticker %d %s
+; Sticker %d %s
+MSG_G_GIF_ITEM
+GIF %d  %s
+; GIF %d  %s
+MSG_G_GIF_FROM_FILE
+Da un file...
+; From a file...
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -3338,6 +3395,9 @@ questo dispositivo
 MSG_S_LANGUAGE_CODE
 it
 ; en
+MSG_S_LBL_LOCATION_AT
+[Posizione %s]
+; [Location %s]
 MSG_T_CODE_IN_TELEGRAM
 Cerca il codice nelle altre app Telegram (telefono, desktop, web).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.
@@ -4476,6 +4536,47 @@ Cartelle di chat:
 ; Chat folders:
 MSG_T_FOLDER_N_SHOWS_ONE
 /folder n mostra solo le sue chat in /list.\n
+MSG_T_HELP_STICKER
+  /sticker [n]   i tuoi sticker; /sticker n ne manda uno
+;   /sticker [n]   your stickers; /sticker n sends one
+MSG_T_HELP_GIF
+  /gif [n]       le tue GIF salvate; /gif n ne manda una
+;   /gif [n]       your saved GIFs; /gif n sends one
+MSG_T_HELP_LOCATION
+  /location lat, long  manda un luogo, come 45.4642, 9.19
+;   /location lat, long  sends a place, as 45.4642, 9.19
+MSG_T_YOUR_STICKERS
+I tuoi sticker:
+; Your stickers:
+MSG_T_YOUR_GIFS
+Le tue GIF salvate:
+; Your saved GIFs:
+MSG_T_STICKER_N_SENDS
+/sticker n ne manda uno alla chat aperta.\n
+MSG_T_GIF_N_SENDS
+/gif n ne manda una alla chat aperta.\n
+MSG_T_NO_STICKERS
+Questo account non ha sticker recenti.\n
+MSG_T_NO_GIFS
+Nessuna GIF salvata su questo account.\n
+MSG_T_COULD_NOT_READ_THE_LIST
+Impossibile leggere l'elenco ora
+; Could not read the list now
+MSG_T_USE_STICKER_N
+Usa /sticker n, con n come li numera /sticker
+; Use /sticker n, with n as /sticker numbers them
+MSG_T_USE_GIF_N
+Usa /gif n, con n come le numera /gif
+; Use /gif n, with n as /gif numbers them
+MSG_T_USE_LOCATION
+Usa /location latitudine, longitudine, come /location 45.4642, 9.19
+; Use /location latitude, longitude, as /location 45.4642, 9.19
+MSG_T_SENT
+Inviato.
+; Sent.
+MSG_T_COULD_NOT_SEND_IT
+Impossibile inviarlo ora
+; Could not send it now
 MSG_SET_LANGUAGE
 Lingua...
 ; Language...

@@ -94,6 +94,7 @@ typedef struct tg_chat_message_row {
     unsigned long from_id_lo;
     int from_user;             /* the sender is a person, not a channel as itself */
     int has_document;          /* F9: message carries a downloadable document */
+    int resend_kind;           /* 0.8: 1 a sticker, 2 a GIF (Send this ...) */
     int playable;              /* a video, an animation, a voice message or
                                   an audio file: Play hands it to a player */
     int has_photo;             /* 0.0.9: message carries an inline photo */

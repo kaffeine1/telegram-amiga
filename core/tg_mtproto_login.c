@@ -3248,7 +3248,15 @@ tg_mtproto_tl_status tg_mtproto_build_messages_send_peer(
    id:Vector<int> random_id:Vector<long> to_peer:InputPeer ... = Updates.
    The first implementation forwards one message with flags=0; keeping both
    peers generic lets Saved Messages and the destination picker share the same
-   wire builder. */
+   wire builder. tg_mtproto_forward_set_copy adds drop_author (flags.11):
+   "Send this sticker" sends a copy, not a forward. */
+static unsigned long tg_forward_flags = 0UL;
+
+void tg_mtproto_forward_set_copy(int on)
+{
+    tg_forward_flags = on ? (1UL << 11) : 0UL;
+}
+
 tg_mtproto_tl_status tg_mtproto_build_messages_forward_messages(
     tg_mtproto_tl_writer *writer,
     unsigned long from_peer_constructor,
@@ -3283,7 +3291,7 @@ tg_mtproto_tl_status tg_mtproto_build_messages_forward_messages(
     status = tg_mtproto_tl_write_u32(
         writer, TG_MESSAGES_FORWARD_MESSAGES_CONSTRUCTOR);
     if (status == TG_MTPROTO_TL_OK) {
-        status = tg_mtproto_tl_write_u32(writer, 0UL); /* flags */
+        status = tg_mtproto_tl_write_u32(writer, tg_forward_flags);
     }
     if (status == TG_MTPROTO_TL_OK) {
         status = tg_write_input_peer(
@@ -4709,10 +4717,14 @@ static tg_mtproto_tl_status tg_write_uploaded_document_media(
     int big_file)
 {
     tg_mtproto_tl_status status;
+    /* A GIF goes as an animation (0.8): no force_file, and
+       documentAttributeAnimated#11b58939 before the name; Telegram makes
+       its own clip of it, as for the GIFs sent from a phone. */
+    int gif = strcmp(mime_type, "image/gif") == 0;
 
     status = tg_mtproto_tl_write_u32(writer, 0x037c9330UL);
     if (status == TG_MTPROTO_TL_OK) {
-        status = tg_mtproto_tl_write_u32(writer, 16UL); /* force_file */
+        status = tg_mtproto_tl_write_u32(writer, gif ? 0UL : 16UL);
     }
     if (status == TG_MTPROTO_TL_OK) {
         status = tg_mtproto_tl_write_u32(
@@ -4737,7 +4749,10 @@ static tg_mtproto_tl_status tg_write_uploaded_document_media(
         status = tg_mtproto_tl_write_u32(writer, 0x1cb5c415UL);
     }
     if (status == TG_MTPROTO_TL_OK) {
-        status = tg_mtproto_tl_write_u32(writer, 1UL);
+        status = tg_mtproto_tl_write_u32(writer, gif ? 2UL : 1UL);
+    }
+    if (status == TG_MTPROTO_TL_OK && gif) {
+        status = tg_mtproto_tl_write_u32(writer, 0x11b58939UL);
     }
     if (status == TG_MTPROTO_TL_OK) {
         status = tg_mtproto_tl_write_u32(writer, 0x15590068UL);
@@ -8185,6 +8200,474 @@ tg_mtproto_tl_status tg_mtproto_parse_dialog_filters(
         }
     }
     return TG_MTPROTO_TL_OK;
+}
+
+/* --- stickers, GIFs and a place to send (0.8) ---------------------------- */
+#define TG_RECENT_STICKERS_CONSTRUCTOR 0x88d37c56UL
+#define TG_RECENT_STICKERS_NOT_MODIFIED_CONSTRUCTOR 0x0b17f890UL
+#define TG_FAVED_STICKERS_CONSTRUCTOR 0x2cb51097UL
+#define TG_FAVED_STICKERS_NOT_MODIFIED_CONSTRUCTOR 0x9e8fa6d3UL
+#define TG_SAVED_GIFS_CONSTRUCTOR 0x84a02a0dUL
+#define TG_SAVED_GIFS_NOT_MODIFIED_CONSTRUCTOR 0xe8025ca2UL
+#define TG_STICKER_PACK_CONSTRUCTOR 0x12b299d4UL
+
+tg_mtproto_tl_status tg_mtproto_build_messages_get_document_list(
+    tg_mtproto_tl_writer *writer, int which)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    if (which == TG_MTPROTO_DOC_LIST_RECENT) {
+        status = tg_mtproto_tl_write_u32(writer, 0x9da9403bUL);
+        if (status == TG_MTPROTO_TL_OK) {
+            status = tg_mtproto_tl_write_u32(writer, 0UL); /* flags */
+        }
+    } else if (which == TG_MTPROTO_DOC_LIST_FAVED) {
+        status = tg_mtproto_tl_write_u32(writer, 0x04f1aaa9UL);
+    } else if (which == TG_MTPROTO_DOC_LIST_GIFS) {
+        status = tg_mtproto_tl_write_u32(writer, 0x5cf09635UL);
+    } else {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, 0UL, 0UL); /* hash */
+    }
+    return status;
+}
+
+tg_mtproto_tl_status tg_mtproto_parse_document_list(
+    unsigned long constructor,
+    const unsigned char *body,
+    unsigned long body_length,
+    tg_mtproto_document_list *out)
+{
+    static tg_mtproto_document_meta doc;
+    tg_mtproto_tl_reader reader;
+    unsigned long hi;
+    unsigned long lo;
+    unsigned long count;
+    unsigned long i;
+    unsigned long k;
+    unsigned long word;
+
+    if (body == 0 || out == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    if (constructor == TG_RECENT_STICKERS_NOT_MODIFIED_CONSTRUCTOR ||
+        constructor == TG_FAVED_STICKERS_NOT_MODIFIED_CONSTRUCTOR ||
+        constructor == TG_SAVED_GIFS_NOT_MODIFIED_CONSTRUCTOR) {
+        return TG_MTPROTO_TL_OK;
+    }
+    if (constructor != TG_RECENT_STICKERS_CONSTRUCTOR &&
+        constructor != TG_FAVED_STICKERS_CONSTRUCTOR &&
+        constructor != TG_SAVED_GIFS_CONSTRUCTOR) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    tg_mtproto_tl_reader_init(&reader, body, body_length);
+    if (tg_mtproto_tl_read_u64(&reader, &hi, &lo) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA; /* hash */
+    }
+    if (constructor != TG_SAVED_GIFS_CONSTRUCTOR) {
+        /* packs:Vector<StickerPack>, each an emoji and the ids under it */
+        if (tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK ||
+            count > 4096UL) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        for (i = 0UL; i < count; ++i) {
+            unsigned long n;
+
+            if (tg_mtproto_tl_read_u32(&reader, &word) != TG_MTPROTO_TL_OK ||
+                word != TG_STICKER_PACK_CONSTRUCTOR ||
+                tg_skip_string(&reader) != TG_MTPROTO_TL_OK ||
+                tg_read_vector_count(&reader, &n) != TG_MTPROTO_TL_OK ||
+                n > 4096UL) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+            for (k = 0UL; k < n; ++k) {
+                if (tg_mtproto_tl_read_u64(&reader, &hi, &lo) !=
+                    TG_MTPROTO_TL_OK) {
+                    return TG_MTPROTO_TL_INVALID_DATA;
+                }
+            }
+        }
+    }
+    if (tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK ||
+        count > 4096UL) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    /* the documents; what follows them (the dates) is not needed */
+    for (i = 0UL; i < count && out->count < TG_MTPROTO_DOC_LIST_MAX; ++i) {
+        int seen = 0;
+
+        if (tg_mtproto_read_document(&reader, &doc, 0) != TG_MTPROTO_TL_OK) {
+            return out->count > 0UL ? TG_MTPROTO_TL_OK
+                                    : TG_MTPROTO_TL_INVALID_DATA;
+        }
+        if (!doc.has_document || doc.file_reference_len == 0UL) {
+            continue;
+        }
+        for (k = 0UL; k < out->count; ++k) {
+            seen = seen || (out->docs[k].id_hi == doc.id_hi &&
+                            out->docs[k].id_lo == doc.id_lo);
+        }
+        if (!seen) {
+            out->docs[out->count++] = doc;
+        }
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+static tg_mtproto_tl_status tg_write_send_media_head(
+    tg_mtproto_tl_writer *writer,
+    unsigned long peer_constructor,
+    unsigned long peer_id_hi,
+    unsigned long peer_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    int has_access_hash)
+{
+    tg_mtproto_tl_status status;
+
+    status = tg_mtproto_tl_write_u32(writer, 0xac55d9c1UL); /* sendMedia */
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, tg_send_media_flags());
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_input_peer(writer, peer_constructor, peer_id_hi,
+                                     peer_id_lo, access_hash_hi,
+                                     access_hash_lo, has_access_hash);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_media_reply_to(writer);
+    }
+    return status;
+}
+
+static tg_mtproto_tl_status tg_write_send_media_tail(
+    tg_mtproto_tl_writer *writer, unsigned long random_id_hi,
+    unsigned long random_id_lo)
+{
+    tg_mtproto_tl_status status;
+
+    status = tg_write_string(writer, ""); /* message: no caption */
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, random_id_hi, random_id_lo);
+    }
+    return status;
+}
+
+tg_mtproto_tl_status tg_mtproto_build_messages_send_media_input_document(
+    tg_mtproto_tl_writer *writer,
+    unsigned long peer_constructor,
+    unsigned long peer_id_hi,
+    unsigned long peer_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    int has_access_hash,
+    const tg_mtproto_document_meta *doc,
+    unsigned long random_id_hi,
+    unsigned long random_id_lo)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || doc == 0 || !doc->has_document ||
+        doc->file_reference_len == 0UL) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_write_send_media_head(writer, peer_constructor, peer_id_hi,
+                                      peer_id_lo, access_hash_hi,
+                                      access_hash_lo, has_access_hash);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0xa8763ab5UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0UL); /* media flags */
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0x1abfb575UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, doc->id_hi, doc->id_lo);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, doc->access_hash_hi,
+                                         doc->access_hash_lo);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_bytes(writer, doc->file_reference,
+                                           doc->file_reference_len);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_send_media_tail(writer, random_id_hi, random_id_lo);
+    }
+    return status;
+}
+
+/* The bits of micro / 10^6 as an IEEE 754 double: the integer part and the
+   fraction's binary digits by long division, 53 of them, rounded. */
+void tg_mtproto_double_from_micro(long micro, unsigned long *hi,
+                                  unsigned long *lo)
+{
+    unsigned long n;
+    unsigned long q;
+    unsigned long r;
+    unsigned long mant_hi = 0UL; /* the 53 bits: 21 here ... */
+    unsigned long mant_lo = 0UL; /* ... and 32 here */
+    unsigned long sign = 0UL;
+    long exp2 = 0L;
+    int bits = 0;
+    int top;
+    int round_bit;
+
+    *hi = 0UL;
+    *lo = 0UL;
+    if (micro == 0L) {
+        return;
+    }
+    if (micro < 0L) {
+        sign = 0x80000000UL;
+        n = (unsigned long)(-micro);
+    } else {
+        n = (unsigned long)micro;
+    }
+    q = n / 1000000UL;
+    r = n % 1000000UL;
+#define TG_MANT_PUSH(b)                                                      \
+    do {                                                                     \
+        mant_hi = ((mant_hi << 1) | (mant_lo >> 31)) & 0x1fffffUL;           \
+        mant_lo = ((mant_lo << 1) | (unsigned long)(b)) & 0xffffffffUL;      \
+        ++bits;                                                              \
+    } while (0)
+    if (q != 0UL) {
+        for (top = 31; top >= 0 && ((q >> top) & 1UL) == 0UL; --top) {
+        }
+        exp2 = (long)top;
+        for (; top >= 0 && bits < 53; --top) {
+            TG_MANT_PUSH((q >> top) & 1UL);
+        }
+    } else {
+        exp2 = 0L;
+    }
+    /* the fraction, bit by bit; before the first 1 of a value under one
+       the exponent goes down instead */
+    round_bit = 0;
+    while (bits < 54) {
+        int b;
+
+        r <<= 1;
+        b = r >= 1000000UL;
+        if (b) {
+            r -= 1000000UL;
+        }
+        if (bits == 0) {
+            --exp2;
+            if (!b) {
+                continue;
+            }
+        }
+        if (bits == 53) {
+            round_bit = b;
+            break;
+        }
+        TG_MANT_PUSH(b);
+    }
+#undef TG_MANT_PUSH
+    if (round_bit) {
+        mant_lo = (mant_lo + 1UL) & 0xffffffffUL;
+        if (mant_lo == 0UL) {
+            mant_hi = (mant_hi + 1UL) & 0x3fffffUL;
+        }
+        if (mant_hi == 0x200000UL) { /* carried into a 54th bit */
+            mant_hi = 0x100000UL;
+            ++exp2;
+        }
+    }
+    *hi = sign | ((unsigned long)(exp2 + 1023L) << 20) |
+          (mant_hi & 0xfffffUL);
+    *lo = mant_lo;
+}
+
+/* The other way: |value| * 2^24 as an integer (fits 32 bits below 256),
+   then the millionths in pieces small enough for 32-bit arithmetic:
+   f * 10^6 = f24 * 15625 / 2^18, with f24 split in two 12-bit halves. */
+long tg_mtproto_double_to_micro(unsigned long hi, unsigned long lo)
+{
+    long e = (long)((hi >> 20) & 0x7ffUL) - 1023L;
+    unsigned long mant_hi = (hi & 0xfffffUL) | 0x100000UL;
+    unsigned long fixed; /* value * 2^24 */
+    unsigned long ip;
+    unsigned long f24;
+    unsigned long u;
+    unsigned long micro;
+    long shift;
+
+    hi &= 0xffffffffUL;
+    lo &= 0xffffffffUL;
+    if ((hi & 0x7fffffffUL) == 0UL && lo == 0UL) {
+        return 0L;
+    }
+    if (e > 7L || e < -24L) {
+        return 0L; /* not a coordinate */
+    }
+    /* the 53-bit mantissa is mant_hi:lo, worth mant * 2^(e - 52); times
+       2^24 that is mant >> (28 - e) */
+    shift = 28L - e;
+    if (shift >= 32L) {
+        fixed = mant_hi >> (shift - 32L);
+    } else {
+        fixed = ((mant_hi << (32L - shift)) | (lo >> shift)) & 0xffffffffUL;
+    }
+    ip = fixed >> 24;
+    f24 = fixed & 0xffffffUL;
+    /* u = f24 * 15625 / 2^12, in 64ths of a millionth */
+    u = (f24 >> 12) * 15625UL + (((f24 & 0xfffUL) * 15625UL + 2048UL) >> 12);
+    micro = ip * 1000000UL + ((u + 32UL) >> 6);
+    return (hi & 0x80000000UL) != 0UL ? -(long)micro : (long)micro;
+}
+
+static int tg_parse_degrees(const char **text, long *micro)
+{
+    const char *p = *text;
+    unsigned long whole = 0UL;
+    unsigned long frac = 0UL;
+    int neg = 0;
+    int digits = 0;
+    int places = 0;
+
+    while (*p == ' ' || *p == '\t') {
+        ++p;
+    }
+    if (*p == '-' || *p == '+') {
+        neg = *p == '-';
+        ++p;
+    }
+    while (*p >= '0' && *p <= '9') {
+        if (whole > 1000UL) {
+            return 0;
+        }
+        whole = whole * 10UL + (unsigned long)(*p - '0');
+        ++p;
+        ++digits;
+    }
+    if (*p == '.') {
+        ++p;
+        while (*p >= '0' && *p <= '9') {
+            if (places < 6) {
+                frac = frac * 10UL + (unsigned long)(*p - '0');
+                ++places;
+            }
+            ++p;
+            ++digits;
+        }
+    }
+    if (digits == 0) {
+        return 0;
+    }
+    while (places < 6) {
+        frac *= 10UL;
+        ++places;
+    }
+    *micro = (long)(whole * 1000000UL + frac);
+    if (neg) {
+        *micro = -*micro;
+    }
+    *text = p;
+    return 1;
+}
+
+int tg_mtproto_parse_coordinates(const char *text, long *lat_micro,
+                                 long *long_micro)
+{
+    const char *p = text;
+    long lat;
+    long lon;
+
+    if (text == 0 || !tg_parse_degrees(&p, &lat)) {
+        return 0;
+    }
+    while (*p == ' ' || *p == '\t') {
+        ++p;
+    }
+    if (*p == ',' || *p == ';') {
+        ++p;
+    }
+    if (!tg_parse_degrees(&p, &lon)) {
+        return 0;
+    }
+    while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') {
+        ++p;
+    }
+    if (*p != '\0' || lat > 90000000L || lat < -90000000L ||
+        lon > 180000000L || lon < -180000000L) {
+        return 0;
+    }
+    *lat_micro = lat;
+    *long_micro = lon;
+    return 1;
+}
+
+void tg_mtproto_format_coordinates(long lat_micro, long long_micro,
+                                   char *out)
+{
+    unsigned long a = (unsigned long)(lat_micro < 0L ? -lat_micro : lat_micro);
+    unsigned long b =
+        (unsigned long)(long_micro < 0L ? -long_micro : long_micro);
+
+    /* five decimals: about a metre, as a map shows a place */
+    a = (a + 5UL) / 10UL;
+    b = (b + 5UL) / 10UL;
+    sprintf(out, "%s%lu.%05lu, %s%lu.%05lu", lat_micro < 0L ? "-" : "",
+            a / 100000UL, a % 100000UL, long_micro < 0L ? "-" : "",
+            b / 100000UL, b % 100000UL);
+}
+
+tg_mtproto_tl_status tg_mtproto_build_messages_send_media_geo(
+    tg_mtproto_tl_writer *writer,
+    unsigned long peer_constructor,
+    unsigned long peer_id_hi,
+    unsigned long peer_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    int has_access_hash,
+    long lat_micro,
+    long long_micro,
+    unsigned long random_id_hi,
+    unsigned long random_id_lo)
+{
+    tg_mtproto_tl_status status;
+    unsigned long hi;
+    unsigned long lo;
+
+    if (writer == 0 || lat_micro > 90000000L || lat_micro < -90000000L ||
+        long_micro > 180000000L || long_micro < -180000000L) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_write_send_media_head(writer, peer_constructor, peer_id_hi,
+                                      peer_id_lo, access_hash_hi,
+                                      access_hash_lo, has_access_hash);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0xf9c44144UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0x48222fafUL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0UL); /* no accuracy */
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        tg_mtproto_double_from_micro(lat_micro, &hi, &lo);
+        status = tg_mtproto_tl_write_u64(writer, hi, lo);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        tg_mtproto_double_from_micro(long_micro, &hi, &lo);
+        status = tg_mtproto_tl_write_u64(writer, hi, lo);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_send_media_tail(writer, random_id_hi, random_id_lo);
+    }
+    return status;
 }
 
 /* A draft's styles, the reader at their vector: the text takes the same
@@ -12369,6 +12852,53 @@ static tg_mtproto_tl_status tg_read_common_message_text(
                             (mflags & 4UL) == 0UL ||
                             tg_mtproto_tl_read_u32(reader, &ttl) ==
                                 TG_MTPROTO_TL_OK;
+                    }
+                } else if (media_ctor == 0x56e0d474UL) {
+                    /* messageMediaGeo: geoPoint#b2a2f663 flags long lat
+                       access_hash [accuracy_radius], or geoPointEmpty.
+                       "[Location 45.46420, 9.19000]" in place of the bare
+                       label; anything else leaves the reader where it was. */
+                    unsigned long at = reader->offset;
+                    unsigned long gctor;
+                    unsigned long gflags;
+                    unsigned long lon_hi;
+                    unsigned long lon_lo;
+                    unsigned long lat_hi;
+                    unsigned long lat_lo;
+                    unsigned long ah_hi;
+                    unsigned long ah_lo;
+                    unsigned long radius;
+
+                    if (tg_mtproto_tl_read_u32(reader, &gctor) ==
+                            TG_MTPROTO_TL_OK &&
+                        gctor == 0xb2a2f663UL &&
+                        tg_mtproto_tl_read_u32(reader, &gflags) ==
+                            TG_MTPROTO_TL_OK &&
+                        (gflags & ~1UL) == 0UL &&
+                        tg_mtproto_tl_read_u64(reader, &lon_hi, &lon_lo) ==
+                            TG_MTPROTO_TL_OK &&
+                        tg_mtproto_tl_read_u64(reader, &lat_hi, &lat_lo) ==
+                            TG_MTPROTO_TL_OK &&
+                        tg_mtproto_tl_read_u64(reader, &ah_hi, &ah_lo) ==
+                            TG_MTPROTO_TL_OK &&
+                        ((gflags & 1UL) == 0UL ||
+                         tg_mtproto_tl_read_u32(reader, &radius) ==
+                             TG_MTPROTO_TL_OK)) {
+                        char where[40];
+
+                        tg_mtproto_format_coordinates(
+                            tg_mtproto_double_to_micro(lat_hi, lat_lo),
+                            tg_mtproto_double_to_micro(lon_hi, lon_lo),
+                            where);
+                        if (!out->has_text) {
+                            tg_locale_format(out->text, sizeof(out->text),
+                                             TG_STR_U8(MSG_S_LBL_LOCATION_AT),
+                                             where);
+                            out->has_text = out->text[0] != '\0';
+                        }
+                        media_whole = 1;
+                    } else {
+                        reader->offset = at;
                     }
                 } else if (media_ctor == 0xddf10c3bUL) {
                     /* messageMediaWebPage: flags then a non-optional WebPage.
@@ -17305,6 +17835,211 @@ static int tg_album_self_test(void)
 }
 #endif /* !TG_NO_GUI */
 
+/* 0.8: a place's degrees as IEEE doubles and back (known bit patterns,
+   then every 7919th millionth both ways), what a person types, the
+   sendMedia of a place, a sticker list read twice without doubles, and a
+   .gif upload as an animation. */
+static void tg_media_test_doc(tg_mtproto_tl_writer *w, unsigned long id_lo,
+                              int with_ref)
+{
+    (void)tg_mtproto_tl_write_u32(w, 0x8fd4c4d8UL);
+    (void)tg_mtproto_tl_write_u32(w, 0UL);
+    (void)tg_mtproto_tl_write_u64(w, 0UL, id_lo);
+    (void)tg_mtproto_tl_write_u64(w, 0UL, 0x7777UL);
+    (void)tg_mtproto_tl_write_bytes(w, (const unsigned char *)"ref",
+                                    with_ref ? 3UL : 0UL);
+    (void)tg_mtproto_tl_write_u32(w, 2225UL);
+    (void)tg_write_string(w, "image/webp");
+    (void)tg_mtproto_tl_write_u64(w, 0UL, 9000UL);
+    (void)tg_mtproto_tl_write_u32(w, 4UL); /* dc_id */
+    (void)tg_mtproto_tl_write_u32(w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(w, 1UL);
+    (void)tg_mtproto_tl_write_u32(w, 0x6319d612UL); /* sticker */
+    (void)tg_mtproto_tl_write_u32(w, 0UL);
+    (void)tg_write_string(w, "\xf0\x9f\x98\x80");
+    (void)tg_mtproto_tl_write_u32(w, 0xffb62b95UL);
+}
+
+static int tg_media_send_self_test(void)
+{
+    static const struct {
+        long micro;
+        unsigned long hi;
+        unsigned long lo;
+    } known[] = {
+        {45464200L, 0x4046bb6aUL, 0xe7d566cfUL},
+        {9190000L, 0x40226147UL, 0xae147ae1UL},
+        {-122419416L, 0xc05e9ad7UL, 0xb634dad3UL},
+        {-33868800L, 0xc040ef34UL, 0xd6a161e5UL},
+        {151209300L, 0x4062e6b2UL, 0x95e9e1b1UL},
+        {90000000L, 0x40568000UL, 0x0UL},
+        {-180000000L, 0xc0668000UL, 0x0UL},
+        {1L, 0x3eb0c6f7UL, 0xa0b5ed8dUL},
+        {500000L, 0x3fe00000UL, 0x0UL},
+        {179999999L, 0x40667fffUL, 0xfde7210cUL},
+    };
+    static unsigned char buf[768];
+    static tg_mtproto_document_list list;
+    tg_mtproto_tl_writer w;
+    tg_mtproto_tl_reader r;
+    unsigned long hi;
+    unsigned long lo;
+    unsigned long word;
+    unsigned long i;
+    long micro;
+    long lat = 0L;
+    long lon = 0L;
+    char shown[32];
+    int ok = 1;
+
+    for (i = 0UL; i < sizeof(known) / sizeof(known[0]); ++i) {
+        tg_mtproto_double_from_micro(known[i].micro, &hi, &lo);
+        if (hi != known[i].hi || lo != known[i].lo ||
+            tg_mtproto_double_to_micro(hi, lo) != known[i].micro) {
+            printf("login self-test: %ld millionths of a degree as a double\n",
+                   known[i].micro);
+            return 1;
+        }
+    }
+    for (micro = -180000000L; micro <= 180000000L; micro += 7919L) {
+        tg_mtproto_double_from_micro(micro, &hi, &lo);
+        if (tg_mtproto_double_to_micro(hi, lo) != micro) {
+            printf("login self-test: %ld millionths do not come back\n",
+                   micro);
+            return 1;
+        }
+    }
+    ok = tg_mtproto_parse_coordinates("45.4642, 9.19", &lat, &lon) &&
+         lat == 45464200L && lon == 9190000L &&
+         tg_mtproto_parse_coordinates(" -33.8688,151.2093 ", &lat, &lon) &&
+         lat == -33868800L && lon == 151209300L &&
+         tg_mtproto_parse_coordinates("45 9", &lat, &lon) &&
+         lat == 45000000L && lon == 9000000L &&
+         tg_mtproto_parse_coordinates("1.12345678, -0.5", &lat, &lon) &&
+         lat == 1123456L && lon == -500000L &&
+         !tg_mtproto_parse_coordinates("91, 0", &lat, &lon) &&
+         !tg_mtproto_parse_coordinates("0, 180.5", &lat, &lon) &&
+         !tg_mtproto_parse_coordinates("45.46", &lat, &lon) &&
+         !tg_mtproto_parse_coordinates("Milano", &lat, &lon) &&
+         !tg_mtproto_parse_coordinates("45, 9 x", &lat, &lon);
+    tg_mtproto_format_coordinates(-33868800L, 151209300L, shown);
+    ok = ok && strcmp(shown, "-33.86880, 151.20930") == 0;
+    if (!ok) {
+        puts("login self-test: typed coordinates read wrong");
+        return 1;
+    }
+    /* the place: inputMediaGeoPoint, inputGeoPoint with no accuracy, the
+       two doubles, no caption */
+    tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+    ok = tg_mtproto_build_messages_send_media_geo(
+             &w, TG_MTPROTO_PEER_USER_CONSTRUCTOR, 0UL, 42UL, 0UL, 7UL, 1,
+             45464200L, 9190000L, 1UL, 2UL) == TG_MTPROTO_TL_OK;
+    tg_mtproto_tl_reader_init(&r, buf, w.length);
+    for (word = 0UL; ok && word != 0xf9c44144UL;) {
+        ok = tg_mtproto_tl_read_u32(&r, &word) == TG_MTPROTO_TL_OK;
+    }
+    ok = ok && tg_mtproto_tl_read_u32(&r, &word) == TG_MTPROTO_TL_OK &&
+         word == 0x48222fafUL &&
+         tg_mtproto_tl_read_u32(&r, &word) == TG_MTPROTO_TL_OK && word == 0UL &&
+         tg_mtproto_tl_read_u64(&r, &hi, &lo) == TG_MTPROTO_TL_OK &&
+         hi == 0x4046bb6aUL && lo == 0xe7d566cfUL &&
+         tg_mtproto_tl_read_u64(&r, &hi, &lo) == TG_MTPROTO_TL_OK &&
+         hi == 0x40226147UL && lo == 0xae147ae1UL &&
+         tg_mtproto_tl_read_u32(&r, &word) == TG_MTPROTO_TL_OK &&
+         word == 0UL && /* empty message */
+         tg_mtproto_tl_read_u64(&r, &hi, &lo) == TG_MTPROTO_TL_OK &&
+         hi == 1UL && lo == 2UL && r.offset == w.length;
+    tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+    ok = ok && tg_mtproto_build_messages_send_media_geo(
+                   &w, TG_MTPROTO_PEER_USER_CONSTRUCTOR, 0UL, 42UL, 0UL, 7UL,
+                   1, 90000001L, 0L, 1UL, 2UL) != TG_MTPROTO_TL_OK;
+    if (!ok) {
+        puts("login self-test: the place's sendMedia is wrong");
+        return 1;
+    }
+    /* favourite stickers then recent ones: a pack, three documents (one
+       with no file reference, one twice) */
+    memset(&list, 0, sizeof(list));
+    tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 99UL); /* hash */
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 1UL);
+    (void)tg_mtproto_tl_write_u32(&w, TG_STICKER_PACK_CONSTRUCTOR);
+    (void)tg_write_string(&w, "\xf0\x9f\x98\x80");
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 1UL);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 1UL);
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 3UL);
+    tg_media_test_doc(&w, 1UL, 1);
+    tg_media_test_doc(&w, 2UL, 0);
+    tg_media_test_doc(&w, 1UL, 1);
+    ok = tg_mtproto_parse_document_list(TG_FAVED_STICKERS_CONSTRUCTOR, buf,
+                                        w.length, &list) ==
+             TG_MTPROTO_TL_OK &&
+         list.count == 1UL && list.docs[0].id_lo == 1UL &&
+         list.docs[0].kind == (unsigned char)TG_MTPROTO_DOC_KIND_STICKER &&
+         strcmp(list.docs[0].alt, "\xf0\x9f\x98\x80") == 0;
+    /* the same reply as recent stickers (a dates vector after): no double */
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 0UL);
+    ok = ok && tg_mtproto_parse_document_list(TG_RECENT_STICKERS_CONSTRUCTOR,
+                                              buf, w.length, &list) ==
+                   TG_MTPROTO_TL_OK &&
+         list.count == 1UL &&
+         tg_mtproto_parse_document_list(0x0b17f890UL, buf, 0UL, &list) ==
+             TG_MTPROTO_TL_OK &&
+         tg_mtproto_parse_document_list(0x12345678UL, buf, w.length,
+                                        &list) != TG_MTPROTO_TL_OK;
+    /* and it goes as inputMediaDocument with its own file reference */
+    tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+    ok = ok && tg_mtproto_build_messages_send_media_input_document(
+                   &w, TG_MTPROTO_PEER_USER_CONSTRUCTOR, 0UL, 42UL, 0UL, 7UL,
+                   1, &list.docs[0], 3UL, 4UL) == TG_MTPROTO_TL_OK;
+    tg_mtproto_tl_reader_init(&r, buf, w.length);
+    for (word = 0UL; ok && word != 0xa8763ab5UL;) {
+        ok = tg_mtproto_tl_read_u32(&r, &word) == TG_MTPROTO_TL_OK;
+    }
+    ok = ok && tg_mtproto_tl_read_u32(&r, &word) == TG_MTPROTO_TL_OK &&
+         word == 0UL &&
+         tg_mtproto_tl_read_u32(&r, &word) == TG_MTPROTO_TL_OK &&
+         word == 0x1abfb575UL &&
+         tg_mtproto_tl_read_u64(&r, &hi, &lo) == TG_MTPROTO_TL_OK &&
+         lo == 1UL &&
+         tg_mtproto_tl_read_u64(&r, &hi, &lo) == TG_MTPROTO_TL_OK &&
+         lo == 0x7777UL;
+    if (!ok) {
+        puts("login self-test: the sticker list or its sendMedia is wrong");
+        return 1;
+    }
+    /* a .gif goes up as an animation: no force_file, two attributes */
+    tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+    ok = tg_build_messages_send_media_document_common(
+             &w, TG_MTPROTO_PEER_USER_CONSTRUCTOR, 0UL, 42UL, 0UL, 7UL, 1,
+             0UL, 5UL, 1UL, "a.gif", "image/gif", "", 3UL, 4UL, 0) ==
+         TG_MTPROTO_TL_OK;
+    tg_mtproto_tl_reader_init(&r, buf, w.length);
+    for (word = 0UL; ok && word != 0x037c9330UL;) {
+        ok = tg_mtproto_tl_read_u32(&r, &word) == TG_MTPROTO_TL_OK;
+    }
+    ok = ok && tg_mtproto_tl_read_u32(&r, &word) == TG_MTPROTO_TL_OK &&
+         (word & 16UL) == 0UL;
+    for (; ok && word != 0x1cb5c415UL;) {
+        ok = tg_mtproto_tl_read_u32(&r, &word) == TG_MTPROTO_TL_OK;
+    }
+    ok = ok && tg_mtproto_tl_read_u32(&r, &word) == TG_MTPROTO_TL_OK &&
+         word == 2UL &&
+         tg_mtproto_tl_read_u32(&r, &word) == TG_MTPROTO_TL_OK &&
+         word == 0x11b58939UL &&
+         tg_mtproto_tl_read_u32(&r, &word) == TG_MTPROTO_TL_OK &&
+         word == 0x15590068UL;
+    if (!ok) {
+        puts("login self-test: a .gif does not go as an animation");
+        return 1;
+    }
+    return 0;
+}
+
 /* The chat folders' reply: "All chats" where it stands, a folder with
    kinds, an emoticon and three lists (an empty peer left out, the account
    itself kept), a shared folder whose peer comes "from a message". */
@@ -17448,6 +18183,7 @@ int tg_mtproto_login_self_test(void)
     if (tg_peer_notify_self_test() != 0 ||
         tg_entity_marker_self_test() != 0 || tg_poll_self_test() != 0 ||
         tg_forum_self_test() != 0 || tg_dialog_folder_self_test() != 0 ||
+        tg_media_send_self_test() != 0 ||
         tg_peer_dialogs_cache_self_test() != 0) {
         return 2;
     }

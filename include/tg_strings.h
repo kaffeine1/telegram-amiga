@@ -1041,6 +1041,22 @@
 #define MSG_ST_UPDATES_ARE_OFFERED_FIRST_STR "Updates are offered before they install"
 #define MSG_ST_NO_CHAT_FOLDERS 566
 #define MSG_ST_NO_CHAT_FOLDERS_STR "This account has no chat folders"
+#define MSG_ST_READING_STICKERS 567
+#define MSG_ST_READING_STICKERS_STR "Reading your stickers..."
+#define MSG_ST_READING_GIFS 568
+#define MSG_ST_READING_GIFS_STR "Reading your GIFs..."
+#define MSG_ST_NO_STICKERS 569
+#define MSG_ST_NO_STICKERS_STR "This account has no recent stickers"
+#define MSG_ST_STICKER_SENT 570
+#define MSG_ST_STICKER_SENT_STR "Sticker sent"
+#define MSG_ST_GIF_SENT 571
+#define MSG_ST_GIF_SENT_STR "GIF sent"
+#define MSG_ST_LOCATION_SENT 572
+#define MSG_ST_LOCATION_SENT_STR "Location sent"
+#define MSG_ST_COULD_NOT_SEND_IT 573
+#define MSG_ST_COULD_NOT_SEND_IT_STR "Could not send it now"
+#define MSG_ST_WRITE_COORDINATES 574
+#define MSG_ST_WRITE_COORDINATES_STR "Write it as latitude, longitude: 45.46, 9.19"
 #define MSG_RQ_OK 600
 #define MSG_RQ_OK_STR "OK"
 #define MSG_RQ_UPDATE_OK 601
@@ -1353,6 +1369,12 @@
 #define MSG_W_LET_S_SEE_YOUR_PHONE_STR "Let %s see your phone number too?"
 #define MSG_W_NEW_MESSAGES_RUN_S 977
 #define MSG_W_NEW_MESSAGES_RUN_S_STR "New messages run\n%s"
+#define MSG_W_SEND_A_LOCATION 978
+#define MSG_W_SEND_A_LOCATION_STR "Send a location"
+#define MSG_W_LOCATION_PROMPT 979
+#define MSG_W_LOCATION_PROMPT_STR "Latitude, longitude in degrees (south and west below zero):"
+#define MSG_W_PLACE 980
+#define MSG_W_PLACE_STR "Place"
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301
@@ -1699,6 +1721,22 @@
 #define MSG_G_FOLDER_BAND_STR "Folder: %s"
 #define MSG_G_ALL_CHATS 1472
 #define MSG_G_ALL_CHATS_STR "All chats"
+#define MSG_G_STICKER 1473
+#define MSG_G_STICKER_STR "Sticker..."
+#define MSG_G_GIF 1474
+#define MSG_G_GIF_STR "GIF..."
+#define MSG_G_LOCATION 1475
+#define MSG_G_LOCATION_STR "Location..."
+#define MSG_G_SEND_THIS_STICKER 1476
+#define MSG_G_SEND_THIS_STICKER_STR "Send this sticker"
+#define MSG_G_SEND_THIS_GIF 1477
+#define MSG_G_SEND_THIS_GIF_STR "Send this GIF"
+#define MSG_G_STICKER_ITEM 1478
+#define MSG_G_STICKER_ITEM_STR "Sticker %d %s"
+#define MSG_G_GIF_ITEM 1479
+#define MSG_G_GIF_ITEM_STR "GIF %d  %s"
+#define MSG_G_GIF_FROM_FILE 1480
+#define MSG_G_GIF_FROM_FILE_STR "From a file..."
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601
@@ -2161,6 +2199,8 @@
 #define MSG_S_THIS_DEVICE_STR "this device"
 #define MSG_S_LANGUAGE_CODE 1830
 #define MSG_S_LANGUAGE_CODE_STR "en"
+#define MSG_S_LBL_LOCATION_AT 1831
+#define MSG_S_LBL_LOCATION_AT_STR "[Location %s]"
 #define MSG_T_CODE_IN_TELEGRAM 2000
 #define MSG_T_CODE_IN_TELEGRAM_STR "Check your other Telegram apps (mobile/desktop/web) for the code."
 #define MSG_T_CODE_BY_SMS 2001
@@ -2975,6 +3015,36 @@
 #define MSG_T_CHAT_FOLDERS_STR "Chat folders:"
 #define MSG_T_FOLDER_N_SHOWS_ONE 2426
 #define MSG_T_FOLDER_N_SHOWS_ONE_STR "/folder n shows only its chats in /list.\n"
+#define MSG_T_HELP_STICKER 2427
+#define MSG_T_HELP_STICKER_STR "  /sticker [n]   your stickers; /sticker n sends one"
+#define MSG_T_HELP_GIF 2428
+#define MSG_T_HELP_GIF_STR "  /gif [n]       your saved GIFs; /gif n sends one"
+#define MSG_T_HELP_LOCATION 2429
+#define MSG_T_HELP_LOCATION_STR "  /location lat, long  sends a place, as 45.4642, 9.19"
+#define MSG_T_YOUR_STICKERS 2430
+#define MSG_T_YOUR_STICKERS_STR "Your stickers:"
+#define MSG_T_YOUR_GIFS 2431
+#define MSG_T_YOUR_GIFS_STR "Your saved GIFs:"
+#define MSG_T_STICKER_N_SENDS 2432
+#define MSG_T_STICKER_N_SENDS_STR "/sticker n sends one to the open chat.\n"
+#define MSG_T_GIF_N_SENDS 2433
+#define MSG_T_GIF_N_SENDS_STR "/gif n sends one to the open chat.\n"
+#define MSG_T_NO_STICKERS 2434
+#define MSG_T_NO_STICKERS_STR "This account has no recent stickers.\n"
+#define MSG_T_NO_GIFS 2435
+#define MSG_T_NO_GIFS_STR "No saved GIFs on this account.\n"
+#define MSG_T_COULD_NOT_READ_THE_LIST 2436
+#define MSG_T_COULD_NOT_READ_THE_LIST_STR "Could not read the list now"
+#define MSG_T_USE_STICKER_N 2437
+#define MSG_T_USE_STICKER_N_STR "Use /sticker n, with n as /sticker numbers them"
+#define MSG_T_USE_GIF_N 2438
+#define MSG_T_USE_GIF_N_STR "Use /gif n, with n as /gif numbers them"
+#define MSG_T_USE_LOCATION 2439
+#define MSG_T_USE_LOCATION_STR "Use /location latitude, longitude, as /location 45.4642, 9.19"
+#define MSG_T_SENT 2440
+#define MSG_T_SENT_STR "Sent."
+#define MSG_T_COULD_NOT_SEND_IT 2441
+#define MSG_T_COULD_NOT_SEND_IT_STR "Could not send it now"
 #define MSG_SET_LANGUAGE 2401
 #define MSG_SET_LANGUAGE_STR "Language..."
 #define MSG_SETV_ENGLISH 2402
@@ -3017,6 +3087,6 @@
 #define MSG_ST_COULD_NOT_SAVE_CHARSET_STR "Could not save the character set"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 2426
+#define TG_STRINGS_ID_MAX 2441
 
 #endif

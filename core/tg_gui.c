@@ -8194,6 +8194,14 @@ void tg_gui_scheduled_menu_open(tg_gui_state *state, int lh)
     state->ctx_visible = 1;
 }
 
+void tg_gui_media_menu_open(tg_gui_state *state, int lh, int kind)
+{
+    tg_gui_scheduled_menu_open(state, lh);
+    if (state != 0 && state->ctx_visible) {
+        state->ctx_poll = kind;
+    }
+}
+
 void tg_gui_folder_menu_open(tg_gui_state *state, int lh)
 {
     int nav_lh;
@@ -8527,9 +8535,13 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
 {
     int n = 0;
 
-    if ((state->ctx_attach && state->ctx_poll == 3) || state->ctx_poll == 4) {
-        /* Scheduled...: the chat's waiting messages, soonest first; or
-           the chat folders, from the folder band */
+    if ((state->ctx_attach &&
+         (state->ctx_poll == 3 || state->ctx_poll == 5 ||
+          state->ctx_poll == 6)) ||
+        state->ctx_poll == 4) {
+        /* Scheduled...: the chat's waiting messages, soonest first; the
+           account's stickers or GIFs; or the chat folders, from the
+           folder band */
         while (n < state->poll_item_count && n < TG_GUI_POLL_ITEMS_MAX) {
             labels[n] = state->poll_items[n];
             ids[n] = TG_GUI_CTX_POLL_FIRST + n;
@@ -8550,6 +8562,13 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
             labels[n] = TG_STR(MSG_G_POLL);
             ids[n++] = TG_GUI_CTX_POLL_NEW;
         }
+        /* what Telegram itself keeps for the account, and a place */
+        labels[n] = TG_STR(MSG_G_STICKER);
+        ids[n++] = TG_GUI_CTX_STICKER;
+        labels[n] = TG_STR(MSG_G_GIF);
+        ids[n++] = TG_GUI_CTX_GIF;
+        labels[n] = TG_STR(MSG_G_LOCATION);
+        ids[n++] = TG_GUI_CTX_LOCATION;
         /* the composer's text at a time, and what waits for its time */
         labels[n] = TG_STR(MSG_G_SEND_LATER);
         ids[n++] = TG_GUI_CTX_SEND_LATER;
@@ -8792,6 +8811,14 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
                of it, for itself or for both. */
             labels[n] = TG_STR(MSG_G_DELETE);
             ids[n] = TG_GUI_CTX_DELETE;
+            ++n;
+        }
+        if (m->resend_kind == 1 || m->resend_kind == 2) {
+            /* A sticker or a GIF someone sent: the same one goes from
+               here too, as one's own. */
+            labels[n] = m->resend_kind == 1 ? TG_STR(MSG_G_SEND_THIS_STICKER)
+                                            : TG_STR(MSG_G_SEND_THIS_GIF);
+            ids[n] = TG_GUI_CTX_RESEND;
             ++n;
         }
         if (m->has_document && m->playable) {
@@ -12588,17 +12615,23 @@ static int tg_gui_notify_menu_self_test(void)
         tg_gui_attach_menu_open(state, 200, 300, 18);
         n = tg_gui_context_items(state, labels, ids);
         top = 300 - (n * (18 + 4) + 4) - 2;
-        if (!state->ctx_visible || !state->ctx_attach || n != 5 ||
+        if (!state->ctx_visible || !state->ctx_attach || n != 8 ||
             ids[0] != TG_GUI_CTX_SENDPHOTO ||
             strcmp(labels[0], TG_STR(MSG_G_PHOTO)) != 0 ||
             ids[1] != TG_GUI_CTX_SENDFILE ||
             strcmp(labels[1], TG_STR(MSG_G_FILE)) != 0 ||
             ids[2] != TG_GUI_CTX_POLL_NEW ||
             strcmp(labels[2], TG_STR(MSG_G_POLL)) != 0 ||
-            ids[3] != TG_GUI_CTX_SEND_LATER ||
-            strcmp(labels[3], TG_STR(MSG_G_SEND_LATER)) != 0 ||
-            ids[4] != TG_GUI_CTX_SCHEDULED ||
-            strcmp(labels[4], TG_STR(MSG_G_SCHEDULED)) != 0 ||
+            ids[3] != TG_GUI_CTX_STICKER ||
+            strcmp(labels[3], TG_STR(MSG_G_STICKER)) != 0 ||
+            ids[4] != TG_GUI_CTX_GIF ||
+            strcmp(labels[4], TG_STR(MSG_G_GIF)) != 0 ||
+            ids[5] != TG_GUI_CTX_LOCATION ||
+            strcmp(labels[5], TG_STR(MSG_G_LOCATION)) != 0 ||
+            ids[6] != TG_GUI_CTX_SEND_LATER ||
+            strcmp(labels[6], TG_STR(MSG_G_SEND_LATER)) != 0 ||
+            ids[7] != TG_GUI_CTX_SCHEDULED ||
+            strcmp(labels[7], TG_STR(MSG_G_SCHEDULED)) != 0 ||
             state->ctx_y != top ||
             tg_gui_context_menu_hit(state, 480, 320, 18, 200, 300) != -1 ||
             tg_gui_context_menu_hit(state, 480, 320, 18, 204, 298) != -1 ||
@@ -12615,10 +12648,11 @@ static int tg_gui_notify_menu_self_test(void)
         tg_gui_attach_menu_open(state, 200, 300, 18);
         n = tg_gui_context_items(state, labels, ids);
         top = 300 - (n * (18 + 4) + 4) - 2;
-        if (n != 4 || ids[0] != TG_GUI_CTX_SENDPHOTO ||
+        if (n != 7 || ids[0] != TG_GUI_CTX_SENDPHOTO ||
             ids[1] != TG_GUI_CTX_SENDFILE ||
-            ids[2] != TG_GUI_CTX_SEND_LATER ||
-            ids[3] != TG_GUI_CTX_SCHEDULED ||
+            ids[2] != TG_GUI_CTX_STICKER ||
+            ids[5] != TG_GUI_CTX_SEND_LATER ||
+            ids[6] != TG_GUI_CTX_SCHEDULED ||
             tg_gui_context_menu_hit(state, 480, 320, 18, 204, 296) !=
                 TG_GUI_CTX_SCHEDULED ||
             tg_gui_context_menu_hit(state, 480, 320, 18, 204, top + 1) !=
@@ -12632,7 +12666,7 @@ static int tg_gui_notify_menu_self_test(void)
         tg_gui_attach_menu_open(state, 200, 300, 18);
         n = tg_gui_context_items(state, labels, ids);
         state->chats[0].index = kept_index;
-        if (n != 5 || ids[2] != TG_GUI_CTX_POLL_NEW) {
+        if (n != 8 || ids[2] != TG_GUI_CTX_POLL_NEW) {
             puts("gui self-test: the paperclip has no poll in Saved Messages");
             return 2;
         }
@@ -12653,6 +12687,19 @@ static int tg_gui_notify_menu_self_test(void)
             tg_gui_context_menu_hit(state, 480, 320, 18, 204, 296) !=
                 TG_GUI_CTX_POLL_FIRST + 1) {
             puts("gui self-test: the scheduled messages' menu is wrong");
+            state->poll_item_count = 0;
+            state->ctx_poll = 0;
+            return 2;
+        }
+        /* Sticker... and GIF...: the same place, the menu of kind 5 / 6 */
+        tg_gui_attach_menu_open(state, 200, 300, 18);
+        tg_gui_media_menu_open(state, 18, 6);
+        n = tg_gui_context_items(state, labels, ids);
+        if (n != 2 || ids[1] != TG_GUI_CTX_POLL_FIRST + 1 ||
+            !state->ctx_attach || state->ctx_poll != 6 ||
+            tg_gui_context_menu_hit(state, 480, 320, 18, 204, 296) !=
+                TG_GUI_CTX_POLL_FIRST + 1) {
+            puts("gui self-test: the GIFs' menu is wrong");
             state->poll_item_count = 0;
             state->ctx_poll = 0;
             return 2;
@@ -14424,6 +14471,18 @@ int tg_gui_self_test(void)
                          "offer Play");
                     return 2;
                 }
+            }
+            /* A GIF someone sent: Send this GIF, still within the longest */
+            state.messages[0].is_own = 0;
+            state.messages[0].resend_kind = 2;
+            count = tg_gui_context_items(&state, labels, ids);
+            for (i = 0; i < count && ids[i] != TG_GUI_CTX_RESEND; ++i) {
+            }
+            state.messages[0].resend_kind = 0;
+            if (i >= count || strcmp(labels[i], TG_STR(MSG_G_SEND_THIS_GIF)) != 0 ||
+                count > TG_GUI_CTX_MENU_ITEMS) {
+                puts("gui self-test: a GIF's menu must offer Send this GIF");
+                return 2;
             }
             state.ctx_file_saved = 0;
             state.messages[0].id = 0UL;

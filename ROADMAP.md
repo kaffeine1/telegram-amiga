@@ -53,15 +53,18 @@ Open, each in its section below:
 
 - chat folders: on `main` for 0.8, read and chosen (see "Chat
   folders"); making and changing them stays on the phone;
-- for the version after the next one: group administration, sending
-  stickers, GIFs and a location, voice in the window;
+- sending stickers, GIFs and a location: on `main` for 0.8, from the
+  paperclip and the text client (see "Planned: sending stickers"); the
+  panel of the sets is still open;
+- for the version after the next one: group administration, voice in
+  the window;
 - left over from the 0.5 list: more than the Archive's latest 32 chats;
 - videos: the resolution in the details, and playing while the video
   still downloads;
 - creating an account, AmiUpdate on AmigaOS 4;
 - transfer speed, photo speed under AfA_OS, avatars on paletted
   screens, the send-photo dialog's preview, a MorphOS popup flicker;
-- sending stickers, a panel that suits each processor;
+- a sticker panel that suits each processor;
 - voice messages heard in the window on 68k, through opusfile.library
   when it is installed;
 - letters outside Latin-1: on `main` for 0.8 one set at a time (see
@@ -1250,6 +1253,21 @@ stops it, and the play control shows only where AHI and the library are
 there.
 
 ## Planned: sending stickers
+
+On `main` for 0.8, the short way: the paperclip's Sticker... reads
+`messages.getFavedStickers` and `messages.getRecentStickers` (in that
+order, doubles left out, twelve at most, the menu's limit) and GIF...
+`messages.getSavedGifs`, each time the menu opens, so a file reference
+is always fresh; the one picked goes with `messages.sendMedia` and
+`inputMediaDocument`. Send this sticker / GIF on a received one is
+`messages.forwardMessages` with `drop_author`. Location... sends
+`inputMediaGeoPoint`, the degrees turned into IEEE doubles with integer
+arithmetic (no FPU on these lanes), and a received `messageMediaGeo`
+reads as "[Location lat, long]". A file named .gif goes up as
+`image/gif` with `documentAttributeAnimated` and no `force_file`, as
+the phones send a GIF. The text client has /sticker [n], /gif [n] (the
+list read again once on FILE_REFERENCE_EXPIRED) and /location. What
+follows, the panel with the sets, is still the plan.
 
 Asked for on 2026-11-15, after it turned out that the other native
 client sends them since its 0.3.5 (a sticker panel beside the emoji,

@@ -485,6 +485,9 @@ typedef struct tg_gui_message {
     unsigned long from_id_lo;
     int from_user;                     /* the sender is a person: can be written to */
     int has_document;                  /* F9: a document is attached (Download) */
+    int resend_kind;                   /* 0.8: 1 a sticker, 2 a GIF: its
+                                          menu offers Send this sticker /
+                                          Send this GIF */
     int playable;                      /* a video, an animation, a voice
                                           message or an audio file: its
                                           menu offers Play */
@@ -1263,6 +1266,13 @@ int tg_gui_context_menu_measure(const tg_gui_state *state,
 #define TG_GUI_CTX_CHAT_DEFAULT_SOUND 33
 #define TG_GUI_CTX_REACT_MORE 34 /* the arrow that opens every reaction */
 #define TG_GUI_CTX_CHAT_PIN 35 /* Pin / Unpin the chat on Telegram */
+/* 0.8, under the paperclip: the account's stickers, its saved GIFs (and a
+   GIF from a file), a place on the map; and Send this sticker / GIF on a
+   received one (a copy, without "Forwarded from"). */
+#define TG_GUI_CTX_STICKER 29
+#define TG_GUI_CTX_GIF 30
+#define TG_GUI_CTX_LOCATION 31
+#define TG_GUI_CTX_RESEND 36
 #define TG_GUI_CTX_CHAT_ARCHIVE 37 /* Archive, or Unarchive in the Archive */
 #define TG_GUI_CTX_CHAT_READ 38 /* Mark as read / Mark as unread */
 #define TG_GUI_CTX_CHAT_LEAVE 39 /* Leave a group or channel, delete a chat */
@@ -1496,6 +1506,10 @@ void tg_gui_scheduled_menu_open(tg_gui_state *state, int lh);
    them) in a menu under the folder band: ctx_poll 4, item i =
    TG_GUI_CTX_POLL_FIRST + i. */
 void tg_gui_folder_menu_open(tg_gui_state *state, int lh);
+/* The account's stickers (kind 5) or saved GIFs (kind 6), as the window
+   wrote them in poll_items, take the paperclip's menu like Scheduled...;
+   for the GIFs the last item is From a file.... */
+void tg_gui_media_menu_open(tg_gui_state *state, int lh, int kind);
 /* 1 when the currently selected sidebar row is the pinned Saved Messages
    (self) chat -- the row whose index carries TG_GUI_SAVED_PEER_INDEX. There
    the server clears the out flag on every message (nothing in Saved Messages

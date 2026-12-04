@@ -13514,6 +13514,159 @@ static void tg_gui_window_scheduled(tg_gui_state *state,
     }
 }
 
+/* Sticker... (gifs 0) and GIF... (gifs 1): what Telegram keeps for the
+   account, read now, takes the paperclip's menu; the GIFs end with From a
+   file..., which opens the file requester (a .gif goes as a GIF). */
+static void tg_gui_window_media(tg_gui_state *state, tg_gui_backend *backend,
+                                int lh, int gifs)
+{
+    static char label[TG_GUI_POLL_ITEM_LEN * 3];
+    char latin[TG_GUI_POLL_ITEM_LEN * 2];
+    int max = gifs ? TG_GUI_POLL_ITEMS_MAX - 1 : TG_GUI_POLL_ITEMS_MAX;
+    int n;
+    int k;
+
+    if (!tg_gui_session_is_open() ||
+        tg_gui_session_current_peer_index() == 0UL) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_OPEN_A_CHAT_FIRST));
+        return;
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       gifs ? TG_STR(MSG_ST_READING_GIFS)
+                            : TG_STR(MSG_ST_READING_STICKERS));
+    tg_gui_window_paint(state, backend);
+    state->poll_mask = 0UL;
+    state->poll_multiple = 0;
+    state->poll_item_count = 0;
+    n = tg_gui_session_media_list(gifs, stdout);
+    if (n < 0 || (n == 0 && !gifs)) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           n < 0 ? TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM)
+                                 : TG_STR(MSG_ST_NO_STICKERS));
+        return;
+    }
+    for (k = 0; k < n && k < max; ++k) {
+        tg_gui_session_media_label(k, gifs, label, sizeof(label));
+        tg_gui_driver_text_from_utf8(latin, sizeof(latin), label);
+        /* the menu draws text: an emoji pair becomes its emoticon */
+        tg_gui_emoji_expand_pairs(state->poll_items[k], TG_GUI_POLL_ITEM_LEN,
+                                  latin);
+    }
+    if (gifs) {
+        tg_gui_window_copy(state->poll_items[k], TG_GUI_POLL_ITEM_LEN,
+                           TG_STR(MSG_G_GIF_FROM_FILE));
+        ++k;
+    }
+    state->poll_item_count = k;
+    tg_gui_media_menu_open(state, lh, gifs ? 6 : 5);
+    state->ctx_w = tg_gui_context_menu_measure(state, backend);
+    tg_gui_window_copy(state->status, sizeof(state->status), "");
+}
+
+/* One of them picked: it goes to the open chat. 1 = sent (the chat reads
+   it back). */
+static int tg_gui_window_media_pick(tg_gui_state *state,
+                                    struct Window *win,
+                                    tg_gui_backend *backend, int index,
+                                    int gifs)
+{
+    char why[48];
+    char line[96];
+    int rc;
+
+    if (index < 0 || index >= state->poll_item_count) {
+        return 0;
+    }
+    if (gifs && index == state->poll_item_count - 1) {
+        tg_gui_window_paint(state, backend);
+        tg_gui_window_send_file(state, win, backend);
+        return 0;
+    }
+    rc = tg_gui_session_media_send(index, why, sizeof(why), stdout);
+    if (rc == 1) {
+        tg_locale_format(line, sizeof(line),
+                         TG_STR(MSG_ST_TELEGRAM_REFUSED_48S), why);
+        tg_gui_window_copy(state->status, sizeof(state->status), line);
+    } else {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           rc != 0 ? TG_STR(MSG_ST_COULD_NOT_SEND_IT)
+                           : gifs  ? TG_STR(MSG_ST_GIF_SENT)
+                                   : TG_STR(MSG_ST_STICKER_SENT));
+    }
+    return rc == 0;
+}
+
+/* Location...: a place typed as "latitude, longitude" in degrees goes to
+   the open chat as a point on Telegram's map. 1 = sent. */
+static int tg_gui_window_location(tg_gui_state *state, tg_gui_amiga_ctx *ctx)
+{
+    static char typed[48];
+    char why[48];
+    char line[96];
+    long lat = 0L;
+    long lon = 0L;
+    int rc;
+
+    if (!tg_gui_session_is_open() ||
+        tg_gui_session_current_peer_index() == 0UL) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_OPEN_A_CHAT_FIRST));
+        return 0;
+    }
+    if (!tg_gui_window_text_dialog(ctx, ctx->window,
+                                   TG_STR(MSG_W_SEND_A_LOCATION),
+                                   TG_STR(MSG_W_LOCATION_PROMPT),
+                                   TG_STR(MSG_W_PLACE), TG_STR(MSG_G_SEND),
+                                   typed, sizeof(typed)) ||
+        typed[0] == '\0') {
+        return 0;
+    }
+    if (!tg_mtproto_parse_coordinates(typed, &lat, &lon)) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_WRITE_COORDINATES));
+        return 0;
+    }
+    rc = tg_gui_session_send_location(lat, lon, why, sizeof(why), stdout);
+    if (rc == 1) {
+        tg_locale_format(line, sizeof(line),
+                         TG_STR(MSG_ST_TELEGRAM_REFUSED_48S), why);
+        tg_gui_window_copy(state->status, sizeof(state->status), line);
+    } else {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           rc != 0 ? TG_STR(MSG_ST_COULD_NOT_SEND_IT)
+                                   : TG_STR(MSG_ST_LOCATION_SENT));
+    }
+    return rc == 0;
+}
+
+/* Send this sticker / Send this GIF: the received one goes again from
+   this account, a copy without "Forwarded from". 1 = sent. */
+static int tg_gui_window_resend(tg_gui_state *state,
+                                const tg_gui_message *m)
+{
+    char line[96];
+    int rc = tg_gui_session_resend(m->id, stdout);
+
+    if (rc == 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           m->resend_kind == 1 ? TG_STR(MSG_ST_STICKER_SENT)
+                                               : TG_STR(MSG_ST_GIF_SENT));
+    } else {
+        const char *why = tg_gui_session_last_action_error();
+
+        if (why != 0 && why[0] != '\0') {
+            tg_locale_format(line, sizeof(line),
+                             TG_STR(MSG_ST_TELEGRAM_REFUSED_48S), why);
+            tg_gui_window_copy(state->status, sizeof(state->status), line);
+        } else {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_COULD_NOT_SEND_IT));
+        }
+    }
+    return rc == 0;
+}
+
 /* One scheduled message picked from that menu: sent at once, deleted, or
    left as it is. */
 static void tg_gui_window_scheduled_pick(tg_gui_state *state,
@@ -21568,6 +21721,29 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         tg_gui_window_send_later(state, &ctx, &backend);
                     } else if (it == TG_GUI_CTX_SCHEDULED) {
                         tg_gui_window_scheduled(state, &backend, ctx.line_h);
+                    } else if (it == TG_GUI_CTX_STICKER ||
+                               it == TG_GUI_CTX_GIF) {
+                        tg_gui_window_media(state, &backend, ctx.line_h,
+                                            it == TG_GUI_CTX_GIF);
+                    } else if (it == TG_GUI_CTX_LOCATION) {
+                        tg_gui_window_paint(state, &backend);
+                        if (tg_gui_window_location(state, &ctx)) {
+                            session_dirty = 1;
+                        }
+                    } else if (it == TG_GUI_CTX_RESEND && m != 0 &&
+                               m->id != 0UL) {
+                        if (tg_gui_window_resend(state, m)) {
+                            session_dirty = 1;
+                        }
+                    } else if ((was_poll == 5 || was_poll == 6) &&
+                               it >= TG_GUI_CTX_POLL_FIRST &&
+                               it < TG_GUI_CTX_POLL_FIRST +
+                                        state->poll_item_count) {
+                        if (tg_gui_window_media_pick(
+                                state, ctx.window, &backend,
+                                it - TG_GUI_CTX_POLL_FIRST, was_poll == 6)) {
+                            session_dirty = 1;
+                        }
                     } else if (was_poll == 4 &&
                                it >= TG_GUI_CTX_POLL_FIRST &&
                                it < TG_GUI_CTX_POLL_FIRST +

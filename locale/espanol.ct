@@ -4627,3 +4627,108 @@ Carpetas de chats:
 MSG_T_FOLDER_N_SHOWS_ONE
 /folder n muestra solo sus chats en /list.\n
 ; /folder n shows only its chats in /list.\n
+MSG_S_LBL_LOCATION_AT
+[Ubicación %s]
+; [Location %s]
+MSG_G_STICKER
+Sticker...
+; Sticker...
+MSG_G_GIF
+GIF...
+; GIF...
+MSG_G_LOCATION
+Ubicación...
+; Location...
+MSG_G_SEND_THIS_STICKER
+Enviar este sticker
+; Send this sticker
+MSG_G_SEND_THIS_GIF
+Enviar este GIF
+; Send this GIF
+MSG_G_STICKER_ITEM
+Sticker %d %s
+; Sticker %d %s
+MSG_G_GIF_ITEM
+GIF %d  %s
+; GIF %d  %s
+MSG_G_GIF_FROM_FILE
+Desde un archivo...
+; From a file...
+MSG_ST_READING_STICKERS
+Leyendo tus stickers...
+; Reading your stickers...
+MSG_ST_READING_GIFS
+Leyendo tus GIF...
+; Reading your GIFs...
+MSG_ST_NO_STICKERS
+Esta cuenta no tiene stickers recientes
+; This account has no recent stickers
+MSG_ST_STICKER_SENT
+Sticker enviado
+; Sticker sent
+MSG_ST_GIF_SENT
+GIF enviado
+; GIF sent
+MSG_ST_LOCATION_SENT
+Ubicación enviada
+; Location sent
+MSG_ST_COULD_NOT_SEND_IT
+No se pudo enviar ahora
+; Could not send it now
+MSG_ST_WRITE_COORDINATES
+Escribe latitud, longitud: 45.46, 9.19
+; Write it as latitude, longitude: 45.46, 9.19
+MSG_W_SEND_A_LOCATION
+Enviar una ubicación
+; Send a location
+MSG_W_LOCATION_PROMPT
+Latitud, longitud en grados (sur y oeste bajo cero):
+; Latitude, longitude in degrees (south and west below zero):
+MSG_W_PLACE
+Lugar
+; Place
+MSG_T_HELP_STICKER
+  /sticker [n]   tus stickers; /sticker n envía uno
+;   /sticker [n]   your stickers; /sticker n sends one
+MSG_T_HELP_GIF
+  /gif [n]       tus GIF guardados; /gif n envía uno
+;   /gif [n]       your saved GIFs; /gif n sends one
+MSG_T_HELP_LOCATION
+  /location lat, long  envía un lugar, como 45.4642, 9.19
+;   /location lat, long  sends a place, as 45.4642, 9.19
+MSG_T_YOUR_STICKERS
+Tus stickers:
+; Your stickers:
+MSG_T_YOUR_GIFS
+Tus GIF guardados:
+; Your saved GIFs:
+MSG_T_STICKER_N_SENDS
+/sticker n envía uno al chat abierto.\n
+; /sticker n sends one to the open chat.\n
+MSG_T_GIF_N_SENDS
+/gif n envía uno al chat abierto.\n
+; /gif n sends one to the open chat.\n
+MSG_T_NO_STICKERS
+No hay stickers favoritos ni recientes en esta cuenta.\n
+; No favourite or recent stickers on this account.\n
+MSG_T_NO_GIFS
+No hay GIF guardados en esta cuenta.\n
+; No saved GIFs on this account.\n
+MSG_T_COULD_NOT_READ_THE_LIST
+No se pudo leer la lista ahora
+; Could not read the list now
+MSG_T_USE_STICKER_N
+Usa /sticker n, con n como los numera /sticker
+; Use /sticker n, with n as /sticker numbers them
+MSG_T_USE_GIF_N
+Usa /gif n, con n como los numera /gif
+; Use /gif n, with n as /gif numbers them
+MSG_T_USE_LOCATION
+Usa /location latitud, longitud, como /location 45.4642, 9.19
+; Use /location latitude, longitude, as /location 45.4642, 9.19
+MSG_T_SENT
+Enviado.
+; Sent.
+MSG_T_COULD_NOT_SEND_IT
+No se pudo enviar ahora
+; Could not send it now

@@ -1074,6 +1074,22 @@ MSG_ST_UPDATES_ARE_OFFERED_FIRST (565//)
 Updates are offered before they install
 MSG_ST_NO_CHAT_FOLDERS (566//)
 This account has no chat folders
+MSG_ST_READING_STICKERS (567//)
+Reading your stickers...
+MSG_ST_READING_GIFS (568//)
+Reading your GIFs...
+MSG_ST_NO_STICKERS (569//)
+This account has no recent stickers
+MSG_ST_STICKER_SENT (570//)
+Sticker sent
+MSG_ST_GIF_SENT (571//)
+GIF sent
+MSG_ST_LOCATION_SENT (572//)
+Location sent
+MSG_ST_COULD_NOT_SEND_IT (573//)
+Could not send it now
+MSG_ST_WRITE_COORDINATES (574//)
+Write it as latitude, longitude: 45.46, 9.19
 ; --- requesters (600-799) --------------------------------------------------
 MSG_RQ_OK (600//)
 OK
@@ -1503,6 +1519,12 @@ Let %s see your phone number too?
 MSG_W_NEW_MESSAGES_RUN_S (977//)
 New messages run\n\
 %s
+MSG_W_SEND_A_LOCATION (978//)
+Send a location
+MSG_W_LOCATION_PROMPT (979//)
+Latitude, longitude in degrees (south and west below zero):
+MSG_W_PLACE (980//)
+Place
 ; --- painted texts (1300-1599) ---------------------------------------------
 MSG_G_CHOOSE_DESTINATION (1300//)
 Choose destination...
@@ -1851,6 +1873,22 @@ MSG_G_FOLDER_BAND (1471//)
 Folder: %s
 MSG_G_ALL_CHATS (1472//)
 All chats
+MSG_G_STICKER (1473//)
+Sticker...
+MSG_G_GIF (1474//)
+GIF...
+MSG_G_LOCATION (1475//)
+Location...
+MSG_G_SEND_THIS_STICKER (1476//)
+Send this sticker
+MSG_G_SEND_THIS_GIF (1477//)
+Send this GIF
+MSG_G_STICKER_ITEM (1478//)
+Sticker %d %s
+MSG_G_GIF_ITEM (1479//)
+GIF %d  %s
+MSG_G_GIF_FROM_FILE (1480//)
+From a file...
 ; --- what the session says (1600-1999) -------------------------------------
 MSG_S_LBL_PHOTO (1600//)
 [Photo]
@@ -2315,6 +2353,8 @@ MSG_S_THIS_DEVICE (1829//)
 this device
 MSG_S_LANGUAGE_CODE (1830//)
 en
+MSG_S_LBL_LOCATION_AT (1831//)
+[Location %s]
 ; --- the text client (2000-3999) -------------------------------------------
 MSG_T_CODE_IN_TELEGRAM (2000//)
 Check your other Telegram apps (mobile/desktop/web) for the code.
@@ -3157,6 +3197,36 @@ MSG_T_CHAT_FOLDERS (2425//)
 Chat folders:
 MSG_T_FOLDER_N_SHOWS_ONE (2426//)
 /folder n shows only its chats in /list.\n
+MSG_T_HELP_STICKER (2427//)
+  /sticker [n]   your stickers; /sticker n sends one
+MSG_T_HELP_GIF (2428//)
+  /gif [n]       your saved GIFs; /gif n sends one
+MSG_T_HELP_LOCATION (2429//)
+  /location lat, long  sends a place, as 45.4642, 9.19
+MSG_T_YOUR_STICKERS (2430//)
+Your stickers:
+MSG_T_YOUR_GIFS (2431//)
+Your saved GIFs:
+MSG_T_STICKER_N_SENDS (2432//)
+/sticker n sends one to the open chat.\n
+MSG_T_GIF_N_SENDS (2433//)
+/gif n sends one to the open chat.\n
+MSG_T_NO_STICKERS (2434//)
+This account has no recent stickers.\n
+MSG_T_NO_GIFS (2435//)
+No saved GIFs on this account.\n
+MSG_T_COULD_NOT_READ_THE_LIST (2436//)
+Could not read the list now
+MSG_T_USE_STICKER_N (2437//)
+Use /sticker n, with n as /sticker numbers them
+MSG_T_USE_GIF_N (2438//)
+Use /gif n, with n as /gif numbers them
+MSG_T_USE_LOCATION (2439//)
+Use /location latitude, longitude, as /location 45.4642, 9.19
+MSG_T_SENT (2440//)
+Sent.
+MSG_T_COULD_NOT_SEND_IT (2441//)
+Could not send it now
 ; --- translations fetched from the update channel (0.8) ---------------------
 MSG_SET_LANGUAGE (2401//)
 Language...
