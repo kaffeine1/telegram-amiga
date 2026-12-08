@@ -3089,8 +3089,10 @@
 #define MSG_ST_LIST_TOO_BIG_STR "The list is too big for this machine"
 #define MSG_T_LIST_TOO_BIG 2443
 #define MSG_T_LIST_TOO_BIG_STR "The list is too big for this machine."
+#define MSG_ST_LINK_RETRY 2444
+#define MSG_ST_LINK_RETRY_STR "Connection lost: retrying (ESC cancels)"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 2443
+#define TG_STRINGS_ID_MAX 2444
 
 #endif

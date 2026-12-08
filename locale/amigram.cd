@@ -3272,3 +3272,5 @@ MSG_ST_LIST_TOO_BIG (2442//)
 The list is too big for this machine
 MSG_T_LIST_TOO_BIG (2443//)
 The list is too big for this machine.
+MSG_ST_LINK_RETRY (2444//)
+Connection lost: retrying (ESC cancels)

@@ -938,7 +938,29 @@ tg_net_status tg_platform_tcp_send(tg_net_connection *connection, const void *da
         }
     }
 #endif
+#if TG_AMIGAOS3_BSDSOCKET_DIRECT
+    /* The wait above only says the socket takes SOME bytes; a blocking
+       send() of a whole part then waits for room for all of it, and on a
+       link that stalls mid-part that is minutes with the window frozen
+       (OS4 field report, 0.8). Non-blocking for this one call, send()
+       takes what fits and returns; tg_mtproto_send_all() sends the rest
+       after the next wait, so a stall ends as a timeout. */
+    {
+        long nonblock = 1;
+        int nb = IoctlSocket(connection->platform_handle, FIONBIO,
+                             (char *)&nonblock) == 0;
+
+        rc = send(connection->platform_handle, (void *)data,
+                  (long)byte_count, 0);
+        if (nb) {
+            nonblock = 0;
+            (void)IoctlSocket(connection->platform_handle, FIONBIO,
+                              (char *)&nonblock);
+        }
+    }
+#else
     rc = send(connection->platform_handle, (void *)data, (long)byte_count, 0);
+#endif
     if (rc < 0) {
         tg_platform_set_error(error_buffer, error_buffer_size, "socket send failed");
         return TG_NET_SEND_FAILED;

@@ -1091,7 +1091,29 @@ tg_net_status tg_platform_tcp_send(tg_net_connection *connection, const void *da
         }
     }
 
-    rc = send((int)connection->platform_handle, data, byte_count, 0);
+    /* The wait above only says the socket takes SOME bytes; a blocking
+       send() of a whole part then waits for room for all of it, and on a
+       link that stalls mid-part that is minutes with the window frozen
+       (OS4 field report, 0.8). Non-blocking for this one call, send()
+       takes what fits and returns; tg_mtproto_send_all() sends the rest
+       after the next wait, so a stall ends as a timeout. */
+#if defined(__AROS__)
+    {
+        long nonblock = 1;
+        int nb = IoctlSocket((int)connection->platform_handle, FIONBIO,
+                             (char *)&nonblock) == 0;
+
+        rc = send((int)connection->platform_handle, data, byte_count, 0);
+        if (nb) {
+            nonblock = 0;
+            (void)IoctlSocket((int)connection->platform_handle, FIONBIO,
+                              (char *)&nonblock);
+        }
+    }
+#else
+    rc = send((int)connection->platform_handle, data, byte_count,
+              MSG_DONTWAIT);
+#endif
     if (rc < 0) {
         tg_platform_socket_error(error_buffer, error_buffer_size, 0);
         return TG_NET_SEND_FAILED;

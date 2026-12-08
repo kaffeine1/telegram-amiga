@@ -4637,3 +4637,6 @@ Listen er for stor til denne maskine
 MSG_T_LIST_TOO_BIG
 Listen er for stor til denne maskine.
 ; The list is too big for this machine.
+MSG_ST_LINK_RETRY
+Forbindelse tabt: prøver igen (ESC afbryder)
+; Connection lost: retrying (ESC cancels)

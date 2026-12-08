@@ -4741,3 +4741,6 @@ Luettelo on liian suuri tälle koneelle
 MSG_T_LIST_TOO_BIG
 Luettelo on liian suuri tälle koneelle.
 ; The list is too big for this machine.
+MSG_ST_LINK_RETRY
+Yhteys katki: yritetään uudelleen (ESC peruu)
+; Connection lost: retrying (ESC cancels)

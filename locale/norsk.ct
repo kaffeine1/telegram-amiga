@@ -4657,3 +4657,6 @@ Listen er for stor for denne maskinen
 MSG_T_LIST_TOO_BIG
 Listen er for stor for denne maskinen.
 ; The list is too big for this machine.
+MSG_ST_LINK_RETRY
+Linjen brutt: prøver igjen (ESC avbryter)
+; Connection lost: retrying (ESC cancels)

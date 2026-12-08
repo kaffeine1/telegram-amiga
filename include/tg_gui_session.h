@@ -221,6 +221,8 @@ int tg_gui_session_send_photo(const char *path, FILE *stream,
    1 download, 2 upload). The TUI keeps using the blocking calls above --
    both run the same engine underneath. */
 int tg_gui_session_transfer_busy(void);
+/* 1 while the transfer tries a part or chunk again after a failure. */
+int tg_gui_session_transfer_retrying(void);
 int tg_gui_session_transfer_start_download(unsigned long msg_id,
                                            FILE *stream);
 /* caption: text in the platform charset (Latin-1 on Amiga), NULL or empty

@@ -16522,14 +16522,16 @@ static void tg_gui_wbn_park(void)
 /* The window the network break check looks at, 0 while there is none. */
 static struct Window *tg_gui_break_window = 0;
 
-/* For tg_net_set_break_check(): a Workbench reset warning, or a click on the
-   close gadget, is waiting in our queues. On a dead link a network wait used
-   to keep both waiting for minutes. Only looks, under Forbid() since the
-   senders append to the same lists: the main loop takes the messages. */
+/* For tg_net_set_break_check(): a Workbench reset warning, a click on the
+   close gadget, or ESC during a transfer, is waiting in our queues. On a
+   dead link a network wait used to keep them waiting for minutes. Only
+   looks, under Forbid() since the senders append to the same lists: the
+   main loop takes the messages. */
 static int tg_gui_window_break_check(void)
 {
     struct Node *n;
     int found = 0;
+    int transfer = tg_gui_session_transfer_busy() != 0;
 
     Forbid();
     if (tg_gui_wbn_port != 0 &&
@@ -16541,6 +16543,15 @@ static int tg_gui_window_break_check(void)
         for (n = tg_gui_break_window->UserPort->mp_MsgList.lh_Head;
              n->ln_Succ != 0; n = n->ln_Succ) {
             if (((struct IntuiMessage *)n)->Class == IDCMP_CLOSEWINDOW) {
+                found = 1;
+                break;
+            }
+            /* ESC cancels a transfer: on a dead link the part and its
+               retries waited minutes before the main loop read it, and the
+               window looked frozen (OS4 field report, 0.8). */
+            if (transfer &&
+                ((struct IntuiMessage *)n)->Class == IDCMP_VANILLAKEY &&
+                ((struct IntuiMessage *)n)->Code == 27U) {
                 found = 1;
                 break;
             }
@@ -16814,6 +16825,7 @@ static void tg_gui_window_poll_session(const tg_gui_state *state,
     time_t now = time(0);
     unsigned long eff = watch_seconds;
     unsigned long today;
+    int xfer_retrying;
 
     if (now == (time_t)-1) {
         return;
@@ -16887,7 +16899,13 @@ static void tg_gui_window_poll_session(const tg_gui_state *state,
         TG_GUI_PHASE("poll: typing");
         (void)tg_gui_session_typing_step(stdout);
     }
-    if ((state->composing || tg_gui_session_transfer_busy()) &&
+    /* A transfer trying a part again is on a link that just failed, and it
+       tries the link itself: a look of our own there waited another 50 s
+       with the window deaf (OS4 field report, 0.8). */
+    xfer_retrying = tg_gui_session_transfer_busy() &&
+                    tg_gui_session_transfer_retrying();
+    if (!xfer_retrying &&
+        (state->composing || tg_gui_session_transfer_busy()) &&
         now >= *last_receive_drain &&
         (unsigned long)(now - *last_receive_drain) >=
             TG_GUI_COMPOSE_RECEIVE_SECONDS) {
@@ -16909,7 +16927,8 @@ static void tg_gui_window_poll_session(const tg_gui_state *state,
     if (eff < tg_gui_tick_backoff_seconds()) {
         eff = tg_gui_tick_backoff_seconds();
     }
-    if ((unsigned long)(now - *last_session_poll) >= eff &&
+    if (!xfer_retrying &&
+        (unsigned long)(now - *last_session_poll) >= eff &&
         (!state->composing ||
          (unsigned long)(now - last_key_time) >=
              TG_GUI_COMPOSE_IDLE_POLL_SECONDS)) {
@@ -23344,6 +23363,13 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                 } else {
                     tg_locale_format(tline, sizeof(tline), TG_STR(MSG_ST_S_LU_ESC_CANCELS),
                             tdir == 2 ? TG_STR(MSG_ST_UPLOADING) : TG_STR(MSG_ST_DOWNLOADING), percent);
+                }
+                if (tg_gui_session_transfer_retrying()) {
+                    /* The part failed and goes again: on a dead link each
+                       try waits half a minute, and a percentage standing
+                       still read as a frozen program (OS4 field report). */
+                    tg_gui_window_copy(tline, sizeof(tline),
+                                       TG_STR(MSG_ST_LINK_RETRY));
                 }
                 if (strcmp(state->status, tline) != 0) {
                     tg_gui_window_copy(state->status, sizeof(state->status),

@@ -4645,3 +4645,6 @@ De lijst is te groot voor deze machine
 MSG_T_LIST_TOO_BIG
 De lijst is te groot voor deze machine.
 ; The list is too big for this machine.
+MSG_ST_LINK_RETRY
+Verbinding weg: nieuwe poging (ESC breekt af)
+; Connection lost: retrying (ESC cancels)

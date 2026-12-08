@@ -4761,3 +4761,6 @@ Listan är för stor för den här datorn
 MSG_T_LIST_TOO_BIG
 Listan är för stor för den här datorn.
 ; The list is too big for this machine.
+MSG_ST_LINK_RETRY
+Anslutningen bröts: nytt försök (ESC avbryter)
+; Connection lost: retrying (ESC cancels)

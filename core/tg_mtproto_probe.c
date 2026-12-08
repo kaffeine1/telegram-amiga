@@ -42704,6 +42704,9 @@ typedef struct tg_gui_ul_state {
     int doc_album; /* ...a file, for an album of files */
     int batch; /* one of several picked together: the batch's chat */
     int part_retry;
+    /* the link failed (the window dropped or a part went unanswered) and
+       no part has gone through since: the window says so */
+    int link_trouble;
     unsigned long got;  /* bytes of the CURRENT part held in part_buf */
     int part_loaded;    /* part_buf holds the current (unacknowledged) part */
     /* 0.0.95: up to TG_GUI_UL_WINDOW parts in flight, acknowledged in any
@@ -43696,6 +43699,7 @@ static int tg_mtproto_upload_begin(const tg_mtproto_file_ctx *fc,
    the proven synchronous way before the window opens again. */
 static void tg_mtproto_upload_rewind(void)
 {
+    tg_gui_ul.link_trouble = 1;
     if (tg_gui_ul.win_count > 0U) {
         tg_mtproto_close_auth_context(tg_gui_ul.fc.context);
         tg_gui_ul.win_count = 0U;
@@ -43714,6 +43718,7 @@ static void tg_mtproto_upload_window_done(unsigned int w)
 {
     unsigned long base;
 
+    tg_gui_ul.link_trouble = 0; /* a part got through */
     for (++w; w < tg_gui_ul.win_count; ++w) {
         tg_gui_ul.win_id[w - 1U] = tg_gui_ul.win_id[w];
         tg_gui_ul.win_part[w - 1U] = tg_gui_ul.win_part[w];
@@ -44038,6 +44043,7 @@ static int tg_mtproto_upload_step(void)
         tg_gui_ul.part_loaded = 0;
         tg_gui_ul.next_part = tg_gui_ul.part;
         tg_gui_ul.sync_next = 0; /* the window may open again */
+        tg_gui_ul.link_trouble = 0;
         return 1; /* next call: next part (or the sendMedia) */
     }
     /* Part failed (a lost chunk / slow-link timeout / non-boolTrue).
@@ -48777,7 +48783,16 @@ unsigned long tg_gui_session_transfer_bytes(void)
 int tg_gui_session_transfer_step(unsigned long *done, unsigned long *total)
 {
     int running = 0;
+    unsigned long previous_timeout = tg_net_connect_timeout_seconds();
 
+    /* The window runs with no timeout set, and 0 left a reconnect after a
+       failed part as a plain connect(): on a dead link that waited about
+       80 s for the stack to give up, deaf to ESC (OS4 field report, 0.8).
+       30 s is what 0 already meant for each send and receive wait; a set
+       timeout also bounds the connect and lets a break end it. */
+    if (previous_timeout == 0UL) {
+        tg_net_set_connect_timeout_seconds(30UL);
+    }
     if (tg_gui_transfer_dir == 1) {
         running = tg_mtproto_download_step();
         if (done != 0) {
@@ -48795,7 +48810,22 @@ int tg_gui_session_transfer_step(unsigned long *done, unsigned long *total)
             *total = tg_gui_ul.parts;
         }
     }
+    tg_net_set_connect_timeout_seconds(previous_timeout);
     return running;
+}
+
+/* 1 while the running transfer is getting over a failed link: a part or
+   chunk goes again, and on a dead link each try can wait half a minute,
+   so the window says so instead of a percentage standing still. */
+int tg_gui_session_transfer_retrying(void)
+{
+    if (tg_gui_transfer_dir == 1) {
+        return tg_gui_dl.chunk_retry > 0;
+    }
+    if (tg_gui_transfer_dir == 2) {
+        return tg_gui_ul.link_trouble || tg_gui_ul.part_retry > 0;
+    }
+    return 0;
 }
 
 void tg_gui_session_transfer_cancel(void)

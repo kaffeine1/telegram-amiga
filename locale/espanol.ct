@@ -4738,3 +4738,6 @@ La lista es demasiado grande para esta máquina
 MSG_T_LIST_TOO_BIG
 La lista es demasiado grande para esta máquina.
 ; The list is too big for this machine.
+MSG_ST_LINK_RETRY
+Sin conexión: reintentando (ESC cancela)
+; Connection lost: retrying (ESC cancels)

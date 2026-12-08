@@ -4646,3 +4646,6 @@ Die Liste ist zu groß für diesen Rechner
 MSG_T_LIST_TOO_BIG
 Die Liste ist zu groß für diesen Rechner.
 ; The list is too big for this machine.
+MSG_ST_LINK_RETRY
+Verbindung weg: neuer Versuch (ESC bricht ab)
+; Connection lost: retrying (ESC cancels)

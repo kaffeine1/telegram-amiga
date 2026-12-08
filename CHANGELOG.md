@@ -29,6 +29,20 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   one in the program's drawer: an Italian 0.8 window read "Folder: All
   chats". A catalog older than the program now gives way to the one in
   Catalogs/ beside it when that one is newer and in the same language.
+- A file being sent no longer freezes the window when the connection
+  drops halfway (OS4 report, seen again in the VM by cutting its link).
+  Three waits kept the window deaf for minutes, the percentage standing
+  still: send() of a whole part after the socket only had room for some
+  of it (now non-blocking for that one call, on every lane; the rest
+  goes after the next wait), the reconnect after a failed part, which
+  ran with no timeout and waited about 80 s for the stack to give up
+  (a transfer step now runs with the 30 s its waits already used, so
+  the connect is bounded too), and a look at the chat between two tries
+  that waited 50 s on the same dead link (skipped while the transfer is
+  trying again). The status line says "Connection lost: retrying (ESC
+  cancels)" from the first failure, and ESC now ends any of those waits
+  within two seconds and cancels the transfer, as the close gadget
+  already did.
 
 ## [0.8] - 2026-12-08
 
