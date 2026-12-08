@@ -72,6 +72,12 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   has From a file....
 
 ### Changed
+- On the 68k the program is 76 KB larger than 0.7. On an A1200 with
+  8 MB of fast RAM it runs with little to spare: start it soon after
+  the machine starts, before other programs that use the network,
+  whose leftovers can split the memory so that it no longer loads
+  ("not enough memory available"); a reset makes room again. The
+  package notes say so too.
 - An update fetches only the translations of the languages chosen in the
   Locale preferences, not every catalog the manifest names: with a dozen
   languages that is a megabyte a 68k user would download for nothing. A

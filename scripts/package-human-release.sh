@@ -545,6 +545,10 @@ vecchio cassetto si puo' togliere.
   install screennotify.library in LIBS: (Aminet util/libs/ScreenNotify10):
   the window then closes when asked and comes back on the new screen.
   Without it, use Settings > Use own screen, or quit first.
+- On an A1200 with 8 MB of fast RAM, start Amigram soon after the
+  machine starts, before other programs that use the network: the
+  memory they leave behind can split it so that Amigram no longer
+  loads ("not enough memory available"). A reset makes room again.
 - Text client (Amigram-TUI): Enter sends. The tabs under the top
   line show the chats on F1 to F10 (/move 5 1 puts chat 5 under F1); a
   chat number opens one, 0 Saved Messages, Tab the chat before, /list
@@ -559,6 +563,11 @@ vecchio cassetto si puo' togliere.
   util/libs/ScreenNotify10): la finestra si chiude quando il sistema lo
   chiede e torna sul nuovo schermo. Senza, usa Settings > Use own screen
   oppure esci prima.
+- Su un A1200 con 8 MB di fast RAM, avvia Amigram poco dopo
+  l'accensione, prima di altri programmi che usano la rete: la memoria
+  che lasciano indietro puo' frammentarla tanto che Amigram non si
+  carica piu' ("non c'e' abbastanza memoria disponibile"). Un reset fa
+  di nuovo spazio.
 - Client testuale (Amigram-TUI): Invio manda. Le schede sotto la
   riga in alto mostrano le chat sui tasti da F1 a F10 (/move 5 1 mette la
   chat 5 sotto F1); il numero di una chat la apre, 0 i Messaggi salvati,
