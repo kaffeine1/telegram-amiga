@@ -8,6 +8,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 
 ## [Unreleased]
 
+## [0.8] - 2026-12-08
+
 ### Added
 - A translation fetched from inside Amigram: "Language..." in the
   Settings fetches, from the update channel (@amigram1), the catalog of

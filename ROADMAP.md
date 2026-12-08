@@ -296,6 +296,17 @@ Features are therefore grouped by the work they share.
   program's drawer, so the catalog is read by hand), a G5 under MorphOS,
   in the AmigaOS 4, MorphOS and AROS i386 VMs, and the update from
   inside in the AmigaOS 4 VM.
+- **0.8, folders, stickers and more letters.** RELEASED 2026-12-08.
+  The chat folders made on Telegram, over the list and in the text
+  client; stickers, saved GIFs and a place sent from the paperclip;
+  text kept in the character set of the screen's font, so Polish,
+  Czech, Turkish, Greek and Cyrillic letters show and type where the
+  font has them, with a Polish translation; translations fetched from
+  the update channel with "Language..."; a chat that writes for the
+  first time joins the list. Tried during the cycle with a real
+  account on a G5 under MorphOS, a Vampire and a stock A1200 with 8 MB
+  under AmigaOS 3.2 (the window and the text client), and a Raspberry
+  Pi 400 under AROS.
 - **After the beta: skins.** Colours, fonts and more still to be
   defined. They touch every colour on screen, so they wait until the
   quiet cycle is over; see the section below. Translations came with

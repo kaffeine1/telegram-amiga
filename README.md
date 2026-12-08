@@ -22,15 +22,17 @@ a text client for the Shell, which also runs on a plain 68000.
 *Amigram 0.5 on MorphOS: a forum group, with its topics in place of the
 chat list.*
 
-Status: **beta 0.7** (2026-11-29). Direct chats, groups, channels and the
-topics of forum groups work on all six platforms. 0.7 speaks Italian,
-following the language of the Locale preferences (English stays built
-in), and updates itself from inside: the update notice can download
-the new program and its catalogs, checked against a signed list, and
-install them. It also brings the address book, one's own profile,
-Devices, scheduled messages, replies that quote part of a message,
-comments on channel posts, bot buttons, Translate, Who read, links to
-public chats, pictures in the lists of results and many fixes. The
+Status: **beta 0.8** (2026-12-08). Direct chats, groups, channels and the
+topics of forum groups work on all six platforms. 0.8 shows the chat
+folders made on Telegram over the list, sends stickers, saved GIFs and
+a place from the paperclip, and keeps its text in the character set of
+the screen's font, so Polish, Czech, Turkish, Greek and Cyrillic
+letters show and type where the font has them. "Language..." in the
+Settings fetches a translation from the update channel: there are
+eleven besides the built-in English, Polish the newest. A chat that
+writes for the first time now joins the list by itself. Since 0.7 the
+update notice can download the new program and its catalogs, checked
+against a signed list, and install them. The
 whole list is in
 [CHANGELOG.md](CHANGELOG.md); what comes next is in
 [ROADMAP.md](ROADMAP.md).
@@ -60,13 +62,13 @@ client. No private files.
 
 | Platform | CPU | Release |
 |---|---|---|
-| AmigaOS 3.x (68020+) | m68k | [os3-beta-0.7](https://github.com/kaffeine1/telegram-amiga/releases/tag/os3-beta-0.7) |
-| AmigaOS 3.x (plain 68000, text client) | m68k | [os3-68000-beta-0.7](https://github.com/kaffeine1/telegram-amiga/releases/tag/os3-68000-beta-0.7) |
-| AmigaOS 4.x | PPC | [os4-beta-0.7](https://github.com/kaffeine1/telegram-amiga/releases/tag/os4-beta-0.7) |
-| MorphOS | PPC | [morphos-beta-0.7](https://github.com/kaffeine1/telegram-amiga/releases/tag/morphos-beta-0.7) |
-| AROS i386 (ABIv0) | x86 | [aros-i386-beta-0.7](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-i386-beta-0.7) |
-| AROS x86_64 | x86-64 | [aros-x86_64-beta-0.7](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-x86_64-beta-0.7) |
-| AROS aarch64 (Raspberry Pi) | ARM64 | [aros-aarch64-beta-0.7](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-aarch64-beta-0.7) |
+| AmigaOS 3.x (68020+) | m68k | [os3-beta-0.8](https://github.com/kaffeine1/telegram-amiga/releases/tag/os3-beta-0.8) |
+| AmigaOS 3.x (plain 68000, text client) | m68k | [os3-68000-beta-0.8](https://github.com/kaffeine1/telegram-amiga/releases/tag/os3-68000-beta-0.8) |
+| AmigaOS 4.x | PPC | [os4-beta-0.8](https://github.com/kaffeine1/telegram-amiga/releases/tag/os4-beta-0.8) |
+| MorphOS | PPC | [morphos-beta-0.8](https://github.com/kaffeine1/telegram-amiga/releases/tag/morphos-beta-0.8) |
+| AROS i386 (ABIv0) | x86 | [aros-i386-beta-0.8](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-i386-beta-0.8) |
+| AROS x86_64 | x86-64 | [aros-x86_64-beta-0.8](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-x86_64-beta-0.8) |
+| AROS aarch64 (Raspberry Pi) | ARM64 | [aros-aarch64-beta-0.8](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-aarch64-beta-0.8) |
 
 All releases: <https://github.com/kaffeine1/telegram-amiga/releases>.
 
