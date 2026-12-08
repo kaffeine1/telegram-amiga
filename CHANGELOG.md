@@ -74,6 +74,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   has From a file....
 
 ### Changed
+- The WEBP datatype that Amigram offers to install for sticker
+  pictures is now 45.4, fetched from the update channel as before.
 - On the 68k the program is 76 KB larger than 0.7. On an A1200 with
   8 MB of fast RAM it runs with little to spare: start it soon after
   the machine starts, before other programs that use the network,

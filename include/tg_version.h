@@ -86,18 +86,18 @@
 #ifndef TG_WEBP_DT_CHANNEL
 #define TG_WEBP_DT_CHANNEL "amigram1"
 #endif
-#define TG_WEBP_DT_OS3_NAME "webp-45.3-os3.datatype"
+#define TG_WEBP_DT_OS3_NAME "webp-45.4-os3.datatype"
 #define TG_WEBP_DT_OS3_SIZE 130480UL
-#define TG_WEBP_DT_OS3_SHA256 "35f75a72c1e01e35d08f372076b4dc62d9d24ec6b6a0ee4f2b5c2a9484d551b4"
-#define TG_WEBP_DT_OS4_NAME "webp-45.3-os4.datatype"
+#define TG_WEBP_DT_OS3_SHA256 "df77e66dee2796b080109caa576ff6cc0718e8e24d1fbbe17d904b2a089edacf"
+#define TG_WEBP_DT_OS4_NAME "webp-45.4-os4.datatype"
 #define TG_WEBP_DT_OS4_SIZE 223524UL
-#define TG_WEBP_DT_OS4_SHA256 "4ab9ce7b0adf08e2f22e4c35c0b6497b9df3eb765449b3103a41c20964db7c95"
-#define TG_WEBP_DT_MOS_NAME "webp-45.3-morphos.datatype"
+#define TG_WEBP_DT_OS4_SHA256 "c626a4ba90c87a029983be93e5fdd18bb98c913cd33116921d87f3b3a5b51644"
+#define TG_WEBP_DT_MOS_NAME "webp-45.4-morphos.datatype"
 #define TG_WEBP_DT_MOS_SIZE 176664UL
-#define TG_WEBP_DT_MOS_SHA256 "c7cf44bb443b3f847c424d4a646af2c397cc1d260e82936c23146f4d244a7620"
-#define TG_WEBP_DT_DESC_NAME "WebP-45.3.descriptor"
+#define TG_WEBP_DT_MOS_SHA256 "53e316daa9864fe241ed4b2d271c2bdcbcdd401080c0920e16593b6617f7c0fd"
+#define TG_WEBP_DT_DESC_NAME "WebP-45.4.descriptor"
 #define TG_WEBP_DT_DESC_SIZE 142UL
-#define TG_WEBP_DT_DESC_SHA256 "cf588a7e40c27bf9e531214bcfa7970a78ea1ee6bd6c70b064089158113791f1"
+#define TG_WEBP_DT_DESC_SHA256 "4488b5d7f7af3e5045fd8e4dab2fc9b6a0453f0bb34746c463555f9cca44c9b1"
 /* the library of the system this build is for */
 #if defined(__amigaos4__)
 #define TG_WEBP_DT_NAME TG_WEBP_DT_OS4_NAME
