@@ -548,7 +548,7 @@ vecchio cassetto si puo' togliere.
 - On an A1200 with 8 MB of fast RAM, start Amigram soon after the
   machine starts, before other programs that use the network: the
   memory they leave behind can split it so that Amigram no longer
-  loads ("not enough memory available"). A reset makes room again.
+  loads (\"not enough memory available\"). A reset makes room again.
 - Text client (Amigram-TUI): Enter sends. The tabs under the top
   line show the chats on F1 to F10 (/move 5 1 puts chat 5 under F1); a
   chat number opens one, 0 Saved Messages, Tab the chat before, /list
@@ -566,7 +566,7 @@ vecchio cassetto si puo' togliere.
 - Su un A1200 con 8 MB di fast RAM, avvia Amigram poco dopo
   l'accensione, prima di altri programmi che usano la rete: la memoria
   che lasciano indietro puo' frammentarla tanto che Amigram non si
-  carica piu' ("non c'e' abbastanza memoria disponibile"). Un reset fa
+  carica piu' (\"non c'e' abbastanza memoria disponibile\"). Un reset fa
   di nuovo spazio.
 - Client testuale (Amigram-TUI): Invio manda. Le schede sotto la
   riga in alto mostrano le chat sui tasti da F1 a F10 (/move 5 1 mette la
