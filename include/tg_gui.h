@@ -203,6 +203,18 @@ int tg_gui_pin_mark_width(int lh);
    window title, the clipboard) is copied with each pair turned into its text
    emoticon, cut before an emoticon that would not fit. Internal entity
    markers are stripped too. */
+/* The logo of About (include/tg_logo_data.h, scripts/make-logo.py): its
+   size as stored, and its ink at (x, y) of a w x h copy, 0 (none) to 255,
+   the average of the stored pixels that cell covers. */
+int tg_gui_logo_width(void);
+int tg_gui_logo_height(void);
+unsigned int tg_gui_logo_sample(int w, int h, int x, int y);
+/* Which of n shades draws ink v at (x, y): levels[] climbs from 0 to 255,
+   and an ink between two of them is a 4x4 ordered dither of the two, so
+   five shades on a truecolour screen and two or three on a paletted one
+   both show the logo's greys. */
+int tg_gui_logo_pick(const unsigned char *levels, int n, unsigned int v,
+                     int x, int y);
 /* One pixel of an avatar drawn in RGB: rgb is its grid x grid source,
    (x, y) a pixel of the w x h place, px the background in and the result
    out (bilinear source, soft disc edge). */

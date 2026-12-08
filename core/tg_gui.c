@@ -17,6 +17,7 @@
 #include "tg_version.h"
 #include "tg_file.h"
 #include "tg_emoji_sheet.h"
+#include "tg_logo_data.h"
 #include "tg_text_style.h"
 #include "tg_mtproto_login.h"
 #include "tg_mtproto_probe.h"
@@ -1728,6 +1729,82 @@ static unsigned long tg_gui_isqrt(unsigned long v)
         bit >>= 2;
     }
     return r;
+}
+
+int tg_gui_logo_width(void)
+{
+    return TG_LOGO_W;
+}
+
+int tg_gui_logo_height(void)
+{
+    return TG_LOGO_H;
+}
+
+unsigned int tg_gui_logo_sample(int w, int h, int x, int y)
+{
+    int x0;
+    int x1;
+    int y0;
+    int y1;
+    int sx;
+    int sy;
+    unsigned long sum = 0UL;
+    unsigned long n = 0UL;
+
+    if (w <= 0 || h <= 0 || x < 0 || y < 0 || x >= w || y >= h) {
+        return 0U;
+    }
+    x0 = (int)(((long)x * TG_LOGO_W) / w);
+    x1 = (int)(((long)(x + 1) * TG_LOGO_W) / w);
+    y0 = (int)(((long)y * TG_LOGO_H) / h);
+    y1 = (int)(((long)(y + 1) * TG_LOGO_H) / h);
+    if (x1 <= x0) {
+        x1 = x0 + 1;
+    }
+    if (y1 <= y0) {
+        y1 = y0 + 1;
+    }
+    for (sy = y0; sy < y1 && sy < TG_LOGO_H; ++sy) {
+        for (sx = x0; sx < x1 && sx < TG_LOGO_W; ++sx) {
+            unsigned int b = tg_logo_ink[sy * TG_LOGO_STRIDE + sx / 2];
+
+            sum += (sx & 1) ? (b & 15U) : (b >> 4);
+            ++n;
+        }
+    }
+    return n != 0UL ? (unsigned int)((sum * 17UL + n / 2UL) / n) : 0U;
+}
+
+int tg_gui_logo_pick(const unsigned char *levels, int n, unsigned int v,
+                     int x, int y)
+{
+    static const unsigned char bayer[4][4] = {
+        {0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}
+    };
+    int k;
+
+    if (levels == 0 || n <= 1) {
+        return 0;
+    }
+    if (v >= levels[n - 1]) {
+        return n - 1;
+    }
+    for (k = 0; k + 1 < n; ++k) {
+        unsigned int lo = levels[k];
+        unsigned int hi = levels[k + 1];
+
+        if (v < hi) {
+            unsigned int t;
+
+            if (v <= lo || hi <= lo) {
+                return k;
+            }
+            t = ((v - lo) * 16U) / (hi - lo);
+            return t > bayer[y & 3][x & 3] ? k + 1 : k;
+        }
+    }
+    return n - 1;
 }
 
 void tg_gui_rgb_avatar_pixel(const unsigned char *rgb, int g, int w, int h,
@@ -13600,6 +13677,59 @@ static int tg_gui_reactions_self_test(void)
     return ok ? 0 : 2;
 }
 
+/* The logo of About: stored pixels read back at full size, a scaled copy
+   inside its range, and the dither giving each shade its share. */
+static int tg_gui_logo_self_test(void)
+{
+    static const unsigned char two[2] = {0, 255};
+    static const unsigned char five[5] = {0, 64, 128, 191, 255};
+    int w = tg_gui_logo_width();
+    int h = tg_gui_logo_height();
+    int x;
+    int y;
+    int ones = 0;
+    unsigned long ink = 0UL;
+
+    for (y = 0; y < h; ++y) {
+        for (x = 0; x < w; ++x) {
+            unsigned int b = tg_logo_ink[y * TG_LOGO_STRIDE + x / 2];
+            unsigned int nib = (x & 1) ? (b & 15U) : (b >> 4);
+
+            if (tg_gui_logo_sample(w, h, x, y) != nib * 17U) {
+                printf("gui self-test: logo pixel %d,%d read back wrong\n",
+                       x, y);
+                return 2;
+            }
+            ink += nib;
+        }
+    }
+    if (ink == 0UL || tg_gui_logo_sample(1, 1, 0, 0) == 0U ||
+        tg_gui_logo_sample(1, 1, 0, 0) > 255U ||
+        tg_gui_logo_sample(w, h, w, 0) != 0U ||
+        tg_gui_logo_sample(0, h, 0, 0) != 0U) {
+        puts("gui self-test: the logo scaled out of range");
+        return 2;
+    }
+    for (y = 0; y < 4; ++y) {
+        for (x = 0; x < 4; ++x) {
+            ones += tg_gui_logo_pick(two, 2, 128U, x, y);
+            if (tg_gui_logo_pick(two, 2, 0U, x, y) != 0 ||
+                tg_gui_logo_pick(two, 2, 255U, x, y) != 1 ||
+                tg_gui_logo_pick(five, 5, 128U, x, y) != 2 ||
+                tg_gui_logo_pick(five, 5, 100U, x, y) < 1 ||
+                tg_gui_logo_pick(five, 5, 100U, x, y) > 2) {
+                puts("gui self-test: a logo shade picked wrong");
+                return 2;
+            }
+        }
+    }
+    if (ones != 8) {
+        printf("gui self-test: half ink took %d of 16 cells\n", ones);
+        return 2;
+    }
+    return 0;
+}
+
 /* The truecolour pixels: exact colours where nothing is scaled, the
    background kept outside the disc and the glyph, a blend on the edges. */
 static int tg_gui_rgb_pixels_self_test(void)
@@ -13673,6 +13803,7 @@ int tg_gui_self_test(void)
     int ok;
 
     if (tg_gui_rgb_pixels_self_test() != 0 ||
+        tg_gui_logo_self_test() != 0 ||
         tg_gui_markup_self_test() != 0 ||
         tg_gui_plain_text_self_test() != 0 ||
         tg_gui_reactions_self_test() != 0 ||

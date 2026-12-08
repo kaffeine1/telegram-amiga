@@ -9200,16 +9200,23 @@ static void tg_gui_amiga_easyreq(struct Window *win, const char *title,
     (void)tg_gui_amiga_easyreq_args(win, &es);
 }
 
+static int tg_gui_window_about_box(tg_gui_amiga_ctx *main_ctx,
+                                   struct Window *parent, const char *text,
+                                   int offer);
+
 /* About, with one more line on top when the update notice knows of a
-   version newer than this one. */
+   version newer than this one: in a box of our own with the logo beside
+   the text, or in the system's requester where the box does not fit the
+   screen. */
 /* 1 = the user chose Update in it (the caller offers the update). */
-static int tg_gui_window_about(struct Window *win)
+static int tg_gui_window_about(tg_gui_amiga_ctx *main_ctx, struct Window *win)
 {
     static char text[2048];
     const char *newer = tg_gui_session_update_newer();
     int offer = newer[0] != '\0' && tg_gui_session_update_can_install();
     struct EasyStruct es;
     size_t n;
+    int boxed;
 
     text[0] = '\0';
     if (newer[0] != '\0') {
@@ -9222,6 +9229,10 @@ static int tg_gui_window_about(struct Window *win)
     tg_gui_window_copy(text + n, sizeof(text) - n, TG_GUI_ABOUT_HEAD);
     n = strlen(text);
     tg_gui_window_copy(text + n, sizeof(text) - n, TG_STR(MSG_ABOUT_BODY));
+    boxed = tg_gui_window_about_box(main_ctx, win, text, offer);
+    if (boxed >= 0) {
+        return boxed;
+    }
     if (!offer) {
         tg_gui_amiga_easyreq(win, TG_STR(MSG_ABOUT_TITLE), text);
         return 0;
@@ -9899,6 +9910,444 @@ static int tg_gui_window_box_dialog(tg_gui_sendphoto_ui *ui,
         }
     }
     CloseWindow(ui->win);
+    return result;
+}
+
+/* About in a box of its own: the logo on the left, drawn with the text
+   colour as ink on the window's background in the shades the screen has
+   (five on a truecolour screen, the window's own two or three, dithered,
+   on a paletted one), and halved in height where the screen's pixels are
+   twice as tall as wide (640x256); the text on the right, the buttons
+   under it. -1 when the box does not fit the screen even without the logo
+   (the caller then shows the system's requester), else 1 for Update and
+   0 for OK, Return, Esc or the close gadget. */
+#define TG_GUI_ABOUT_LINES 48
+#define TG_GUI_ABOUT_SHADES 9
+
+typedef struct tg_gui_about_ui {
+    tg_gui_sendphoto_ui base; /* the window, the font, the drawing helpers */
+    const char *line[TG_GUI_ABOUT_LINES];
+    unsigned long line_len[TG_GUI_ABOUT_LINES];
+    int lines;
+    int step;          /* from one line of text to the next */
+    int text_x;
+    int logo_w;        /* 0: no logo */
+    int logo_h;
+    unsigned char *logo_shade; /* logo_w * logo_h indexes into shade_pen */
+    LONG shade_pen[TG_GUI_ABOUT_SHADES];
+    LONG own_pen[TG_GUI_ABOUT_SHADES]; /* obtained here, released at close */
+    int own_pens;
+    int buttons;       /* 1 (OK) or 2 (Update, OK) */
+    char label[2][40];
+} tg_gui_about_ui;
+
+static void tg_gui_about_paint(tg_gui_about_ui *ui)
+{
+    tg_gui_sendphoto_ui *b = &ui->base;
+    struct RastPort *rp = b->win->RPort;
+    int lh = b->main_ctx->line_h;
+    int ascent = (rp->Font != 0) ? (int)rp->Font->tf_Baseline : lh - 2;
+    int i;
+
+    tg_gui_sendphoto_box(b, TG_GUI_PEN_WINDOW, 0, 0, b->iw, b->ih);
+    if (ui->logo_w > 0 && ui->logo_shade != 0) {
+        int y;
+
+        for (y = 0; y < ui->logo_h; ++y) {
+            const unsigned char *row =
+                ui->logo_shade + (unsigned long)y * (unsigned long)ui->logo_w;
+            int x = 0;
+
+            while (x < ui->logo_w) {
+                int run = x + 1;
+
+                while (run < ui->logo_w && row[run] == row[x]) {
+                    ++run;
+                }
+                if (row[x] != 0) { /* 0 is the background, already there */
+                    SetAPen(rp, ui->shade_pen[row[x]]);
+                    RectFill(rp, b->win->BorderLeft + 12 + x,
+                             b->win->BorderTop + 10 + y,
+                             b->win->BorderLeft + 12 + run - 1,
+                             b->win->BorderTop + 10 + y);
+                }
+                x = run;
+            }
+        }
+    }
+    for (i = 0; i < ui->lines; ++i) {
+        if (ui->line_len[i] > 0UL) {
+            tg_gui_sendphoto_text(b, TG_GUI_PEN_TEXT, ui->text_x,
+                                  10 + ascent + i * ui->step, ui->line[i],
+                                  ui->line_len[i]);
+        }
+    }
+    for (i = 0; i < ui->buttons; ++i) {
+        int last = i == ui->buttons - 1;
+        int fill = last ? TG_GUI_PEN_ACCENT : TG_GUI_PEN_SURFACE;
+        int ink = last ? TG_GUI_PEN_ACCENT_TEXT : TG_GUI_PEN_TEXT;
+        unsigned long n = (unsigned long)strlen(ui->label[i]);
+        int tw = tg_gui_sendphoto_text_width(b, ui->label[i], n);
+
+        tg_gui_sendphoto_box(b, fill, b->btn_x[i], b->btn_y, b->btn_w[i],
+                             lh + 8);
+        tg_gui_sendphoto_text(b, ink, b->btn_x[i] + (b->btn_w[i] - tw) / 2,
+                              b->btn_y + 4 + ascent, ui->label[i], n);
+    }
+}
+
+/* The text width in the main window's font, before the box is open. */
+static int tg_gui_about_width(tg_gui_amiga_ctx *main_ctx, const char *text,
+                              unsigned long len)
+{
+    if (main_ctx->bitmap_text_compat) {
+        return tg_gui_amiga_bitmap_text_width(main_ctx->rport, text, len);
+    }
+    return (int)TextLength(main_ctx->rport, (STRPTR)text, (UWORD)len);
+}
+
+/* The logo's shades: the window's background and the text colour, with
+   seven between them asked for exactly on a truecolour screen (kept in
+   ui->own_pen, released when the box closes), else the dim text colour
+   where it is a pen of its own. Fills the pens and their levels (0..255),
+   returns how many. */
+static int tg_gui_about_shades(tg_gui_amiga_ctx *main_ctx,
+                               tg_gui_about_ui *ui, unsigned char *levels)
+{
+    const tg_gui_rgb *bg = &tg_gui_dark_pens[TG_GUI_PEN_WINDOW];
+    const tg_gui_rgb *fg = &tg_gui_dark_pens[TG_GUI_PEN_TEXT];
+    const tg_gui_rgb *dim = &tg_gui_dark_pens[TG_GUI_PEN_TEXT_DIM];
+    LONG *pens = ui->shade_pen;
+    int n = 0;
+
+    pens[n] = main_ctx->pens[TG_GUI_PEN_WINDOW];
+    levels[n++] = 0;
+    ui->own_pens = 0;
+    if (tg_gui_av_rich && tg_gui_av_cmap != 0) {
+        int k;
+
+        for (k = 1; k <= TG_GUI_ABOUT_SHADES - 2; ++k) {
+            tg_gui_rgb mix;
+            int den = TG_GUI_ABOUT_SHADES - 1;
+            LONG p;
+
+            mix.r = (unsigned char)((int)bg->r +
+                                    (((int)fg->r - (int)bg->r) * k) / den);
+            mix.g = (unsigned char)((int)bg->g +
+                                    (((int)fg->g - (int)bg->g) * k) / den);
+            mix.b = (unsigned char)((int)bg->b +
+                                    (((int)fg->b - (int)bg->b) * k) / den);
+            p = tg_gui_amiga_obtain_rgb(tg_gui_av_cmap, &mix, 1);
+            if (p == -1) {
+                break;
+            }
+            ui->own_pen[ui->own_pens++] = p;
+            pens[n] = p;
+            levels[n++] = (unsigned char)((k * 255 + den / 2) / den);
+        }
+        if (ui->own_pens < TG_GUI_ABOUT_SHADES - 2) {
+            while (ui->own_pens > 0) { /* all of them or none */
+                ReleasePen(tg_gui_av_cmap, ui->own_pen[--ui->own_pens]);
+            }
+            n = 1;
+        }
+    }
+    if (n == 1 && main_ctx->pens[TG_GUI_PEN_TEXT_DIM] !=
+                      main_ctx->pens[TG_GUI_PEN_WINDOW] &&
+        main_ctx->pens[TG_GUI_PEN_TEXT_DIM] !=
+            main_ctx->pens[TG_GUI_PEN_TEXT]) {
+        long lb = 2L * bg->r + 5L * bg->g + bg->b;
+        long lf = 2L * fg->r + 5L * fg->g + fg->b;
+        long ld = 2L * dim->r + 5L * dim->g + dim->b;
+
+        if (lf > lb && ld > lb && ld < lf) {
+            pens[n] = main_ctx->pens[TG_GUI_PEN_TEXT_DIM];
+            levels[n++] = (unsigned char)(((ld - lb) * 255L) / (lf - lb));
+        }
+    }
+    pens[n] = main_ctx->pens[TG_GUI_PEN_TEXT];
+    levels[n++] = 255;
+    return n;
+}
+
+static void tg_gui_about_release(tg_gui_about_ui *ui)
+{
+    while (ui->own_pens > 0 && tg_gui_av_cmap != 0) {
+        ReleasePen(tg_gui_av_cmap, ui->own_pen[--ui->own_pens]);
+    }
+    ui->own_pens = 0;
+    free(ui->logo_shade);
+    ui->logo_shade = 0;
+}
+
+static int tg_gui_window_about_box(tg_gui_amiga_ctx *main_ctx,
+                                   struct Window *parent, const char *text,
+                                   int offer)
+{
+    static tg_gui_about_ui ui;
+    struct Screen *screen = parent != 0 ? parent->WScreen : 0;
+    struct TagItem tags[16];
+    unsigned char levels[TG_GUI_ABOUT_SHADES];
+    const char *p;
+    int lh;
+    int fh;
+    int maxw = 0;
+    int btn_total = 0;
+    int bor_w;
+    int bor_h;
+    int content_h;
+    int result = 0;
+    int done = 0;
+    ULONG saved;
+    int i;
+
+    if (main_ctx == 0 || screen == 0 || text == 0 || main_ctx->rport == 0 ||
+        main_ctx->rport->Font == 0) {
+        return -1;
+    }
+    memset(&ui, 0, sizeof(ui));
+    ui.base.main_ctx = main_ctx;
+    lh = main_ctx->line_h;
+    fh = (int)main_ctx->rport->Font->tf_YSize;
+    /* the lines and the widest of them */
+    p = text;
+    while (*p != '\0' && ui.lines < TG_GUI_ABOUT_LINES) {
+        const char *e = strchr(p, '\n');
+        unsigned long n = e != 0 ? (unsigned long)(e - p)
+                                 : (unsigned long)strlen(p);
+        int w;
+
+        ui.line[ui.lines] = p;
+        ui.line_len[ui.lines] = n;
+        w = n > 0UL ? tg_gui_about_width(main_ctx, p, n) : 0;
+        if (w > maxw) {
+            maxw = w;
+        }
+        ++ui.lines;
+        if (e == 0) {
+            break;
+        }
+        p = e + 1;
+    }
+    while (ui.lines > 0 && ui.line_len[ui.lines - 1] == 0UL) {
+        --ui.lines; /* no empty rows under the text */
+    }
+    /* the buttons: OK, or Update and OK as the requester had them */
+    if (offer) {
+        const char *bar = strchr(TG_STR(MSG_RQ_UPDATE_OK), '|');
+        unsigned long n = bar != 0
+            ? (unsigned long)(bar - TG_STR(MSG_RQ_UPDATE_OK)) : 0UL;
+
+        if (bar == 0 || n == 0UL || n >= sizeof(ui.label[0]) ||
+            strlen(bar + 1) >= sizeof(ui.label[1])) {
+            return -1;
+        }
+        memcpy(ui.label[0], TG_STR(MSG_RQ_UPDATE_OK), (size_t)n);
+        ui.label[0][n] = '\0';
+        strcpy(ui.label[1], bar + 1);
+        ui.buttons = 2;
+    } else {
+        if (strlen(TG_STR(MSG_RQ_OK)) >= sizeof(ui.label[0])) {
+            return -1;
+        }
+        strcpy(ui.label[0], TG_STR(MSG_RQ_OK));
+        ui.buttons = 1;
+    }
+    for (i = 0; i < ui.buttons; ++i) {
+        ui.base.btn_w[i] = tg_gui_about_width(
+                               main_ctx, ui.label[i],
+                               (unsigned long)strlen(ui.label[i])) + 24;
+        if (ui.base.btn_w[i] < 64) {
+            ui.base.btn_w[i] = 64;
+        }
+        btn_total += ui.base.btn_w[i] + 6;
+    }
+    /* the logo: 96 rows on a tall screen, 64 on a small one, halved where
+       the pixels are tall */
+    {
+        int tall = (int)screen->Height >= 600 ? 96 : 64;
+
+        ui.logo_w = (tg_gui_logo_width() * tall + tg_gui_logo_height() / 2) /
+                    tg_gui_logo_height();
+        ui.logo_h = (int)screen->Width * 10 >= (int)screen->Height * 22
+                        ? tall / 2 : tall;
+    }
+    bor_w = (int)screen->WBorLeft + (int)screen->WBorRight;
+    bor_h = (int)screen->WBorTop + (int)screen->WBorBottom +
+            ((screen->Font != 0) ? (int)screen->Font->ta_YSize + 1 : 11);
+    ui.step = fh + 1;
+    if (10 + ui.lines * ui.step + 10 + lh + 16 + bor_h >
+        (int)screen->Height) {
+        ui.step = fh; /* tight, as the system's requester sets it */
+    }
+    content_h = ui.lines * ui.step;
+    ui.text_x = 12 + ui.logo_w + 14;
+    ui.base.iw = ui.text_x + maxw + 12;
+    if (ui.base.iw + bor_w > (int)screen->Width) {
+        ui.logo_w = 0; /* the text first: no logo where it does not fit */
+        ui.text_x = 12;
+        ui.base.iw = ui.text_x + maxw + 12;
+    }
+    if (ui.base.iw < btn_total + 16) {
+        ui.base.iw = btn_total + 16;
+    }
+    if (ui.logo_w > 0 && ui.logo_h > content_h) {
+        content_h = ui.logo_h;
+    }
+    ui.base.btn_y = 10 + content_h + 10;
+    ui.base.ih = ui.base.btn_y + lh + 8 + 8;
+    if (ui.base.iw + bor_w > (int)screen->Width ||
+        ui.base.ih + bor_h > (int)screen->Height) {
+        return -1;
+    }
+    {
+        int x = ui.base.iw - 12;
+
+        for (i = ui.buttons - 1; i >= 0; --i) {
+            x -= ui.base.btn_w[i];
+            ui.base.btn_x[i] = x;
+            x -= 6;
+        }
+    }
+    /* each logo pixel's shade, worked out once */
+    if (ui.logo_w > 0) {
+        int nshades = tg_gui_about_shades(main_ctx, &ui, levels);
+
+        ui.logo_shade = (unsigned char *)malloc(
+            (size_t)ui.logo_w * (size_t)ui.logo_h);
+        if (ui.logo_shade == 0) {
+            ui.logo_w = 0;
+        } else {
+            int x;
+            int y;
+
+            for (y = 0; y < ui.logo_h; ++y) {
+                for (x = 0; x < ui.logo_w; ++x) {
+                    ui.logo_shade[(unsigned long)y * (unsigned long)ui.logo_w +
+                                  (unsigned long)x] =
+                        (unsigned char)tg_gui_logo_pick(
+                            levels, nshades,
+                            tg_gui_logo_sample(ui.logo_w, ui.logo_h, x, y),
+                            x, y);
+                }
+            }
+        }
+    }
+    {
+        int est_w = ui.base.iw + bor_w;
+        int est_h = ui.base.ih + bor_h;
+        int init_l = (int)parent->LeftEdge + (((int)parent->Width - est_w) / 2);
+        int init_t = (int)parent->TopEdge +
+                     (((int)parent->Height - est_h) / 2);
+
+        if (init_l + est_w > (int)screen->Width) {
+            init_l = (int)screen->Width - est_w;
+        }
+        if (init_t + est_h > (int)screen->Height) {
+            init_t = (int)screen->Height - est_h;
+        }
+        if (init_l < 0) {
+            init_l = 0;
+        }
+        if (init_t < 0) {
+            init_t = 0;
+        }
+        i = 0;
+        tags[i].ti_Tag = WA_Title;
+        tags[i++].ti_Data = TG_GUI_TAG(TG_STR(MSG_ABOUT_TITLE));
+        tags[i].ti_Tag = WA_InnerWidth;
+        tags[i++].ti_Data = (ULONG)ui.base.iw;
+        tags[i].ti_Tag = WA_InnerHeight;
+        tags[i++].ti_Data = (ULONG)ui.base.ih;
+        tags[i].ti_Tag = WA_Left;
+        tags[i++].ti_Data = (ULONG)init_l;
+        tags[i].ti_Tag = WA_Top;
+        tags[i++].ti_Data = (ULONG)init_t;
+        tags[i].ti_Tag = WA_DragBar;
+        tags[i++].ti_Data = TRUE;
+        tags[i].ti_Tag = WA_DepthGadget;
+        tags[i++].ti_Data = TRUE;
+        tags[i].ti_Tag = WA_CloseGadget;
+        tags[i++].ti_Data = TRUE;
+        tags[i].ti_Tag = WA_Activate;
+        tags[i++].ti_Data = FALSE;
+        tags[i].ti_Tag = WA_SmartRefresh;
+        tags[i++].ti_Data = TRUE;
+        tags[i].ti_Tag = WA_AutoAdjust;
+        tags[i++].ti_Data = TRUE;
+        tags[i].ti_Tag = WA_IDCMP;
+        tags[i++].ti_Data = IDCMP_CLOSEWINDOW | IDCMP_VANILLAKEY |
+                            IDCMP_MOUSEBUTTONS | IDCMP_REFRESHWINDOW;
+        tags[i].ti_Tag = WA_CustomScreen;
+        tags[i++].ti_Data = TG_GUI_TAG(screen);
+        tags[i].ti_Tag = TAG_END;
+        tags[i++].ti_Data = 0;
+    }
+    ui.base.win = OpenWindowTagList(0, tags);
+    if (ui.base.win == 0) {
+        tg_gui_about_release(&ui);
+        return -1;
+    }
+    /* the box answers no MENUVERIFY: the main window's waits are off while
+       it is up, as around the system's requester */
+    saved = parent->IDCMPFlags;
+    if ((saved & IDCMP_MENUVERIFY) != 0UL) {
+        ModifyIDCMP(parent, saved & ~(ULONG)IDCMP_MENUVERIFY);
+    }
+    SetFont(ui.base.win->RPort, main_ctx->rport->Font);
+    if (ui.base.win->RPort->Layer != 0) {
+        LockLayerRom(ui.base.win->RPort->Layer);
+    }
+    tg_gui_about_paint(&ui);
+    if (ui.base.win->RPort->Layer != 0) {
+        UnlockLayerRom(ui.base.win->RPort->Layer);
+    }
+    ActivateWindow(ui.base.win);
+    while (!done) {
+        struct IntuiMessage *msg;
+
+        TG_GUI_PHASE("about wait");
+        Wait(1UL << ui.base.win->UserPort->mp_SigBit);
+        while ((msg = (struct IntuiMessage *)GetMsg(
+                    ui.base.win->UserPort)) != 0) {
+            ULONG cls = msg->Class;
+            UWORD code = msg->Code;
+            WORD mx = msg->MouseX;
+            WORD my = msg->MouseY;
+
+            ReplyMsg((struct Message *)msg);
+            if (cls == IDCMP_CLOSEWINDOW) {
+                done = 1;
+            } else if (cls == IDCMP_REFRESHWINDOW) {
+                BeginRefresh(ui.base.win);
+                tg_gui_about_paint(&ui);
+                EndRefresh(ui.base.win, TRUE);
+            } else if (cls == IDCMP_VANILLAKEY) {
+                if (code == 13U || code == 27U) {
+                    done = 1; /* never Update by a key */
+                }
+            } else if (cls == IDCMP_MOUSEBUTTONS && code == SELECTDOWN) {
+                int ix = (int)mx - (int)ui.base.win->BorderLeft;
+                int iy = (int)my - (int)ui.base.win->BorderTop;
+
+                if (iy >= ui.base.btn_y && iy < ui.base.btn_y + lh + 8) {
+                    for (i = 0; i < ui.buttons; ++i) {
+                        if (ix >= ui.base.btn_x[i] &&
+                            ix < ui.base.btn_x[i] + ui.base.btn_w[i]) {
+                            result = (ui.buttons == 2 && i == 0) ? 1 : 0;
+                            done = 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    CloseWindow(ui.base.win);
+    ui.base.win = 0;
+    if ((saved & IDCMP_MENUVERIFY) != 0UL) {
+        ModifyIDCMP(parent, saved);
+    }
+    tg_gui_about_release(&ui);
     return result;
 }
 
@@ -19997,7 +20446,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             ud = GTMENUITEM_USERDATA(item);
                         }
                         if (ud == (APTR)TG_MENU_ABOUT) {
-                            if (tg_gui_window_about(ctx.window) &&
+                            if (tg_gui_window_about(&ctx, ctx.window) &&
                                 tg_gui_window_update_offer(ctx.window, state,
                                                            &backend, 1)) {
                                 done = 1;

@@ -8,6 +8,19 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 
 ## [Unreleased]
 
+### Changed
+- About shows the author's logo, a cup of coffee with a circuit on it,
+  beside the text in a box of its own that follows the window's colours:
+  the logo drawn in the text colour on the dark background, in nine
+  shades on a truecolour screen and the window's own two or three,
+  dithered, on a paletted one, half as tall where the pixels are twice
+  as tall as wide (640x256). Return and Esc close it; Update, when a
+  newer version can be installed, is a button and never a key. Where the
+  box does not fit the screen the system's requester shows the text as
+  before. The logo is 3 KB in the program (assets/logo, made into
+  include/tg_logo_data.h by scripts/make-logo.py); the 68000 text client
+  does not carry it.
+
 ### Fixed
 - Texts added in a new version no longer stay English beside an older
   translation. locale.library takes any amigram.catalog, so a copy left
