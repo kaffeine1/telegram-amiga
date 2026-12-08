@@ -8,6 +8,15 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 
 ## [Unreleased]
 
+### Fixed
+- Texts added in a new version no longer stay English beside an older
+  translation. locale.library takes any amigram.catalog, so a copy left
+  in LOCALE:Catalogs by an older install, or the old catalog it still
+  held in memory after an update without a reboot, stood before the new
+  one in the program's drawer: an Italian 0.8 window read "Folder: All
+  chats". A catalog older than the program now gives way to the one in
+  Catalogs/ beside it when that one is newer and in the same language.
+
 ## [0.8] - 2026-12-08
 
 ### Added

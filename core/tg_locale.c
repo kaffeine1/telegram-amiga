@@ -13,6 +13,7 @@
 
 #include "tg_locale.h"
 #include "tg_charset.h"
+#include "tg_version.h"
 
 #if defined(__amigaos3__) || defined(__amigaos4__) || defined(__MORPHOS__) || \
     defined(__AROS__)
@@ -33,6 +34,8 @@ static char tg_locale_lang[32];
 /* The code set the catalog read by hand names in its CSET chunk (an IANA
    MIBenum, 4 = Latin-1), 0 when it names none. */
 static unsigned long tg_locale_hand_codeset = 0UL;
+/* Its version from the FVER chunk (tg_locale_version_of), 0 for none. */
+static unsigned long tg_locale_hand_version = 0UL;
 
 static unsigned long tg_locale_be32(const unsigned char *p)
 {
@@ -40,9 +43,71 @@ static unsigned long tg_locale_be32(const unsigned char *p)
            ((unsigned long)p[2] << 8) | (unsigned long)p[3];
 }
 
+/* "0.8", or a catalog's "$VER: amigram.catalog 0.8 (08.12.2026)", as
+   version * 65536 + revision, so that 0.7 < 0.8 < 0.10 < 1.0; 0 when it
+   holds no number. */
+static unsigned long tg_locale_version_of(const char *s)
+{
+    unsigned long v = 0UL;
+    unsigned long r = 0UL;
+
+    if (s == 0) {
+        return 0UL;
+    }
+    if (strncmp(s, "$VER:", 5U) == 0) {
+        s += 5;
+        while (*s == ' ') {
+            ++s;
+        }
+        while (*s != '\0' && *s != ' ') {
+            ++s; /* the catalog's name */
+        }
+        while (*s == ' ') {
+            ++s;
+        }
+    }
+    if (*s < '0' || *s > '9') {
+        return 0UL;
+    }
+    while (*s >= '0' && *s <= '9' && v < 65535UL) {
+        v = v * 10UL + (unsigned long)(*s++ - '0');
+    }
+    if (*s == '.') {
+        ++s;
+        while (*s >= '0' && *s <= '9' && r < 65535UL) {
+            r = r * 10UL + (unsigned long)(*s++ - '0');
+        }
+    }
+    return (v << 16) | (r & 0xFFFFUL);
+}
+
+/* An older catalog than the program, from locale.library, gives way to
+   the one in the program's drawer when that one is newer and in the same
+   language. locale.library takes any amigram.catalog: a copy left in
+   LOCALE:Catalogs by an older install, or the old catalog it still holds
+   in memory after an update without a reboot, stood before the new one,
+   and the texts added since stayed English ("Folder: All chats" in an
+   Italian window, seen on a 0.8 with the 0.7 catalog). */
+#if defined(TG_LOCALE_AMIGA) || !defined(TG_NO_SELFTEST)
+static int tg_locale_prefer_hand(unsigned long have, const char *have_lang,
+                                 unsigned long hand, const char *hand_lang)
+{
+    char a[48];
+    char b[48];
+
+    if (have >= tg_locale_version_of(TG_VERSION) || hand <= have) {
+        return 0;
+    }
+    tg_locale_fold(have_lang != 0 ? have_lang : "", a, sizeof(a));
+    tg_locale_fold(hand_lang != 0 ? hand_lang : "", b, sizeof(b));
+    return a[0] != '\0' && strcmp(a, b) == 0;
+}
+#endif
+
 static void tg_locale_hand_free(void)
 {
     tg_locale_hand_codeset = 0UL;
+    tg_locale_hand_version = 0UL;
     free((void *)tg_locale_texts);
     tg_locale_texts = 0;
     free(tg_locale_data);
@@ -95,6 +160,14 @@ static int tg_locale_load(const char *path)
         }
         if (memcmp(tg_locale_data + i, "CSET", 4U) == 0 && len >= 4UL) {
             tg_locale_hand_codeset = tg_locale_be32(body);
+        } else if (memcmp(tg_locale_data + i, "FVER", 4U) == 0 &&
+                   len > 0UL) {
+            char ver[64];
+            unsigned long n = len < sizeof(ver) - 1U ? len : sizeof(ver) - 1U;
+
+            memcpy(ver, body, (size_t)n);
+            ver[n] = '\0';
+            tg_locale_hand_version = tg_locale_version_of(ver);
         } else if (memcmp(tg_locale_data + i, "LANG", 4U) == 0 &&
                    len > 0UL) {
             unsigned long n = len < sizeof(tg_locale_lang) - 1U
@@ -400,11 +473,33 @@ void tg_locale_open(void)
     tg_locale_catalog = OpenCatalogA(0, (CONST_STRPTR)"amigram.catalog",
                                      tags);
     tg_locale_lang[0] = '\0';
-    if (tg_locale_catalog != 0 && tg_locale_catalog->cat_Language != 0) {
-        strncpy(tg_locale_lang, (const char *)tg_locale_catalog->cat_Language,
-                sizeof(tg_locale_lang) - 1U);
-        tg_locale_lang[sizeof(tg_locale_lang) - 1U] = '\0';
-    } else if (tg_locale_catalog == 0) {
+    if (tg_locale_catalog != 0) {
+        unsigned long have =
+            ((unsigned long)tg_locale_catalog->cat_Version << 16) |
+            (unsigned long)tg_locale_catalog->cat_Revision;
+        char lang[32];
+
+        lang[0] = '\0';
+        if (tg_locale_catalog->cat_Language != 0) {
+            strncpy(lang, (const char *)tg_locale_catalog->cat_Language,
+                    sizeof(lang) - 1U);
+            lang[sizeof(lang) - 1U] = '\0';
+        }
+        if (have < tg_locale_version_of(TG_VERSION)) {
+            tg_locale_open_by_hand();
+            if (tg_locale_texts != 0 &&
+                tg_locale_prefer_hand(have, lang, tg_locale_hand_version,
+                                      tg_locale_lang)) {
+                CloseCatalog(tg_locale_catalog);
+                tg_locale_catalog = 0;
+            } else {
+                tg_locale_hand_free();
+            }
+        }
+        if (tg_locale_catalog != 0) {
+            strcpy(tg_locale_lang, lang);
+        }
+    } else {
         tg_locale_open_by_hand();
     }
     tg_locale_charset_end(tg_locale_system_named,
@@ -771,6 +866,33 @@ int tg_locale_self_test(void)
         strcmp(tg_str(999999L, "fallback"), "fallback") != 0) {
         puts("locale self-test: an unknown id lost its fallback");
         return 2;
+    }
+    /* catalog versions in order, and an older catalog gives way only to
+       a newer one in its own language */
+    {
+        unsigned long v07 = tg_locale_version_of("0.7");
+        unsigned long v08 =
+            tg_locale_version_of("$VER: amigram.catalog 0.8 (08.12.2026)");
+        unsigned long now = tg_locale_version_of(TG_VERSION);
+
+        if (v07 == 0UL || v07 >= v08 || v08 >= tg_locale_version_of("0.10") ||
+            tg_locale_version_of("0.10") >= tg_locale_version_of("1.0") ||
+            tg_locale_version_of("$VER: amigram.catalog") != 0UL ||
+            tg_locale_version_of("") != 0UL || now == 0UL) {
+            puts("locale self-test: catalog versions out of order");
+            return 2;
+        }
+        if (!tg_locale_prefer_hand(0UL, "italiano", now, "italiano") ||
+            !tg_locale_prefer_hand(now - 1UL, "fran\xe7" "ais", now,
+                                   "francais") ||
+            tg_locale_prefer_hand(now, "italiano", now + 1UL, "italiano") ||
+            tg_locale_prefer_hand(now - 1UL, "italiano", now - 1UL,
+                                  "italiano") ||
+            tg_locale_prefer_hand(now - 1UL, "deutsch", now, "italiano") ||
+            tg_locale_prefer_hand(now - 1UL, "", now, "")) {
+            puts("locale self-test: an older catalog chose wrong");
+            return 2;
+        }
     }
     /* a catalog text as UTF-8 follows the text's character set */
     {
