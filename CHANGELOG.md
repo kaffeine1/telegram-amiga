@@ -43,6 +43,18 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   cancels)" from the first failure, and ESC now ends any of those waits
   within two seconds and cancels the transfer, as the close gadget
   already did.
+- With no connection the window no longer stops answering for close to
+  a minute at a time while nothing is being sent (seen on a Sam460 with
+  its gateway cut). The look for new messages waited 20 s for a reply
+  and then as long again reconnecting, the online status asked Telegram
+  for 10 s at every change of the active window, and an icon dropped
+  meanwhile waited its turn, so a drag looked ignored. Now a key, a
+  click, a menu or an icon dropped on the window ends such a wait once
+  nothing has come from the network for 5 s (a slow link that answers
+  is not cut short), and after a look that lost the link only the next
+  looks, spaced out as before, try it again: the online status, read
+  marks, mutes, the pinned bar, "is typing" and the update notice wait
+  until one finds it.
 
 ## [0.8] - 2026-12-08
 

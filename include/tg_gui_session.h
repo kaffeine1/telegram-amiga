@@ -64,6 +64,10 @@ unsigned int tg_gui_session_take_changes(void);
    window spaces its next ticks out with it. */
 unsigned long tg_gui_session_link_failures(void);
 
+/* Bytes the sockets have delivered since the start, wrapping: the window
+   watches it to tell a quiet link from a working one. */
+unsigned long tg_gui_session_rx_bytes(void);
+
 /* Receive-only live drain for the composer path. It never starts an RPC: when
    the held socket already has an encrypted frame queued, consumes at most one,
    ACKs it and applies typing/read-receipt/edit/notification pushes. Returns 1

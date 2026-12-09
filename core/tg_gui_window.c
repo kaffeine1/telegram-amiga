@@ -16527,12 +16527,78 @@ static struct Window *tg_gui_break_window = 0;
    dead link a network wait used to keep them waiting for minutes. Only
    looks, under Forbid() since the senders append to the same lists: the
    main loop takes the messages. */
+/* Set while tg_gui_window_poll_session runs. Its looks (new messages, the
+   online status, read marks, mutes, the update notice) can all wait for a
+   later turn, so there the user's own input may cut a quiet wait short. */
+static int tg_gui_background_net = 0;
+
+/* Seconds without a byte from the network before a key, a click or a drop
+   cuts a background look short. A link that answers, however slowly, keeps
+   sending something within this; a dead one held the window 50 s and more
+   at every look (Sam460, 0.8). */
+#define TG_GUI_INPUT_BREAK_QUIET 5UL
+
+/* 1 when the network has delivered nothing for TG_GUI_INPUT_BREAK_QUIET
+   seconds of one wait. Called at every break check of a background look:
+   the network waits ask about once a second, so a gap of more than a few
+   seconds between calls means a new wait, counted from now. */
+static int tg_gui_window_link_quiet(void)
+{
+    static unsigned long rx_seen = 0UL;
+    static time_t since = (time_t)0;
+    static time_t last_call = (time_t)0;
+    unsigned long rx = tg_gui_session_rx_bytes();
+    time_t now = time(0);
+    int fresh;
+
+    if (now == (time_t)-1) {
+        return 0;
+    }
+    fresh = rx != rx_seen || last_call == (time_t)0 || now < last_call ||
+            (unsigned long)(now - last_call) > TG_GUI_INPUT_BREAK_QUIET;
+    if (fresh) {
+        rx_seen = rx;
+        since = now;
+    }
+    last_call = now;
+    return now >= since &&
+           (unsigned long)(now - since) >= TG_GUI_INPUT_BREAK_QUIET;
+}
+
+/* A message that is the user doing something: a key going down (not a
+   qualifier on its own), a button pressed, a gadget, a menu pick. */
+static int tg_gui_window_user_input(const struct IntuiMessage *m)
+{
+    switch (m->Class) {
+    case IDCMP_VANILLAKEY:
+    case IDCMP_GADGETDOWN:
+    case IDCMP_GADGETUP:
+    case IDCMP_MENUPICK:
+        return 1;
+    case IDCMP_RAWKEY:
+        return (m->Code & IECODE_UP_PREFIX) == 0U &&
+               (m->Code < 0x60U || m->Code > 0x67U);
+    case IDCMP_MOUSEBUTTONS:
+        return m->Code == SELECTDOWN || m->Code == MENUDOWN ||
+               m->Code == MIDDLEDOWN;
+    default:
+        return 0;
+    }
+}
+
 static int tg_gui_window_break_check(void)
 {
     struct Node *n;
     int found = 0;
     int transfer = tg_gui_session_transfer_busy() != 0;
+    /* Outside a transfer, any input ends a background look on a quiet
+       link; a transfer stops only on ESC or the close gadget. */
+    int input = tg_gui_background_net && !transfer &&
+                tg_gui_window_link_quiet();
 
+    if (input && (SetSignal(0L, 0L) & tg_platform_gui_drop_sigmask()) != 0UL) {
+        return 1; /* an icon dropped on the window waits */
+    }
     Forbid();
     if (tg_gui_wbn_port != 0 &&
         tg_gui_wbn_port->mp_MsgList.lh_Head->ln_Succ != 0) {
@@ -16552,6 +16618,10 @@ static int tg_gui_window_break_check(void)
             if (transfer &&
                 ((struct IntuiMessage *)n)->Class == IDCMP_VANILLAKEY &&
                 ((struct IntuiMessage *)n)->Code == 27U) {
+                found = 1;
+                break;
+            }
+            if (input && tg_gui_window_user_input((struct IntuiMessage *)n)) {
                 found = 1;
                 break;
             }
@@ -16826,10 +16896,22 @@ static void tg_gui_window_poll_session(const tg_gui_state *state,
     unsigned long eff = watch_seconds;
     unsigned long today;
     int xfer_retrying;
+    int link_ok;
 
     if (now == (time_t)-1) {
         return;
     }
+    tg_gui_background_net = 1;
+    /* A transfer trying a part again is on a link that just failed, and it
+       tries the link itself: a look of our own there waited another 50 s
+       with the window deaf (OS4 field report, 0.8). */
+    xfer_retrying = tg_gui_session_transfer_busy() &&
+                    tg_gui_session_transfer_retrying();
+    /* After a tick that lost the link, only the ticks try it again (spaced
+       out by their backoff): every other look waited its own timeout on the
+       dead link, one after another (Sam460, 0.8). They catch up once a tick
+       finds the link. */
+    link_ok = !xfer_retrying && tg_gui_session_link_failures() == 0UL;
     /* The transcript's day lines call today by the clock of the message
        times; past midnight they repaint with the new day. */
     today = tg_gui_session_display_now() / TG_GUI_DAY_SECONDS + 1UL;
@@ -16848,14 +16930,14 @@ static void tg_gui_window_poll_session(const tg_gui_state *state,
     TG_GUI_PHASE("poll: pinned");
     /* The pinned bar of a chat just opened: asked here, a moment after the
        chat is on screen, not at the next poll some seconds away. */
-    if (tg_gui_session_pinned_step(stdout)) {
+    if (link_ok && tg_gui_session_pinned_step(stdout)) {
         tg_gui_window_session_changed(session_dirty, header_dirty);
     }
     /* Which chats are muted, for their marks in the list: learnt a chat at
        a time while nothing else is going on, and not under an open menu. */
     TG_GUI_PHASE("poll: mutes");
-    if (!state->composing && !state->ctx_visible && !state->settings_open &&
-        tg_gui_session_mutes_step(stdout)) {
+    if (link_ok && !state->composing && !state->ctx_visible &&
+        !state->settings_open && tg_gui_session_mutes_step(stdout)) {
         *session_dirty = 1;
     }
     /* A chat in front of the user is read, on Telegram too: the window is
@@ -16864,7 +16946,7 @@ static void tg_gui_window_poll_session(const tg_gui_state *state,
        chat it opens by itself at start is not read behind the user's
        back). */
     TG_GUI_PHASE("poll: read");
-    if (tg_gui_chat_touched && !state->notify_away &&
+    if (link_ok && tg_gui_chat_touched && !state->notify_away &&
         state->mode == TG_GUI_MODE_CHAT && state->transcript_scroll == 0 &&
         !state->newest_dropped && tg_gui_session_read_step(stdout)) {
         tg_gui_window_session_changed(session_dirty, header_dirty);
@@ -16875,7 +16957,8 @@ static void tg_gui_window_poll_session(const tg_gui_state *state,
        only offered the chance now and then (soon again while channels wait
        their turn, sooner than usual when one could not be asked). */
     TG_GUI_PHASE("poll: update");
-    if (state->update_can && state->update_check && !state->composing &&
+    if (link_ok && state->update_can && state->update_check &&
+        !state->composing &&
         !tg_gui_session_transfer_busy() && session_boot != (time_t)-1 &&
         now >= session_boot && (unsigned long)(now - session_boot) >= 60UL &&
         now >= tg_gui_update_next) {
@@ -16893,17 +16976,12 @@ static void tg_gui_window_poll_session(const tg_gui_state *state,
     }
     /* The others see "is typing..." while the user writes in the open
        chat: said again every few seconds, as long as the text changes. */
-    if (state->typing_send && state->composing &&
+    if (link_ok && state->typing_send && state->composing &&
         state->mode == TG_GUI_MODE_CHAT && state->input[0] != '\0' &&
         !tg_gui_session_transfer_busy()) {
         TG_GUI_PHASE("poll: typing");
         (void)tg_gui_session_typing_step(stdout);
     }
-    /* A transfer trying a part again is on a link that just failed, and it
-       tries the link itself: a look of our own there waited another 50 s
-       with the window deaf (OS4 field report, 0.8). */
-    xfer_retrying = tg_gui_session_transfer_busy() &&
-                    tg_gui_session_transfer_retrying();
     if (!xfer_retrying &&
         (state->composing || tg_gui_session_transfer_busy()) &&
         now >= *last_receive_drain &&
@@ -16952,6 +17030,7 @@ static void tg_gui_window_poll_session(const tg_gui_state *state,
         }
         tg_gui_tick_after(last_session_poll, eff);
     }
+    tg_gui_background_net = 0;
     TG_GUI_PHASE("poll: done");
 }
 

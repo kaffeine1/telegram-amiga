@@ -1623,6 +1623,13 @@ static tg_net_status tg_mtproto_send_all(tg_net_connection *connection,
    slow link is killed while it is still streaming in fine. */
 static unsigned long tg_mtproto_rx_progress;
 
+#if !defined(TG_NO_GUI)
+unsigned long tg_gui_session_rx_bytes(void)
+{
+    return tg_mtproto_rx_progress;
+}
+#endif
+
 static tg_net_status tg_mtproto_recv_exact(tg_net_connection *connection,
                                            unsigned char *data,
                                            unsigned long length,
@@ -39036,6 +39043,15 @@ int tg_gui_session_presence(int online, FILE *stream)
     int rc;
 
     if (!tg_gui_session_state.open || stream == 0) {
+        return 2;
+    }
+    /* On a link known to be lost (the last tick, or a transfer trying a
+       part again) the request only waited its 10 s with the window deaf,
+       at every change of the active window (Sam460, 0.8). It goes once a
+       tick has found the link again. */
+    if (tg_gui_session_link_failures() != 0UL ||
+        (tg_gui_session_transfer_busy() &&
+         tg_gui_session_transfer_retrying())) {
         return 2;
     }
     due = tg_gui_presence_due(online, tg_gui_presence_sent,
