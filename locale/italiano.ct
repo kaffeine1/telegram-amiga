@@ -1837,6 +1837,12 @@ Script per i messaggi nuovi
 MSG_RQ_CHOOSE_ANOTHER_NONE_CANCEL
 Scegline un altro...|Nessuno|Annulla
 ; Choose another...|None|Cancel
+MSG_RQ_MEMBERS
+Membri
+; Members
+MSG_RQ_ALL_ADMINS_REMOVED_FIND_CANCEL
+Tutti|Admin|Rimossi|Cerca...|Annulla
+; All|Admins|Removed|Find...|Cancel
 MSG_ABOUT_TITLE
 Informazioni su Amigram
 ; About Amigram
@@ -2159,6 +2165,18 @@ Latitudine, longitudine in gradi (sud e ovest sotto zero):
 MSG_W_PLACE
 Luogo
 ; Place
+MSG_W_WHICH_MEMBERS_OF_S
+Quali membri di %s?
+; Which members of %s?
+MSG_W_PART_OF_A_NAME_OR_USERNAME
+Parte di un nome o di uno username
+; Part of a name or a username
+MSG_W_NAME_FIELD
+Nome
+; Name
+MSG_W_FIND
+Cerca
+; Find
 MSG_G_CHOOSE_DESTINATION
 Scegli la destinazione...
 ; Choose destination...
@@ -2702,6 +2720,12 @@ GIF %d  %s
 MSG_G_GIF_FROM_FILE
 Da un file...
 ; From a file...
+MSG_G_MEMBERS
+Membri...
+; Members...
+MSG_G_GROUPS_IN_COMMON
+Gruppi in comune...
+; Groups in common...
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -3398,6 +3422,18 @@ it
 MSG_S_LBL_LOCATION_AT
 [Posizione %s]
 ; [Location %s]
+MSG_S_ROLE_OWNER
+proprietario
+; owner
+MSG_S_ROLE_ADMIN
+admin
+; admin
+MSG_S_ROLE_RESTRICTED
+limitato
+; restricted
+MSG_S_ROLE_REMOVED
+rimosso
+; removed
 MSG_T_CODE_IN_TELEGRAM
 Cerca il codice nelle altre app Telegram (telefono, desktop, web).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.
@@ -4577,6 +4613,32 @@ Inviato.
 MSG_T_COULD_NOT_SEND_IT
 Impossibile inviarlo ora
 ; Could not send it now
+MSG_T_MEMBERS
+Membri:\n
+MSG_T_GROUPS_IN_COMMON
+Gruppi in comune:\n
+MSG_T_FIRST_MEMBERS
+(I primi %lu di %lu: /members nome trova gli altri.)\n
+MSG_T_NOBODY_THERE
+Nessuno.\n
+MSG_T_NO_GROUPS_IN_COMMON
+Nessun gruppo in comune.\n
+MSG_T_ONLY_A_GROUP_HAS_MEMBERS
+Solo un gruppo o un canale ha membri da elencare.
+; Only a group or a channel has members to list.
+MSG_T_ONLY_A_PERSON_HAS_COMMON
+I gruppi in comune sono di una persona: apri prima la sua chat.
+; Groups in common are a person's: open their chat first.
+MSG_T_TELEGRAM_REFUSED_IT_S
+Telegram rifiuta: %s\n
+MSG_T_HELP_MEMBERS
+  /members        chi c'è nel gruppo: /members admins, removed o un nome
+;   /members        who is in this group: /members admins, removed or a name
+MSG_T_HELP_COMMON
+  /common         i gruppi che hai in comune con la persona della chat
+;   /common         the groups you share with this chat's person
+MSG_T_ONLY_AN_ADMIN_SEES_THAT
+Lo vede solo un admin del gruppo.\n
 MSG_SET_LANGUAGE
 Lingua...
 ; Language...
@@ -4653,3 +4715,24 @@ La lista è troppo grande per questa macchina.
 MSG_ST_LINK_RETRY
 Connessione persa: riprovo (ESC annulla)
 ; Connection lost: retrying (ESC cancels)
+MSG_ST_READING_THE_MEMBERS
+Leggo i membri...
+; Reading the members...
+MSG_ST_NOBODY_THERE
+Nessuno
+; Nobody there
+MSG_ST_MEMBERS_CLICK_ONE
+Membri: clic su un nome, ESC torna
+; Members: click one, ESC goes back
+MSG_ST_FIRST_D_OF_LU_MEMBERS
+Primi %d di %lu membri: clic, ESC torna
+; First %d of %lu members: click, ESC back
+MSG_ST_NO_GROUPS_IN_COMMON
+Nessun gruppo in comune
+; No groups in common
+MSG_ST_GROUPS_IN_COMMON_CLICK_ONE
+Gruppi in comune: clic su uno, ESC torna
+; Groups in common: click one, ESC back
+MSG_ST_ONLY_AN_ADMIN_SEES_THAT
+Lo vede solo un admin del gruppo
+; Only an admin of the group sees that

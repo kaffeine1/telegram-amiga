@@ -13406,8 +13406,18 @@ static int tg_mtproto_chat_prompt_line(const char *prompt,
                                        const char *label);
 
 /* Set around one call of the picker below by /contacts: the list is the
-   account's contacts (contacts.getContacts) instead of a search. */
+   account's contacts (contacts.getContacts) instead of a search. 0.9:
+   /members sets it to 2 (the members of the chat tg_search_list_peer
+   names, as tg_search_list_filter says) and /common to 3 (the groups in
+   common with its person). */
 static int tg_search_contacts = 0;
+#define TG_SEARCH_LIST_CONTACTS 1
+#define TG_SEARCH_LIST_MEMBERS 2
+#define TG_SEARCH_LIST_COMMON 3
+static char tg_search_list_peer[24];
+static int tg_search_list_filter;
+static void tg_gui_members_mark(tg_mtproto_peer_cache_entry *e);
+static int tg_gui_members_name_has(const char *name, const char *text);
 
 static int tg_mtproto_auth_search_global_on_context(
     const char *host,
@@ -13432,6 +13442,7 @@ static int tg_mtproto_auth_search_global_on_context(
     unsigned long i;
     const tg_mtproto_peer_cache_entry *selected;
     FILE *quiet;
+    unsigned long list_pc;
 #define search_cache tg_peer_work_c /* scratch: see tg_peer_work_a */
     tg_mtproto_rpc_result result;
     tg_mtproto_tl_writer writer;
@@ -13470,7 +13481,48 @@ static int tg_mtproto_auth_search_global_on_context(
 
     quiet = tg_mtproto_open_quiet_stream(stream);
     tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
-    if ((tg_search_contacts
+    list_pc = 0UL;
+    if (tg_search_contacts == TG_SEARCH_LIST_MEMBERS ||
+        tg_search_contacts == TG_SEARCH_LIST_COMMON) {
+        unsigned long ph;
+        unsigned long pl;
+        unsigned long ahh;
+        unsigned long ahl;
+        int hah;
+        int built = 0;
+
+        if (tg_mtproto_load_peer_cache_peer(peer_cache_file,
+                                            tg_search_list_peer, &list_pc,
+                                            &ph, &pl, &ahh, &ahl, &hah, quiet,
+                                            label) == 0) {
+            if (tg_search_contacts == TG_SEARCH_LIST_COMMON) {
+                built = list_pc == TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
+                        tg_mtproto_build_messages_get_common_chats(
+                            &writer, ph, pl, ahh, ahl,
+                            (unsigned long)TG_MTPROTO_PEER_CACHE_MAX) ==
+                            TG_MTPROTO_TL_OK;
+            } else if (list_pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR && hah) {
+                built = tg_mtproto_build_channels_get_members(
+                            &writer, ph, pl, ahh, ahl, tg_search_list_filter,
+                            trimmed_query, 0UL,
+                            (unsigned long)TG_MTPROTO_PEER_CACHE_MAX) ==
+                        TG_MTPROTO_TL_OK;
+            } else if (list_pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) {
+                built = tg_mtproto_build_get_full_chat(&writer, list_pc, ph,
+                                                       pl, 0UL, 0UL) ==
+                        TG_MTPROTO_TL_OK;
+            }
+        }
+        if (!built) {
+            tg_mtproto_close_quiet_stream(quiet, stream);
+            fputs(tg_search_contacts == TG_SEARCH_LIST_COMMON
+                      ? TG_TSTR(MSG_T_ONLY_A_PERSON_HAS_COMMON)
+                      : TG_TSTR(MSG_T_ONLY_A_GROUP_HAS_MEMBERS),
+                  stream);
+            fputc('\n', stream);
+            return 2;
+        }
+    } else if ((tg_search_contacts
              ? tg_mtproto_build_contacts_get_contacts(&writer)
              : tg_mtproto_build_contacts_search(&writer, trimmed_query,
                                                 10UL)) !=
@@ -13495,10 +13547,83 @@ static int tg_mtproto_auth_search_global_on_context(
     if (result.result_constructor == TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
         (void)tg_mtproto_print_rpc_error(label, &result, quiet);
         tg_mtproto_close_quiet_stream(quiet, stream);
+        if (tg_search_contacts >= TG_SEARCH_LIST_MEMBERS) {
+            /* why: an admin's list asked by a member, say */
+            long ecode = 0L;
+            char text[48];
+            char said[96];
+
+            text[0] = '\0';
+            (void)tg_mtproto_parse_rpc_error(result.result_body - 4U,
+                                             result.result_body_length + 4U,
+                                             &ecode, text, sizeof(text));
+            if (strcmp(text, "CHAT_ADMIN_REQUIRED") == 0) {
+                fputs(TG_TSTR(MSG_T_ONLY_AN_ADMIN_SEES_THAT), stream);
+            } else {
+                tg_locale_format(said, sizeof(said),
+                                 TG_TSTR(MSG_T_TELEGRAM_REFUSED_IT_S), text);
+                fputs(said, stream);
+            }
+            return 2;
+        }
         fprintf(stream, "No Telegram results for that search.\n");
         return 2;
     }
-    if (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+    if (tg_search_contacts >= TG_SEARCH_LIST_MEMBERS) {
+        int bad = tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0;
+
+        if (!bad && tg_search_contacts == TG_SEARCH_LIST_COMMON) {
+            bad = result.result_constructor != 0x64ff9fd5UL &&
+                  result.result_constructor != 0x9cd81144UL;
+            if (!bad) {
+                tg_mtproto_parse_message_peers(result.result_body,
+                                               result.result_body_length,
+                                               &search_cache);
+                for (i = 0UL; i < search_cache.count; ++i) {
+                    if (search_cache.entries[i].peer_constructor ==
+                        TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
+                        search_cache.entries[i].is_self = 1; /* not listed */
+                    }
+                }
+            }
+        } else if (!bad) {
+            bad = tg_mtproto_parse_members(result.result_constructor,
+                                           result.result_body,
+                                           result.result_body_length,
+                                           &search_cache) != TG_MTPROTO_TL_OK;
+            for (i = 0UL; !bad && i < search_cache.count; ++i) {
+                tg_mtproto_peer_cache_entry *e = &search_cache.entries[i];
+
+                if (e->is_self && search_cache.total_dialog_count > 0UL) {
+                    /* this account is no row of its own list */
+                    --search_cache.total_dialog_count;
+                }
+                /* a basic group comes whole: the filter is ours */
+                if (list_pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR &&
+                    !(tg_search_list_filter == TG_MTPROTO_MEMBERS_RECENT ||
+                      (tg_search_list_filter == TG_MTPROTO_MEMBERS_ADMINS &&
+                       e->member_role != TG_MTPROTO_ROLE_MEMBER) ||
+                      (tg_search_list_filter == TG_MTPROTO_MEMBERS_SEARCH &&
+                       (tg_gui_members_name_has(e->title, trimmed_query) ||
+                        tg_gui_members_name_has(e->username,
+                                                trimmed_query))))) {
+                    e->is_self = 1; /* not listed */
+                } else {
+                    tg_gui_members_mark(e);
+                }
+            }
+            if (list_pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR &&
+                tg_search_list_filter != TG_MTPROTO_MEMBERS_RECENT) {
+                /* the whole group came, the list is all of its kind */
+                search_cache.total_dialog_count = 0UL;
+            }
+        }
+        if (bad) {
+            tg_mtproto_close_quiet_stream(quiet, stream);
+            fprintf(stream, "Could not read Telegram search results.\n");
+            return 2;
+        }
+    } else if (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
         (tg_search_contacts
              ? tg_mtproto_parse_contacts_peer_cache(
                    result.result_constructor, result.result_body,
@@ -13522,23 +13647,36 @@ static int tg_mtproto_auth_search_global_on_context(
         }
         ++public_index;
         if (public_index == 1UL) {
-            fputs(tg_search_contacts ? TG_TSTR(MSG_T_YOUR_CONTACTS)
-                                     : "Search results:\n",
+            fputs(tg_search_contacts == TG_SEARCH_LIST_MEMBERS
+                      ? TG_TSTR(MSG_T_MEMBERS)
+                  : tg_search_contacts == TG_SEARCH_LIST_COMMON
+                      ? TG_TSTR(MSG_T_GROUPS_IN_COMMON)
+                  : tg_search_contacts ? TG_TSTR(MSG_T_YOUR_CONTACTS)
+                                       : "Search results:\n",
                   stream);
         }
         tg_mtproto_print_search_result_line(stream, public_index,
                                             &search_cache.entries[i]);
     }
-    if (tg_search_contacts && public_index > 0UL &&
+    if ((tg_search_contacts == TG_SEARCH_LIST_CONTACTS ||
+         tg_search_contacts == TG_SEARCH_LIST_MEMBERS) &&
+        public_index > 0UL &&
         search_cache.total_dialog_count > public_index) {
         char first[96];
 
-        tg_locale_format(first, sizeof(first), TG_TSTR(MSG_T_FIRST_CONTACTS),
+        tg_locale_format(first, sizeof(first),
+                         tg_search_contacts == TG_SEARCH_LIST_MEMBERS
+                             ? TG_TSTR(MSG_T_FIRST_MEMBERS)
+                             : TG_TSTR(MSG_T_FIRST_CONTACTS),
                          public_index, search_cache.total_dialog_count);
         fputs(first, stream);
     }
     if (public_index == 0UL) {
-        fputs(tg_search_contacts
+        fputs(tg_search_contacts == TG_SEARCH_LIST_MEMBERS
+                  ? TG_TSTR(MSG_T_NOBODY_THERE)
+              : tg_search_contacts == TG_SEARCH_LIST_COMMON
+                  ? TG_TSTR(MSG_T_NO_GROUPS_IN_COMMON)
+              : tg_search_contacts
                   ? TG_TSTR(MSG_T_NO_CONTACTS)
                   : "No openable Telegram results. Try @username or a t.me "
                     "link.\n",
@@ -16230,6 +16368,7 @@ static void tg_chat_history_add(const char *text)
     "          /voters /markread /markunread /topics /topic /silent\n" \
     "          /block /unblock /press /devices /translate /later\n" \
     "          /contacts /addcontact /delcontact /profile /folders\n" \
+    "          /members /common\n" \
     "          /sticker /gif /location\n" \
     "          /help /update /language /logout /quit\n"
 
@@ -20449,6 +20588,8 @@ static const struct {
     TG_HELP(MSG_T_HELP_LATER),
     TG_HELP(MSG_T_HELP_LATER_SEND),
     TG_HELP(MSG_T_HELP_CONTACTS),
+    TG_HELP(MSG_T_HELP_MEMBERS),
+    TG_HELP(MSG_T_HELP_COMMON),
     TG_HELP(MSG_T_HELP_PROFILE),
     TG_HELP(MSG_T_HELP_VOTE_N_N),
     TG_HELP(MSG_T_HELP_VOTERS_WHO_VOTED),
@@ -23427,6 +23568,43 @@ int tg_mtproto_auth_chat_file(const char *host,
             tg_mtproto_chat_named_command_arg(line, "/contacts",
                                               &username_arg) &&
             username_arg[0] == '\0';
+        if (!tg_search_contacts) {
+            /* 0.9: /members [admins|removed|a name] of a group or channel,
+               /common with a person: lists as /contacts is, a number
+               opens a chat */
+            const char *marg = 0;
+            int members =
+                tg_mtproto_chat_named_command_arg(line, "/members", &marg);
+
+            if (members || strcmp(line, "/common") == 0) {
+                if (peer_index[0] == '\0' ||
+                    strcmp(peer_index, "self") == 0) {
+                    tg_mtproto_chat_print_system_line(
+                        stream, members ? TG_TSTR(MSG_T_ONLY_A_GROUP_HAS_MEMBERS)
+                                        : TG_TSTR(MSG_T_ONLY_A_PERSON_HAS_COMMON));
+                    tg_mtproto_chat_show_prompt(stream, own_label, peer_label,
+                                                0, 0UL, tg_chat_input_raw);
+                    continue;
+                }
+                tg_search_contacts = members ? TG_SEARCH_LIST_MEMBERS
+                                             : TG_SEARCH_LIST_COMMON;
+                strncpy(tg_search_list_peer, peer_index,
+                        sizeof(tg_search_list_peer) - 1U);
+                tg_search_list_peer[sizeof(tg_search_list_peer) - 1U] = '\0';
+                tg_search_list_filter = TG_MTPROTO_MEMBERS_RECENT;
+                username_arg = "";
+                if (members && marg != 0 && marg[0] != '\0') {
+                    if (strcmp(marg, "admins") == 0) {
+                        tg_search_list_filter = TG_MTPROTO_MEMBERS_ADMINS;
+                    } else if (strcmp(marg, "removed") == 0) {
+                        tg_search_list_filter = TG_MTPROTO_MEMBERS_REMOVED;
+                    } else {
+                        tg_search_list_filter = TG_MTPROTO_MEMBERS_SEARCH;
+                        username_arg = marg;
+                    }
+                }
+            }
+        }
         if (tg_search_contacts ||
             tg_mtproto_chat_named_command_arg(line, "/add", &username_arg) ||
             tg_mtproto_chat_named_command_arg(line, "add", &username_arg)) {
@@ -38695,6 +38873,294 @@ unsigned long tg_gui_session_contacts_total(void)
 {
     return tg_gui_search_results.total_dialog_count;
 }
+
+/* 0.9: the role a members list writes after a name, in UTF-8 like the
+   name itself; a plain member has none. */
+static void tg_gui_members_mark(tg_mtproto_peer_cache_entry *e)
+{
+    const char *word;
+    unsigned long n;
+    unsigned long w;
+
+    switch (e->member_role) {
+    case TG_MTPROTO_ROLE_OWNER: word = TG_STR_U8(MSG_S_ROLE_OWNER); break;
+    case TG_MTPROTO_ROLE_ADMIN: word = TG_STR_U8(MSG_S_ROLE_ADMIN); break;
+    case TG_MTPROTO_ROLE_RESTRICTED:
+        word = TG_STR_U8(MSG_S_ROLE_RESTRICTED);
+        break;
+    case TG_MTPROTO_ROLE_REMOVED: word = TG_STR_U8(MSG_S_ROLE_REMOVED); break;
+    default: return;
+    }
+    n = (unsigned long)strlen(e->title);
+    w = (unsigned long)strlen(word);
+    if (n == 0UL && e->username[0] != '\0') {
+        /* the row would show the username: it gets the mark instead */
+        return;
+    }
+    while (n > 0UL && n + w + 4UL > sizeof(e->title)) {
+        --n; /* a long name makes room, on a whole letter */
+        while (n > 0UL && ((unsigned char)e->title[n] & 0xc0U) == 0x80U) {
+            --n;
+        }
+    }
+    e->title[n] = '\0';
+    strcat(e->title, " (");
+    strcat(e->title, word);
+    strcat(e->title, ")");
+}
+
+/* 1 when a UTF-8 name holds the typed text, ASCII letters in either case. */
+static int tg_gui_members_name_has(const char *name, const char *text)
+{
+    unsigned long i;
+    unsigned long j;
+
+    if (text[0] == '\0') {
+        return 1;
+    }
+    for (i = 0UL; name[i] != '\0'; ++i) {
+        for (j = 0UL; text[j] != '\0'; ++j) {
+            int a = (unsigned char)name[i + j];
+            int b = (unsigned char)text[j];
+
+            if (a >= 'A' && a <= 'Z') {
+                a += 32;
+            }
+            if (b >= 'A' && b <= 'Z') {
+                b += 32;
+            }
+            if (a != b) {
+                break;
+            }
+        }
+        if (text[j] == '\0') {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+#if !defined(TG_NO_GUI)
+/* Public: the members of the group or channel at this cache index in the
+   online picker's place (tg_gui_session_search_name / _open_result as for
+   a search), filtered as TG_MTPROTO_MEMBERS_* says; a basic group, which
+   Telegram gives whole, is filtered here. The rows that can be opened, or
+   -1 when Telegram could not be asked, -2 when it refused (why). */
+int tg_gui_session_members_run(unsigned long peer_index, int filter,
+                               const char *query_latin1, char *why,
+                               unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[192];
+    static char q[160];
+    static const char label[] = "gui members";
+    char index_text[24];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    unsigned long pc;
+    unsigned long ph;
+    unsigned long pl;
+    unsigned long ahh;
+    unsigned long ahl;
+    unsigned long i;
+    unsigned long kept;
+    int hah;
+    FILE *quiet;
+    int rc;
+
+    tg_gui_search_openable_n = 0;
+    tg_gui_search_results.count = 0UL;
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 || peer_index == 0UL ||
+        peer_index == TG_GUI_SAVED_PEER_INDEX) {
+        return -1;
+    }
+    q[0] = '\0';
+    if (query_latin1 != 0) {
+        strncpy(q, query_latin1, sizeof(q) - 1U);
+        q[sizeof(q) - 1U] = '\0';
+#if TG_MTPROTO_DISPLAY_LATIN1
+        {
+            static char u[160];
+
+            if (tg_mtproto_latin1_to_utf8(q, u, sizeof(u))) {
+                strncpy(q, u, sizeof(q) - 1U);
+                q[sizeof(q) - 1U] = '\0';
+            }
+        }
+#endif
+    }
+    sprintf(index_text, "%lu", peer_index % 100000000UL);
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_mtproto_load_peer_cache_peer(tg_gui_session_state.peer_cache_file,
+                                        index_text, &pc, &ph, &pl, &ahh, &ahl,
+                                        &hah, quiet, label) != 0) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR && hah) {
+        rc = tg_mtproto_build_channels_get_members(
+                 &writer, ph, pl, ahh, ahl, filter, q, 0UL,
+                 (unsigned long)TG_MTPROTO_PEER_CACHE_MAX) ==
+                     TG_MTPROTO_TL_OK
+                 ? 0 : 2;
+    } else if (pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) {
+        rc = tg_mtproto_build_get_full_chat(&writer, pc, ph, pl, 0UL, 0UL) ==
+                     TG_MTPROTO_TL_OK
+                 ? 0 : 2;
+    } else {
+        rc = 2;
+    }
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    if (rc == 0) {
+        rc = tg_gui_session_peer_request(query, writer.length, &result,
+                                         label, why, why_size, quiet);
+    }
+    if (rc == 0 &&
+        (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+         tg_mtproto_parse_members(result.result_constructor,
+                                  result.result_body,
+                                  result.result_body_length,
+                                  &tg_gui_search_results) !=
+             TG_MTPROTO_TL_OK)) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0) {
+        tg_gui_search_results.count = 0UL;
+        tg_gui_log(rc == 1 ? "members: Telegram refused"
+                           : "members: no answer");
+        return rc == 1 ? -2 : -1;
+    }
+    if (pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) {
+        /* a basic group comes whole: the filter is ours */
+        for (i = 0UL, kept = 0UL; i < tg_gui_search_results.count; ++i) {
+            const tg_mtproto_peer_cache_entry *e =
+                &tg_gui_search_results.entries[i];
+            int keep = filter == TG_MTPROTO_MEMBERS_RECENT ||
+                       (filter == TG_MTPROTO_MEMBERS_ADMINS &&
+                        e->member_role != TG_MTPROTO_ROLE_MEMBER) ||
+                       (filter == TG_MTPROTO_MEMBERS_SEARCH &&
+                        (tg_gui_members_name_has(e->title, q) ||
+                         tg_gui_members_name_has(e->username, q)));
+
+            if (keep) {
+                if (kept != i) {
+                    tg_gui_search_results.entries[kept] = *e;
+                }
+                ++kept;
+            }
+        }
+        tg_gui_search_results.count = kept;
+        if (filter != TG_MTPROTO_MEMBERS_RECENT) {
+            tg_gui_search_results.total_dialog_count = kept;
+        }
+    }
+    for (i = 0UL; i < tg_gui_search_results.count &&
+                  tg_gui_search_openable_n <
+                      (int)(sizeof(tg_gui_search_openable_idx) /
+                            sizeof(tg_gui_search_openable_idx[0]));
+         ++i) {
+        tg_mtproto_peer_cache_entry *e = &tg_gui_search_results.entries[i];
+
+        if (!e->is_self && tg_mtproto_peer_cache_entry_is_openable(e)) {
+            tg_gui_members_mark(e);
+            tg_gui_search_openable_idx[tg_gui_search_openable_n] = (int)i;
+            ++tg_gui_search_openable_n;
+        } else if (e->is_self &&
+                   tg_gui_search_results.total_dialog_count > 0UL) {
+            /* this account is no row of its own list: "first 5 of 6"
+               would count it */
+            --tg_gui_search_results.total_dialog_count;
+        }
+    }
+    tg_gui_log("members: read");
+    return tg_gui_search_openable_n;
+}
+
+/* Public: the groups and channels this account shares with the person of
+   the chat at this cache index, in the online picker's place. The rows,
+   or -1 (no answer), -2 (refused, why). */
+int tg_gui_session_common_run(unsigned long peer_index, char *why,
+                              unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[64];
+    static const char label[] = "gui messages.getCommonChats";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    unsigned long ph;
+    unsigned long pl;
+    unsigned long ahh;
+    unsigned long ahl;
+    unsigned long i;
+    FILE *quiet;
+    int rc;
+
+    tg_gui_search_openable_n = 0;
+    tg_gui_search_results.count = 0UL;
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_gui_contact_peer(peer_index, &ph, &pl, &ahh, &ahl, quiet) != 0) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_mtproto_build_messages_get_common_chats(
+             &writer, ph, pl, ahh, ahl,
+             (unsigned long)TG_MTPROTO_PEER_CACHE_MAX) == TG_MTPROTO_TL_OK
+             ? tg_gui_session_peer_request(query, writer.length, &result,
+                                           label, why, why_size, quiet)
+             : 2;
+    if (rc == 0) {
+        if (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+            (result.result_constructor != 0x64ff9fd5UL &&
+             result.result_constructor != 0x9cd81144UL)) {
+            rc = 2; /* not messages.chats / messages.chatsSlice */
+        } else {
+            tg_mtproto_parse_message_peers(result.result_body,
+                                           result.result_body_length,
+                                           &tg_gui_search_results);
+        }
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0) {
+        tg_gui_search_results.count = 0UL;
+        return rc == 1 ? -2 : -1;
+    }
+    for (i = 0UL; i < tg_gui_search_results.count &&
+                  tg_gui_search_openable_n <
+                      (int)(sizeof(tg_gui_search_openable_idx) /
+                            sizeof(tg_gui_search_openable_idx[0]));
+         ++i) {
+        const tg_mtproto_peer_cache_entry *e =
+            &tg_gui_search_results.entries[i];
+
+        if (e->peer_constructor != TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
+            tg_mtproto_peer_cache_entry_is_openable(e)) {
+            tg_gui_search_openable_idx[tg_gui_search_openable_n] = (int)i;
+            ++tg_gui_search_openable_n;
+        }
+    }
+    tg_gui_search_results.total_dialog_count =
+        (unsigned long)tg_gui_search_openable_n;
+    tg_gui_log("common groups: read");
+    return tg_gui_search_openable_n;
+}
+#endif /* !TG_NO_GUI */
 
 int tg_gui_session_search_count(void)
 {

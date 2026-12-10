@@ -8,6 +8,18 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 
 ## [Unreleased]
 
+### Added
+- Members... in the menu of a group's or channel's row: all of them,
+  the admins, the removed (an admin's list) or those whose name holds a
+  few letters, in the sidebar as the contacts stand there, each marked
+  owner, admin, restricted or removed; a click opens a chat with one,
+  Contact... and Block... work on them as on a contact, ESC goes back.
+  Groups in common... in a person's row menu lists the groups and
+  channels shared with them (messages.getCommonChats). A supergroup's
+  list comes from channels.getParticipants, a basic group's from its
+  full chat. The text client has /members [admins|removed|name] and
+  /common. The first step of the 0.9 plan in ROADMAP.md.
+
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,
   beside the text in a box of its own that follows the window's colours:

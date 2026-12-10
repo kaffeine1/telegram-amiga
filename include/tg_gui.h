@@ -1302,6 +1302,11 @@ int tg_gui_context_menu_measure(const tg_gui_state *state,
 #define TG_GUI_CTX_POLL_STOP 61 /* Stop poll: one's own, for good */
 #define TG_GUI_CTX_POLL_NEW 62 /* the paperclip's menu: Poll... */
 #define TG_GUI_CTX_MSG_SENDER 63 /* Message <name>: a chat with the sender */
+/* 0.9: Members... on a group's or channel's row, Groups in common... on a
+   person's. Ids above the reactions' range (41 is free below it). */
+#define TG_GUI_CTX_CHAT_MEMBERS 41
+#define TG_GUI_CTX_CHAT_COMMON \
+    (TG_GUI_CTX_REACTION_FIRST + TG_GUI_REACT_CHOICES_MAX)
 /* The index of the sidebar row "More results...", under the hits of a
    search inside a chat: no message has this id. */
 #define TG_GUI_MORE_HITS_INDEX 0xfffffffeUL

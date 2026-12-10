@@ -1199,6 +1199,10 @@
 #define MSG_RQ_SCRIPT_FOR_NEW_MESSAGES_STR "Script for new messages"
 #define MSG_RQ_CHOOSE_ANOTHER_NONE_CANCEL 670
 #define MSG_RQ_CHOOSE_ANOTHER_NONE_CANCEL_STR "Choose another...|None|Cancel"
+#define MSG_RQ_MEMBERS 671
+#define MSG_RQ_MEMBERS_STR "Members"
+#define MSG_RQ_ALL_ADMINS_REMOVED_FIND_CANCEL 672
+#define MSG_RQ_ALL_ADMINS_REMOVED_FIND_CANCEL_STR "All|Admins|Removed|Find...|Cancel"
 #define MSG_ABOUT_TITLE 800
 #define MSG_ABOUT_TITLE_STR "About Amigram"
 #define MSG_ABOUT_BODY 801
@@ -1375,6 +1379,14 @@
 #define MSG_W_LOCATION_PROMPT_STR "Latitude, longitude in degrees (south and west below zero):"
 #define MSG_W_PLACE 980
 #define MSG_W_PLACE_STR "Place"
+#define MSG_W_WHICH_MEMBERS_OF_S 981
+#define MSG_W_WHICH_MEMBERS_OF_S_STR "Which members of %s?"
+#define MSG_W_PART_OF_A_NAME_OR_USERNAME 982
+#define MSG_W_PART_OF_A_NAME_OR_USERNAME_STR "Part of a name or a username"
+#define MSG_W_NAME_FIELD 983
+#define MSG_W_NAME_FIELD_STR "Name"
+#define MSG_W_FIND 984
+#define MSG_W_FIND_STR "Find"
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301
@@ -1737,6 +1749,10 @@
 #define MSG_G_GIF_ITEM_STR "GIF %d  %s"
 #define MSG_G_GIF_FROM_FILE 1480
 #define MSG_G_GIF_FROM_FILE_STR "From a file..."
+#define MSG_G_MEMBERS 1481
+#define MSG_G_MEMBERS_STR "Members..."
+#define MSG_G_GROUPS_IN_COMMON 1482
+#define MSG_G_GROUPS_IN_COMMON_STR "Groups in common..."
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601
@@ -2201,6 +2217,14 @@
 #define MSG_S_LANGUAGE_CODE_STR "en"
 #define MSG_S_LBL_LOCATION_AT 1831
 #define MSG_S_LBL_LOCATION_AT_STR "[Location %s]"
+#define MSG_S_ROLE_OWNER 1832
+#define MSG_S_ROLE_OWNER_STR "owner"
+#define MSG_S_ROLE_ADMIN 1833
+#define MSG_S_ROLE_ADMIN_STR "admin"
+#define MSG_S_ROLE_RESTRICTED 1834
+#define MSG_S_ROLE_RESTRICTED_STR "restricted"
+#define MSG_S_ROLE_REMOVED 1835
+#define MSG_S_ROLE_REMOVED_STR "removed"
 #define MSG_T_CODE_IN_TELEGRAM 2000
 #define MSG_T_CODE_IN_TELEGRAM_STR "Check your other Telegram apps (mobile/desktop/web) for the code."
 #define MSG_T_CODE_BY_SMS 2001
@@ -3045,6 +3069,28 @@
 #define MSG_T_SENT_STR "Sent."
 #define MSG_T_COULD_NOT_SEND_IT 2441
 #define MSG_T_COULD_NOT_SEND_IT_STR "Could not send it now"
+#define MSG_T_MEMBERS 2445
+#define MSG_T_MEMBERS_STR "Members:\n"
+#define MSG_T_GROUPS_IN_COMMON 2446
+#define MSG_T_GROUPS_IN_COMMON_STR "Groups in common:\n"
+#define MSG_T_FIRST_MEMBERS 2447
+#define MSG_T_FIRST_MEMBERS_STR "(The first %lu of %lu: /members name finds the others.)\n"
+#define MSG_T_NOBODY_THERE 2448
+#define MSG_T_NOBODY_THERE_STR "Nobody there.\n"
+#define MSG_T_NO_GROUPS_IN_COMMON 2449
+#define MSG_T_NO_GROUPS_IN_COMMON_STR "No groups in common.\n"
+#define MSG_T_ONLY_A_GROUP_HAS_MEMBERS 2450
+#define MSG_T_ONLY_A_GROUP_HAS_MEMBERS_STR "Only a group or a channel has members to list."
+#define MSG_T_ONLY_A_PERSON_HAS_COMMON 2451
+#define MSG_T_ONLY_A_PERSON_HAS_COMMON_STR "Groups in common are a person's: open their chat first."
+#define MSG_T_TELEGRAM_REFUSED_IT_S 2452
+#define MSG_T_TELEGRAM_REFUSED_IT_S_STR "Telegram refused it: %s\n"
+#define MSG_T_HELP_MEMBERS 2453
+#define MSG_T_HELP_MEMBERS_STR "  /members        who is in this group: /members admins, removed or a name"
+#define MSG_T_HELP_COMMON 2454
+#define MSG_T_HELP_COMMON_STR "  /common         the groups you share with this chat's person"
+#define MSG_T_ONLY_AN_ADMIN_SEES_THAT 2455
+#define MSG_T_ONLY_AN_ADMIN_SEES_THAT_STR "Only an admin of the group sees that.\n"
 #define MSG_SET_LANGUAGE 2401
 #define MSG_SET_LANGUAGE_STR "Language..."
 #define MSG_SETV_ENGLISH 2402
@@ -3091,8 +3137,22 @@
 #define MSG_T_LIST_TOO_BIG_STR "The list is too big for this machine."
 #define MSG_ST_LINK_RETRY 2444
 #define MSG_ST_LINK_RETRY_STR "Connection lost: retrying (ESC cancels)"
+#define MSG_ST_READING_THE_MEMBERS 4000
+#define MSG_ST_READING_THE_MEMBERS_STR "Reading the members..."
+#define MSG_ST_NOBODY_THERE 4001
+#define MSG_ST_NOBODY_THERE_STR "Nobody there"
+#define MSG_ST_MEMBERS_CLICK_ONE 4002
+#define MSG_ST_MEMBERS_CLICK_ONE_STR "Members: click one, ESC goes back"
+#define MSG_ST_FIRST_D_OF_LU_MEMBERS 4003
+#define MSG_ST_FIRST_D_OF_LU_MEMBERS_STR "First %d of %lu members: click, ESC back"
+#define MSG_ST_NO_GROUPS_IN_COMMON 4004
+#define MSG_ST_NO_GROUPS_IN_COMMON_STR "No groups in common"
+#define MSG_ST_GROUPS_IN_COMMON_CLICK_ONE 4005
+#define MSG_ST_GROUPS_IN_COMMON_CLICK_ONE_STR "Groups in common: click one, ESC back"
+#define MSG_ST_ONLY_AN_ADMIN_SEES_THAT 4006
+#define MSG_ST_ONLY_AN_ADMIN_SEES_THAT_STR "Only an admin of the group sees that"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 2444
+#define TG_STRINGS_ID_MAX 4006
 
 #endif

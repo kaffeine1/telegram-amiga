@@ -952,6 +952,16 @@ int tg_gui_session_set_profile(const char *first, const char *last,
    or -1. */
 int tg_gui_session_contacts_run(FILE *stream);
 unsigned long tg_gui_session_contacts_total(void);
+/* 0.9: the members of the group or channel at a cache index, filtered
+   by TG_MTPROTO_MEMBERS_* (query: a name, Latin-1), and the groups in
+   common with the person of a chat, both in the online picker's place.
+   The rows, -1 when Telegram could not be asked, -2 when it refused (its
+   reason in why). How many in all: tg_gui_session_contacts_total(). */
+int tg_gui_session_members_run(unsigned long peer_index, int filter,
+                               const char *query_latin1, char *why,
+                               unsigned long why_size, FILE *stream);
+int tg_gui_session_common_run(unsigned long peer_index, char *why,
+                              unsigned long why_size, FILE *stream);
 int tg_gui_session_search_count(void);
 const char *tg_gui_session_search_name(int index);
 /* The peer of the index-th result, for its picture: 0 = given. */

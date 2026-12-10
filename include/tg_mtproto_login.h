@@ -554,6 +554,9 @@ typedef struct tg_mtproto_peer_cache_entry {
     /* The folder its dialog came in (1 = the Archive), as the last dialog
        list read said. In memory only: the peers file does not keep it. */
     unsigned long folder_id;
+    /* In a members list (0.9): TG_MTPROTO_ROLE_*, what the person is in
+       that group. In memory only. */
+    int member_role;
     char title[128];
     char username[96];
     /* Avatar v1: profile-photo id/dc + inline stripped thumb, captured from
@@ -1103,6 +1106,34 @@ int tg_mtproto_parse_user_full_person(unsigned long constructor,
                                       unsigned long body_length, char *first,
                                       unsigned long first_size, char *last,
                                       unsigned long last_size);
+/* 0.9, the members of a group or channel. Filters of the list: */
+#define TG_MTPROTO_MEMBERS_RECENT 0
+#define TG_MTPROTO_MEMBERS_ADMINS 1
+#define TG_MTPROTO_MEMBERS_REMOVED 2    /* banned from the group: q */
+#define TG_MTPROTO_MEMBERS_RESTRICTED 3 /* allowed less: q */
+#define TG_MTPROTO_MEMBERS_SEARCH 4     /* by name: q, not empty */
+/* ...and what a member is there */
+#define TG_MTPROTO_ROLE_MEMBER 0
+#define TG_MTPROTO_ROLE_ADMIN 1
+#define TG_MTPROTO_ROLE_OWNER 2
+#define TG_MTPROTO_ROLE_RESTRICTED 3
+#define TG_MTPROTO_ROLE_REMOVED 4
+tg_mtproto_tl_status tg_mtproto_build_channels_get_members(
+    tg_mtproto_tl_writer *writer, unsigned long channel_id_hi,
+    unsigned long channel_id_lo, unsigned long access_hash_hi,
+    unsigned long access_hash_lo, int filter, const char *query_utf8,
+    unsigned long offset, unsigned long limit);
+tg_mtproto_tl_status tg_mtproto_build_messages_get_common_chats(
+    tg_mtproto_tl_writer *writer, unsigned long user_id_hi,
+    unsigned long user_id_lo, unsigned long access_hash_hi,
+    unsigned long access_hash_lo, unsigned long limit);
+/* channels.channelParticipants or a basic group's messages.chatFull: the
+   people, in Telegram's order, each with member_role; total_dialog_count
+   holds how many the group has. */
+tg_mtproto_tl_status tg_mtproto_parse_members(unsigned long constructor,
+                                              const unsigned char *body,
+                                              unsigned long body_length,
+                                              tg_mtproto_peer_cache *out);
 tg_mtproto_tl_status tg_mtproto_parse_contacts_peer_cache(
     unsigned long constructor,
     const unsigned char *body,

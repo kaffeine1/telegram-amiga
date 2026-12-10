@@ -713,6 +713,14 @@ Chats
   names (the status line says how many of how many): Find in all chats
   (Amiga+G) finds the others. The text client has /contacts: type the
   number of a name to open the chat.
+- Members... in the menu of a group's or channel's row asks which: All,
+  Admins, Removed (those an admin took out, for an admin to see) or
+  Find... (part of a name). They stand in the sidebar as the contacts
+  do, an owner, admin, restricted or removed one marked after the name;
+  a click opens the chat with that person, ESC goes back. Groups in
+  common... in a person's row menu lists the groups and channels you
+  share with them. The text client has /members (/members admins,
+  /members removed, /members name) and /common.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1162,6 +1170,15 @@ Chat
   nomi (la riga di stato dice quanti su quanti): Cerca in tutte le chat
   (Amiga+G) trova gli altri. Il client testuale ha /contacts: scrivi il
   numero di un nome per aprirne la chat.
+- Membri... nel menu della riga di un gruppo o di un canale chiede
+  quali: Tutti, Admin, Rimossi (chi un admin ha tolto, lo vede un
+  admin) o Cerca... (parte di un nome). Stanno nella colonna di
+  sinistra come la rubrica, con proprietario, admin, limitato o rimosso
+  scritto dopo il nome; un clic apre la chat con quella persona, ESC
+  torna. Gruppi in comune... nel menu della riga di una persona elenca
+  i gruppi e i canali che avete in comune. Il client testuale ha
+  /members (/members admins, /members removed, /members nome) e
+  /common.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.
@@ -1646,6 +1663,10 @@ number; /delcontact takes them out.
 /contacts lists your address book by name; type a number to open the
 chat with that person (a big one shows its first names: /add name finds
 the others).
+In a group or channel, /members lists who is in it (/members admins the
+admins, /members removed those taken out, /members name a name looked
+for); in a chat with a person, /common lists the groups you share with
+them. Type a number to open a chat.
 /folders lists the chat folders made on Telegram; /folder 2 makes /list
 show only the chats of the second, /folder 1 shows all of them again.
 The choice stays for the next start.
@@ -1804,6 +1825,10 @@ che vedi (o /addcontact Nome Cognome), senza farle vedere il tuo numero;
 /contacts elenca la tua rubrica per nome; scrivi un numero per aprire la
 chat con quella persona (una rubrica grande mostra i primi nomi: /add
 nome trova gli altri).
+In un gruppo o canale, /members elenca chi c'e' (/members admins gli
+admin, /members removed chi e' stato tolto, /members nome un nome
+cercato); in una chat con una persona, /common elenca i gruppi che avete
+in comune. Scrivi un numero per aprire una chat.
 /folders elenca le cartelle di chat create su Telegram; /folder 2 fa
 mostrare a /list solo le chat della seconda, /folder 1 di nuovo tutte.
 La scelta resta per il prossimo avvio.

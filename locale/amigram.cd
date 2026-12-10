@@ -1272,6 +1272,10 @@ MSG_RQ_SCRIPT_FOR_NEW_MESSAGES (669//)
 Script for new messages
 MSG_RQ_CHOOSE_ANOTHER_NONE_CANCEL (670//)
 Choose another...|None|Cancel
+MSG_RQ_MEMBERS (671//)
+Members
+MSG_RQ_ALL_ADMINS_REMOVED_FIND_CANCEL (672//)
+All|Admins|Removed|Find...|Cancel
 ; --- About, Support and Help (800-849) --------------------------------------
 MSG_ABOUT_TITLE (800//)
 About Amigram
@@ -1525,6 +1529,14 @@ MSG_W_LOCATION_PROMPT (979//)
 Latitude, longitude in degrees (south and west below zero):
 MSG_W_PLACE (980//)
 Place
+MSG_W_WHICH_MEMBERS_OF_S (981//)
+Which members of %s?
+MSG_W_PART_OF_A_NAME_OR_USERNAME (982//)
+Part of a name or a username
+MSG_W_NAME_FIELD (983//)
+Name
+MSG_W_FIND (984//)
+Find
 ; --- painted texts (1300-1599) ---------------------------------------------
 MSG_G_CHOOSE_DESTINATION (1300//)
 Choose destination...
@@ -1889,6 +1901,10 @@ MSG_G_GIF_ITEM (1479//)
 GIF %d  %s
 MSG_G_GIF_FROM_FILE (1480//)
 From a file...
+MSG_G_MEMBERS (1481//)
+Members...
+MSG_G_GROUPS_IN_COMMON (1482//)
+Groups in common...
 ; --- what the session says (1600-1999) -------------------------------------
 MSG_S_LBL_PHOTO (1600//)
 [Photo]
@@ -2355,6 +2371,14 @@ MSG_S_LANGUAGE_CODE (1830//)
 en
 MSG_S_LBL_LOCATION_AT (1831//)
 [Location %s]
+MSG_S_ROLE_OWNER (1832//)
+owner
+MSG_S_ROLE_ADMIN (1833//)
+admin
+MSG_S_ROLE_RESTRICTED (1834//)
+restricted
+MSG_S_ROLE_REMOVED (1835//)
+removed
 ; --- the text client (2000-3999) -------------------------------------------
 MSG_T_CODE_IN_TELEGRAM (2000//)
 Check your other Telegram apps (mobile/desktop/web) for the code.
@@ -3227,6 +3251,28 @@ MSG_T_SENT (2440//)
 Sent.
 MSG_T_COULD_NOT_SEND_IT (2441//)
 Could not send it now
+MSG_T_MEMBERS (2445//)
+Members:\n
+MSG_T_GROUPS_IN_COMMON (2446//)
+Groups in common:\n
+MSG_T_FIRST_MEMBERS (2447//)
+(The first %lu of %lu: /members name finds the others.)\n
+MSG_T_NOBODY_THERE (2448//)
+Nobody there.\n
+MSG_T_NO_GROUPS_IN_COMMON (2449//)
+No groups in common.\n
+MSG_T_ONLY_A_GROUP_HAS_MEMBERS (2450//)
+Only a group or a channel has members to list.
+MSG_T_ONLY_A_PERSON_HAS_COMMON (2451//)
+Groups in common are a person's: open their chat first.
+MSG_T_TELEGRAM_REFUSED_IT_S (2452//)
+Telegram refused it: %s\n
+MSG_T_HELP_MEMBERS (2453//)
+  /members        who is in this group: /members admins, removed or a name
+MSG_T_HELP_COMMON (2454//)
+  /common         the groups you share with this chat's person
+MSG_T_ONLY_AN_ADMIN_SEES_THAT (2455//)
+Only an admin of the group sees that.\n
 ; --- translations fetched from the update channel (0.8) ---------------------
 MSG_SET_LANGUAGE (2401//)
 Language...
@@ -3274,3 +3320,19 @@ MSG_T_LIST_TOO_BIG (2443//)
 The list is too big for this machine.
 MSG_ST_LINK_RETRY (2444//)
 Connection lost: retrying (ESC cancels)
+;
+; --- status lines, continued (4000-4999) -----------------------------------
+MSG_ST_READING_THE_MEMBERS (4000//)
+Reading the members...
+MSG_ST_NOBODY_THERE (4001//)
+Nobody there
+MSG_ST_MEMBERS_CLICK_ONE (4002//)
+Members: click one, ESC goes back
+MSG_ST_FIRST_D_OF_LU_MEMBERS (4003//)
+First %d of %lu members: click, ESC back
+MSG_ST_NO_GROUPS_IN_COMMON (4004//)
+No groups in common
+MSG_ST_GROUPS_IN_COMMON_CLICK_ONE (4005//)
+Groups in common: click one, ESC back
+MSG_ST_ONLY_AN_ADMIN_SEES_THAT (4006//)
+Only an admin of the group sees that

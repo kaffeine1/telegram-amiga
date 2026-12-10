@@ -8717,6 +8717,11 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
             labels[n] = TG_STR(MSG_G_SHOW_HIDDEN_MESSAGES);
             ids[n++] = TG_GUI_CTX_CHAT_SHOW_HIDDEN;
         }
+        /* who is in a group or channel; whom a person shares groups with */
+        if (state->chats[state->ctx_chat - 1].is_group) {
+            labels[n] = TG_STR(MSG_G_MEMBERS);
+            ids[n++] = TG_GUI_CTX_CHAT_MEMBERS;
+        }
         /* A person can be put in the contacts, renamed there or taken
            out (Telegram is asked which when it is chosen), and blocked on
            Telegram, or let back in. */
@@ -8734,6 +8739,13 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
             labels[n] = state->ctx_blocked ? TG_STR(MSG_G_UNBLOCK)
                                            : TG_STR(MSG_G_BLOCK);
             ids[n++] = TG_GUI_CTX_CHAT_BLOCK;
+        }
+        if (state->ctx_can_block &&
+            !state->chats[state->ctx_chat - 1].is_group &&
+            state->chats[state->ctx_chat - 1].index !=
+                TG_GUI_SAVED_PEER_INDEX) {
+            labels[n] = TG_STR(MSG_G_GROUPS_IN_COMMON);
+            ids[n++] = TG_GUI_CTX_CHAT_COMMON;
         }
         /* Gone from Telegram, not just from this list: last of the chat's
            own items, and asked again before it happens. */
@@ -12295,17 +12307,19 @@ static int tg_gui_notify_menu_self_test(void)
        before the chat's deletion, the second reading Unblock once they are
        known blocked. Never a group, never Saved Messages. */
     state->ctx_can_block = 1;
-    if (tg_gui_context_items(state, labels, ids) != 10 ||
+    if (tg_gui_context_items(state, labels, ids) != 11 ||
         ids[7] != TG_GUI_CTX_CHAT_CONTACT ||
         strcmp(labels[7], TG_STR(MSG_G_CONTACT)) != 0 ||
         ids[8] != TG_GUI_CTX_CHAT_BLOCK ||
         strcmp(labels[8], TG_STR(MSG_G_BLOCK)) != 0 ||
-        ids[9] != TG_GUI_CTX_CHAT_LEAVE) {
+        ids[9] != TG_GUI_CTX_CHAT_COMMON ||
+        strcmp(labels[9], TG_STR(MSG_G_GROUPS_IN_COMMON)) != 0 ||
+        ids[10] != TG_GUI_CTX_CHAT_LEAVE) {
         puts("gui self-test: a person's menu cannot block them");
         return 2;
     }
     state->ctx_blocked = 1;
-    if (tg_gui_context_items(state, labels, ids) != 10 ||
+    if (tg_gui_context_items(state, labels, ids) != 11 ||
         ids[8] != TG_GUI_CTX_CHAT_BLOCK ||
         strcmp(labels[8], TG_STR(MSG_G_UNBLOCK)) != 0) {
         puts("gui self-test: a blocked person's menu cannot unblock them");
@@ -12328,7 +12342,9 @@ static int tg_gui_notify_menu_self_test(void)
             state->chats[0].index = 5UL;
             for (i = 0; i < n; ++i) {
                 if (ids[i] == TG_GUI_CTX_CHAT_BLOCK ||
-                    ids[i] == TG_GUI_CTX_CHAT_CONTACT) {
+                    ids[i] == TG_GUI_CTX_CHAT_CONTACT ||
+                    ids[i] == TG_GUI_CTX_CHAT_COMMON ||
+                    (kind == 1 && ids[i] == TG_GUI_CTX_CHAT_MEMBERS)) {
                     puts("gui self-test: a group or Saved Messages can be "
                          "blocked");
                     return 2;
@@ -12415,16 +12431,18 @@ static int tg_gui_notify_menu_self_test(void)
         return 2;
     }
     state->chats[0].is_group = 1;
-    if (tg_gui_context_items(state, labels, ids) != 9 ||
+    if (tg_gui_context_items(state, labels, ids) != 10 ||
         ids[5] != TG_GUI_CTX_CHAT_RING || strcmp(labels[5], TG_STR(MSG_G_ENABLE_RING)) != 0 ||
         ids[6] != TG_GUI_CTX_CHAT_SOUND ||
         ids[7] != TG_GUI_CTX_CHAT_DEFAULT_SOUND ||
-        ids[8] != TG_GUI_CTX_CHAT_LEAVE || strcmp(labels[8], TG_STR(MSG_G_LEAVE)) != 0) {
+        ids[8] != TG_GUI_CTX_CHAT_MEMBERS ||
+        strcmp(labels[8], TG_STR(MSG_G_MEMBERS)) != 0 ||
+        ids[9] != TG_GUI_CTX_CHAT_LEAVE || strcmp(labels[9], TG_STR(MSG_G_LEAVE)) != 0) {
         puts("gui self-test: group menu cannot enable ringing");
         return 2;
     }
     state->ctx_notify_choice = TG_GUI_NOTIFY_RING;
-    if (tg_gui_context_items(state, labels, ids) != 9 ||
+    if (tg_gui_context_items(state, labels, ids) != 10 ||
         strcmp(labels[4], TG_STR(MSG_G_MUTE)) != 0 ||
         strcmp(labels[5], TG_STR(MSG_G_DISABLE_RING)) != 0) {
         puts("gui self-test: ringing group menu cannot go quiet");
@@ -12432,7 +12450,7 @@ static int tg_gui_notify_menu_self_test(void)
     }
     /* Muted on Telegram: Unmute, whatever this machine's own choice. */
     state->ctx_muted = 1;
-    if (tg_gui_context_items(state, labels, ids) != 9 ||
+    if (tg_gui_context_items(state, labels, ids) != 10 ||
         strcmp(labels[4], TG_STR(MSG_G_UNMUTE)) != 0 ||
         strcmp(labels[5], TG_STR(MSG_G_DISABLE_RING)) != 0) {
         puts("gui self-test: a chat muted on Telegram cannot be unmuted");
@@ -12440,9 +12458,10 @@ static int tg_gui_notify_menu_self_test(void)
     }
     state->ctx_muted = 0;
     state->ctx_hidden_count = 2UL;
-    if (tg_gui_context_items(state, labels, ids) != 10 ||
+    if (tg_gui_context_items(state, labels, ids) != 11 ||
         ids[8] != TG_GUI_CTX_CHAT_SHOW_HIDDEN ||
-        ids[9] != TG_GUI_CTX_CHAT_LEAVE) {
+        ids[9] != TG_GUI_CTX_CHAT_MEMBERS ||
+        ids[10] != TG_GUI_CTX_CHAT_LEAVE) {
         puts("gui self-test: group menu cannot show hidden messages");
         return 2;
     }

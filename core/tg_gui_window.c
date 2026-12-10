@@ -13786,6 +13786,18 @@ static void tg_gui_window_contact_chat(tg_gui_state *state,
 
 static void tg_gui_window_load_search_results(tg_gui_state *state);
 
+/* What stands in the sidebar in a search's place, so a row's Contact...
+   can read it again: the address book, a group's members (0.9, with the
+   group's number, the filter and the name looked for) or the groups in
+   common with a person. */
+#define TG_GUI_SIDE_CONTACTS 0
+#define TG_GUI_SIDE_MEMBERS 1
+#define TG_GUI_SIDE_COMMON 2
+static int tg_gui_side_kind = TG_GUI_SIDE_CONTACTS;
+static unsigned long tg_gui_side_peer;
+static int tg_gui_side_filter;
+static char tg_gui_side_query[64];
+
 /* Contacts...: the account's address book in the sidebar, by name, the
    way the results of a search stand there: a click opens the chat, ESC
    goes back to the chats. */
@@ -13798,6 +13810,7 @@ static void tg_gui_window_contacts(tg_gui_state *state,
         state->forward_pick_active) {
         return;
     }
+    tg_gui_side_kind = TG_GUI_SIDE_CONTACTS;
     if (state->archive_view) {
         /* the address book is no part of the Archive: out of it first, or
            a contact opened from here would leave the Archive on show */
@@ -13836,6 +13849,159 @@ static void tg_gui_window_contacts(tg_gui_state *state,
                            TG_STR(MSG_ST_YOUR_CONTACTS_CLICK_ONE));
     }
     tg_gui_window_paint(state, backend);
+}
+
+/* 0.9: a list of people or groups read into the search's place: the
+   rows shown, the status line telling what they are, or why there are
+   none. n is what the session said (rows, -1 no answer, -2 refused). */
+static void tg_gui_window_side_list(tg_gui_state *state,
+                                    tg_gui_backend *backend, int n,
+                                    const char *why, int people,
+                                    const char *none, const char *some,
+                                    const char *first)
+{
+    char line[96];
+    int k;
+
+    if (n <= 0) {
+        if (n == -2 && strcmp(why, "CHAT_ADMIN_REQUIRED") == 0) {
+            /* the removed, asked by one who is no admin */
+            tg_gui_window_copy(line, sizeof(line),
+                               TG_STR(MSG_ST_ONLY_AN_ADMIN_SEES_THAT));
+        } else if (n == -2) {
+            tg_locale_format(line, sizeof(line),
+                             TG_STR(MSG_ST_TELEGRAM_REFUSED_28S), why);
+        }
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           n == -2 ? line
+                           : n < 0 ? TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM)
+                                   : none);
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    state->in_filter = 0;
+    state->search_active = 1; /* ESC goes back, as from a search */
+    state->msg_search_active = 0;
+    state->search_query[0] = '\0';
+    state->search_caret = 0;
+    tg_gui_window_load_search_results(state);
+    for (k = 0; k < state->chat_count; ++k) {
+        state->chats[k].contact_row = people; /* a person's own menu */
+    }
+    if (first != 0 &&
+        tg_gui_session_contacts_total() > (unsigned long)state->chat_count) {
+        tg_locale_format(line, sizeof(line), first, state->chat_count,
+                         tg_gui_session_contacts_total());
+        tg_gui_window_copy(state->status, sizeof(state->status), line);
+    } else {
+        tg_gui_window_copy(state->status, sizeof(state->status), some);
+    }
+    tg_gui_window_paint(state, backend);
+}
+
+/* The members list as last chosen, read (again). */
+static void tg_gui_window_members_load(tg_gui_state *state,
+                                       tg_gui_backend *backend)
+{
+    char why[48];
+    int n;
+
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_READING_THE_MEMBERS));
+    tg_gui_window_paint(state, backend);
+    n = tg_gui_session_members_run(tg_gui_side_peer, tg_gui_side_filter,
+                                   tg_gui_side_query, why, sizeof(why),
+                                   stdout);
+    tg_gui_side_kind = TG_GUI_SIDE_MEMBERS;
+    tg_gui_window_side_list(state, backend, n, why, 1,
+                            TG_STR(MSG_ST_NOBODY_THERE),
+                            TG_STR(MSG_ST_MEMBERS_CLICK_ONE),
+                            TG_STR(MSG_ST_FIRST_D_OF_LU_MEMBERS));
+}
+
+/* Members... of a group's or channel's row: which of them (everyone, the
+   admins, the removed, a name looked for), then they stand in the
+   sidebar as the address book does, with the same menu: a click opens a
+   chat with one, ESC goes back to the chats. */
+static void tg_gui_window_members(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
+                                  int sel, tg_gui_backend *backend)
+{
+    static char shown[200];
+    static char body[320];
+    static char name[64];
+    struct EasyStruct es;
+    unsigned long idx;
+    LONG r;
+
+    if (state->mode != TG_GUI_MODE_CHAT || !tg_gui_session_is_open() ||
+        state->in_search || state->forward_pick_active || sel < 0 ||
+        sel >= state->chat_count || !state->chats[sel].is_group) {
+        return;
+    }
+    idx = state->chats[sel].index;
+    tg_gui_requester_text(shown, sizeof(shown), state->chats[sel].name, 1);
+    tg_locale_format(body, sizeof(body), TG_STR(MSG_W_WHICH_MEMBERS_OF_S),
+                     shown);
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    /* APTR: the fields are STRPTR on some systems, UBYTE * on others. */
+    es.es_Title = (APTR)TG_STR(MSG_RQ_MEMBERS);
+    es.es_TextFormat = (APTR)body;
+    es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_ALL_ADMINS_REMOVED_FIND_CANCEL);
+    r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+    if (r < 1L || r > 4L) {
+        tg_gui_window_paint(state, backend);
+        return; /* Cancel */
+    }
+    name[0] = '\0';
+    if (r == 4L &&
+        (!tg_gui_window_text_dialog(ctx, ctx->window, TG_STR(MSG_RQ_MEMBERS),
+                                    TG_STR(MSG_W_PART_OF_A_NAME_OR_USERNAME),
+                                    TG_STR(MSG_W_NAME_FIELD),
+                                    TG_STR(MSG_W_FIND), name,
+                                    sizeof(name)) ||
+         name[0] == '\0')) {
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    if (state->archive_view) {
+        /* the members are no part of the Archive (see Contacts...) */
+        tg_gui_session_set_archive_view(0);
+    }
+    tg_gui_side_peer = idx;
+    tg_gui_side_filter = r == 1L ? TG_MTPROTO_MEMBERS_RECENT
+                       : r == 2L ? TG_MTPROTO_MEMBERS_ADMINS
+                       : r == 3L ? TG_MTPROTO_MEMBERS_REMOVED
+                                 : TG_MTPROTO_MEMBERS_SEARCH;
+    tg_gui_window_copy(tg_gui_side_query, sizeof(tg_gui_side_query), name);
+    tg_gui_window_members_load(state, backend);
+}
+
+/* Groups in common... of a person's row: the groups and channels this
+   account shares with them, in the sidebar; a click opens one. */
+static void tg_gui_window_common(tg_gui_state *state, int sel,
+                                 tg_gui_backend *backend)
+{
+    char why[48];
+    int n;
+
+    if (state->mode != TG_GUI_MODE_CHAT || !tg_gui_session_is_open() ||
+        state->in_search || state->forward_pick_active || sel < 0 ||
+        sel >= state->chat_count || state->chats[sel].is_group) {
+        return;
+    }
+    if (state->archive_view) {
+        tg_gui_session_set_archive_view(0);
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_ASKING_TELEGRAM));
+    tg_gui_window_paint(state, backend);
+    n = tg_gui_session_common_run(state->chats[sel].index, why, sizeof(why),
+                                  stdout);
+    tg_gui_side_kind = TG_GUI_SIDE_COMMON;
+    tg_gui_window_side_list(state, backend, n, why, 0,
+                            TG_STR(MSG_ST_NO_GROUPS_IN_COMMON),
+                            TG_STR(MSG_ST_GROUPS_IN_COMMON_CLICK_ONE), 0);
 }
 
 /* A row of the address book, its menu: Open chat opens it as a click
@@ -13892,7 +14058,11 @@ static void tg_gui_window_contact_row(tg_gui_state *state,
     state->chats[ci].index = (unsigned long)(ci + 1);
     if (it == TG_GUI_CTX_CHAT_CONTACT) {
         memcpy(said, state->status, sizeof(said));
-        tg_gui_window_contacts(state, backend);
+        if (tg_gui_side_kind == TG_GUI_SIDE_MEMBERS) {
+            tg_gui_window_members_load(state, backend);
+        } else {
+            tg_gui_window_contacts(state, backend);
+        }
         memcpy(state->status, said, sizeof(said));
     }
     tg_gui_window_paint(state, backend);
@@ -21685,6 +21855,14 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                 it == TG_GUI_CTX_CHAT_BLOCK)) {
                         tg_gui_window_contact_row(state, &ctx, ci, it,
                                                   &backend);
+                    } else if (ci >= 0 && ci < state->chat_count &&
+                               !state->chats[ci].contact_row &&
+                               it == TG_GUI_CTX_CHAT_MEMBERS) {
+                        tg_gui_window_members(state, &ctx, ci, &backend);
+                    } else if (ci >= 0 && ci < state->chat_count &&
+                               !state->chats[ci].contact_row &&
+                               it == TG_GUI_CTX_CHAT_COMMON) {
+                        tg_gui_window_common(state, ci, &backend);
                     } else if (ci >= 0 && ci < state->chat_count &&
                                it == TG_GUI_CTX_CHAT_LEAVE) {
                         tg_gui_window_leave_chat(state, ctx.window, ci,
