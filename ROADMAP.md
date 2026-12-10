@@ -307,6 +307,16 @@ Features are therefore grouped by the work they share.
   account on a G5 under MorphOS, a Vampire and a stock A1200 with 8 MB
   under AmigaOS 3.2 (the window and the text client), and a Raspberry
   Pi 400 under AROS.
+- **0.9, groups run from the Amiga, privacy, profile and skins.**
+  Planned, started 2026-12-10. Everything a group's or a channel's
+  owner does on Telegram, done from the window (see "Planned for 0.9"
+  below): members and admins, rights and restrictions, name,
+  description and picture, public link, permissions, slow mode,
+  invite links with a QR code, join requests, recent actions, and new
+  groups and channels; the privacy settings with their exceptions,
+  the blocked list, connected websites, a local passcode, two-step
+  verification set up from here; the rest of one's own profile; and
+  skins, the window's colours and fonts in a file of their own.
 - **After the beta: skins.** Colours, fonts and more still to be
   defined. They touch every colour on screen, so they wait until the
   quiet cycle is over; see the section below. Translations came with
@@ -319,6 +329,49 @@ drawn inside the transcript, the part that has to split text runs in
 the renderer, stays late or waits for after the beta: that is the code
 that has hurt us under AfA_OS, and it is the last thing to introduce
 while trying to prove a quiet cycle.
+
+## Planned for 0.9
+
+The owner's choice on 2026-12-10: a release that leaves nothing a
+group's admin needs to do on the phone, the privacy and security
+settings, the whole profile, and skins. Done the way the rest of the
+client is: the window's own requesters, lists in the left column and
+the Settings panel, no new library, the text client where a command
+makes sense, the plain 68000 package only with what its text client
+needs, every constructor checked on layer 214. In the order of work:
+
+1. Members: the members of a group or channel in the left column
+   (recent, admins, removed, a name searched), groups in common with a
+   person.
+2. A member's rights: remove, ban for a time, restrict what they may
+   send, make admin with chosen rights or take them back.
+3. The group's name, description and picture changed from here.
+4. Its type and public link, the default permissions of its members,
+   slow mode, which reactions are allowed, auto-delete, a channel's
+   discussion group and signatures.
+5. Invite links: list, make (with an expiry, a limit, by request),
+   revoke, show as a QR code; join requests accepted or declined.
+6. Recent actions, the admin log, with its filters and a search.
+7. New groups and channels, with their first members.
+8. Privacy: who sees the number, last seen, the photo, forwards,
+   calls, invitations and more, each with its exceptions; the blocked
+   list; connected websites; when an unused account is deleted.
+9. Security: two-step verification set, changed or taken off from
+   here; a passcode asked by Amigram at start.
+10. Profile: username, birthday, personal channel, picture (chosen,
+    cropped, sent), colour of the name.
+11. Skins: the colours of every part of the window in a text file in
+    a Skins drawer, chosen in Settings, with a light, a dark and two
+    Workbench-coloured ones built in and one that takes the screen's
+    pens; a font for the list and one for the messages, picked with
+    the system's font requester; a chat background.
+12. Smaller ones: media of a chat by kind, the list of pinned
+    messages, a calendar for "go to date", keys of one's own and
+    Ctrl+Tab between chats, a draft put aside, the list of calls,
+    dice and contacts sent, photos turned by their EXIF orientation,
+    a picture pasted from the clipboard, Saved Messages by origin, a
+    share button on posts, a bot's menu button, a channel caught up
+    after a gap with getChannelDifference.
 
 ## The 0.5 list: what shipped and what is left over
 
