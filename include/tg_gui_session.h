@@ -962,6 +962,9 @@ int tg_gui_session_members_run(unsigned long peer_index, int filter,
                                unsigned long why_size, FILE *stream);
 int tg_gui_session_common_run(unsigned long peer_index, char *why,
                               unsigned long why_size, FILE *stream);
+/* 0.9: the role of the k-th row of a members list (owner, admin,
+   restricted, removed), Latin-1; "" for a plain member or another list. */
+const char *tg_gui_session_search_role(int k);
 int tg_gui_session_search_count(void);
 const char *tg_gui_session_search_name(int index);
 /* The peer of the index-th result, for its picture: 0 = given. */

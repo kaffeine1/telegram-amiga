@@ -13887,6 +13887,12 @@ static void tg_gui_window_side_list(tg_gui_state *state,
     tg_gui_window_load_search_results(state);
     for (k = 0; k < state->chat_count; ++k) {
         state->chats[k].contact_row = people; /* a person's own menu */
+        if (people) {
+            /* under the name, where a long name leaves it room */
+            tg_gui_window_copy(state->chats[k].preview,
+                               sizeof(state->chats[k].preview),
+                               tg_gui_session_search_role(k));
+        }
     }
     if (first != 0 &&
         tg_gui_session_contacts_total() > (unsigned long)state->chat_count) {
@@ -13948,6 +13954,9 @@ static void tg_gui_window_members(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
     es.es_Title = (APTR)TG_STR(MSG_RQ_MEMBERS);
     es.es_TextFormat = (APTR)body;
     es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_ALL_ADMINS_REMOVED_FIND_CANCEL);
+    /* The menu this came from is closed: draw the window without it
+       before the requester holds everything. */
+    tg_gui_window_paint(state, backend);
     r = tg_gui_amiga_easyreq_args(ctx->window, &es);
     if (r < 1L || r > 4L) {
         tg_gui_window_paint(state, backend);

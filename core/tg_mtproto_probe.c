@@ -39069,7 +39069,8 @@ int tg_gui_session_members_run(unsigned long peer_index, int filter,
         tg_mtproto_peer_cache_entry *e = &tg_gui_search_results.entries[i];
 
         if (!e->is_self && tg_mtproto_peer_cache_entry_is_openable(e)) {
-            tg_gui_members_mark(e);
+            /* the role goes under the name (tg_gui_session_search_role),
+               where a long name cannot push it out of the row */
             tg_gui_search_openable_idx[tg_gui_search_openable_n] = (int)i;
             ++tg_gui_search_openable_n;
         } else if (e->is_self &&
@@ -39081,6 +39082,24 @@ int tg_gui_session_members_run(unsigned long peer_index, int filter,
     }
     tg_gui_log("members: read");
     return tg_gui_search_openable_n;
+}
+
+/* Public: the role of the k-th row of a members list (Latin-1, for the
+   window), or "" for a plain member and any other list. */
+const char *tg_gui_session_search_role(int k)
+{
+    int role;
+
+    if (k < 0 || k >= tg_gui_search_openable_n) {
+        return "";
+    }
+    role = tg_gui_search_results.entries[tg_gui_search_openable_idx[k]]
+               .member_role;
+    return role == TG_MTPROTO_ROLE_OWNER ? TG_STR(MSG_S_ROLE_OWNER)
+         : role == TG_MTPROTO_ROLE_ADMIN ? TG_STR(MSG_S_ROLE_ADMIN)
+         : role == TG_MTPROTO_ROLE_RESTRICTED ? TG_STR(MSG_S_ROLE_RESTRICTED)
+         : role == TG_MTPROTO_ROLE_REMOVED ? TG_STR(MSG_S_ROLE_REMOVED)
+                                           : "";
 }
 
 /* Public: the groups and channels this account shares with the person of
