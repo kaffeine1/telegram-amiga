@@ -1843,6 +1843,18 @@ Membri
 MSG_RQ_ALL_ADMINS_REMOVED_FIND_CANCEL
 Tutti|Admin|Rimossi|Cerca...|Annulla
 ; All|Admins|Removed|Find...|Cancel
+MSG_RQ_DAY_WEEK_MONTH_CANCEL
+Un giorno|Una settimana|Un mese|Annulla
+; A day|A week|A month|Cancel
+MSG_RQ_DAY_WEEK_EVER_CANCEL
+Un giorno|Una settimana|Per sempre|Annulla
+; A day|A week|For ever|Cancel
+MSG_RQ_MAKE_ADMIN_CANCEL
+Nomina|Annulla
+; Make admin|Cancel
+MSG_RQ_DISMISS_CANCEL
+Togli|Annulla
+; Dismiss|Cancel
 MSG_ABOUT_TITLE
 Informazioni su Amigram
 ; About Amigram
@@ -2177,6 +2189,99 @@ Nome
 MSG_W_FIND
 Cerca
 ; Find
+MSG_W_REMOVE_S_FROM_S
+Rimuovere %s da %s?
+; Remove %s from %s?
+MSG_W_KEEP_S_OUT_OF_S
+Per quanto tenere %s fuori da %s?
+; For how long is %s kept out of %s?
+MSG_W_HOW_LONG_DO_THE_LIMITS
+Per quanto valgono i limiti per %s?
+; How long do the limits on %s last?
+MSG_W_MAKE_S_ADMIN_OF_S
+Nominare %s admin di %s?
+; Make %s an admin of %s?
+MSG_W_TAKE_ADMIN_FROM_S
+Togliere i diritti di admin a %s?
+; Take the admin rights away from %s?
+MSG_W_RESTRICT
+Limita
+; Restrict
+MSG_W_ADMIN_RIGHTS
+Diritti di admin
+; Admin rights
+MSG_W_WHAT_S_MAY_SEND
+Cosa può mandare %s:
+; What %s may send:
+MSG_W_WHAT_S_MAY_DO
+Cosa può fare %s da admin:
+; What %s may do as admin:
+MSG_W_SAVE
+Salva
+; Save
+MSG_W_R_TEXT
+Messaggi di testo
+; Text messages
+MSG_W_R_PHOTOS
+Foto
+; Photos
+MSG_W_R_VIDEOS
+Video
+; Videos
+MSG_W_R_FILES
+File
+; Files
+MSG_W_R_VOICE
+Vocali e musica
+; Voice messages and music
+MSG_W_R_STICKERS
+Sticker e GIF
+; Stickers and GIFs
+MSG_W_R_POLLS
+Sondaggi
+; Polls
+MSG_W_R_LINKS
+Anteprime dei link
+; Link previews
+MSG_W_A_INFO
+Cambiare nome e immagine
+; Change the name and picture
+MSG_W_A_POST
+Pubblicare messaggi
+; Post messages
+MSG_W_A_EDIT
+Modificare i messaggi altrui
+; Edit others' messages
+MSG_W_A_DELETE
+Eliminare i messaggi altrui
+; Delete others' messages
+MSG_W_A_BAN
+Rimuovere e limitare i membri
+; Remove and restrict members
+MSG_W_A_INVITE
+Invitare persone
+; Invite people
+MSG_W_A_PIN
+Fissare messaggi
+; Pin messages
+MSG_W_A_TOPICS
+Gestire i topic
+; Manage topics
+MSG_W_A_CALLS
+Gestire le videochat
+; Manage video chats
+MSG_W_A_ANON
+Restare anonimo
+; Stay anonymous
+MSG_W_A_ADMINS
+Nominare altri admin
+; Make other admins
+MSG_W_ADMIN_TITLE_INFO
+Un titolo accanto al nome (può restare vuoto)
+; A title beside the name (may stay empty)
+MSG_W_TITLE_FIELD
+Titolo:
+; Title:
 MSG_G_CHOOSE_DESTINATION
 Scegli la destinazione...
 ; Choose destination...
@@ -2726,6 +2831,30 @@ Membri...
 MSG_G_GROUPS_IN_COMMON
 Gruppi in comune...
 ; Groups in common...
+MSG_G_MEMBER_REMOVE
+Rimuovi...
+; Remove...
+MSG_G_MEMBER_BAN
+Tieni fuori per un po'...
+; Keep out for a time...
+MSG_G_MEMBER_RESTRICT
+Limita...
+; Restrict...
+MSG_G_MEMBER_LET_BACK
+Riammetti
+; Let back in
+MSG_G_MEMBER_LIFT
+Togli i limiti
+; Lift restrictions
+MSG_G_MEMBER_MAKE_ADMIN
+Nomina admin...
+; Make admin...
+MSG_G_MEMBER_ADMIN_RIGHTS
+Diritti di admin...
+; Admin rights...
+MSG_G_MEMBER_DISMISS
+Togli da admin...
+; Dismiss admin...
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -4736,3 +4865,27 @@ Gruppi in comune: clic su uno, ESC torna
 MSG_ST_ONLY_AN_ADMIN_SEES_THAT
 Lo vede solo un admin del gruppo
 ; Only an admin of the group sees that
+MSG_ST_S_IS_OUT
+%s è fuori.
+; %s is out.
+MSG_ST_S_IS_RESTRICTED
+%s ora ha dei limiti.
+; %s has limits now.
+MSG_ST_S_MAY_COME_BACK
+%s può rientrare.
+; %s may come back.
+MSG_ST_S_HAS_NO_LIMITS
+%s non ha più limiti.
+; %s has no limits now.
+MSG_ST_S_IS_AN_ADMIN
+%s è admin.
+; %s is an admin.
+MSG_ST_S_IS_NO_ADMIN
+%s non è più admin.
+; %s is no admin now.
+MSG_ST_YOU_CANNOT_GIVE_THAT
+Non puoi dare diritti che non hai.
+; You cannot give rights you have not.
+MSG_ST_CHANGING_THE_RIGHTS
+Cambio i diritti...
+; Changing the rights...

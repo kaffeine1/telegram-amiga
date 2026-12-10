@@ -12386,6 +12386,322 @@ static int tg_gui_window_poll_dialog(tg_gui_amiga_ctx *main_ctx,
     return result;
 }
 
+/* 0.9: switches one a line in a box over the window, with an info line
+   above and Save / Cancel under them: what a restricted member may send,
+   what an admin may do. on[] says each switch's state, in and out. */
+typedef struct tg_gui_check_ui {
+    tg_gui_sendphoto_ui base; /* the window, the font, the drawing helpers */
+    const char *info;
+    const char *const *labels;
+    int *on;
+    int count;
+    int focus;     /* a switch, or count: Save */
+    int row_h;
+    int top;       /* the first switch's line */
+    int btn_y;
+    int btn_x[2];
+    int btn_w[2];  /* Save, Cancel */
+} tg_gui_check_ui;
+
+static void tg_gui_check_row(tg_gui_check_ui *ui, int k)
+{
+    tg_gui_sendphoto_ui *b = &ui->base;
+    struct RastPort *rp = b->win->RPort;
+    int lh = b->main_ctx->line_h;
+    int ascent = (rp->Font != 0) ? (int)rp->Font->tf_Baseline : lh - 2;
+    int box = lh - 2;
+    int y = ui->top + k * ui->row_h;
+    int focused = ui->focus == k;
+    const char *text = ui->labels[k];
+    unsigned long len = (unsigned long)strlen(text);
+
+    tg_gui_sendphoto_box(b, TG_GUI_PEN_WINDOW, 0, y, b->iw, ui->row_h);
+    y += (ui->row_h - (lh + 6)) / 2;
+    tg_gui_sendphoto_box(b, focused ? TG_GUI_PEN_ACCENT : TG_GUI_PEN_TEXT_DIM,
+                         12, y + 3, box, box);
+    tg_gui_sendphoto_box(b, TG_GUI_PEN_SURFACE, 14, y + 5, box - 4, box - 4);
+    if (ui->on[k]) {
+        tg_gui_sendphoto_box(b, TG_GUI_PEN_TEXT, 16, y + 7, box - 8,
+                             box - 8);
+    }
+    tg_gui_sendphoto_text(b, focused ? TG_GUI_PEN_TEXT : TG_GUI_PEN_TEXT_DIM,
+                          12 + box + 8, y + 3 + ascent, text, len);
+}
+
+static void tg_gui_check_buttons(tg_gui_check_ui *ui)
+{
+    tg_gui_sendphoto_ui *b = &ui->base;
+    struct RastPort *rp = b->win->RPort;
+    int lh = b->main_ctx->line_h;
+    int ascent = (rp->Font != 0) ? (int)rp->Font->tf_Baseline : lh - 2;
+    const char *labels[2];
+    int x;
+    int i;
+
+    labels[0] = TG_STR(MSG_W_SAVE);
+    labels[1] = TG_STR(MSG_W_CANCEL);
+    tg_gui_sendphoto_box(b, TG_GUI_PEN_WINDOW, 0, ui->btn_y, b->iw,
+                         b->ih - ui->btn_y);
+    x = b->iw - 8;
+    for (i = 1; i >= 0; --i) {
+        ui->btn_w[i] = tg_gui_sendphoto_text_width(
+                           b, labels[i], (unsigned long)strlen(labels[i])) +
+                       16;
+        x -= ui->btn_w[i];
+        ui->btn_x[i] = x;
+        x -= 6;
+    }
+    for (i = 0; i < 2; ++i) {
+        tg_gui_sendphoto_box(b, i == 0 ? TG_GUI_PEN_ACCENT : TG_GUI_PEN_SURFACE,
+                             ui->btn_x[i], ui->btn_y, ui->btn_w[i], lh + 8);
+        tg_gui_sendphoto_text(b, i == 0 ? TG_GUI_PEN_ACCENT_TEXT
+                                        : TG_GUI_PEN_TEXT,
+                              ui->btn_x[i] + 8, ui->btn_y + 4 + ascent,
+                              labels[i], (unsigned long)strlen(labels[i]));
+    }
+    if (ui->focus == ui->count) { /* Return saves from here: underlined */
+        tg_gui_sendphoto_box(b, TG_GUI_PEN_TEXT, ui->btn_x[0],
+                             ui->btn_y + lh + 8, ui->btn_w[0], 2);
+    }
+}
+
+static void tg_gui_check_paint(tg_gui_check_ui *ui)
+{
+    int k;
+
+    tg_gui_sendphoto_box(&ui->base, TG_GUI_PEN_WINDOW, 0, 0, ui->base.iw,
+                         ui->base.ih);
+    tg_gui_sendphoto_text(&ui->base, TG_GUI_PEN_TEXT, 8,
+                          8 + ui->base.main_ctx->line_h, ui->info,
+                          (unsigned long)strlen(ui->info));
+    for (k = 0; k < ui->count; ++k) {
+        tg_gui_check_row(ui, k);
+    }
+    tg_gui_check_buttons(ui);
+}
+
+/* The focus moved from one line to another: those two drawn again. */
+static void tg_gui_check_focus(tg_gui_check_ui *ui, int to)
+{
+    int from = ui->focus;
+
+    if (to < 0) {
+        to = ui->count;
+    } else if (to > ui->count) {
+        to = 0;
+    }
+    ui->focus = to;
+    if (from < ui->count) {
+        tg_gui_check_row(ui, from);
+    } else {
+        tg_gui_check_buttons(ui);
+    }
+    if (to < ui->count) {
+        tg_gui_check_row(ui, to);
+    } else {
+        tg_gui_check_buttons(ui);
+    }
+}
+
+/* The box of switches over the window until Save or Return (1), Cancel,
+   Esc or the close gadget (0). */
+static int tg_gui_window_check_dialog(tg_gui_amiga_ctx *main_ctx,
+                                      struct Window *parent,
+                                      const char *title, const char *info,
+                                      const char *const *labels, int *on,
+                                      int count)
+{
+    tg_gui_check_ui ui;
+    struct TagItem tags[16];
+    struct Screen *screen;
+    int lh;
+    int i;
+    int result = 0;
+    int done = 0;
+    int bor_w;
+    int bor_h;
+    int init_l;
+    int init_t;
+
+    if (main_ctx == 0 || parent == 0 || labels == 0 || on == 0 ||
+        count <= 0) {
+        return 0;
+    }
+    memset(&ui, 0, sizeof(ui));
+    ui.base.main_ctx = main_ctx;
+    ui.info = info != 0 ? info : "";
+    ui.labels = labels;
+    ui.on = on;
+    ui.count = count;
+    lh = main_ctx->line_h;
+    screen = parent->WScreen;
+    bor_w = (screen != 0) ? (int)screen->WBorLeft + (int)screen->WBorRight
+                          : (int)parent->BorderLeft + (int)parent->BorderRight;
+    bor_h = (screen != 0)
+        ? (int)screen->WBorTop + (int)screen->WBorBottom +
+          ((screen->Font != 0) ? (int)screen->Font->ta_YSize + 1 : 11)
+        : (int)parent->BorderTop + (int)parent->BorderBottom;
+    ui.row_h = lh + 8;
+    ui.top = 8 + lh + 8;
+    if (screen != 0 &&
+        ui.top + count * ui.row_h + 6 + lh + 8 + 10 + bor_h >
+            (int)screen->Height) {
+        ui.row_h = lh + 6; /* a low screen: the lines closer together */
+        ui.top = 6 + lh + 4;
+    }
+    ui.btn_y = ui.top + count * ui.row_h + 6;
+    ui.base.ih = ui.btn_y + lh + 8 + 10;
+    ui.base.iw = 360;
+    i = 0;
+    tags[i].ti_Tag = WA_Title;
+    tags[i++].ti_Data = TG_GUI_TAG(title);
+    tags[i].ti_Tag = WA_InnerWidth;
+    tags[i++].ti_Data = (ULONG)ui.base.iw;
+    tags[i].ti_Tag = WA_InnerHeight;
+    tags[i++].ti_Data = (ULONG)ui.base.ih;
+    tags[i].ti_Tag = WA_Left;
+    tags[i++].ti_Data = (ULONG)0;
+    tags[i].ti_Tag = WA_Top;
+    tags[i++].ti_Data = (ULONG)0;
+    tags[i].ti_Tag = WA_DragBar;
+    tags[i++].ti_Data = TRUE;
+    tags[i].ti_Tag = WA_DepthGadget;
+    tags[i++].ti_Data = TRUE;
+    tags[i].ti_Tag = WA_CloseGadget;
+    tags[i++].ti_Data = TRUE;
+    tags[i].ti_Tag = WA_Activate;
+    tags[i++].ti_Data = FALSE;
+    tags[i].ti_Tag = WA_SmartRefresh;
+    tags[i++].ti_Data = TRUE;
+    tags[i].ti_Tag = WA_AutoAdjust;
+    tags[i++].ti_Data = TRUE;
+    tags[i].ti_Tag = WA_IDCMP;
+    tags[i++].ti_Data = IDCMP_CLOSEWINDOW | IDCMP_VANILLAKEY | IDCMP_RAWKEY |
+                        IDCMP_MOUSEBUTTONS | IDCMP_REFRESHWINDOW;
+    tags[i].ti_Tag = WA_CustomScreen;
+    tags[i++].ti_Data = TG_GUI_TAG(screen);
+    tags[i].ti_Tag = TAG_END;
+    tags[i++].ti_Data = 0;
+    /* The width wants the font: measured on the parent's rastport, which
+       has it, then the box centred over the window. */
+    {
+        struct RastPort *rp = main_ctx->rport != 0 ? main_ctx->rport
+                                                   : parent->RPort;
+        int widest = 0;
+        int k;
+
+        for (k = 0; k <= count; ++k) {
+            const char *t = k < count ? labels[k] : ui.info;
+            unsigned long len = (unsigned long)strlen(t);
+            int w = (main_ctx->bitmap_text_compat
+                         ? tg_gui_amiga_bitmap_text_width(rp, t, len)
+                         : (int)TextLength(rp, (STRPTR)t, (UWORD)len)) +
+                    (k < count ? 12 + lh + 6 + 16 : 16);
+
+            if (w > widest) {
+                widest = w;
+            }
+        }
+        if (widest > ui.base.iw) {
+            ui.base.iw = widest;
+        }
+        if (screen != 0 && ui.base.iw > (int)screen->Width - 40) {
+            ui.base.iw = (int)screen->Width - 40;
+        }
+        tags[1].ti_Data = (ULONG)ui.base.iw;
+        init_l = (int)parent->LeftEdge +
+                 (((int)parent->Width - (ui.base.iw + bor_w)) / 2);
+        init_t = (int)parent->TopEdge +
+                 (((int)parent->Height - (ui.base.ih + bor_h)) / 2);
+        if (screen != 0) {
+            if (init_l + ui.base.iw + bor_w > (int)screen->Width) {
+                init_l = (int)screen->Width - (ui.base.iw + bor_w);
+            }
+            if (init_t + ui.base.ih + bor_h > (int)screen->Height) {
+                init_t = (int)screen->Height - (ui.base.ih + bor_h);
+            }
+        }
+        tags[3].ti_Data = (ULONG)(init_l < 0 ? 0 : init_l);
+        tags[4].ti_Data = (ULONG)(init_t < 0 ? 0 : init_t);
+    }
+    ui.base.win = OpenWindowTagList(0, tags);
+    if (ui.base.win == 0) {
+        return 0;
+    }
+    if (main_ctx->rport != 0 && main_ctx->rport->Font != 0) {
+        SetFont(ui.base.win->RPort, main_ctx->rport->Font);
+    }
+    tg_gui_check_paint(&ui);
+    ActivateWindow(ui.base.win);
+    while (!done) {
+        struct IntuiMessage *msg;
+
+        TG_GUI_PHASE("panel wait");
+        Wait(1UL << ui.base.win->UserPort->mp_SigBit);
+        while ((msg = (struct IntuiMessage *)GetMsg(
+                    ui.base.win->UserPort)) != 0) {
+            ULONG cls = msg->Class;
+            UWORD code = msg->Code;
+            UWORD qual = msg->Qualifier;
+            int ix = (int)msg->MouseX - (int)ui.base.win->BorderLeft;
+            int iy = (int)msg->MouseY - (int)ui.base.win->BorderTop;
+
+            ReplyMsg((struct Message *)msg);
+            if (cls == IDCMP_CLOSEWINDOW) {
+                done = 1;
+            } else if (cls == IDCMP_REFRESHWINDOW) {
+                BeginRefresh(ui.base.win);
+                tg_gui_check_paint(&ui);
+                EndRefresh(ui.base.win, TRUE);
+            } else if (cls == IDCMP_RAWKEY) {
+                if (code == 0x4cU) { /* cursor up */
+                    tg_gui_check_focus(&ui, ui.focus - 1);
+                } else if (code == 0x4dU) { /* cursor down */
+                    tg_gui_check_focus(&ui, ui.focus + 1);
+                }
+            } else if (cls == IDCMP_VANILLAKEY) {
+                if (code == 27U) {
+                    done = 1;
+                } else if (code == 13U) {
+                    result = 1;
+                    done = 1;
+                } else if (code == 9U) {
+                    tg_gui_check_focus(
+                        &ui, ui.focus +
+                             ((qual & (IEQUALIFIER_LSHIFT |
+                                       IEQUALIFIER_RSHIFT)) != 0 ? -1 : 1));
+                } else if (code == 32U) {
+                    if (ui.focus < ui.count) {
+                        ui.on[ui.focus] = !ui.on[ui.focus];
+                        tg_gui_check_row(&ui, ui.focus);
+                    } else {
+                        result = 1;
+                        done = 1;
+                    }
+                }
+            } else if (cls == IDCMP_MOUSEBUTTONS && code == SELECTDOWN) {
+                if (iy >= ui.btn_y && iy < ui.btn_y + lh + 8) {
+                    if (ix >= ui.btn_x[0] && ix < ui.btn_x[0] + ui.btn_w[0]) {
+                        result = 1;
+                        done = 1;
+                    } else if (ix >= ui.btn_x[1] &&
+                               ix < ui.btn_x[1] + ui.btn_w[1]) {
+                        done = 1;
+                    }
+                } else if (iy >= ui.top &&
+                           iy < ui.top + ui.count * ui.row_h) {
+                    int k = (iy - ui.top) / ui.row_h;
+
+                    ui.on[k] = !ui.on[k];
+                    tg_gui_check_focus(&ui, k);
+                }
+            }
+        }
+    }
+    CloseWindow(ui.base.win);
+    return result;
+}
+
 /* "Create poll...": the dialog, then the poll into the open chat. What was
    typed is kept when Telegram refuses or cannot be reached, so that it can
    be sent again; it is cleared once sent or cancelled. 1 = sent. */
@@ -13797,6 +14113,7 @@ static int tg_gui_side_kind = TG_GUI_SIDE_CONTACTS;
 static unsigned long tg_gui_side_peer;
 static int tg_gui_side_filter;
 static char tg_gui_side_query[64];
+static char tg_gui_side_title[96]; /* the group's name, for requesters */
 
 /* Contacts...: the account's address book in the sidebar, by name, the
    way the results of a search stand there: a click opens the chat, ESC
@@ -13887,6 +14204,10 @@ static void tg_gui_window_side_list(tg_gui_state *state,
     tg_gui_window_load_search_results(state);
     for (k = 0; k < state->chat_count; ++k) {
         state->chats[k].contact_row = people; /* a person's own menu */
+        state->chats[k].member_can =
+            people && tg_gui_side_kind == TG_GUI_SIDE_MEMBERS
+                ? tg_gui_session_member_can(k)
+                : 0;
         if (people) {
             /* under the name, where a long name leaves it room */
             tg_gui_window_copy(state->chats[k].preview,
@@ -13978,6 +14299,8 @@ static void tg_gui_window_members(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
         tg_gui_session_set_archive_view(0);
     }
     tg_gui_side_peer = idx;
+    tg_gui_window_copy(tg_gui_side_title, sizeof(tg_gui_side_title),
+                       state->chats[sel].name);
     tg_gui_side_filter = r == 1L ? TG_MTPROTO_MEMBERS_RECENT
                        : r == 2L ? TG_MTPROTO_MEMBERS_ADMINS
                        : r == 3L ? TG_MTPROTO_MEMBERS_REMOVED
@@ -14052,6 +14375,12 @@ static void tg_gui_window_contact_row(tg_gui_state *state,
     tg_gui_window_load_search_results(state);
     for (k = 0; k < state->chat_count; ++k) {
         state->chats[k].contact_row = 1;
+        if (tg_gui_side_kind == TG_GUI_SIDE_MEMBERS) {
+            state->chats[k].member_can = tg_gui_session_member_can(k);
+            tg_gui_window_copy(state->chats[k].preview,
+                               sizeof(state->chats[k].preview),
+                               tg_gui_session_search_role(k));
+        }
     }
     if (ci >= state->chat_count) {
         return;
@@ -14074,6 +14403,324 @@ static void tg_gui_window_contact_row(tg_gui_state *state,
         }
         memcpy(state->status, said, sizeof(said));
     }
+    tg_gui_window_paint(state, backend);
+}
+
+/* 0.9: the switches of "Restrict..." (what the member may still send)
+   and the rights each takes away when off. */
+static const unsigned long tg_gui_send_rights[8] = {
+    TG_MTPROTO_BAN_SEND_PLAIN,
+    TG_MTPROTO_BAN_SEND_PHOTOS,
+    TG_MTPROTO_BAN_SEND_VIDEOS | TG_MTPROTO_BAN_SEND_ROUNDVIDEOS,
+    TG_MTPROTO_BAN_SEND_DOCS,
+    TG_MTPROTO_BAN_SEND_VOICES | TG_MTPROTO_BAN_SEND_AUDIOS,
+    TG_MTPROTO_BAN_SEND_STICKERS | TG_MTPROTO_BAN_SEND_GIFS |
+        TG_MTPROTO_BAN_SEND_GAMES | TG_MTPROTO_BAN_SEND_INLINE,
+    TG_MTPROTO_BAN_SEND_POLLS,
+    TG_MTPROTO_BAN_EMBED_LINKS
+};
+
+/* "Restrict...": the switches set from what the member has lost, then
+   what they lose. 1 = chosen, the rights to take away in *rights. */
+static int tg_gui_window_restrict_dialog(tg_gui_amiga_ctx *ctx,
+                                         const char *who,
+                                         unsigned long *rights)
+{
+    static const char *labels[8];
+    static int on[8];
+    static char info[160];
+    unsigned long lost = *rights;
+    int k;
+
+    labels[0] = TG_STR(MSG_W_R_TEXT);
+    labels[1] = TG_STR(MSG_W_R_PHOTOS);
+    labels[2] = TG_STR(MSG_W_R_VIDEOS);
+    labels[3] = TG_STR(MSG_W_R_FILES);
+    labels[4] = TG_STR(MSG_W_R_VOICE);
+    labels[5] = TG_STR(MSG_W_R_STICKERS);
+    labels[6] = TG_STR(MSG_W_R_POLLS);
+    labels[7] = TG_STR(MSG_W_R_LINKS);
+    for (k = 0; k < 8; ++k) {
+        /* send_messages, send_media: the old way of taking all of it */
+        on[k] = (lost & tg_gui_send_rights[k]) == 0UL &&
+                (lost & TG_MTPROTO_BAN_SEND_MESSAGES) == 0UL &&
+                (k == 0 || k == 7 ||
+                 (lost & TG_MTPROTO_BAN_SEND_MEDIA) == 0UL);
+    }
+    tg_locale_format(info, sizeof(info), TG_STR(MSG_W_WHAT_S_MAY_SEND), who);
+    if (!tg_gui_window_check_dialog(ctx, ctx->window, TG_STR(MSG_W_RESTRICT),
+                                    info, labels, on, 8)) {
+        return 0;
+    }
+    *rights = 0UL;
+    for (k = 0; k < 8; ++k) {
+        if (!on[k]) {
+            *rights |= tg_gui_send_rights[k];
+        }
+    }
+    if (on[1] + on[2] + on[3] + on[4] + on[5] + on[6] == 0) {
+        *rights |= TG_MTPROTO_BAN_SEND_MEDIA; /* no media at all */
+        if (!on[0] && !on[7]) {
+            *rights |= TG_MTPROTO_BAN_SEND_MESSAGES; /* only reading */
+        }
+    }
+    return 1;
+}
+
+/* "Make admin..." / "Admin rights...": the switches of the rights this
+   account itself holds, set from the member's (or, for a new admin, from
+   what Telegram's apps give one), then the rights. The ones not shown
+   are kept as they were. 1 = chosen. */
+static int tg_gui_window_admin_dialog(tg_gui_amiga_ctx *ctx, const char *who,
+                                      int already, unsigned long *rights)
+{
+    static const char *labels[10];
+    static unsigned long bits[10];
+    static int on[10];
+    static char info[160];
+    int channel = tg_gui_session_members_broadcast();
+    unsigned long mine = tg_gui_session_members_my_rights();
+    unsigned long shown = 0UL;
+    unsigned long cur = *rights;
+    int n = 0;
+    int k;
+
+#define TG_ADMIN_ITEM(flag, text) \
+    if ((mine & (flag)) != 0UL) { \
+        bits[n] = (flag); \
+        labels[n++] = (text); \
+    }
+    TG_ADMIN_ITEM(TG_MTPROTO_ADMIN_CHANGE_INFO, TG_STR(MSG_W_A_INFO));
+    if (channel) {
+        TG_ADMIN_ITEM(TG_MTPROTO_ADMIN_POST_MESSAGES, TG_STR(MSG_W_A_POST));
+        TG_ADMIN_ITEM(TG_MTPROTO_ADMIN_EDIT_MESSAGES, TG_STR(MSG_W_A_EDIT));
+    }
+    TG_ADMIN_ITEM(TG_MTPROTO_ADMIN_DELETE_MESSAGES, TG_STR(MSG_W_A_DELETE));
+    if (!channel) {
+        TG_ADMIN_ITEM(TG_MTPROTO_ADMIN_BAN_USERS, TG_STR(MSG_W_A_BAN));
+    }
+    TG_ADMIN_ITEM(TG_MTPROTO_ADMIN_INVITE_USERS, TG_STR(MSG_W_A_INVITE));
+    if (!channel) {
+        TG_ADMIN_ITEM(TG_MTPROTO_ADMIN_PIN_MESSAGES, TG_STR(MSG_W_A_PIN));
+    }
+    TG_ADMIN_ITEM(TG_MTPROTO_ADMIN_MANAGE_CALL, TG_STR(MSG_W_A_CALLS));
+    if (!channel) {
+        TG_ADMIN_ITEM(TG_MTPROTO_ADMIN_ANONYMOUS, TG_STR(MSG_W_A_ANON));
+    }
+    TG_ADMIN_ITEM(TG_MTPROTO_ADMIN_ADD_ADMINS, TG_STR(MSG_W_A_ADMINS));
+#undef TG_ADMIN_ITEM
+    if (n == 0) {
+        return 0;
+    }
+    if (!already) {
+        cur = channel ? TG_MTPROTO_ADMIN_CHANGE_INFO |
+                            TG_MTPROTO_ADMIN_POST_MESSAGES |
+                            TG_MTPROTO_ADMIN_EDIT_MESSAGES |
+                            TG_MTPROTO_ADMIN_DELETE_MESSAGES |
+                            TG_MTPROTO_ADMIN_INVITE_USERS |
+                            TG_MTPROTO_ADMIN_MANAGE_CALL |
+                            0x1c000UL /* the stories' three */
+                      : TG_MTPROTO_ADMIN_CHANGE_INFO |
+                            TG_MTPROTO_ADMIN_DELETE_MESSAGES |
+                            TG_MTPROTO_ADMIN_BAN_USERS |
+                            TG_MTPROTO_ADMIN_INVITE_USERS |
+                            TG_MTPROTO_ADMIN_PIN_MESSAGES |
+                            TG_MTPROTO_ADMIN_MANAGE_CALL;
+        cur = (cur & mine) | TG_MTPROTO_ADMIN_OTHER;
+    }
+    for (k = 0; k < n; ++k) {
+        on[k] = (cur & bits[k]) != 0UL;
+        shown |= bits[k];
+    }
+    tg_locale_format(info, sizeof(info), TG_STR(MSG_W_WHAT_S_MAY_DO), who);
+    if (!tg_gui_window_check_dialog(ctx, ctx->window,
+                                    TG_STR(MSG_W_ADMIN_RIGHTS), info, labels,
+                                    on, n)) {
+        return 0;
+    }
+    *rights = (cur & ~shown) | TG_MTPROTO_ADMIN_OTHER;
+    for (k = 0; k < n; ++k) {
+        if (on[k]) {
+            *rights |= bits[k];
+        }
+    }
+    return 1;
+}
+
+/* A member's row of a members list, the lines of an admin: Remove...,
+   Keep out for a time..., Restrict..., Let back in / Lift restrictions,
+   Make admin... / Admin rights..., Dismiss admin... Each asks first
+   (Let back in excepted: it undoes), then the list is read again and the
+   status line says what changed. */
+static void tg_gui_window_member_act(tg_gui_state *state,
+                                     tg_gui_amiga_ctx *ctx, int ci, int it,
+                                     tg_gui_backend *backend)
+{
+    static char who[200];
+    static char group[200];
+    static char body[480];
+    static char rank[17]; /* sixteen letters, Telegram's limit */
+    static char rank_read[64];
+    static char name[sizeof(((tg_gui_chat *)0)->name)];
+    char why[48];
+    char said[sizeof(((tg_gui_state *)0)->status)];
+    struct EasyStruct es;
+    unsigned long rights = 0UL;
+    unsigned long seconds = 0UL;
+    const char *done_text = 0;
+    int can;
+    int what = 0;
+    int rc;
+    LONG r;
+
+    if (ci < 0 || ci >= state->chat_count || !state->in_search ||
+        tg_gui_side_kind != TG_GUI_SIDE_MEMBERS) {
+        return;
+    }
+    can = state->chats[ci].member_can;
+    tg_gui_window_copy(name, sizeof(name), state->chats[ci].name);
+    tg_gui_requester_text(who, sizeof(who), name, 1);
+    tg_gui_requester_text(group, sizeof(group), tg_gui_side_title, 1);
+    rank[0] = '\0';
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    es.es_Title = (APTR)TG_STR(MSG_RQ_MEMBERS);
+    es.es_TextFormat = (APTR)body;
+    /* the menu is closed: the window without it under the requester */
+    tg_gui_window_paint(state, backend);
+    switch (it) {
+    case TG_GUI_CTX_MEMBER_REMOVE:
+        tg_locale_format(body, sizeof(body), TG_STR(MSG_W_REMOVE_S_FROM_S),
+                         who, group);
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_REMOVE_CANCEL);
+        if (tg_gui_amiga_easyreq_args(ctx->window, &es) != 1L) {
+            break;
+        }
+        what = TG_GUI_MEMBER_REMOVE;
+        done_text = TG_STR(MSG_ST_S_IS_OUT);
+        break;
+    case TG_GUI_CTX_MEMBER_BAN:
+        tg_locale_format(body, sizeof(body), TG_STR(MSG_W_KEEP_S_OUT_OF_S),
+                         who, group);
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_DAY_WEEK_MONTH_CANCEL);
+        r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+        if (r < 1L || r > 3L) {
+            break;
+        }
+        seconds = r == 1L ? 86400UL : r == 2L ? 7UL * 86400UL
+                                              : 30UL * 86400UL;
+        what = TG_GUI_MEMBER_BAN;
+        done_text = TG_STR(MSG_ST_S_IS_OUT);
+        break;
+    case TG_GUI_CTX_MEMBER_RESTRICT:
+        if (tg_gui_session_member_rights(ci, &rights, rank_read,
+                                         sizeof(rank_read), stdout) != 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+            break;
+        }
+        if (!tg_gui_window_restrict_dialog(ctx, name, &rights)) {
+            break;
+        }
+        tg_gui_window_paint(state, backend);
+        if (rights == 0UL) {
+            if ((can & TG_GUI_MEMBER_UNBAN) != 0) {
+                what = TG_GUI_MEMBER_UNBAN; /* everything allowed again */
+                done_text = TG_STR(MSG_ST_S_HAS_NO_LIMITS);
+            }
+            break;
+        }
+        tg_locale_format(body, sizeof(body),
+                         TG_STR(MSG_W_HOW_LONG_DO_THE_LIMITS), who);
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_DAY_WEEK_EVER_CANCEL);
+        r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+        if (r < 1L || r > 3L) {
+            break;
+        }
+        seconds = r == 1L ? 86400UL : r == 2L ? 7UL * 86400UL : 0UL;
+        what = TG_GUI_MEMBER_RESTRICT;
+        done_text = TG_STR(MSG_ST_S_IS_RESTRICTED);
+        break;
+    case TG_GUI_CTX_MEMBER_UNBAN:
+        what = TG_GUI_MEMBER_UNBAN;
+        done_text = (can & TG_GUI_MEMBER_REMOVE) != 0
+                        ? TG_STR(MSG_ST_S_HAS_NO_LIMITS)
+                        : TG_STR(MSG_ST_S_MAY_COME_BACK);
+        break;
+    case TG_GUI_CTX_MEMBER_PROMOTE:
+        if (tg_gui_session_chat_kind(tg_gui_side_peer) == 1) {
+            /* a basic group's admins have no rights to choose */
+            tg_locale_format(body, sizeof(body),
+                             TG_STR(MSG_W_MAKE_S_ADMIN_OF_S), who, group);
+            es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_MAKE_ADMIN_CANCEL);
+            if (tg_gui_amiga_easyreq_args(ctx->window, &es) != 1L) {
+                break;
+            }
+        } else {
+            if (tg_gui_session_member_rights(ci, &rights, rank_read,
+                                             sizeof(rank_read),
+                                             stdout) != 0) {
+                tg_gui_window_copy(state->status, sizeof(state->status),
+                                   TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+                break;
+            }
+            if (!tg_gui_window_admin_dialog(
+                    ctx, name, (can & TG_GUI_MEMBER_DISMISS) != 0,
+                    &rights)) {
+                break;
+            }
+            tg_gui_window_copy(rank, sizeof(rank), rank_read);
+            if (!tg_gui_session_members_broadcast() &&
+                !tg_gui_window_text_dialog(ctx, ctx->window,
+                                           TG_STR(MSG_W_ADMIN_RIGHTS),
+                                           TG_STR(MSG_W_ADMIN_TITLE_INFO),
+                                           TG_STR(MSG_W_TITLE_FIELD),
+                                           TG_STR(MSG_W_SAVE), rank,
+                                           sizeof(rank))) {
+                break; /* a group's admin has a title beside the name */
+            }
+        }
+        what = TG_GUI_MEMBER_PROMOTE;
+        done_text = TG_STR(MSG_ST_S_IS_AN_ADMIN);
+        break;
+    case TG_GUI_CTX_MEMBER_DISMISS:
+        tg_locale_format(body, sizeof(body), TG_STR(MSG_W_TAKE_ADMIN_FROM_S),
+                         who);
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_DISMISS_CANCEL);
+        if (tg_gui_amiga_easyreq_args(ctx->window, &es) != 1L) {
+            break;
+        }
+        what = TG_GUI_MEMBER_DISMISS;
+        done_text = TG_STR(MSG_ST_S_IS_NO_ADMIN);
+        break;
+    default:
+        break;
+    }
+    if (what == 0 || (can & what) == 0) {
+        tg_gui_window_paint(state, backend);
+        return; /* cancelled, or nothing this account may do */
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_CHANGING_THE_RIGHTS));
+    tg_gui_window_paint(state, backend);
+    rc = tg_gui_session_member_act(ci, what, rights, seconds, rank, why,
+                                   sizeof(why), stdout);
+    if (rc == 0) {
+        tg_locale_format(said, sizeof(said), done_text, name);
+    } else if (rc == -2 && strcmp(why, "RIGHT_FORBIDDEN") == 0) {
+        tg_gui_window_copy(said, sizeof(said),
+                           TG_STR(MSG_ST_YOU_CANNOT_GIVE_THAT));
+    } else if (rc == -2) {
+        tg_locale_format(said, sizeof(said),
+                         TG_STR(MSG_ST_TELEGRAM_REFUSED_28S), why);
+    } else {
+        tg_gui_window_copy(said, sizeof(said),
+                           TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+    }
+    if (rc == 0) {
+        tg_gui_window_members_load(state, backend); /* as it is now */
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status), said);
     tg_gui_window_paint(state, backend);
 }
 
@@ -21864,6 +22511,12 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                 it == TG_GUI_CTX_CHAT_BLOCK)) {
                         tg_gui_window_contact_row(state, &ctx, ci, it,
                                                   &backend);
+                    } else if (ci >= 0 && ci < state->chat_count &&
+                               state->chats[ci].contact_row &&
+                               it >= TG_GUI_CTX_MEMBER_REMOVE &&
+                               it <= TG_GUI_CTX_MEMBER_DISMISS) {
+                        tg_gui_window_member_act(state, &ctx, ci, it,
+                                                 &backend);
                     } else if (ci >= 0 && ci < state->chat_count &&
                                !state->chats[ci].contact_row &&
                                it == TG_GUI_CTX_CHAT_MEMBERS) {

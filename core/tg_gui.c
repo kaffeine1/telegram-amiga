@@ -8051,6 +8051,40 @@ static int tg_gui_react_choice_count(const tg_gui_state *state)
                : TG_REACTION_DEFAULTS;
 }
 
+/* 0.9: what an admin does to a member, after the person's own lines;
+   can is TG_GUI_MEMBER_* (see tg_gui_session.h): a removed one is let
+   back in, a restricted one has the limits lifted. */
+static void tg_gui_member_items(int can, const char **labels, int *ids,
+                                int *n)
+{
+    if ((can & 1) != 0) { /* TG_GUI_MEMBER_REMOVE */
+        labels[*n] = TG_STR(MSG_G_MEMBER_REMOVE);
+        ids[(*n)++] = TG_GUI_CTX_MEMBER_REMOVE;
+    }
+    if ((can & 2) != 0) { /* BAN */
+        labels[*n] = TG_STR(MSG_G_MEMBER_BAN);
+        ids[(*n)++] = TG_GUI_CTX_MEMBER_BAN;
+    }
+    if ((can & 4) != 0) { /* RESTRICT */
+        labels[*n] = TG_STR(MSG_G_MEMBER_RESTRICT);
+        ids[(*n)++] = TG_GUI_CTX_MEMBER_RESTRICT;
+    }
+    if ((can & 8) != 0) { /* UNBAN: restricted when they may be removed */
+        labels[*n] = (can & 1) != 0 ? TG_STR(MSG_G_MEMBER_LIFT)
+                                    : TG_STR(MSG_G_MEMBER_LET_BACK);
+        ids[(*n)++] = TG_GUI_CTX_MEMBER_UNBAN;
+    }
+    if ((can & 16) != 0) { /* PROMOTE: an admin already when DISMISS */
+        labels[*n] = (can & 32) != 0 ? TG_STR(MSG_G_MEMBER_ADMIN_RIGHTS)
+                                     : TG_STR(MSG_G_MEMBER_MAKE_ADMIN);
+        ids[(*n)++] = TG_GUI_CTX_MEMBER_PROMOTE;
+    }
+    if ((can & 32) != 0) { /* DISMISS */
+        labels[*n] = TG_STR(MSG_G_MEMBER_DISMISS);
+        ids[(*n)++] = TG_GUI_CTX_MEMBER_DISMISS;
+    }
+}
+
 /* Entry i's codepoint, 0 for the arrow. */
 static unsigned long tg_gui_react_choice(const tg_gui_state *state, int i)
 {
@@ -8672,6 +8706,8 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
         ids[n++] = TG_GUI_CTX_CHAT_CONTACT;
         labels[n] = TG_STR(MSG_G_BLOCK);
         ids[n++] = TG_GUI_CTX_CHAT_BLOCK;
+        tg_gui_member_items(state->chats[state->ctx_chat - 1].member_can,
+                            labels, ids, &n);
         return n;
     }
     if (state->ctx_chat > 0 && state->ctx_chat <= state->chat_count) {
@@ -12384,6 +12420,35 @@ static int tg_gui_notify_menu_self_test(void)
         puts("gui self-test: a contact's row has not its own menu");
         return 2;
     }
+    /* a member's row, by what this account may do there: all of it on a
+       restricted member, letting back in alone on a removed one */
+    state->chats[0].member_can = 1 | 2 | 4 | 8 | 16;
+    if (tg_gui_context_items(state, labels, ids) != 8 ||
+        ids[3] != TG_GUI_CTX_MEMBER_REMOVE ||
+        ids[4] != TG_GUI_CTX_MEMBER_BAN ||
+        ids[5] != TG_GUI_CTX_MEMBER_RESTRICT ||
+        ids[6] != TG_GUI_CTX_MEMBER_UNBAN ||
+        strcmp(labels[6], TG_STR(MSG_G_MEMBER_LIFT)) != 0 ||
+        ids[7] != TG_GUI_CTX_MEMBER_PROMOTE ||
+        strcmp(labels[7], TG_STR(MSG_G_MEMBER_MAKE_ADMIN)) != 0) {
+        puts("gui self-test: a member's row has not an admin's lines");
+        return 2;
+    }
+    state->chats[0].member_can = 8;
+    if (tg_gui_context_items(state, labels, ids) != 4 ||
+        ids[3] != TG_GUI_CTX_MEMBER_UNBAN ||
+        strcmp(labels[3], TG_STR(MSG_G_MEMBER_LET_BACK)) != 0) {
+        puts("gui self-test: a removed member is not let back in");
+        return 2;
+    }
+    state->chats[0].member_can = 16 | 32;
+    if (tg_gui_context_items(state, labels, ids) != 5 ||
+        strcmp(labels[3], TG_STR(MSG_G_MEMBER_ADMIN_RIGHTS)) != 0 ||
+        ids[4] != TG_GUI_CTX_MEMBER_DISMISS) {
+        puts("gui self-test: an admin's row has not their rights");
+        return 2;
+    }
+    state->chats[0].member_can = 0;
     state->chats[0].contact_row = 0;
     /* In the Archive the menu leads with the way back, and has no pin;
        its last line, there only, leaves the Archive. */

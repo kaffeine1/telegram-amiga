@@ -716,11 +716,18 @@ Chats
 - Members... in the menu of a group's or channel's row asks which: All,
   Admins, Removed (those an admin took out, for an admin to see) or
   Find... (part of a name). They stand in the sidebar as the contacts
-  do, an owner, admin, restricted or removed one marked after the name;
+  do, an owner, admin, restricted or removed one marked under the name;
   a click opens the chat with that person, ESC goes back. Groups in
   common... in a person's row menu lists the groups and channels you
   share with them. The text client has /members (/members admins,
   /members removed, /members name) and /common.
+- In a group or channel you run, a member's row menu has what an admin
+  does: Remove..., Keep out for a time... (a day, a week, a month),
+  Restrict... (switches for what they may still send, then for how
+  long), Let back in or Lift restrictions, Make admin... or Admin
+  rights... (switches for the rights you hold yourself, and in a group
+  a title shown beside the name) and Dismiss admin... Each asks first,
+  then the list is read again. In the window only.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1174,11 +1181,19 @@ Chat
   quali: Tutti, Admin, Rimossi (chi un admin ha tolto, lo vede un
   admin) o Cerca... (parte di un nome). Stanno nella colonna di
   sinistra come la rubrica, con proprietario, admin, limitato o rimosso
-  scritto dopo il nome; un clic apre la chat con quella persona, ESC
+  scritto sotto il nome; un clic apre la chat con quella persona, ESC
   torna. Gruppi in comune... nel menu della riga di una persona elenca
   i gruppi e i canali che avete in comune. Il client testuale ha
   /members (/members admins, /members removed, /members nome) e
   /common.
+- In un gruppo o canale che gestisci, il menu della riga di un membro
+  ha quello che fa un admin: Rimuovi..., Tieni fuori per un po'... (un
+  giorno, una settimana, un mese), Limita... (interruttori per cio'
+  che puo' ancora mandare, poi per quanto), Riammetti o Togli i
+  limiti, Nomina admin... o Diritti di admin... (interruttori per i
+  diritti che hai tu, e in un gruppo un titolo accanto al nome) e
+  Togli da admin... Ognuno chiede prima, poi l'elenco si rilegge. Solo
+  nella finestra.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.

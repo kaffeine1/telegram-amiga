@@ -965,6 +965,34 @@ int tg_gui_session_common_run(unsigned long peer_index, char *why,
 /* 0.9: the role of the k-th row of a members list (owner, admin,
    restricted, removed), Latin-1; "" for a plain member or another list. */
 const char *tg_gui_session_search_role(int k);
+/* 0.9: a member's rights, for the rows of a members list. What this
+   account may do to the k-th row's person (TG_GUI_MEMBER_* or'd, 0 when
+   nothing): */
+#define TG_GUI_MEMBER_REMOVE 1    /* out of the group */
+#define TG_GUI_MEMBER_BAN 2       /* out for a time */
+#define TG_GUI_MEMBER_RESTRICT 4  /* may send less, for a time */
+#define TG_GUI_MEMBER_UNBAN 8     /* let back in, restriction lifted */
+#define TG_GUI_MEMBER_PROMOTE 16  /* made admin, or an admin's rights */
+#define TG_GUI_MEMBER_DISMISS 32  /* an admin no more */
+int tg_gui_session_member_can(int k);
+/* 1 when the list is of a channel, 0 of a group. */
+int tg_gui_session_members_broadcast(void);
+/* This account's own admin rights there (TG_MTPROTO_ADMIN_*, all for the
+   owner). */
+unsigned long tg_gui_session_members_my_rights(void);
+/* The k-th row's rights read again from Telegram, and an admin's title
+   (Latin-1). 0 = read. */
+int tg_gui_session_member_rights(int k, unsigned long *rights,
+                                 char *rank_latin1, unsigned long rank_size,
+                                 FILE *stream);
+/* Do one TG_GUI_MEMBER_* to the k-th row's person: rights for a
+   restriction (TG_MTPROTO_BAN_*) or an admin (TG_MTPROTO_ADMIN_*), how
+   many seconds a ban or restriction lasts (0 = for ever), an admin's
+   title. 0 = done, -1 no answer, -2 refused (why). */
+int tg_gui_session_member_act(int k, int what, unsigned long rights,
+                              unsigned long seconds, const char *rank_latin1,
+                              char *why, unsigned long why_size,
+                              FILE *stream);
 int tg_gui_session_search_count(void);
 const char *tg_gui_session_search_name(int index);
 /* The peer of the index-th result, for its picture: 0 = given. */

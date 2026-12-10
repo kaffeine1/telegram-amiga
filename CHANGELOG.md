@@ -19,6 +19,18 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   list comes from channels.getParticipants, a basic group's from its
   full chat. The text client has /members [admins|removed|name] and
   /common. The first step of the 0.9 plan in ROADMAP.md.
+- A member's rights, the second step: in a group or channel this
+  account runs, a member's row of the members list has Remove...,
+  Keep out for a time... (a day, a week, a month), Restrict... (what
+  they may still send, switch by switch, for a day, a week or for
+  ever), Let back in / Lift restrictions, Make admin... / Admin
+  rights... (the rights this account holds, switch by switch; a
+  group's admin gets a title) and Dismiss admin..., offered by this
+  account's own role and rights (read once a group with
+  channels.getParticipant). channels.editBanned and channels.editAdmin
+  in supergroups and channels, messages.deleteChatUser and
+  messages.editChatAdmin in basic groups. An admin's title is read
+  again before their rights change, so it is kept.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

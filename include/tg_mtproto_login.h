@@ -557,6 +557,12 @@ typedef struct tg_mtproto_peer_cache_entry {
     /* In a members list (0.9): TG_MTPROTO_ROLE_*, what the person is in
        that group. In memory only. */
     int member_role;
+    /* 0.9: an admin's or the owner's chatAdminRights flags (with
+       TG_MTPROTO_MEMBER_CAN_EDIT when this account may change them), a
+       restricted or removed one's chatBannedRights flags and until when
+       (0 = for ever). */
+    unsigned long member_rights;
+    unsigned long member_until;
     char title[128];
     char username[96];
     /* Avatar v1: profile-photo id/dc + inline stripped thumb, captured from
@@ -1118,6 +1124,44 @@ int tg_mtproto_parse_user_full_person(unsigned long constructor,
 #define TG_MTPROTO_ROLE_OWNER 2
 #define TG_MTPROTO_ROLE_RESTRICTED 3
 #define TG_MTPROTO_ROLE_REMOVED 4
+
+/* chatAdminRights flags (layer 214) */
+#define TG_MTPROTO_ADMIN_CHANGE_INFO 0x00001UL
+#define TG_MTPROTO_ADMIN_POST_MESSAGES 0x00002UL
+#define TG_MTPROTO_ADMIN_EDIT_MESSAGES 0x00004UL
+#define TG_MTPROTO_ADMIN_DELETE_MESSAGES 0x00008UL
+#define TG_MTPROTO_ADMIN_BAN_USERS 0x00010UL
+#define TG_MTPROTO_ADMIN_INVITE_USERS 0x00020UL
+#define TG_MTPROTO_ADMIN_PIN_MESSAGES 0x00080UL
+#define TG_MTPROTO_ADMIN_ADD_ADMINS 0x00200UL
+#define TG_MTPROTO_ADMIN_ANONYMOUS 0x00400UL
+#define TG_MTPROTO_ADMIN_MANAGE_CALL 0x00800UL
+#define TG_MTPROTO_ADMIN_OTHER 0x01000UL
+#define TG_MTPROTO_ADMIN_MANAGE_TOPICS 0x02000UL
+/* not a Telegram flag: channelParticipantAdmin's can_edit, kept beside */
+#define TG_MTPROTO_MEMBER_CAN_EDIT 0x80000000UL
+
+/* chatBannedRights flags (layer 214): what is taken away */
+#define TG_MTPROTO_BAN_VIEW_MESSAGES 0x0000001UL
+#define TG_MTPROTO_BAN_SEND_MESSAGES 0x0000002UL
+#define TG_MTPROTO_BAN_SEND_MEDIA 0x0000004UL
+#define TG_MTPROTO_BAN_SEND_STICKERS 0x0000008UL
+#define TG_MTPROTO_BAN_SEND_GIFS 0x0000010UL
+#define TG_MTPROTO_BAN_SEND_GAMES 0x0000020UL
+#define TG_MTPROTO_BAN_SEND_INLINE 0x0000040UL
+#define TG_MTPROTO_BAN_EMBED_LINKS 0x0000080UL
+#define TG_MTPROTO_BAN_SEND_POLLS 0x0000100UL
+#define TG_MTPROTO_BAN_CHANGE_INFO 0x0000400UL
+#define TG_MTPROTO_BAN_INVITE_USERS 0x0008000UL
+#define TG_MTPROTO_BAN_PIN_MESSAGES 0x0020000UL
+#define TG_MTPROTO_BAN_MANAGE_TOPICS 0x0040000UL
+#define TG_MTPROTO_BAN_SEND_PHOTOS 0x0080000UL
+#define TG_MTPROTO_BAN_SEND_VIDEOS 0x0100000UL
+#define TG_MTPROTO_BAN_SEND_ROUNDVIDEOS 0x0200000UL
+#define TG_MTPROTO_BAN_SEND_AUDIOS 0x0400000UL
+#define TG_MTPROTO_BAN_SEND_VOICES 0x0800000UL
+#define TG_MTPROTO_BAN_SEND_DOCS 0x1000000UL
+#define TG_MTPROTO_BAN_SEND_PLAIN 0x2000000UL
 tg_mtproto_tl_status tg_mtproto_build_channels_get_members(
     tg_mtproto_tl_writer *writer, unsigned long channel_id_hi,
     unsigned long channel_id_lo, unsigned long access_hash_hi,
@@ -1130,6 +1174,55 @@ tg_mtproto_tl_status tg_mtproto_build_messages_get_common_chats(
 /* channels.channelParticipants or a basic group's messages.chatFull: the
    people, in Telegram's order, each with member_role; total_dialog_count
    holds how many the group has. */
+/* 0.9 member rights. channels.editBanned#96e6cd81: take rights away from
+   a person in a supergroup or channel until a date (0 = for ever; flags 0
+   gives them all back); BAN_VIEW_MESSAGES puts them out. */
+tg_mtproto_tl_status tg_mtproto_build_channels_edit_banned(
+    tg_mtproto_tl_writer *writer, unsigned long channel_id_hi,
+    unsigned long channel_id_lo, unsigned long channel_hash_hi,
+    unsigned long channel_hash_lo, unsigned long user_id_hi,
+    unsigned long user_id_lo, unsigned long user_hash_hi,
+    unsigned long user_hash_lo, unsigned long banned_flags,
+    unsigned long until_date);
+/* channels.editAdmin#d33c8902: an admin's rights (flags 0 = no admin any
+   more) and title (rank, may be empty). */
+tg_mtproto_tl_status tg_mtproto_build_channels_edit_admin(
+    tg_mtproto_tl_writer *writer, unsigned long channel_id_hi,
+    unsigned long channel_id_lo, unsigned long channel_hash_hi,
+    unsigned long channel_hash_lo, unsigned long user_id_hi,
+    unsigned long user_id_lo, unsigned long user_hash_hi,
+    unsigned long user_hash_lo, unsigned long admin_flags,
+    const char *rank_utf8);
+/* messages.deleteChatUser#a2185cab: out of a basic group. */
+tg_mtproto_tl_status tg_mtproto_build_messages_delete_chat_user(
+    tg_mtproto_tl_writer *writer, unsigned long chat_id_hi,
+    unsigned long chat_id_lo, unsigned long user_id_hi,
+    unsigned long user_id_lo, unsigned long user_hash_hi,
+    unsigned long user_hash_lo);
+/* messages.editChatAdmin#a85bd1c2: admin of a basic group or not. */
+tg_mtproto_tl_status tg_mtproto_build_messages_edit_chat_admin(
+    tg_mtproto_tl_writer *writer, unsigned long chat_id_hi,
+    unsigned long chat_id_lo, unsigned long user_id_hi,
+    unsigned long user_id_lo, unsigned long user_hash_hi,
+    unsigned long user_hash_lo, int is_admin);
+/* channels.getParticipant#a0ab6cc6: what a person (user id 0: this
+   account, inputPeerSelf) is in a supergroup or channel. */
+tg_mtproto_tl_status tg_mtproto_build_channels_get_participant(
+    tg_mtproto_tl_writer *writer, unsigned long channel_id_hi,
+    unsigned long channel_id_lo, unsigned long channel_hash_hi,
+    unsigned long channel_hash_lo, unsigned long user_id_hi,
+    unsigned long user_id_lo, unsigned long user_hash_hi,
+    unsigned long user_hash_lo);
+/* Its answer, channels.channelParticipant#dfb80317: the role
+   (TG_MTPROTO_ROLE_*, -1 for one not in it) and the rights as in a
+   members list entry, an admin's title (UTF-8, when rank is given);
+   broadcast 1 for a channel, 0 for a supergroup (from the channel object
+   after it). */
+tg_mtproto_tl_status tg_mtproto_parse_participant(
+    unsigned long constructor, const unsigned char *body,
+    unsigned long body_length, int *role, unsigned long *rights,
+    int *broadcast, char *rank, unsigned long rank_size);
+
 tg_mtproto_tl_status tg_mtproto_parse_members(unsigned long constructor,
                                               const unsigned char *body,
                                               unsigned long body_length,

@@ -1203,6 +1203,14 @@
 #define MSG_RQ_MEMBERS_STR "Members"
 #define MSG_RQ_ALL_ADMINS_REMOVED_FIND_CANCEL 672
 #define MSG_RQ_ALL_ADMINS_REMOVED_FIND_CANCEL_STR "All|Admins|Removed|Find...|Cancel"
+#define MSG_RQ_DAY_WEEK_MONTH_CANCEL 673
+#define MSG_RQ_DAY_WEEK_MONTH_CANCEL_STR "A day|A week|A month|Cancel"
+#define MSG_RQ_DAY_WEEK_EVER_CANCEL 674
+#define MSG_RQ_DAY_WEEK_EVER_CANCEL_STR "A day|A week|For ever|Cancel"
+#define MSG_RQ_MAKE_ADMIN_CANCEL 675
+#define MSG_RQ_MAKE_ADMIN_CANCEL_STR "Make admin|Cancel"
+#define MSG_RQ_DISMISS_CANCEL 676
+#define MSG_RQ_DISMISS_CANCEL_STR "Dismiss|Cancel"
 #define MSG_ABOUT_TITLE 800
 #define MSG_ABOUT_TITLE_STR "About Amigram"
 #define MSG_ABOUT_BODY 801
@@ -1387,6 +1395,68 @@
 #define MSG_W_NAME_FIELD_STR "Name"
 #define MSG_W_FIND 984
 #define MSG_W_FIND_STR "Find"
+#define MSG_W_REMOVE_S_FROM_S 985
+#define MSG_W_REMOVE_S_FROM_S_STR "Remove %s from %s?"
+#define MSG_W_KEEP_S_OUT_OF_S 986
+#define MSG_W_KEEP_S_OUT_OF_S_STR "For how long is %s kept out of %s?"
+#define MSG_W_HOW_LONG_DO_THE_LIMITS 987
+#define MSG_W_HOW_LONG_DO_THE_LIMITS_STR "How long do the limits on %s last?"
+#define MSG_W_MAKE_S_ADMIN_OF_S 988
+#define MSG_W_MAKE_S_ADMIN_OF_S_STR "Make %s an admin of %s?"
+#define MSG_W_TAKE_ADMIN_FROM_S 989
+#define MSG_W_TAKE_ADMIN_FROM_S_STR "Take the admin rights away from %s?"
+#define MSG_W_RESTRICT 990
+#define MSG_W_RESTRICT_STR "Restrict"
+#define MSG_W_ADMIN_RIGHTS 991
+#define MSG_W_ADMIN_RIGHTS_STR "Admin rights"
+#define MSG_W_WHAT_S_MAY_SEND 992
+#define MSG_W_WHAT_S_MAY_SEND_STR "What %s may send:"
+#define MSG_W_WHAT_S_MAY_DO 993
+#define MSG_W_WHAT_S_MAY_DO_STR "What %s may do as admin:"
+#define MSG_W_SAVE 994
+#define MSG_W_SAVE_STR "Save"
+#define MSG_W_R_TEXT 995
+#define MSG_W_R_TEXT_STR "Text messages"
+#define MSG_W_R_PHOTOS 996
+#define MSG_W_R_PHOTOS_STR "Photos"
+#define MSG_W_R_VIDEOS 997
+#define MSG_W_R_VIDEOS_STR "Videos"
+#define MSG_W_R_FILES 998
+#define MSG_W_R_FILES_STR "Files"
+#define MSG_W_R_VOICE 999
+#define MSG_W_R_VOICE_STR "Voice messages and music"
+#define MSG_W_R_STICKERS 1000
+#define MSG_W_R_STICKERS_STR "Stickers and GIFs"
+#define MSG_W_R_POLLS 1001
+#define MSG_W_R_POLLS_STR "Polls"
+#define MSG_W_R_LINKS 1002
+#define MSG_W_R_LINKS_STR "Link previews"
+#define MSG_W_A_INFO 1003
+#define MSG_W_A_INFO_STR "Change the name and picture"
+#define MSG_W_A_POST 1004
+#define MSG_W_A_POST_STR "Post messages"
+#define MSG_W_A_EDIT 1005
+#define MSG_W_A_EDIT_STR "Edit others' messages"
+#define MSG_W_A_DELETE 1006
+#define MSG_W_A_DELETE_STR "Delete others' messages"
+#define MSG_W_A_BAN 1007
+#define MSG_W_A_BAN_STR "Remove and restrict members"
+#define MSG_W_A_INVITE 1008
+#define MSG_W_A_INVITE_STR "Invite people"
+#define MSG_W_A_PIN 1009
+#define MSG_W_A_PIN_STR "Pin messages"
+#define MSG_W_A_TOPICS 1010
+#define MSG_W_A_TOPICS_STR "Manage topics"
+#define MSG_W_A_CALLS 1011
+#define MSG_W_A_CALLS_STR "Manage video chats"
+#define MSG_W_A_ANON 1012
+#define MSG_W_A_ANON_STR "Stay anonymous"
+#define MSG_W_A_ADMINS 1013
+#define MSG_W_A_ADMINS_STR "Make other admins"
+#define MSG_W_ADMIN_TITLE_INFO 1014
+#define MSG_W_ADMIN_TITLE_INFO_STR "A title beside the name (may stay empty)"
+#define MSG_W_TITLE_FIELD 1015
+#define MSG_W_TITLE_FIELD_STR "Title:"
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301
@@ -1753,6 +1823,22 @@
 #define MSG_G_MEMBERS_STR "Members..."
 #define MSG_G_GROUPS_IN_COMMON 1482
 #define MSG_G_GROUPS_IN_COMMON_STR "Groups in common..."
+#define MSG_G_MEMBER_REMOVE 1483
+#define MSG_G_MEMBER_REMOVE_STR "Remove..."
+#define MSG_G_MEMBER_BAN 1484
+#define MSG_G_MEMBER_BAN_STR "Keep out for a time..."
+#define MSG_G_MEMBER_RESTRICT 1485
+#define MSG_G_MEMBER_RESTRICT_STR "Restrict..."
+#define MSG_G_MEMBER_LET_BACK 1486
+#define MSG_G_MEMBER_LET_BACK_STR "Let back in"
+#define MSG_G_MEMBER_LIFT 1487
+#define MSG_G_MEMBER_LIFT_STR "Lift restrictions"
+#define MSG_G_MEMBER_MAKE_ADMIN 1488
+#define MSG_G_MEMBER_MAKE_ADMIN_STR "Make admin..."
+#define MSG_G_MEMBER_ADMIN_RIGHTS 1489
+#define MSG_G_MEMBER_ADMIN_RIGHTS_STR "Admin rights..."
+#define MSG_G_MEMBER_DISMISS 1490
+#define MSG_G_MEMBER_DISMISS_STR "Dismiss admin..."
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601
@@ -3151,8 +3237,24 @@
 #define MSG_ST_GROUPS_IN_COMMON_CLICK_ONE_STR "Groups in common: click one, ESC back"
 #define MSG_ST_ONLY_AN_ADMIN_SEES_THAT 4006
 #define MSG_ST_ONLY_AN_ADMIN_SEES_THAT_STR "Only an admin of the group sees that"
+#define MSG_ST_S_IS_OUT 4007
+#define MSG_ST_S_IS_OUT_STR "%s is out."
+#define MSG_ST_S_IS_RESTRICTED 4008
+#define MSG_ST_S_IS_RESTRICTED_STR "%s has limits now."
+#define MSG_ST_S_MAY_COME_BACK 4009
+#define MSG_ST_S_MAY_COME_BACK_STR "%s may come back."
+#define MSG_ST_S_HAS_NO_LIMITS 4010
+#define MSG_ST_S_HAS_NO_LIMITS_STR "%s has no limits now."
+#define MSG_ST_S_IS_AN_ADMIN 4011
+#define MSG_ST_S_IS_AN_ADMIN_STR "%s is an admin."
+#define MSG_ST_S_IS_NO_ADMIN 4012
+#define MSG_ST_S_IS_NO_ADMIN_STR "%s is no admin now."
+#define MSG_ST_YOU_CANNOT_GIVE_THAT 4013
+#define MSG_ST_YOU_CANNOT_GIVE_THAT_STR "You cannot give rights you have not."
+#define MSG_ST_CHANGING_THE_RIGHTS 4014
+#define MSG_ST_CHANGING_THE_RIGHTS_STR "Changing the rights..."
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4006
+#define TG_STRINGS_ID_MAX 4014
 
 #endif

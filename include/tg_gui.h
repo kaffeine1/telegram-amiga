@@ -330,6 +330,8 @@ typedef struct tg_gui_chat {
     int flash;                /* a notification landed since last opened: blink the badge */
     int pinned;               /* pinned on Telegram: first in the list, pin mark */
     int contact_row;          /* a row of the address book (Contacts...) */
+    int member_can;           /* 0.9, a members list's row: what this
+                                 account may do to them (TG_GUI_MEMBER_*) */
     int unread_mark;          /* marked as unread: an empty badge when unread is 0 */
     int draft;                /* preview is this chat's draft: "Draft:" before it */
     int muted;                /* muted on Telegram: a dim badge, or the mute mark */
@@ -1307,6 +1309,15 @@ int tg_gui_context_menu_measure(const tg_gui_state *state,
 #define TG_GUI_CTX_CHAT_MEMBERS 41
 #define TG_GUI_CTX_CHAT_COMMON \
     (TG_GUI_CTX_REACTION_FIRST + TG_GUI_REACT_CHOICES_MAX)
+/* 0.9, a member's row of a members list, by what this account may do:
+   Remove..., Ban for a time..., Restrict..., Let back in / Lift
+   restrictions, Make admin... / Admin rights..., Dismiss admin. */
+#define TG_GUI_CTX_MEMBER_REMOVE (TG_GUI_CTX_CHAT_COMMON + 1)
+#define TG_GUI_CTX_MEMBER_BAN (TG_GUI_CTX_CHAT_COMMON + 2)
+#define TG_GUI_CTX_MEMBER_RESTRICT (TG_GUI_CTX_CHAT_COMMON + 3)
+#define TG_GUI_CTX_MEMBER_UNBAN (TG_GUI_CTX_CHAT_COMMON + 4)
+#define TG_GUI_CTX_MEMBER_PROMOTE (TG_GUI_CTX_CHAT_COMMON + 5)
+#define TG_GUI_CTX_MEMBER_DISMISS (TG_GUI_CTX_CHAT_COMMON + 6)
 /* The index of the sidebar row "More results...", under the hits of a
    search inside a chat: no message has this id. */
 #define TG_GUI_MORE_HITS_INDEX 0xfffffffeUL

@@ -38941,6 +38941,60 @@ static int tg_gui_members_name_has(const char *name, const char *text)
 }
 
 #if !defined(TG_NO_GUI)
+/* 0.9: the group of the last members list and what this account is in
+   it, for what its rows' menu offers. */
+static unsigned long tg_gui_members_peer;  /* cache index, 0 = none */
+static unsigned long tg_gui_members_pc;
+static unsigned long tg_gui_members_ph;
+static unsigned long tg_gui_members_pl;
+static unsigned long tg_gui_members_ahh;
+static unsigned long tg_gui_members_ahl;
+static int tg_gui_members_broadcast;
+static int tg_gui_members_me = -1;         /* TG_MTPROTO_ROLE_*, -1 none */
+static unsigned long tg_gui_members_my_rights;
+static unsigned long tg_gui_members_me_of; /* whose list "me" is of */
+
+/* What this account is in the supergroup or channel of the list, asked
+   once a group (channels.getParticipant with inputPeerSelf). */
+static void tg_gui_members_ask_me(FILE *quiet)
+{
+    static unsigned char query[64];
+    static const char label[] = "gui channels.getParticipant";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int role = -1;
+    int broadcast = 0;
+    unsigned long rights = 0UL;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_channels_get_participant(
+            &writer, tg_gui_members_ph, tg_gui_members_pl,
+            tg_gui_members_ahh, tg_gui_members_ahl, 0UL, 0UL, 0UL, 0UL) !=
+        TG_MTPROTO_TL_OK) {
+        return;
+    }
+    switch (tg_gui_session_peer_request(query, writer.length, &result,
+                                        label, 0, 0UL, quiet)) {
+    case 0:
+        if (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+            tg_mtproto_parse_participant(
+                result.result_constructor, result.result_body,
+                result.result_body_length, &role, &rights, &broadcast, 0,
+                0UL) != TG_MTPROTO_TL_OK) {
+            return; /* asked again with the next list */
+        }
+        break;
+    case 1:
+        break; /* not in it (USER_NOT_PARTICIPANT): nothing to do there */
+    default:
+        return;
+    }
+    tg_gui_members_me = role;
+    tg_gui_members_my_rights = rights;
+    tg_gui_members_broadcast = broadcast;
+    tg_gui_members_me_of = tg_gui_members_peer;
+}
+
 /* Public: the members of the group or channel at this cache index in the
    online picker's place (tg_gui_session_search_name / _open_result as for
    a search), filtered as TG_MTPROTO_MEMBERS_* says; a basic group, which
@@ -39029,6 +39083,32 @@ int tg_gui_session_members_run(unsigned long peer_index, int filter,
              TG_MTPROTO_TL_OK)) {
         rc = 2;
     }
+    if (rc == 0) {
+        if (tg_gui_members_peer != peer_index) {
+            tg_gui_members_me_of = 0UL; /* another group: asked again */
+        }
+        tg_gui_members_peer = peer_index;
+        tg_gui_members_pc = pc;
+        tg_gui_members_ph = ph;
+        tg_gui_members_pl = pl;
+        tg_gui_members_ahh = ahh;
+        tg_gui_members_ahl = ahl;
+        if (pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) {
+            /* a basic group's whole list says it */
+            tg_gui_members_me = -1;
+            tg_gui_members_my_rights = 0UL;
+            tg_gui_members_broadcast = 0;
+            for (i = 0UL; i < tg_gui_search_results.count; ++i) {
+                if (tg_gui_search_results.entries[i].is_self) {
+                    tg_gui_members_me =
+                        tg_gui_search_results.entries[i].member_role;
+                }
+            }
+            tg_gui_members_me_of = peer_index;
+        } else if (tg_gui_members_me_of != peer_index) {
+            tg_gui_members_ask_me(quiet);
+        }
+    }
     tg_net_set_connect_timeout_seconds(prev_timeout);
     tg_mtproto_close_quiet_stream(quiet, stream);
     if (rc != 0) {
@@ -39100,6 +39180,265 @@ const char *tg_gui_session_search_role(int k)
          : role == TG_MTPROTO_ROLE_RESTRICTED ? TG_STR(MSG_S_ROLE_RESTRICTED)
          : role == TG_MTPROTO_ROLE_REMOVED ? TG_STR(MSG_S_ROLE_REMOVED)
                                            : "";
+}
+
+/* The k-th row of the members list, 0 when there is none. */
+static tg_mtproto_peer_cache_entry *tg_gui_members_row(int k)
+{
+    if (tg_gui_members_peer == 0UL || k < 0 ||
+        k >= tg_gui_search_openable_n) {
+        return 0;
+    }
+    return &tg_gui_search_results.entries[tg_gui_search_openable_idx[k]];
+}
+
+/* Public: what this account may do to the person of the k-th row of the
+   members list, TG_GUI_MEMBER_* or'd; 0 for any other list, for the
+   owner, for itself and in a group it does not run. */
+int tg_gui_session_member_can(int k)
+{
+    const tg_mtproto_peer_cache_entry *e = tg_gui_members_row(k);
+    int me = tg_gui_members_me;
+    int owner = me == TG_MTPROTO_ROLE_OWNER;
+    int can_ban;
+    int can_promote;
+    int out;
+
+    if (e == 0 || e->is_self || tg_gui_members_me_of != tg_gui_members_peer ||
+        e->peer_constructor != TG_MTPROTO_PEER_USER_CONSTRUCTOR ||
+        e->member_role == TG_MTPROTO_ROLE_OWNER ||
+        (me != TG_MTPROTO_ROLE_OWNER && me != TG_MTPROTO_ROLE_ADMIN)) {
+        return 0;
+    }
+    if (tg_gui_members_pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) {
+        /* a basic group: out, or admin and back; the owner makes admins,
+           an admin puts out who is not one */
+        if (e->member_role == TG_MTPROTO_ROLE_ADMIN) {
+            return owner ? TG_GUI_MEMBER_REMOVE | TG_GUI_MEMBER_DISMISS : 0;
+        }
+        return TG_GUI_MEMBER_REMOVE | (owner ? TG_GUI_MEMBER_PROMOTE : 0);
+    }
+    /* another admin only by the owner or by who made them */
+    if (e->member_role == TG_MTPROTO_ROLE_ADMIN && !owner &&
+        (e->member_rights & TG_MTPROTO_MEMBER_CAN_EDIT) == 0UL) {
+        return 0;
+    }
+    can_ban = owner ||
+              (tg_gui_members_my_rights & TG_MTPROTO_ADMIN_BAN_USERS) != 0UL;
+    can_promote = owner || (tg_gui_members_my_rights &
+                            TG_MTPROTO_ADMIN_ADD_ADMINS) != 0UL;
+    out = 0;
+    if (e->member_role == TG_MTPROTO_ROLE_REMOVED) {
+        return can_ban ? TG_GUI_MEMBER_UNBAN : 0;
+    }
+    if (can_ban && e->member_role != TG_MTPROTO_ROLE_ADMIN) {
+        out |= TG_GUI_MEMBER_REMOVE | TG_GUI_MEMBER_BAN;
+        if (!tg_gui_members_broadcast) {
+            out |= TG_GUI_MEMBER_RESTRICT; /* a channel's readers send not */
+        }
+        if (e->member_role == TG_MTPROTO_ROLE_RESTRICTED) {
+            out |= TG_GUI_MEMBER_UNBAN;
+        }
+    }
+    if (can_promote && e->member_role != TG_MTPROTO_ROLE_RESTRICTED) {
+        out |= TG_GUI_MEMBER_PROMOTE;
+        if (e->member_role == TG_MTPROTO_ROLE_ADMIN) {
+            out |= TG_GUI_MEMBER_DISMISS;
+        }
+    }
+    return out;
+}
+
+/* Public: 1 when the members list is of a channel (its admins' rights are
+   a channel's: post, edit), 0 for a group. */
+int tg_gui_session_members_broadcast(void)
+{
+    return tg_gui_members_broadcast;
+}
+
+/* Public: this account's own admin rights in the group of the list (all
+   for its owner): an admin gives no more than they have. */
+unsigned long tg_gui_session_members_my_rights(void)
+{
+    return tg_gui_members_me == TG_MTPROTO_ROLE_OWNER
+               ? 0x7fffffffUL
+               : tg_gui_members_my_rights & ~TG_MTPROTO_MEMBER_CAN_EDIT;
+}
+
+/* Public: the k-th row's rights as Telegram has them now, read again for
+   the dialog: an admin's rights and title (Latin-1), a restricted one's
+   lost rights. A basic group's are what the list said. 0 = read. */
+int tg_gui_session_member_rights(int k, unsigned long *rights,
+                                 char *rank_latin1, unsigned long rank_size,
+                                 FILE *stream)
+{
+    static unsigned char query[96];
+    static const char label[] = "gui channels.getParticipant";
+    static char rank[64];
+    tg_mtproto_peer_cache_entry *e = tg_gui_members_row(k);
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    int role = -1;
+    int broadcast = 0;
+    FILE *quiet;
+    int rc;
+
+    if (rights == 0 || rank_latin1 == 0 || rank_size == 0UL || e == 0 ||
+        !tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    *rights = e->member_rights & ~TG_MTPROTO_MEMBER_CAN_EDIT;
+    rank_latin1[0] = '\0';
+    if (tg_gui_members_pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) {
+        return 0;
+    }
+    rank[0] = '\0';
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_channels_get_participant(
+            &writer, tg_gui_members_ph, tg_gui_members_pl,
+            tg_gui_members_ahh, tg_gui_members_ahl, e->id_hi, e->id_lo,
+            e->access_hash_hi, e->access_hash_lo) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     0, 0UL, quiet);
+    if (rc == 0 &&
+        (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+         tg_mtproto_parse_participant(
+             result.result_constructor, result.result_body,
+             result.result_body_length, &role, rights, &broadcast, rank,
+             sizeof(rank)) != TG_MTPROTO_TL_OK)) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0) {
+        return -1;
+    }
+    *rights &= ~TG_MTPROTO_MEMBER_CAN_EDIT;
+    if (role != TG_MTPROTO_ROLE_ADMIN && role != TG_MTPROTO_ROLE_RESTRICTED &&
+        role != TG_MTPROTO_ROLE_REMOVED) {
+        *rights = 0UL; /* a plain member now */
+    }
+    tg_mtproto_cache_text_to_display(rank, rank_latin1, rank_size);
+    return 0;
+}
+
+/* Public: do TG_GUI_MEMBER_* (one) to the person of the k-th row:
+   rights are what a restriction takes away or an admin's rights, seconds
+   how long a ban or a restriction lasts (0 = for ever), rank an admin's
+   title (Latin-1, may be empty). 0 = done, -1 no answer, -2 refused (the
+   reason in why). */
+int tg_gui_session_member_act(int k, int what, unsigned long rights,
+                              unsigned long seconds, const char *rank_latin1,
+                              char *why, unsigned long why_size,
+                              FILE *stream)
+{
+    static unsigned char query[160];
+    static char rank[80];
+    static const char label[] = "gui member rights";
+    const tg_mtproto_peer_cache_entry *e = tg_gui_members_row(k);
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    unsigned long until = 0UL;
+    int chat = tg_gui_members_pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR;
+    tg_mtproto_tl_status built;
+    FILE *quiet;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (e == 0 || !tg_gui_session_state.open || stream == 0 ||
+        (tg_gui_session_member_can(k) & what) == 0) {
+        return -1;
+    }
+    if (seconds > 0UL) {
+        until = tg_gui_session_server_time();
+        if (until == 0UL) {
+            return -1; /* no clock: "for a day" would be for ever */
+        }
+        until += seconds;
+    }
+    rank[0] = '\0';
+    if (rank_latin1 != 0) {
+        strncpy(rank, rank_latin1, sizeof(rank) - 1U);
+        rank[sizeof(rank) - 1U] = '\0';
+#if TG_MTPROTO_DISPLAY_LATIN1
+        {
+            static char u[80];
+
+            if (tg_mtproto_latin1_to_utf8(rank, u, sizeof(u))) {
+                strncpy(rank, u, sizeof(rank) - 1U);
+                rank[sizeof(rank) - 1U] = '\0';
+            }
+        }
+#endif
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    switch (what) {
+    case TG_GUI_MEMBER_REMOVE:
+        built = chat ? tg_mtproto_build_messages_delete_chat_user(
+                           &writer, tg_gui_members_ph, tg_gui_members_pl,
+                           e->id_hi, e->id_lo, e->access_hash_hi,
+                           e->access_hash_lo)
+                     : tg_mtproto_build_channels_edit_banned(
+                           &writer, tg_gui_members_ph, tg_gui_members_pl,
+                           tg_gui_members_ahh, tg_gui_members_ahl, e->id_hi,
+                           e->id_lo, e->access_hash_hi, e->access_hash_lo,
+                           TG_MTPROTO_BAN_VIEW_MESSAGES, 0UL);
+        break;
+    case TG_GUI_MEMBER_BAN:
+        rights = TG_MTPROTO_BAN_VIEW_MESSAGES;
+        /* fall through */
+    case TG_GUI_MEMBER_RESTRICT:
+    case TG_GUI_MEMBER_UNBAN:
+        built = tg_mtproto_build_channels_edit_banned(
+            &writer, tg_gui_members_ph, tg_gui_members_pl,
+            tg_gui_members_ahh, tg_gui_members_ahl, e->id_hi, e->id_lo,
+            e->access_hash_hi, e->access_hash_lo,
+            what == TG_GUI_MEMBER_UNBAN ? 0UL : rights,
+            what == TG_GUI_MEMBER_UNBAN ? 0UL : until);
+        break;
+    case TG_GUI_MEMBER_PROMOTE:
+    case TG_GUI_MEMBER_DISMISS:
+        built = chat ? tg_mtproto_build_messages_edit_chat_admin(
+                           &writer, tg_gui_members_ph, tg_gui_members_pl,
+                           e->id_hi, e->id_lo, e->access_hash_hi,
+                           e->access_hash_lo, what == TG_GUI_MEMBER_PROMOTE)
+                     : tg_mtproto_build_channels_edit_admin(
+                           &writer, tg_gui_members_ph, tg_gui_members_pl,
+                           tg_gui_members_ahh, tg_gui_members_ahl, e->id_hi,
+                           e->id_lo, e->access_hash_hi, e->access_hash_lo,
+                           what == TG_GUI_MEMBER_PROMOTE
+                               ? rights & ~TG_MTPROTO_MEMBER_CAN_EDIT
+                               : 0UL,
+                           what == TG_GUI_MEMBER_PROMOTE ? rank : "");
+        break;
+    default:
+        return -1;
+    }
+    if (built != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    /* the answer (Updates, a Bool) brings the service message, which the
+       chat shows when it comes as any other */
+    tg_gui_log(rc == 0 ? "member rights: done"
+               : rc == 1 ? "member rights: Telegram refused"
+                         : "member rights: no answer");
+    return rc == 0 ? 0 : rc == 1 ? -2 : -1;
 }
 
 /* Public: the groups and channels this account shares with the person of

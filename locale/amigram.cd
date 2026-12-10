@@ -1276,6 +1276,14 @@ MSG_RQ_MEMBERS (671//)
 Members
 MSG_RQ_ALL_ADMINS_REMOVED_FIND_CANCEL (672//)
 All|Admins|Removed|Find...|Cancel
+MSG_RQ_DAY_WEEK_MONTH_CANCEL (673//)
+A day|A week|A month|Cancel
+MSG_RQ_DAY_WEEK_EVER_CANCEL (674//)
+A day|A week|For ever|Cancel
+MSG_RQ_MAKE_ADMIN_CANCEL (675//)
+Make admin|Cancel
+MSG_RQ_DISMISS_CANCEL (676//)
+Dismiss|Cancel
 ; --- About, Support and Help (800-849) --------------------------------------
 MSG_ABOUT_TITLE (800//)
 About Amigram
@@ -1537,6 +1545,68 @@ MSG_W_NAME_FIELD (983//)
 Name
 MSG_W_FIND (984//)
 Find
+MSG_W_REMOVE_S_FROM_S (985//)
+Remove %s from %s?
+MSG_W_KEEP_S_OUT_OF_S (986//)
+For how long is %s kept out of %s?
+MSG_W_HOW_LONG_DO_THE_LIMITS (987//)
+How long do the limits on %s last?
+MSG_W_MAKE_S_ADMIN_OF_S (988//)
+Make %s an admin of %s?
+MSG_W_TAKE_ADMIN_FROM_S (989//)
+Take the admin rights away from %s?
+MSG_W_RESTRICT (990//)
+Restrict
+MSG_W_ADMIN_RIGHTS (991//)
+Admin rights
+MSG_W_WHAT_S_MAY_SEND (992//)
+What %s may send:
+MSG_W_WHAT_S_MAY_DO (993//)
+What %s may do as admin:
+MSG_W_SAVE (994//)
+Save
+MSG_W_R_TEXT (995//)
+Text messages
+MSG_W_R_PHOTOS (996//)
+Photos
+MSG_W_R_VIDEOS (997//)
+Videos
+MSG_W_R_FILES (998//)
+Files
+MSG_W_R_VOICE (999//)
+Voice messages and music
+MSG_W_R_STICKERS (1000//)
+Stickers and GIFs
+MSG_W_R_POLLS (1001//)
+Polls
+MSG_W_R_LINKS (1002//)
+Link previews
+MSG_W_A_INFO (1003//)
+Change the name and picture
+MSG_W_A_POST (1004//)
+Post messages
+MSG_W_A_EDIT (1005//)
+Edit others' messages
+MSG_W_A_DELETE (1006//)
+Delete others' messages
+MSG_W_A_BAN (1007//)
+Remove and restrict members
+MSG_W_A_INVITE (1008//)
+Invite people
+MSG_W_A_PIN (1009//)
+Pin messages
+MSG_W_A_TOPICS (1010//)
+Manage topics
+MSG_W_A_CALLS (1011//)
+Manage video chats
+MSG_W_A_ANON (1012//)
+Stay anonymous
+MSG_W_A_ADMINS (1013//)
+Make other admins
+MSG_W_ADMIN_TITLE_INFO (1014//)
+A title beside the name (may stay empty)
+MSG_W_TITLE_FIELD (1015//)
+Title:
 ; --- painted texts (1300-1599) ---------------------------------------------
 MSG_G_CHOOSE_DESTINATION (1300//)
 Choose destination...
@@ -1905,6 +1975,22 @@ MSG_G_MEMBERS (1481//)
 Members...
 MSG_G_GROUPS_IN_COMMON (1482//)
 Groups in common...
+MSG_G_MEMBER_REMOVE (1483//)
+Remove...
+MSG_G_MEMBER_BAN (1484//)
+Keep out for a time...
+MSG_G_MEMBER_RESTRICT (1485//)
+Restrict...
+MSG_G_MEMBER_LET_BACK (1486//)
+Let back in
+MSG_G_MEMBER_LIFT (1487//)
+Lift restrictions
+MSG_G_MEMBER_MAKE_ADMIN (1488//)
+Make admin...
+MSG_G_MEMBER_ADMIN_RIGHTS (1489//)
+Admin rights...
+MSG_G_MEMBER_DISMISS (1490//)
+Dismiss admin...
 ; --- what the session says (1600-1999) -------------------------------------
 MSG_S_LBL_PHOTO (1600//)
 [Photo]
@@ -3336,3 +3422,19 @@ MSG_ST_GROUPS_IN_COMMON_CLICK_ONE (4005//)
 Groups in common: click one, ESC back
 MSG_ST_ONLY_AN_ADMIN_SEES_THAT (4006//)
 Only an admin of the group sees that
+MSG_ST_S_IS_OUT (4007//)
+%s is out.
+MSG_ST_S_IS_RESTRICTED (4008//)
+%s has limits now.
+MSG_ST_S_MAY_COME_BACK (4009//)
+%s may come back.
+MSG_ST_S_HAS_NO_LIMITS (4010//)
+%s has no limits now.
+MSG_ST_S_IS_AN_ADMIN (4011//)
+%s is an admin.
+MSG_ST_S_IS_NO_ADMIN (4012//)
+%s is no admin now.
+MSG_ST_YOU_CANNOT_GIVE_THAT (4013//)
+You cannot give rights you have not.
+MSG_ST_CHANGING_THE_RIGHTS (4014//)
+Changing the rights...
