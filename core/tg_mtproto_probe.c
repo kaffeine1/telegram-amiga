@@ -11060,6 +11060,7 @@ typedef struct tg_mtproto_peer_line {
     int is_bot;
     int kind; /* TG_MTPROTO_PEER_KIND_*: the optional "kind" word */
     int can_edit_info; /* the optional "info yes" (0.9) */
+    int info_known; /* an "info" word was there, yes or no */
 } tg_mtproto_peer_line;
 
 static void tg_peer_line_skip(const char **p)
@@ -11256,11 +11257,14 @@ static int tg_mtproto_parse_peer_line(const char *line,
                                           ? TG_MTPROTO_PEER_KIND_GROUP
                                           : TG_MTPROTO_PEER_KIND_UNKNOWN;
     }
-    /* Since 0.9 "info yes": the group's name and picture may be changed
-       from this account. Read past by older programs as kind is. */
+    /* Since 0.9 "info yes" or "info no": whether the group's name and
+       picture may be changed from this account, as its chat object said.
+       No word = not read yet (a file of an older version, or a group never
+       seen in the chat list). Read past by older programs as kind is. */
     if (tg_peer_line_word(&p, "info") &&
         tg_peer_line_token(&p, flag, sizeof(flag))) {
         out->can_edit_info = strcmp(flag, "yes") == 0;
+        out->info_known = 1;
     }
     return 9;
 }
@@ -11355,6 +11359,7 @@ static int tg_mtproto_load_peer_cache_file(const char *path,
         entry->is_bot = pl.is_bot;
         entry->kind = pl.kind;
         entry->can_edit_info = pl.can_edit_info;
+        entry->info_known = pl.info_known;
         entry->has_access_hash = pl.has_access_hash;
         entry->access_hash_hi = pl.access_hash_hi;
         entry->access_hash_lo = pl.access_hash_lo;
@@ -11527,8 +11532,8 @@ static int tg_mtproto_save_peer_cache_file(
                     : entry->kind == TG_MTPROTO_PEER_KIND_BROADCAST
                         ? "channel" : "group");
         }
-        if (entry->can_edit_info) {
-            fprintf(file, "info yes ");
+        if (entry->info_known) {
+            fprintf(file, entry->can_edit_info ? "info yes " : "info no ");
         }
         fprintf(file, "username ");
         if (entry->username[0] != '\0') {
@@ -27001,7 +27006,10 @@ int tg_mtproto_probe_self_test(void)
             tg_mtproto_parse_peer_line("peer 3 type chat id 0x7 access_hash - top 0 unread 0 self no bot no info yes username - title B", &pl) != 9 ||
             !pl.can_edit_info ||
             tg_mtproto_parse_peer_line("peer 3 type chat id 0x7 access_hash - top 0 unread 0 self no bot no username - title info yes", &pl) != 9 ||
-            pl.can_edit_info) {
+            pl.can_edit_info || pl.info_known ||
+            tg_mtproto_parse_peer_line("peer 4 type channel id 0x8 access_hash 0x9 top 0 unread 0 self no bot no kind channel info no username - title C", &pl) != 9 ||
+            pl.can_edit_info || !pl.info_known ||
+            pl.kind != TG_MTPROTO_PEER_KIND_BROADCAST) {
             puts("peer line self-test: the info word misread");
             return 2;
         }
@@ -39544,8 +39552,10 @@ int tg_gui_session_common_run(unsigned long peer_index, char *why,
 
 /* Public: whether the peers file says this account may change the name,
    description and picture of the chat at this cache index (read from its
-   chat object with the chat list): 1 a group, 2 a channel, 0 no; and its
-   whole name (Latin-1) when title is given. */
+   chat object with the chat list): 1 a group, 2 a channel, 0 no, 3 a
+   group and 4 a channel whose right was never read (a file written by an
+   older version: tg_gui_session_chat_edit_check asks); and its whole name
+   (Latin-1) when title is given. */
 int tg_gui_session_chat_can_edit(unsigned long peer_index, char *title,
                                  unsigned long title_size)
 {
@@ -39571,10 +39581,12 @@ int tg_gui_session_chat_can_edit(unsigned long peer_index, char *title,
 
         if (tg_mtproto_parse_peer_line(line, &pl) == 9 &&
             pl.index == wanted) {
-            can = !pl.can_edit_info ? 0
-                  : strcmp(pl.type, "chat") == 0 ? 1
+            can = strcmp(pl.type, "chat") == 0 ? 1
                   : strcmp(pl.type, "channel") != 0 ? 0
                   : pl.kind == TG_MTPROTO_PEER_KIND_BROADCAST ? 2 : 1;
+            can = can == 0 ? 0
+                  : !pl.info_known ? can + 2
+                  : pl.can_edit_info ? can : 0;
             if (title != 0 && title_size > 0UL &&
                 strstr(line, " title ") != 0) {
                 /* the whole name: a row of the list keeps only its start */
@@ -39606,6 +39618,106 @@ static int tg_gui_chat_edit_peer(unsigned long peer_index, char *index_text,
         return -1;
     }
     return 0;
+}
+
+/* The groups and channels of an answer (the Updates after a change, a full
+   chat) into the peers file: a new name, and whether this account may
+   change them. Only chats the file already holds. */
+static void tg_gui_chat_edit_store(const unsigned char *body,
+                                   unsigned long body_length, FILE *quiet)
+{
+    unsigned long i;
+    int changed = 0;
+
+    if (body == 0 || body_length == 0UL) {
+        return;
+    }
+    tg_mtproto_parse_message_peers(body, body_length, &tg_peer_work_b);
+    if (tg_peer_work_b.count == 0UL ||
+        tg_mtproto_load_peer_cache_file(tg_gui_session_state.peer_cache_file,
+                                        &tg_peer_work_a) != 0) {
+        return;
+    }
+    for (i = 0UL; i < tg_peer_work_b.count; ++i) {
+        const tg_mtproto_peer_cache_entry *n = &tg_peer_work_b.entries[i];
+        tg_mtproto_peer_cache_entry *e;
+
+        if (n->peer_constructor != TG_MTPROTO_PEER_CHAT_CONSTRUCTOR &&
+            n->peer_constructor != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+            continue;
+        }
+        e = tg_mtproto_peer_cache_find_local(&tg_peer_work_a,
+                                             n->peer_constructor, n->id_hi,
+                                             n->id_lo);
+        if (e == 0) {
+            continue;
+        }
+        if (n->title[0] != '\0' && strcmp(e->title, n->title) != 0) {
+            memcpy(e->title, n->title, sizeof(e->title));
+            changed = 1;
+        }
+        if (n->info_known && (!e->info_known ||
+                              e->can_edit_info != n->can_edit_info)) {
+            e->info_known = 1;
+            e->can_edit_info = n->can_edit_info;
+            changed = 1;
+        }
+    }
+    if (changed) {
+        (void)tg_mtproto_save_peer_cache_file(
+            tg_gui_session_state.peer_cache_file, &tg_peer_work_a, quiet,
+            "chat edit");
+    }
+}
+
+/* Public: for a group whose right the peers file does not know (3 or 4
+   from tg_gui_session_chat_can_edit), ask Telegram for its chat object
+   and keep what it says. 1 = this account may change it, 0 = not,
+   -1 = no answer. */
+int tg_gui_session_chat_edit_check(unsigned long peer_index, FILE *stream)
+{
+    static unsigned char query[48];
+    static const char label[] = "gui getFullChat (rights)";
+    char index_text[24];
+    unsigned long pc, ph, pl, ahh, ahl;
+    unsigned long prev_timeout;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    FILE *quiet;
+    int rc;
+    int can;
+
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_gui_chat_edit_peer(peer_index, index_text, &pc, &ph, &pl, &ahh,
+                              &ahl, quiet) != 0) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_mtproto_build_get_full_chat(&writer, pc, ph, pl, ahh, ahl) ==
+                 TG_MTPROTO_TL_OK
+             ? tg_gui_session_peer_request(query, writer.length, &result,
+                                           label, 0, 0UL, quiet)
+             : 2;
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    can = -1;
+    if (rc == 0) {
+        tg_gui_chat_edit_store(result.result_body, result.result_body_length,
+                               quiet);
+        can = tg_gui_session_chat_can_edit(peer_index, 0, 0UL);
+        /* still not known: Telegram is the judge when it is asked */
+        can = can == 0 ? 0 : 1;
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return can;
 }
 
 /* Public: the description of the group or channel at this cache index, as
@@ -39727,6 +39839,11 @@ int tg_gui_session_chat_edit(unsigned long peer_index, int what,
     rc = tg_gui_session_peer_request(query, writer.length, &result, label,
                                      why, why_size, quiet);
     tg_net_set_connect_timeout_seconds(prev_timeout);
+    if (rc == 0 && what != 2 &&
+        tg_mtproto_unpack_gzip_result(&result, quiet, label) == 0) {
+        tg_gui_chat_edit_store(result.result_body, result.result_body_length,
+                               quiet); /* the new name in the list */
+    }
     tg_mtproto_close_quiet_stream(quiet, stream);
     tg_gui_log(rc == 0 ? "chat edit: done"
                : rc == 1 ? "chat edit: Telegram refused"
@@ -44955,6 +45072,12 @@ static int tg_mtproto_upload_step(void)
                     TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
                 tg_mtproto_keep_rpc_error(&result); /* why, for the window */
                 return 0; /* rc 1 */
+            }
+            if (tg_mtproto_unpack_gzip_result(&result, tg_gui_ul.quiet,
+                                              "mtproto editPhoto") == 0) {
+                tg_gui_chat_edit_store(result.result_body,
+                                       result.result_body_length,
+                                       tg_gui_ul.quiet);
             }
             tg_gui_ul.rc = 0;
             return 0;

@@ -567,6 +567,7 @@ typedef struct tg_mtproto_peer_cache_entry {
        account may change (its owner, an admin with that right, or a
        member the group's rights let). Kept in the peers file. */
     int can_edit_info;
+    int info_known; /* 0.9: can_edit_info read from the chat object */
     char title[128];
     char username[96];
     /* Avatar v1: profile-photo id/dc + inline stripped thumb, captured from

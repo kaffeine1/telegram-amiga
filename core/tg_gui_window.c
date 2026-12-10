@@ -14775,7 +14775,24 @@ static void tg_gui_window_chat_edit(tg_gui_state *state,
         return;
     }
     index = state->chats[ci].index;
-    channel = tg_gui_session_chat_can_edit(index, name, sizeof(name)) == 2;
+    rc = tg_gui_session_chat_can_edit(index, name, sizeof(name));
+    if (rc > 2) {
+        /* a peers file of an older version: Telegram says, once */
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_ASKING_WHETHER_YOU_MAY));
+        tg_gui_window_paint(state, backend);
+        r = tg_gui_session_chat_edit_check(index, stdout);
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           r > 0 ? ""
+                           : r == 0 ? TG_STR(MSG_ST_ONLY_AN_ADMIN_MAY_CHANGE)
+                                    : TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+        tg_gui_window_paint(state, backend);
+        if (r <= 0) {
+            return;
+        }
+        rc -= 2;
+    }
+    channel = rc == 2;
     if (name[0] == '\0') {
         tg_gui_window_copy(name, sizeof(name), state->chats[ci].name);
     }
@@ -14856,6 +14873,8 @@ static void tg_gui_window_chat_edit(tg_gui_state *state,
     } else if (r == 3L) {
         tg_locale_format(body, sizeof(body), TG_STR(MSG_W_PICTURE_OF_S),
                          who);
+        /* the first requester left es pointing at its own final copy */
+        es.es_TextFormat = (APTR)body;
         es.es_GadgetFormat =
             (APTR)TG_STR(MSG_RQ_NEW_PICTURE_TAKE_AWAY_CANCEL);
         r = tg_gui_amiga_easyreq_args(ctx->window, &es);
@@ -22508,11 +22527,16 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             ? tg_gui_session_hidden_count(chat->peer_id_hi,
                                                           chat->peer_id_lo)
                             : 0UL;
+                        /* 1 Edit group..., 2 Edit channel...; not read
+                           yet (3, 4) is offered too and asked on a click */
                         state->ctx_can_edit =
                             chat->is_group && !chat->contact_row
                                 ? tg_gui_session_chat_can_edit(chat->index,
                                                                0, 0UL)
                                 : 0;
+                        if (state->ctx_can_edit > 2) {
+                            state->ctx_can_edit -= 2;
+                        }
                         state->ctx_msg = -1;
                         state->ctx_msg_id = 0UL;
                         state->ctx_visible = 1;

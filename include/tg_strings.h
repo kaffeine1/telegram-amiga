@@ -1869,6 +1869,8 @@
 #define MSG_G_EDIT_GROUP_STR "Edit group..."
 #define MSG_G_EDIT_CHANNEL 1492
 #define MSG_G_EDIT_CHANNEL_STR "Edit channel..."
+#define MSG_ST_ASKING_WHETHER_YOU_MAY 1493
+#define MSG_ST_ASKING_WHETHER_YOU_MAY_STR "Asking Telegram whether you may change it..."
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601

@@ -7273,6 +7273,7 @@ static void tg_chat_info_capture(tg_mtproto_tl_reader *reader,
         can = (flags & 1UL) != 0UL && (flags & (1UL << 2)) == 0UL;
     }
     entry->can_edit_info = can;
+    entry->info_known = 1;
 }
 #endif
 
@@ -19403,7 +19404,8 @@ static int tg_members_self_test(void)
             e = tg_peer_cache_find(&c, channel ? TG_PEER_CHANNEL_CONSTRUCTOR
                                                : TG_PEER_CHAT_CONSTRUCTOR,
                                    0UL, cases[i].id);
-            ok = ok && e != 0 && e->can_edit_info == cases[i].want;
+            ok = ok && e != 0 && e->can_edit_info == cases[i].want &&
+                 e->info_known;
         }
         if (!ok) {
             printf("login self-test: who may edit a group, case %u\n", i);
