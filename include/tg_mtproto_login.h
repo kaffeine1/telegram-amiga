@@ -1249,6 +1249,22 @@ tg_mtproto_tl_status tg_mtproto_build_chat_edit_photo(
     const char *file_name);
 /* The description (UTF-8) in a messages.chatFull, body from its
    constructor. */
+/* 0.9: a picture the group had before, set again; the group's pictures,
+   newest first (messages.search, chat photos); the newest that is not
+   the current one (1 found). */
+tg_mtproto_tl_status tg_mtproto_build_chat_edit_photo_old(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, const tg_mtproto_photo_meta *photo);
+tg_mtproto_tl_status tg_mtproto_build_chat_photo_history(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, unsigned long limit);
+int tg_mtproto_parse_chat_photo_before(const unsigned char *body,
+                                       unsigned long body_length,
+                                       unsigned long current_hi,
+                                       unsigned long current_lo,
+                                       tg_mtproto_photo_meta *out);
 tg_mtproto_tl_status tg_mtproto_parse_chat_about(const unsigned char *body,
                                                  unsigned long body_length,
                                                  char *about,
@@ -2319,6 +2335,9 @@ tg_mtproto_tl_status tg_mtproto_parse_upload_file(
     const unsigned char **bytes,
     unsigned long *bytes_length,
     int *cdn_redirect);
+
+/* 0.9: drop a peer's thumb and photo id from the capture store. */
+void tg_mtproto_avatar_forget(unsigned long id_hi, unsigned long id_lo);
 
 /* Avatar meta for a peer id from the capture store: photo_id + dc. 1=found. */
 int tg_mtproto_avatar_meta_lookup(unsigned long id_hi, unsigned long id_lo,

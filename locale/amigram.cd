@@ -1290,8 +1290,8 @@ MSG_RQ_EDIT_CHANNEL (678//)
 Edit channel
 MSG_RQ_NAME_DESCRIPTION_PICTURE_CANCEL (679//)
 Name|Description|Picture|Cancel
-MSG_RQ_NEW_PICTURE_TAKE_AWAY_CANCEL (680//)
-New picture...|Take it away|Cancel
+MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL (680//)
+New picture...|The one before|Take it away|Cancel
 ; --- About, Support and Help (800-849) --------------------------------------
 MSG_ABOUT_TITLE (800//)
 About Amigram
@@ -3500,3 +3500,9 @@ MSG_ST_PICTURE_TOO_BIG (4028//)
 Too big for a picture: 10 MiB at most
 MSG_ST_NOT_A_PICTURE_S (4029//)
 Not a picture Telegram takes: %.40s
+MSG_ST_PUTTING_THE_PICTURE_BACK (4030//)
+Putting back the picture before...
+MSG_ST_PICTURE_PUT_BACK (4031//)
+The picture before is back
+MSG_ST_NO_PICTURE_BEFORE (4032//)
+No picture before this one

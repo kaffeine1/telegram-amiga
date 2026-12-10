@@ -14876,7 +14876,7 @@ static void tg_gui_window_chat_edit(tg_gui_state *state,
         /* the first requester left es pointing at its own final copy */
         es.es_TextFormat = (APTR)body;
         es.es_GadgetFormat =
-            (APTR)TG_STR(MSG_RQ_NEW_PICTURE_TAKE_AWAY_CANCEL);
+            (APTR)TG_STR(MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL);
         r = tg_gui_amiga_easyreq_args(ctx->window, &es);
         tg_gui_window_paint(state, backend);
         if (r == 1L) {
@@ -14912,6 +14912,22 @@ static void tg_gui_window_chat_edit(tg_gui_state *state,
                                          why[0] != '\0' ? -2 : -1, why);
             }
         } else if (r == 2L) {
+            /* the newest of its pictures that is not the current one */
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_PUTTING_THE_PICTURE_BACK));
+            tg_gui_window_paint(state, backend);
+            rc = tg_gui_session_chat_photo_before(index, why, sizeof(why),
+                                                  stdout);
+            if (rc == 0) {
+                tg_gui_window_copy(said, sizeof(said),
+                                   TG_STR(MSG_ST_PICTURE_PUT_BACK));
+            } else if (rc == 4) {
+                tg_gui_window_copy(said, sizeof(said),
+                                   TG_STR(MSG_ST_NO_PICTURE_BEFORE));
+            } else {
+                tg_gui_chat_edit_refusal(said, sizeof(said), rc, why);
+            }
+        } else if (r == 3L) {
             tg_gui_window_copy(state->status, sizeof(state->status),
                                TG_STR(MSG_ST_TAKING_THE_PICTURE_AWAY));
             tg_gui_window_paint(state, backend);

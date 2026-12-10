@@ -7020,6 +7020,23 @@ void tg_mtproto_avatar_offer(unsigned long id_hi, unsigned long id_lo,
                         dc_id);
 }
 
+/* 0.9: a peer's picture changed from here: its thumb and photo id out of
+   the store, until the answer's chat object or the next list brings the
+   new ones. */
+void tg_mtproto_avatar_forget(unsigned long id_hi, unsigned long id_lo)
+{
+    unsigned long i;
+
+    for (i = 0UL; i < TG_AVATAR_STORE_MAX; ++i) {
+        if (tg_avatar_store[i].len != 0UL &&
+            tg_avatar_store[i].id_hi == id_hi &&
+            tg_avatar_store[i].id_lo == id_lo) {
+            tg_avatar_store[i].len = 0UL;
+            ++tg_avatar_store_gen;
+        }
+    }
+}
+
 int tg_mtproto_avatar_meta_lookup(unsigned long id_hi, unsigned long id_lo,
                                   unsigned long *photo_id_hi,
                                   unsigned long *photo_id_lo,
@@ -14183,6 +14200,117 @@ tg_mtproto_tl_status tg_mtproto_build_chat_edit_photo(
     return status;
 }
 
+/* A picture the group had before, set again as it is: channels.editPhoto /
+   messages.editChatPhoto with inputChatPhoto#8953ad37 id:InputPhoto,
+   inputPhoto#3bb3b94a id:long access_hash:long file_reference:bytes. */
+tg_mtproto_tl_status tg_mtproto_build_chat_edit_photo_old(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, const tg_mtproto_photo_meta *photo)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || photo == 0 || photo->file_reference_len == 0UL) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_write_chat_edit_head(writer, peer_constructor, 0xf12e57c9UL,
+                                     0x35ddd674UL, id_hi, id_lo, hash_hi,
+                                     hash_lo);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0x8953ad37UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0x3bb3b94aUL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, photo->id_hi, photo->id_lo);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, photo->access_hash_hi,
+                                         photo->access_hash_lo);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_bytes(writer, photo->file_reference,
+                                           photo->file_reference_len);
+    }
+    return status;
+}
+
+/* The group's pictures, newest first: messages.search#29ee847a flags:0
+   peer q:"" filter:inputMessagesFilterChatPhotos#3a20ecb8 min_date
+   max_date offset_id add_offset limit max_id min_id hash:long. */
+tg_mtproto_tl_status tg_mtproto_build_chat_photo_history(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, unsigned long limit)
+{
+    tg_mtproto_tl_status status;
+    int i;
+
+    if (writer == 0 || limit == 0UL) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0x29ee847aUL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_input_peer(writer, peer_constructor, id_hi, id_lo,
+                                     hash_hi, hash_lo,
+                                     peer_constructor ==
+                                         TG_PEER_CHANNEL_CONSTRUCTOR);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_string(writer, "");
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0x3a20ecb8UL);
+    }
+    for (i = 0; status == TG_MTPROTO_TL_OK && i < 7; ++i) {
+        /* min_date max_date offset_id add_offset limit max_id min_id */
+        status = tg_mtproto_tl_write_u32(writer, i == 4 ? limit : 0UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, 0UL, 0UL); /* hash */
+    }
+    return status;
+}
+
+/* In such an answer, the newest picture that is not the one the group
+   shows now (current: 0 when it shows none): the Photo of each
+   messageActionChatEditPhoto#7fcb13a8, in the order Telegram sent them.
+   1 = found, 0 = none. */
+int tg_mtproto_parse_chat_photo_before(const unsigned char *body,
+                                       unsigned long body_length,
+                                       unsigned long current_hi,
+                                       unsigned long current_lo,
+                                       tg_mtproto_photo_meta *out)
+{
+    unsigned long offset;
+
+    if (body == 0 || out == 0) {
+        return 0;
+    }
+    for (offset = 0UL; offset + 8UL <= body_length; offset += 4UL) {
+        tg_mtproto_tl_reader reader;
+
+        if (tg_read_u32_le(body + offset) != TG_ACTION_CHAT_EDIT_PHOTO ||
+            tg_read_u32_le(body + offset + 4UL) != 0xfb197a65UL) {
+            continue;
+        }
+        tg_mtproto_tl_reader_init(&reader, body + offset + 4UL,
+                                  body_length - offset - 4UL);
+        memset(out, 0, sizeof(*out));
+        if (tg_mtproto_read_photo(&reader, out) == TG_MTPROTO_TL_OK &&
+            out->file_reference_len > 0UL &&
+            (out->id_hi != current_hi || out->id_lo != current_lo)) {
+            return 1;
+        }
+    }
+    memset(out, 0, sizeof(*out));
+    return 0;
+}
+
 /* The description in messages.chatFull#e5d7d19c full_chat:ChatFull ...:
    channelFull#e4e0b29d flags:# flags2:# id:long about:string ... or
    chatFull#2633421b flags:# id:long about:string ... `body` starts at
@@ -19318,6 +19446,62 @@ static int tg_members_self_test(void)
              tg_mtproto_build_chat_edit_photo(
                  &w, TG_PEER_CHANNEL_CONSTRUCTOR, 0UL, 7UL, 0UL, 8UL, 0UL,
                  9UL, 3UL, "") != TG_MTPROTO_TL_OK;
+        /* the picture before: the history asked, the old one set again */
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        ok = ok && tg_mtproto_build_chat_photo_history(
+                       &w, TG_PEER_CHANNEL_CONSTRUCTOR, 0UL, 7UL, 0UL, 8UL,
+                       10UL) == TG_MTPROTO_TL_OK &&
+             w.length == 72UL && buf[0] == 0x7aU && buf[3] == 0x29U &&
+             buf[4] == 0U && buf[32] == 0xb8U && buf[35] == 0x3aU &&
+             buf[52] == 10U && buf[56] == 0U;
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        ok = ok && tg_mtproto_build_chat_photo_history(
+                       &w, TG_PEER_CHAT_CONSTRUCTOR, 0UL, 7UL, 0UL, 0UL,
+                       10UL) == TG_MTPROTO_TL_OK &&
+             w.length == 64UL && buf[8] == 0xb9U && buf[24] == 0xb8U;
+        {
+            static tg_mtproto_photo_meta old;
+
+            memset(&old, 0, sizeof(old));
+            old.id_lo = 11UL;
+            old.access_hash_lo = 12UL;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok && tg_mtproto_build_chat_edit_photo_old(
+                           &w, TG_PEER_CHAT_CONSTRUCTOR, 0UL, 7UL, 0UL, 0UL,
+                           &old) != TG_MTPROTO_TL_OK; /* no reference */
+            old.file_reference[0] = 'r';
+            old.file_reference[1] = '1';
+            old.file_reference_len = 2UL;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok && tg_mtproto_build_chat_edit_photo_old(
+                           &w, TG_PEER_CHAT_CONSTRUCTOR, 0UL, 7UL, 0UL, 0UL,
+                           &old) == TG_MTPROTO_TL_OK &&
+                 w.length == 40UL && buf[0] == 0x74U && buf[4] == 7U &&
+                 buf[12] == 0x37U && buf[15] == 0x89U && buf[16] == 0x4aU &&
+                 buf[19] == 0x3bU && buf[20] == 11U && buf[28] == 12U &&
+                 buf[36] == 2U && buf[37] == 'r';
+            /* two pictures in the history, newest first */
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            W32(0x2b1a62f0UL); W32(TG_ACTION_CHAT_EDIT_PHOTO);
+            W32(0xfb197a65UL); W32(0UL); W64(0UL, 11UL); W64(0UL, 12UL);
+            WSTR("r1"); W32(1UL); W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            W32(2UL);
+            W32(0x2b1a62f0UL); W32(TG_ACTION_CHAT_EDIT_PHOTO);
+            W32(0xfb197a65UL); W32(0UL); W64(0UL, 13UL); W64(0UL, 14UL);
+            WSTR("r2"); W32(1UL); W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            W32(2UL);
+            ok = ok &&
+                 tg_mtproto_parse_chat_photo_before(buf, w.length, 0UL, 11UL,
+                                                    &old) == 1 &&
+                 old.id_lo == 13UL && old.access_hash_lo == 14UL &&
+                 old.file_reference_len == 2UL &&
+                 old.file_reference[1] == '2' &&
+                 tg_mtproto_parse_chat_photo_before(buf, w.length, 0UL, 0UL,
+                                                    &old) == 1 &&
+                 old.id_lo == 11UL &&
+                 tg_mtproto_parse_chat_photo_before(buf, 52UL, 0UL, 11UL,
+                                                    &old) == 0;
+        }
         /* the description, of a supergroup and of a basic group */
         tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
         W32(0xe5d7d19cUL); W32(0xe4e0b29dUL); W32(0UL); W32(0UL);

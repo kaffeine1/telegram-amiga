@@ -1864,9 +1864,9 @@ Modifica canale
 MSG_RQ_NAME_DESCRIPTION_PICTURE_CANCEL
 Nome|Descrizione|Immagine|Annulla
 ; Name|Description|Picture|Cancel
-MSG_RQ_NEW_PICTURE_TAKE_AWAY_CANCEL
-Nuova immagine...|Toglila|Annulla
-; New picture...|Take it away|Cancel
+MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL
+Nuova immagine...|Quella di prima|Toglila|Annulla
+; New picture...|The one before|Take it away|Cancel
 MSG_ABOUT_TITLE
 Informazioni su Amigram
 ; About Amigram
@@ -4982,3 +4982,12 @@ Troppo grande: un'immagine sta in 10 MiB
 MSG_ST_NOT_A_PICTURE_S
 Non è un'immagine che Telegram accetta: %.40s
 ; Not a picture Telegram takes: %.40s
+MSG_ST_PUTTING_THE_PICTURE_BACK
+Rimetto l'immagine di prima...
+; Putting back the picture before...
+MSG_ST_PICTURE_PUT_BACK
+Rimessa l'immagine di prima
+; The picture before is back
+MSG_ST_NO_PICTURE_BEFORE
+Nessuna immagine prima di questa
+; No picture before this one

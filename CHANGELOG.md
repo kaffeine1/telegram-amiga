@@ -42,7 +42,11 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   description come up in a box to change (the whole name, read from the
   peers file, not the row's shortened one; the description read with
   getFullChat); the picture is uploaded from a file chosen in the file
-  requester, or taken away. channels.editTitle and channels.editPhoto
+  requester, put back as the one before (the newest of the group's
+  pictures that is not the current one, found with messages.search and
+  the chat photos filter and set again with inputChatPhoto, so it comes
+  back as it was), or taken away. After a change of picture the group's
+  avatar is fetched again rather than kept from the cache. channels.editTitle and channels.editPhoto
   in supergroups and channels, messages.editChatTitle and
   messages.editChatPhoto in basic groups, messages.editChatAbout for
   both; the new name reaches the chat list from Telegram's answer. The

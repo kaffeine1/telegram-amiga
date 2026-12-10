@@ -39550,6 +39550,8 @@ int tg_gui_session_common_run(unsigned long peer_index, char *why,
 
 /* --- 0.9: a group's or channel's name, description and picture --------- */
 
+static void tg_gui_chat_avatar_renew(unsigned long id_hi, unsigned long id_lo);
+
 /* Public: whether the peers file says this account may change the name,
    description and picture of the chat at this cache index (read from its
    chat object with the chat list): 1 a group, 2 a channel, 0 no, 3 a
@@ -39839,6 +39841,9 @@ int tg_gui_session_chat_edit(unsigned long peer_index, int what,
     rc = tg_gui_session_peer_request(query, writer.length, &result, label,
                                      why, why_size, quiet);
     tg_net_set_connect_timeout_seconds(prev_timeout);
+    if (rc == 0 && what == 3) {
+        tg_gui_chat_avatar_renew(ph, pl);
+    }
     if (rc == 0 && what != 2 &&
         tg_mtproto_unpack_gzip_result(&result, quiet, label) == 0) {
         tg_gui_chat_edit_store(result.result_body, result.result_body_length,
@@ -39852,6 +39857,97 @@ int tg_gui_session_chat_edit(unsigned long peer_index, int what,
         tg_gui_session_reload_chats(); /* the new name or picture */
     }
     return rc == 0 ? 0 : rc == 1 ? -2 : -1;
+}
+
+/* Public: the group's or channel's picture before the current one, from
+   its history of pictures (the newest that is not the one it shows), set
+   again as it is. 0 = done, 4 = no picture before, -1 = no answer,
+   -2 = refused (the reason in why). */
+int tg_gui_session_chat_photo_before(unsigned long peer_index, char *why,
+                                     unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[400]; /* a file reference is up to 256 */
+    static tg_mtproto_photo_meta photo;
+    static const char label[] = "gui chat photo before";
+    char index_text[24];
+    unsigned long pc, ph, pl, ahh, ahl;
+    unsigned long cur_hi = 0UL, cur_lo = 0UL;
+    unsigned long prev_timeout;
+    const tg_mtproto_peer_cache_entry *e;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    FILE *quiet;
+    int rc;
+    int found;
+    unsigned long i;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_gui_chat_edit_peer(peer_index, index_text, &pc, &ph, &pl, &ahh,
+                              &ahl, quiet) != 0) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_mtproto_build_chat_photo_history(&writer, pc, ph, pl, ahh, ahl,
+                                             10UL) == TG_MTPROTO_TL_OK
+             ? tg_gui_session_peer_request(query, writer.length, &result,
+                                           label, why, why_size, quiet)
+             : 2;
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0) {
+        rc = 2;
+    }
+    found = 0;
+    if (rc == 0) {
+        /* what the group shows now: its object in the same answer */
+        tg_mtproto_parse_message_peers(result.result_body,
+                                       result.result_body_length,
+                                       &tg_peer_work_b);
+        for (i = 0UL; i < tg_peer_work_b.count; ++i) {
+            e = &tg_peer_work_b.entries[i];
+            if (e->peer_constructor == pc && e->id_hi == ph &&
+                e->id_lo == pl) {
+                cur_hi = e->photo_id_hi;
+                cur_lo = e->photo_id_lo;
+            }
+        }
+        found = tg_mtproto_parse_chat_photo_before(
+            result.result_body, result.result_body_length, cur_hi, cur_lo,
+            &photo);
+    }
+    if (rc == 0 && found) {
+        tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+        rc = tg_mtproto_build_chat_edit_photo_old(&writer, pc, ph, pl, ahh,
+                                                  ahl, &photo) ==
+                     TG_MTPROTO_TL_OK
+                 ? tg_gui_session_peer_request(query, writer.length,
+                                               &result, label, why,
+                                               why_size, quiet)
+                 : 2;
+        if (rc == 0) {
+            tg_gui_chat_avatar_renew(ph, pl);
+        }
+        if (rc == 0 &&
+            tg_mtproto_unpack_gzip_result(&result, quiet, label) == 0) {
+            tg_gui_chat_edit_store(result.result_body,
+                                   result.result_body_length, quiet);
+        }
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc != 0 ? "chat photo before: failed"
+               : found ? "chat photo before: set" : "chat photo before: none");
+    if (rc == 0 && found) {
+        tg_gui_session_reload_chats();
+    }
+    return rc == 1 ? -2 : rc != 0 ? -1 : found ? 0 : 4;
 }
 
 #endif /* !TG_NO_GUI */
@@ -43326,6 +43422,33 @@ static unsigned long tg_gui_avfetch_hi[TG_GUI_AVFETCH_MAX];
 static unsigned long tg_gui_avfetch_lo[TG_GUI_AVFETCH_MAX];
 static int tg_gui_avfetch_n = 0;
 
+#if !defined(TG_NO_GUI)
+/* 0.9: the picture of a group changed from here. Its avatar is forgotten
+   everywhere it is kept (the files on disk, the mark that it was tried,
+   the thumb store, the window's pens), so the next paint and the list's
+   walk take the new one rather than the cached old one. */
+static void tg_gui_chat_avatar_renew(unsigned long id_hi, unsigned long id_lo)
+{
+    char name[48];
+    int i;
+
+    sprintf(name, "avatars/tgav%08lx%08lx.jpg", id_hi, id_lo);
+    (void)remove(name);
+    sprintf(name, "avatars/tgav%08lx%08lx.rgb", id_hi, id_lo);
+    (void)remove(name);
+    for (i = 0; i < tg_gui_avfetch_n; ++i) {
+        if (tg_gui_avfetch_hi[i] == id_hi && tg_gui_avfetch_lo[i] == id_lo) {
+            tg_gui_avfetch_hi[i] = tg_gui_avfetch_hi[tg_gui_avfetch_n - 1];
+            tg_gui_avfetch_lo[i] = tg_gui_avfetch_lo[tg_gui_avfetch_n - 1];
+            --tg_gui_avfetch_n;
+            --i;
+        }
+    }
+    tg_mtproto_avatar_forget(id_hi, id_lo);
+    tg_gui_window_avatar_invalidate(id_hi, id_lo);
+}
+#endif
+
 /* F9 chunk 3: download the document attached to message `msg_id` in the OPEN
    chat, on the session context, into downloads/<name>. Re-fetches the chat
    history to obtain a FRESH file_reference (references expire; a stale one from
@@ -45073,6 +45196,7 @@ static int tg_mtproto_upload_step(void)
                 tg_mtproto_keep_rpc_error(&result); /* why, for the window */
                 return 0; /* rc 1 */
             }
+            tg_gui_chat_avatar_renew(tg_gui_ul.ph, tg_gui_ul.pl);
             if (tg_mtproto_unpack_gzip_result(&result, tg_gui_ul.quiet,
                                               "mtproto editPhoto") == 0) {
                 tg_gui_chat_edit_store(result.result_body,

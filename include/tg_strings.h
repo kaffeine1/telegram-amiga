@@ -1217,8 +1217,8 @@
 #define MSG_RQ_EDIT_CHANNEL_STR "Edit channel"
 #define MSG_RQ_NAME_DESCRIPTION_PICTURE_CANCEL 679
 #define MSG_RQ_NAME_DESCRIPTION_PICTURE_CANCEL_STR "Name|Description|Picture|Cancel"
-#define MSG_RQ_NEW_PICTURE_TAKE_AWAY_CANCEL 680
-#define MSG_RQ_NEW_PICTURE_TAKE_AWAY_CANCEL_STR "New picture...|Take it away|Cancel"
+#define MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL 680
+#define MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL_STR "New picture...|The one before|Take it away|Cancel"
 #define MSG_ABOUT_TITLE 800
 #define MSG_ABOUT_TITLE_STR "About Amigram"
 #define MSG_ABOUT_BODY 801
@@ -3315,8 +3315,14 @@
 #define MSG_ST_PICTURE_TOO_BIG_STR "Too big for a picture: 10 MiB at most"
 #define MSG_ST_NOT_A_PICTURE_S 4029
 #define MSG_ST_NOT_A_PICTURE_S_STR "Not a picture Telegram takes: %.40s"
+#define MSG_ST_PUTTING_THE_PICTURE_BACK 4030
+#define MSG_ST_PUTTING_THE_PICTURE_BACK_STR "Putting back the picture before..."
+#define MSG_ST_PICTURE_PUT_BACK 4031
+#define MSG_ST_PICTURE_PUT_BACK_STR "The picture before is back"
+#define MSG_ST_NO_PICTURE_BEFORE 4032
+#define MSG_ST_NO_PICTURE_BEFORE_STR "No picture before this one"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4029
+#define TG_STRINGS_ID_MAX 4032
 
 #endif

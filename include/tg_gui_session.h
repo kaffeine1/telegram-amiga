@@ -975,6 +975,8 @@ int tg_gui_session_common_run(unsigned long peer_index, char *why,
 int tg_gui_session_chat_can_edit(unsigned long peer_index, char *title,
                                  unsigned long title_size);
 int tg_gui_session_chat_edit_check(unsigned long peer_index, FILE *stream);
+int tg_gui_session_chat_photo_before(unsigned long peer_index, char *why,
+                                     unsigned long why_size, FILE *stream);
 int tg_gui_session_chat_about(unsigned long peer_index, char *about,
                               unsigned long about_size, FILE *stream);
 int tg_gui_session_chat_edit(unsigned long peer_index, int what,
