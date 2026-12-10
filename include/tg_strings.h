@@ -1211,6 +1211,14 @@
 #define MSG_RQ_MAKE_ADMIN_CANCEL_STR "Make admin|Cancel"
 #define MSG_RQ_DISMISS_CANCEL 676
 #define MSG_RQ_DISMISS_CANCEL_STR "Dismiss|Cancel"
+#define MSG_RQ_EDIT_GROUP 677
+#define MSG_RQ_EDIT_GROUP_STR "Edit group"
+#define MSG_RQ_EDIT_CHANNEL 678
+#define MSG_RQ_EDIT_CHANNEL_STR "Edit channel"
+#define MSG_RQ_NAME_DESCRIPTION_PICTURE_CANCEL 679
+#define MSG_RQ_NAME_DESCRIPTION_PICTURE_CANCEL_STR "Name|Description|Picture|Cancel"
+#define MSG_RQ_NEW_PICTURE_TAKE_AWAY_CANCEL 680
+#define MSG_RQ_NEW_PICTURE_TAKE_AWAY_CANCEL_STR "New picture...|Take it away|Cancel"
 #define MSG_ABOUT_TITLE 800
 #define MSG_ABOUT_TITLE_STR "About Amigram"
 #define MSG_ABOUT_BODY 801
@@ -1457,6 +1465,24 @@
 #define MSG_W_ADMIN_TITLE_INFO_STR "A title beside the name (may stay empty)"
 #define MSG_W_TITLE_FIELD 1015
 #define MSG_W_TITLE_FIELD_STR "Title:"
+#define MSG_W_CHANGE_WHAT_OF_S 1016
+#define MSG_W_CHANGE_WHAT_OF_S_STR "What to change in %s?"
+#define MSG_W_PICTURE_OF_S 1017
+#define MSG_W_PICTURE_OF_S_STR "The picture of %s:"
+#define MSG_W_CHAT_NAME 1018
+#define MSG_W_CHAT_NAME_STR "Name"
+#define MSG_W_A_NEW_NAME_FOR_S 1019
+#define MSG_W_A_NEW_NAME_FOR_S_STR "A new name for %s:"
+#define MSG_W_CHAT_NAME_FIELD 1020
+#define MSG_W_CHAT_NAME_FIELD_STR "Name"
+#define MSG_W_DESCRIPTION 1021
+#define MSG_W_DESCRIPTION_STR "Description"
+#define MSG_W_DESCRIPTION_INFO 1022
+#define MSG_W_DESCRIPTION_INFO_STR "What it says about itself, 255 letters at most (empty takes it away):"
+#define MSG_W_DESCRIPTION_FIELD 1023
+#define MSG_W_DESCRIPTION_FIELD_STR "Text"
+#define MSG_W_A_PICTURE_FOR_S 1024
+#define MSG_W_A_PICTURE_FOR_S_STR "A JPEG or PNG picture for %s"
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301
@@ -1839,6 +1865,10 @@
 #define MSG_G_MEMBER_ADMIN_RIGHTS_STR "Admin rights..."
 #define MSG_G_MEMBER_DISMISS 1490
 #define MSG_G_MEMBER_DISMISS_STR "Dismiss admin..."
+#define MSG_G_EDIT_GROUP 1491
+#define MSG_G_EDIT_GROUP_STR "Edit group..."
+#define MSG_G_EDIT_CHANNEL 1492
+#define MSG_G_EDIT_CHANNEL_STR "Edit channel..."
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601
@@ -3253,8 +3283,38 @@
 #define MSG_ST_YOU_CANNOT_GIVE_THAT_STR "You cannot give rights you have not."
 #define MSG_ST_CHANGING_THE_RIGHTS 4014
 #define MSG_ST_CHANGING_THE_RIGHTS_STR "Changing the rights..."
+#define MSG_ST_CHANGING_THE_NAME 4015
+#define MSG_ST_CHANGING_THE_NAME_STR "Changing the name..."
+#define MSG_ST_NAME_CHANGED 4016
+#define MSG_ST_NAME_CHANGED_STR "Name changed"
+#define MSG_ST_READING_THE_DESCRIPTION 4017
+#define MSG_ST_READING_THE_DESCRIPTION_STR "Reading the description..."
+#define MSG_ST_CHANGING_THE_DESCRIPTION 4018
+#define MSG_ST_CHANGING_THE_DESCRIPTION_STR "Changing the description..."
+#define MSG_ST_DESCRIPTION_CHANGED 4019
+#define MSG_ST_DESCRIPTION_CHANGED_STR "Description changed"
+#define MSG_ST_DESCRIPTION_TAKEN_AWAY 4020
+#define MSG_ST_DESCRIPTION_TAKEN_AWAY_STR "Description taken away"
+#define MSG_ST_SENDING_THE_PICTURE 4021
+#define MSG_ST_SENDING_THE_PICTURE_STR "Sending the picture..."
+#define MSG_ST_PICTURE_CHANGED 4022
+#define MSG_ST_PICTURE_CHANGED_STR "Picture changed"
+#define MSG_ST_TAKING_THE_PICTURE_AWAY 4023
+#define MSG_ST_TAKING_THE_PICTURE_AWAY_STR "Taking the picture away..."
+#define MSG_ST_PICTURE_TAKEN_AWAY 4024
+#define MSG_ST_PICTURE_TAKEN_AWAY_STR "Picture taken away"
+#define MSG_ST_NOTHING_CHANGED 4025
+#define MSG_ST_NOTHING_CHANGED_STR "Nothing changed: it was already so"
+#define MSG_ST_ONLY_AN_ADMIN_MAY_CHANGE 4026
+#define MSG_ST_ONLY_AN_ADMIN_MAY_CHANGE_STR "Only an admin with that right may change it"
+#define MSG_ST_DESCRIPTION_TOO_LONG 4027
+#define MSG_ST_DESCRIPTION_TOO_LONG_STR "Description too long: 255 letters at most"
+#define MSG_ST_PICTURE_TOO_BIG 4028
+#define MSG_ST_PICTURE_TOO_BIG_STR "Too big for a picture: 10 MiB at most"
+#define MSG_ST_NOT_A_PICTURE_S 4029
+#define MSG_ST_NOT_A_PICTURE_S_STR "Not a picture Telegram takes: %.40s"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4014
+#define TG_STRINGS_ID_MAX 4029
 
 #endif

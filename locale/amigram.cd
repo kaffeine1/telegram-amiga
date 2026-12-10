@@ -1284,6 +1284,14 @@ MSG_RQ_MAKE_ADMIN_CANCEL (675//)
 Make admin|Cancel
 MSG_RQ_DISMISS_CANCEL (676//)
 Dismiss|Cancel
+MSG_RQ_EDIT_GROUP (677//)
+Edit group
+MSG_RQ_EDIT_CHANNEL (678//)
+Edit channel
+MSG_RQ_NAME_DESCRIPTION_PICTURE_CANCEL (679//)
+Name|Description|Picture|Cancel
+MSG_RQ_NEW_PICTURE_TAKE_AWAY_CANCEL (680//)
+New picture...|Take it away|Cancel
 ; --- About, Support and Help (800-849) --------------------------------------
 MSG_ABOUT_TITLE (800//)
 About Amigram
@@ -1607,6 +1615,24 @@ MSG_W_ADMIN_TITLE_INFO (1014//)
 A title beside the name (may stay empty)
 MSG_W_TITLE_FIELD (1015//)
 Title:
+MSG_W_CHANGE_WHAT_OF_S (1016//)
+What to change in %s?
+MSG_W_PICTURE_OF_S (1017//)
+The picture of %s:
+MSG_W_CHAT_NAME (1018//)
+Name
+MSG_W_A_NEW_NAME_FOR_S (1019//)
+A new name for %s:
+MSG_W_CHAT_NAME_FIELD (1020//)
+Name
+MSG_W_DESCRIPTION (1021//)
+Description
+MSG_W_DESCRIPTION_INFO (1022//)
+What it says about itself, 255 letters at most (empty takes it away):
+MSG_W_DESCRIPTION_FIELD (1023//)
+Text
+MSG_W_A_PICTURE_FOR_S (1024//)
+A JPEG or PNG picture for %s
 ; --- painted texts (1300-1599) ---------------------------------------------
 MSG_G_CHOOSE_DESTINATION (1300//)
 Choose destination...
@@ -1991,6 +2017,10 @@ MSG_G_MEMBER_ADMIN_RIGHTS (1489//)
 Admin rights...
 MSG_G_MEMBER_DISMISS (1490//)
 Dismiss admin...
+MSG_G_EDIT_GROUP (1491//)
+Edit group...
+MSG_G_EDIT_CHANNEL (1492//)
+Edit channel...
 ; --- what the session says (1600-1999) -------------------------------------
 MSG_S_LBL_PHOTO (1600//)
 [Photo]
@@ -3438,3 +3468,33 @@ MSG_ST_YOU_CANNOT_GIVE_THAT (4013//)
 You cannot give rights you have not.
 MSG_ST_CHANGING_THE_RIGHTS (4014//)
 Changing the rights...
+MSG_ST_CHANGING_THE_NAME (4015//)
+Changing the name...
+MSG_ST_NAME_CHANGED (4016//)
+Name changed
+MSG_ST_READING_THE_DESCRIPTION (4017//)
+Reading the description...
+MSG_ST_CHANGING_THE_DESCRIPTION (4018//)
+Changing the description...
+MSG_ST_DESCRIPTION_CHANGED (4019//)
+Description changed
+MSG_ST_DESCRIPTION_TAKEN_AWAY (4020//)
+Description taken away
+MSG_ST_SENDING_THE_PICTURE (4021//)
+Sending the picture...
+MSG_ST_PICTURE_CHANGED (4022//)
+Picture changed
+MSG_ST_TAKING_THE_PICTURE_AWAY (4023//)
+Taking the picture away...
+MSG_ST_PICTURE_TAKEN_AWAY (4024//)
+Picture taken away
+MSG_ST_NOTHING_CHANGED (4025//)
+Nothing changed: it was already so
+MSG_ST_ONLY_AN_ADMIN_MAY_CHANGE (4026//)
+Only an admin with that right may change it
+MSG_ST_DESCRIPTION_TOO_LONG (4027//)
+Description too long: 255 letters at most
+MSG_ST_PICTURE_TOO_BIG (4028//)
+Too big for a picture: 10 MiB at most
+MSG_ST_NOT_A_PICTURE_S (4029//)
+Not a picture Telegram takes: %.40s

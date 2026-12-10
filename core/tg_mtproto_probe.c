@@ -11059,6 +11059,7 @@ typedef struct tg_mtproto_peer_line {
     int is_self;
     int is_bot;
     int kind; /* TG_MTPROTO_PEER_KIND_*: the optional "kind" word */
+    int can_edit_info; /* the optional "info yes" (0.9) */
 } tg_mtproto_peer_line;
 
 static void tg_peer_line_skip(const char **p)
@@ -11255,6 +11256,12 @@ static int tg_mtproto_parse_peer_line(const char *line,
                                           ? TG_MTPROTO_PEER_KIND_GROUP
                                           : TG_MTPROTO_PEER_KIND_UNKNOWN;
     }
+    /* Since 0.9 "info yes": the group's name and picture may be changed
+       from this account. Read past by older programs as kind is. */
+    if (tg_peer_line_word(&p, "info") &&
+        tg_peer_line_token(&p, flag, sizeof(flag))) {
+        out->can_edit_info = strcmp(flag, "yes") == 0;
+    }
     return 9;
 }
 
@@ -11347,6 +11354,7 @@ static int tg_mtproto_load_peer_cache_file(const char *path,
         entry->is_self = pl.is_self;
         entry->is_bot = pl.is_bot;
         entry->kind = pl.kind;
+        entry->can_edit_info = pl.can_edit_info;
         entry->has_access_hash = pl.has_access_hash;
         entry->access_hash_hi = pl.access_hash_hi;
         entry->access_hash_lo = pl.access_hash_lo;
@@ -11518,6 +11526,9 @@ static int tg_mtproto_save_peer_cache_file(
                     : entry->kind == TG_MTPROTO_PEER_KIND_PERSON ? "person"
                     : entry->kind == TG_MTPROTO_PEER_KIND_BROADCAST
                         ? "channel" : "group");
+        }
+        if (entry->can_edit_info) {
+            fprintf(file, "info yes ");
         }
         fprintf(file, "username ");
         if (entry->username[0] != '\0') {
@@ -26984,6 +26995,16 @@ int tg_mtproto_probe_self_test(void)
             puts("peer line self-test: a short or foreign line misread");
             return 2;
         }
+        /* 0.9: "info yes" after kind, or with no kind (a basic group) */
+        if (tg_mtproto_parse_peer_line("peer 2 type channel id 0x5 access_hash 0x6 top 0 unread 0 self no bot no kind group info yes username - title G", &pl) != 9 ||
+            pl.kind != TG_MTPROTO_PEER_KIND_GROUP || !pl.can_edit_info ||
+            tg_mtproto_parse_peer_line("peer 3 type chat id 0x7 access_hash - top 0 unread 0 self no bot no info yes username - title B", &pl) != 9 ||
+            !pl.can_edit_info ||
+            tg_mtproto_parse_peer_line("peer 3 type chat id 0x7 access_hash - top 0 unread 0 self no bot no username - title info yes", &pl) != 9 ||
+            pl.can_edit_info) {
+            puts("peer line self-test: the info word misread");
+            return 2;
+        }
         (void)remove(peer2_path);
         if (tg_file_write_text(peer2_path, peer2_text,
                                (unsigned long)strlen(peer2_text)) != TG_FILE_OK) {
@@ -39518,6 +39539,204 @@ int tg_gui_session_common_run(unsigned long peer_index, char *why,
     tg_gui_log("common groups: read");
     return tg_gui_search_openable_n;
 }
+
+/* --- 0.9: a group's or channel's name, description and picture --------- */
+
+/* Public: whether the peers file says this account may change the name,
+   description and picture of the chat at this cache index (read from its
+   chat object with the chat list): 1 a group, 2 a channel, 0 no; and its
+   whole name (Latin-1) when title is given. */
+int tg_gui_session_chat_can_edit(unsigned long peer_index, char *title,
+                                 unsigned long title_size)
+{
+    static char line[512];
+    static char utf8[sizeof(((tg_mtproto_peer_cache_entry *)0)->title)];
+    unsigned long wanted = peer_index % 100000000UL;
+    FILE *file;
+    int can = 0;
+
+    if (title != 0 && title_size > 0UL) {
+        title[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || peer_index == 0UL ||
+        peer_index == TG_GUI_SAVED_PEER_INDEX) {
+        return 0;
+    }
+    file = fopen(tg_gui_session_state.peer_cache_file, "r");
+    if (file == 0) {
+        return 0;
+    }
+    while (fgets(line, sizeof(line), file) != 0) {
+        tg_mtproto_peer_line pl;
+
+        if (tg_mtproto_parse_peer_line(line, &pl) == 9 &&
+            pl.index == wanted) {
+            can = !pl.can_edit_info ? 0
+                  : strcmp(pl.type, "chat") == 0 ? 1
+                  : strcmp(pl.type, "channel") != 0 ? 0
+                  : pl.kind == TG_MTPROTO_PEER_KIND_BROADCAST ? 2 : 1;
+            if (title != 0 && title_size > 0UL &&
+                strstr(line, " title ") != 0) {
+                /* the whole name: a row of the list keeps only its start */
+                tg_mtproto_copy_cache_field(utf8, sizeof(utf8),
+                                            strstr(line, " title ") + 7, 0);
+                tg_mtproto_cache_text_to_display(utf8, title, title_size);
+            }
+            break;
+        }
+    }
+    fclose(file);
+    return can;
+}
+
+/* The group or channel at a cache index, for the requests below. */
+static int tg_gui_chat_edit_peer(unsigned long peer_index, char *index_text,
+                                 unsigned long *pc, unsigned long *ph,
+                                 unsigned long *pl, unsigned long *ahh,
+                                 unsigned long *ahl, FILE *quiet)
+{
+    int hah = 0;
+
+    sprintf(index_text, "%lu", peer_index % 100000000UL);
+    if (tg_mtproto_load_peer_cache_peer(tg_gui_session_state.peer_cache_file,
+                                        index_text, pc, ph, pl, ahh, ahl,
+                                        &hah, quiet, "chat edit") != 0 ||
+        (*pc != TG_MTPROTO_PEER_CHAT_CONSTRUCTOR &&
+         (*pc != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR || !hah))) {
+        return -1;
+    }
+    return 0;
+}
+
+/* Public: the description of the group or channel at this cache index, as
+   Telegram has it now (Latin-1). 0 = read, -1 = no answer. */
+int tg_gui_session_chat_about(unsigned long peer_index, char *about,
+                              unsigned long about_size, FILE *stream)
+{
+    static unsigned char query[48];
+    static char text[1024];
+    static const char label[] = "gui getFullChat (about)";
+    char index_text[24];
+    unsigned long pc, ph, pl, ahh, ahl;
+    unsigned long prev_timeout;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    FILE *quiet;
+    int rc;
+
+    if (about == 0 || about_size == 0UL) {
+        return -1;
+    }
+    about[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_gui_chat_edit_peer(peer_index, index_text, &pc, &ph, &pl, &ahh,
+                              &ahl, quiet) != 0) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_mtproto_build_get_full_chat(&writer, pc, ph, pl, ahh, ahl) ==
+                 TG_MTPROTO_TL_OK
+             ? tg_gui_session_peer_request(query, writer.length, &result,
+                                           label, 0, 0UL, quiet)
+             : 2;
+    text[0] = '\0';
+    if (rc == 0 &&
+        (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+         tg_mtproto_parse_chat_about(result.result_body - 4U,
+                                     result.result_body_length + 4U, text,
+                                     sizeof(text)) != TG_MTPROTO_TL_OK)) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0) {
+        return -1;
+    }
+    tg_mtproto_cache_text_to_display(text, about, about_size);
+    return 0;
+}
+
+/* Public: change the group's or channel's name (what = 1) or description
+   (2, empty takes it away) to text (Latin-1), or take its picture away
+   (3). 0 = done, -1 = no answer, -2 = refused (the reason in why). */
+int tg_gui_session_chat_edit(unsigned long peer_index, int what,
+                             const char *text_latin1, char *why,
+                             unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[1024];
+    static char utf8[800];
+    static const char label[] = "gui chat edit";
+    char index_text[24];
+    unsigned long pc, ph, pl, ahh, ahl;
+    unsigned long prev_timeout;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_tl_status built;
+    FILE *quiet;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 ||
+        (what != 3 && text_latin1 == 0) || what < 1 || what > 3) {
+        return -1;
+    }
+    utf8[0] = '\0';
+    if (text_latin1 != 0) {
+        strncpy(utf8, text_latin1, sizeof(utf8) - 1U);
+        utf8[sizeof(utf8) - 1U] = '\0';
+#if TG_MTPROTO_DISPLAY_LATIN1
+        {
+            static char u[800];
+
+            if (tg_mtproto_latin1_to_utf8(text_latin1, u, sizeof(u))) {
+                strcpy(utf8, u);
+            }
+        }
+#endif
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_gui_chat_edit_peer(peer_index, index_text, &pc, &ph, &pl, &ahh,
+                              &ahl, quiet) != 0) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    built = what == 1
+                ? tg_mtproto_build_chat_edit_title(&writer, pc, ph, pl, ahh,
+                                                   ahl, utf8)
+                : what == 2
+                      ? tg_mtproto_build_chat_edit_about(&writer, pc, ph, pl,
+                                                         ahh, ahl, utf8)
+                      : tg_mtproto_build_chat_edit_photo(&writer, pc, ph, pl,
+                                                         ahh, ahl, 0UL, 0UL,
+                                                         0UL, 0);
+    if (built != TG_MTPROTO_TL_OK) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0 ? "chat edit: done"
+               : rc == 1 ? "chat edit: Telegram refused"
+                         : "chat edit: no answer");
+    if (rc == 0 && what != 2) {
+        tg_gui_session_reload_chats(); /* the new name or picture */
+    }
+    return rc == 0 ? 0 : rc == 1 ? -2 : -1;
+}
+
 #endif /* !TG_NO_GUI */
 
 int tg_gui_session_search_count(void)
@@ -43542,6 +43761,7 @@ typedef struct tg_gui_ul_state {
     int photo_fallback;
     int album; /* the photo is kept for an album: uploadMedia, no sendMedia */
     int doc_album; /* ...a file, for an album of files */
+    int chat_photo; /* 0.9: a group's new picture, editPhoto, no message */
     int batch; /* one of several picked together: the batch's chat */
     int part_retry;
     /* the link failed (the window dropped or a part went unanswered) and
@@ -44715,6 +44935,30 @@ static int tg_mtproto_upload_step(void)
         rand_hi = tg_mtproto_read_u32_le(rnd + 4U);
         tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
 #if !defined(TG_NO_GUI)
+        if (tg_gui_ul.chat_photo) {
+            /* the parts become the group's or channel's picture */
+            if (tg_mtproto_build_chat_edit_photo(
+                    &writer, tg_gui_ul.pc, tg_gui_ul.ph, tg_gui_ul.pl,
+                    tg_gui_ul.ahh, tg_gui_ul.ahl, tg_gui_ul.file_id_hi,
+                    tg_gui_ul.file_id_lo, tg_gui_ul.parts, tg_gui_ul.name) !=
+                TG_MTPROTO_TL_OK) {
+                return 0; /* rc 1 */
+            }
+            memset(&result, 0, sizeof(result));
+            if (tg_mtproto_send_saved_query_on_context(
+                    tg_gui_ul.fc.host, tg_gui_ul.fc.port,
+                    tg_gui_ul.fc.api_id, tg_gui_ul.fc.auth_file,
+                    tg_gui_ul.fc.dc_id_text, tg_gui_ul.fc.context,
+                    query, writer.length, &result, tg_gui_ul.quiet,
+                    "mtproto editPhoto", 600U) != 0 ||
+                result.result_constructor ==
+                    TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
+                tg_mtproto_keep_rpc_error(&result); /* why, for the window */
+                return 0; /* rc 1 */
+            }
+            tg_gui_ul.rc = 0;
+            return 0;
+        }
         if (tg_gui_ul.doc_album) {
             /* Kept for the album of files: the parts become a document of
                ours that is in no chat, named when the album leaves. */
@@ -46803,6 +47047,54 @@ int tg_gui_session_send_photo(const char *path, FILE *stream,
     return tg_mtproto_file_send(&fc, path, stream, progress, progress_data, 1,
                                 0);
 }
+
+#if !defined(TG_NO_GUI)
+/* Public: a JPEG or PNG on disk becomes the picture of the group or
+   channel at this cache index. Blocking, like the text client's uploads.
+   0 = done, 2 = too big, 3 = unreadable, 7 = not a picture (the reason
+   via tg_gui_session_last_transfer_error), 1 = failed (the same). */
+int tg_gui_session_chat_photo(unsigned long peer_index, const char *path,
+                              FILE *stream)
+{
+    char index_text[24];
+    unsigned long pc, ph, pl, ahh, ahl;
+    tg_mtproto_file_ctx fc;
+    FILE *quiet;
+    int rc;
+
+    if (!tg_gui_session_state.open || stream == 0 || path == 0 ||
+        tg_gui_ul.active) {
+        return 1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_gui_chat_edit_peer(peer_index, index_text, &pc, &ph, &pl, &ahh,
+                               &ahl, quiet);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0) {
+        return 1;
+    }
+    tg_gui_session_file_ctx(&fc);
+    fc.peer_index = index_text;
+    rc = tg_mtproto_upload_begin(&fc, 0, path, stream, 1);
+    if (rc != 0) {
+        return rc;
+    }
+    if (!tg_gui_ul.as_photo) { /* over 10 MiB: it would go as a file */
+        tg_mtproto_upload_cancel();
+        (void)tg_mtproto_upload_end();
+        return 2;
+    }
+    tg_gui_ul.chat_photo = 1;
+    while (tg_mtproto_upload_step()) {
+    }
+    rc = tg_mtproto_upload_end();
+    tg_gui_log(rc == 0 ? "chat photo: done" : "chat photo: failed");
+    if (rc == 0) {
+        tg_gui_session_reload_chats();
+    }
+    return rc;
+}
+#endif
 
 /* --- 0.0.8 punto 1b: non-blocking transfer API for the GUI event loop. ----
    The window arms a transfer and keeps processing events; each pump call

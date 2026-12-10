@@ -31,6 +31,19 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   in supergroups and channels, messages.deleteChatUser and
   messages.editChatAdmin in basic groups. An admin's title is read
   again before their rights change, so it is kept.
+- A group's name, description and picture, the third step: Edit
+  group... (Edit channel...) in the row menu where this account may
+  change them, as owner, as admin with the right to change the info, or
+  as a member of a group that lets its members do it. The right is read
+  from the chat object with the chat list and kept in the peers file
+  ("info yes" after the kind, which older versions skip). Name and
+  description come up in a box to change (the whole name, read from the
+  peers file, not the row's shortened one; the description read with
+  getFullChat); the picture is uploaded from a file chosen in the file
+  requester, or taken away. channels.editTitle and channels.editPhoto
+  in supergroups and channels, messages.editChatTitle and
+  messages.editChatPhoto in basic groups, messages.editChatAbout for
+  both. The 68000 text client does not carry it.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

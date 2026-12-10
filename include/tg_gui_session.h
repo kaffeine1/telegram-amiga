@@ -962,6 +962,23 @@ int tg_gui_session_members_run(unsigned long peer_index, int filter,
                                unsigned long why_size, FILE *stream);
 int tg_gui_session_common_run(unsigned long peer_index, char *why,
                               unsigned long why_size, FILE *stream);
+/* 0.9: a group's or channel's name, description and picture. can_edit:
+   1 (a group) or 2 (a channel) when this account may change them, as the
+   chat list said, and the whole name (Latin-1) when title is given. about:
+   the description now (Latin-1), 0 = read. edit: what 1 the name, 2 the
+   description (empty takes it away), 3 the picture taken away; 0 done,
+   -1 no answer, -2 refused (why). photo: a JPEG or PNG becomes the
+   picture, blocking; 0 done, 2 too big, 3 unreadable, 7 not a picture,
+   1 failed (reasons via tg_gui_session_last_transfer_error). */
+int tg_gui_session_chat_can_edit(unsigned long peer_index, char *title,
+                                 unsigned long title_size);
+int tg_gui_session_chat_about(unsigned long peer_index, char *about,
+                              unsigned long about_size, FILE *stream);
+int tg_gui_session_chat_edit(unsigned long peer_index, int what,
+                             const char *text_latin1, char *why,
+                             unsigned long why_size, FILE *stream);
+int tg_gui_session_chat_photo(unsigned long peer_index, const char *path,
+                              FILE *stream);
 /* 0.9: the role of the k-th row of a members list (owner, admin,
    restricted, removed), Latin-1; "" for a plain member or another list. */
 const char *tg_gui_session_search_role(int k);

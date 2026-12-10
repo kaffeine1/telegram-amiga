@@ -860,6 +860,9 @@ typedef struct tg_gui_state {
        session knows them blocked: the menu then offers Unblock. */
     int ctx_can_block;
     int ctx_blocked;
+    /* The menu's chat is a group (1) or channel (2) whose name, description
+       and picture this account may change: Edit group... / channel... */
+    int ctx_can_edit;
     int ctx_msg_pinned; /* the menu's message is pinned: it offers Unpin */
     /* The menu's message carries a file that a download from here saved
        and that is still on disk: Open and Show in drawer, not Download. */
@@ -1318,6 +1321,9 @@ int tg_gui_context_menu_measure(const tg_gui_state *state,
 #define TG_GUI_CTX_MEMBER_UNBAN (TG_GUI_CTX_CHAT_COMMON + 4)
 #define TG_GUI_CTX_MEMBER_PROMOTE (TG_GUI_CTX_CHAT_COMMON + 5)
 #define TG_GUI_CTX_MEMBER_DISMISS (TG_GUI_CTX_CHAT_COMMON + 6)
+/* 0.9: Edit group... / Edit channel... on its row, where this account may
+   change its name, description and picture. */
+#define TG_GUI_CTX_CHAT_EDIT (TG_GUI_CTX_CHAT_COMMON + 7)
 /* The index of the sidebar row "More results...", under the hits of a
    search inside a chat: no message has this id. */
 #define TG_GUI_MORE_HITS_INDEX 0xfffffffeUL

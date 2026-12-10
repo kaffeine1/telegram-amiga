@@ -8758,6 +8758,12 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
             labels[n] = TG_STR(MSG_G_MEMBERS);
             ids[n++] = TG_GUI_CTX_CHAT_MEMBERS;
         }
+        if (state->chats[state->ctx_chat - 1].is_group &&
+            state->ctx_can_edit != 0) {
+            labels[n] = state->ctx_can_edit == 2 ? TG_STR(MSG_G_EDIT_CHANNEL)
+                                                 : TG_STR(MSG_G_EDIT_GROUP);
+            ids[n++] = TG_GUI_CTX_CHAT_EDIT;
+        }
         /* A person can be put in the contacts, renamed there or taken
            out (Telegram is asked which when it is chosen), and blocked on
            Telegram, or let back in. */
@@ -12531,6 +12537,37 @@ static int tg_gui_notify_menu_self_test(void)
         return 2;
     }
     state->ctx_hidden_count = 0UL;
+    /* 0.9: Edit group... after Members... where this account may change
+       the group, Edit channel... for a channel, nothing otherwise */
+    state->ctx_can_edit = 1;
+    if (tg_gui_context_items(state, labels, ids) != 11 ||
+        ids[8] != TG_GUI_CTX_CHAT_MEMBERS ||
+        ids[9] != TG_GUI_CTX_CHAT_EDIT ||
+        strcmp(labels[9], TG_STR(MSG_G_EDIT_GROUP)) != 0 ||
+        ids[10] != TG_GUI_CTX_CHAT_LEAVE) {
+        puts("gui self-test: a group one may change has no Edit group");
+        return 2;
+    }
+    state->ctx_can_edit = 2;
+    if (tg_gui_context_items(state, labels, ids) != 11 ||
+        strcmp(labels[9], TG_STR(MSG_G_EDIT_CHANNEL)) != 0) {
+        puts("gui self-test: a channel one may change has no Edit channel");
+        return 2;
+    }
+    state->chats[0].is_group = 0;
+    {
+        int n = tg_gui_context_items(state, labels, ids);
+        int i;
+
+        for (i = 0; i < n; ++i) {
+            if (ids[i] == TG_GUI_CTX_CHAT_EDIT) {
+                puts("gui self-test: a private chat offers Edit group");
+                return 2;
+            }
+        }
+    }
+    state->chats[0].is_group = 1;
+    state->ctx_can_edit = 0;
     /* The list's own commands are the Chats menu's: outside the
        Archive a row's menu has none of them, and what sends a file or a
        photo is no part of it either. */

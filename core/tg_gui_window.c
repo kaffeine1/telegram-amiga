@@ -14724,6 +14724,194 @@ static void tg_gui_window_member_act(tg_gui_state *state,
     tg_gui_window_paint(state, backend);
 }
 
+/* What a refused change of a group's name, description or picture means,
+   on the status line. */
+static void tg_gui_chat_edit_refusal(char *said, unsigned long size,
+                                     int rc, const char *why)
+{
+    if (rc == -2 && strcmp(why, "CHAT_NOT_MODIFIED") == 0) {
+        tg_gui_window_copy(said, size, TG_STR(MSG_ST_NOTHING_CHANGED));
+    } else if (rc == -2 && (strcmp(why, "CHAT_ADMIN_REQUIRED") == 0 ||
+                            strcmp(why, "RIGHT_FORBIDDEN") == 0)) {
+        tg_gui_window_copy(said, size, TG_STR(MSG_ST_ONLY_AN_ADMIN_MAY_CHANGE));
+    } else if (rc == -2 && strcmp(why, "CHAT_ABOUT_TOO_LONG") == 0) {
+        tg_gui_window_copy(said, size, TG_STR(MSG_ST_DESCRIPTION_TOO_LONG));
+    } else if (rc == -2) {
+        tg_locale_format(said, size, TG_STR(MSG_ST_TELEGRAM_REFUSED_28S),
+                         why);
+    } else {
+        tg_gui_window_copy(said, size, TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+    }
+}
+
+/* The description as typed: Telegram takes 255 characters. */
+#define TG_GUI_CHAT_ABOUT_MAX 256
+
+/* Edit group... / Edit channel...: its name, its description or its
+   picture, chosen in a requester, asked in the window's own boxes (the
+   picture with the file requester), sent, and said on the status line.
+   Offered only where the chat list says this account may. */
+static void tg_gui_window_chat_edit(tg_gui_state *state,
+                                    tg_gui_amiga_ctx *ctx, int ci,
+                                    tg_gui_backend *backend)
+{
+    static char name[TG_GUI_CHAT_ABOUT_MAX];
+    static char who[400];
+    static char body[480];
+    static char info[400];
+    static char text[TG_GUI_CHAT_ABOUT_MAX];
+    static char before[TG_GUI_CHAT_ABOUT_MAX];
+    static char path[TG_NOTIFY_SOUND_MAX];
+    char why[48];
+    char said[sizeof(((tg_gui_state *)0)->status)];
+    struct EasyStruct es;
+    unsigned long index;
+    int channel;
+    int rc;
+    LONG r;
+
+    if (ci < 0 || ci >= state->chat_count || !state->chats[ci].is_group ||
+        state->chats[ci].contact_row) {
+        return;
+    }
+    index = state->chats[ci].index;
+    channel = tg_gui_session_chat_can_edit(index, name, sizeof(name)) == 2;
+    if (name[0] == '\0') {
+        tg_gui_window_copy(name, sizeof(name), state->chats[ci].name);
+    }
+    tg_gui_requester_text(who, sizeof(who), name, 1);
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    es.es_Title = (APTR)(channel ? TG_STR(MSG_RQ_EDIT_CHANNEL)
+                                 : TG_STR(MSG_RQ_EDIT_GROUP));
+    es.es_TextFormat = (APTR)body;
+    tg_locale_format(body, sizeof(body), TG_STR(MSG_W_CHANGE_WHAT_OF_S), who);
+    es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_NAME_DESCRIPTION_PICTURE_CANCEL);
+    /* the menu is closed: the window without it under the requester */
+    tg_gui_window_paint(state, backend);
+    r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+    tg_gui_window_paint(state, backend);
+    said[0] = '\0';
+    if (r == 1L) {
+        tg_gui_window_copy(text, sizeof(text), name);
+        tg_gui_window_copy(before, sizeof(before), name);
+        tg_locale_format(info, sizeof(info), TG_STR(MSG_W_A_NEW_NAME_FOR_S),
+                         name);
+        if (!tg_gui_window_text_dialog(ctx, ctx->window,
+                                       TG_STR(MSG_W_CHAT_NAME), info,
+                                       TG_STR(MSG_W_CHAT_NAME_FIELD),
+                                       TG_STR(MSG_W_SAVE), text,
+                                       129UL) ||
+            text[0] == '\0' || strcmp(text, before) == 0) {
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_CHANGING_THE_NAME));
+        tg_gui_window_paint(state, backend);
+        rc = tg_gui_session_chat_edit(index, 1, text, why, sizeof(why),
+                                      stdout);
+        if (rc == 0) {
+            tg_gui_window_copy(said, sizeof(said),
+                               TG_STR(MSG_ST_NAME_CHANGED));
+        } else {
+            tg_gui_chat_edit_refusal(said, sizeof(said), rc, why);
+        }
+    } else if (r == 2L) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_READING_THE_DESCRIPTION));
+        tg_gui_window_paint(state, backend);
+        if (tg_gui_session_chat_about(index, text, sizeof(text),
+                                      stdout) != 0) {
+            tg_gui_window_copy(said, sizeof(said),
+                               TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+        } else {
+            tg_gui_window_copy(before, sizeof(before), text);
+            tg_gui_window_copy(state->status, sizeof(state->status), "");
+            tg_gui_window_paint(state, backend);
+            if (!tg_gui_window_text_dialog(ctx, ctx->window,
+                                           TG_STR(MSG_W_DESCRIPTION),
+                                           TG_STR(MSG_W_DESCRIPTION_INFO),
+                                           TG_STR(MSG_W_DESCRIPTION_FIELD),
+                                           TG_STR(MSG_W_SAVE), text,
+                                           sizeof(text)) ||
+                strcmp(text, before) == 0) {
+                tg_gui_window_paint(state, backend);
+                return;
+            }
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_CHANGING_THE_DESCRIPTION));
+            tg_gui_window_paint(state, backend);
+            rc = tg_gui_session_chat_edit(index, 2, text, why, sizeof(why),
+                                          stdout);
+            if (rc == 0) {
+                tg_gui_window_copy(said, sizeof(said),
+                                   text[0] != '\0'
+                                       ? TG_STR(MSG_ST_DESCRIPTION_CHANGED)
+                                       : TG_STR(MSG_ST_DESCRIPTION_TAKEN_AWAY));
+            } else {
+                tg_gui_chat_edit_refusal(said, sizeof(said), rc, why);
+            }
+        }
+    } else if (r == 3L) {
+        tg_locale_format(body, sizeof(body), TG_STR(MSG_W_PICTURE_OF_S),
+                         who);
+        es.es_GadgetFormat =
+            (APTR)TG_STR(MSG_RQ_NEW_PICTURE_TAKE_AWAY_CANCEL);
+        r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+        tg_gui_window_paint(state, backend);
+        if (r == 1L) {
+            tg_locale_format(info, sizeof(info),
+                             TG_STR(MSG_W_A_PICTURE_FOR_S), name);
+            if (!tg_gui_window_pick_file(state, ctx->window, info, path,
+                                         sizeof(path))) {
+                tg_gui_window_paint(state, backend);
+                return;
+            }
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_SENDING_THE_PICTURE));
+            tg_gui_window_paint(state, backend);
+            rc = tg_gui_session_chat_photo(index, path, stdout);
+            if (rc == 0) {
+                tg_gui_window_copy(said, sizeof(said),
+                                   TG_STR(MSG_ST_PICTURE_CHANGED));
+            } else if (rc == 2) {
+                tg_gui_window_copy(said, sizeof(said),
+                                   TG_STR(MSG_ST_PICTURE_TOO_BIG));
+            } else if (rc == 3) {
+                tg_gui_window_copy(said, sizeof(said),
+                                   TG_STR(MSG_ST_COULD_NOT_READ_THAT_FILE));
+            } else if (rc == 7) {
+                tg_locale_format(said, sizeof(said),
+                                 TG_STR(MSG_ST_NOT_A_PICTURE_S),
+                                 tg_gui_session_last_transfer_error());
+            } else {
+                const char *e = tg_gui_session_last_transfer_error();
+
+                tg_gui_window_copy(why, sizeof(why), e != 0 ? e : "");
+                tg_gui_chat_edit_refusal(said, sizeof(said),
+                                         why[0] != '\0' ? -2 : -1, why);
+            }
+        } else if (r == 2L) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_TAKING_THE_PICTURE_AWAY));
+            tg_gui_window_paint(state, backend);
+            rc = tg_gui_session_chat_edit(index, 3, 0, why, sizeof(why),
+                                          stdout);
+            if (rc == 0) {
+                tg_gui_window_copy(said, sizeof(said),
+                                   TG_STR(MSG_ST_PICTURE_TAKEN_AWAY));
+            } else {
+                tg_gui_chat_edit_refusal(said, sizeof(said), rc, why);
+            }
+        }
+    }
+    if (said[0] != '\0') {
+        tg_gui_window_copy(state->status, sizeof(state->status), said);
+    }
+    tg_gui_window_paint(state, backend);
+}
+
 /* Send later...: the composer's text waits on Telegram until a time typed
    in a box ("21:30", "28/11 21:30", "28/11/2026 21:30"). A time that
    cannot be read, or has passed, is said on the status line and the text
@@ -22320,6 +22508,11 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             ? tg_gui_session_hidden_count(chat->peer_id_hi,
                                                           chat->peer_id_lo)
                             : 0UL;
+                        state->ctx_can_edit =
+                            chat->is_group && !chat->contact_row
+                                ? tg_gui_session_chat_can_edit(chat->index,
+                                                               0, 0UL)
+                                : 0;
                         state->ctx_msg = -1;
                         state->ctx_msg_id = 0UL;
                         state->ctx_visible = 1;
@@ -22521,6 +22714,10 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                !state->chats[ci].contact_row &&
                                it == TG_GUI_CTX_CHAT_MEMBERS) {
                         tg_gui_window_members(state, &ctx, ci, &backend);
+                    } else if (ci >= 0 && ci < state->chat_count &&
+                               !state->chats[ci].contact_row &&
+                               it == TG_GUI_CTX_CHAT_EDIT) {
+                        tg_gui_window_chat_edit(state, &ctx, ci, &backend);
                     } else if (ci >= 0 && ci < state->chat_count &&
                                !state->chats[ci].contact_row &&
                                it == TG_GUI_CTX_CHAT_COMMON) {

@@ -1855,6 +1855,18 @@ Nomina|Annulla
 MSG_RQ_DISMISS_CANCEL
 Togli|Annulla
 ; Dismiss|Cancel
+MSG_RQ_EDIT_GROUP
+Modifica gruppo
+; Edit group
+MSG_RQ_EDIT_CHANNEL
+Modifica canale
+; Edit channel
+MSG_RQ_NAME_DESCRIPTION_PICTURE_CANCEL
+Nome|Descrizione|Immagine|Annulla
+; Name|Description|Picture|Cancel
+MSG_RQ_NEW_PICTURE_TAKE_AWAY_CANCEL
+Nuova immagine...|Toglila|Annulla
+; New picture...|Take it away|Cancel
 MSG_ABOUT_TITLE
 Informazioni su Amigram
 ; About Amigram
@@ -2282,6 +2294,33 @@ Un titolo accanto al nome (può restare vuoto)
 MSG_W_TITLE_FIELD
 Titolo:
 ; Title:
+MSG_W_CHANGE_WHAT_OF_S
+Cosa cambiare in %s?
+; What to change in %s?
+MSG_W_PICTURE_OF_S
+L'immagine di %s:
+; The picture of %s:
+MSG_W_CHAT_NAME
+Nome
+; Name
+MSG_W_A_NEW_NAME_FOR_S
+Un nuovo nome per %s:
+; A new name for %s:
+MSG_W_CHAT_NAME_FIELD
+Nome
+; Name
+MSG_W_DESCRIPTION
+Descrizione
+; Description
+MSG_W_DESCRIPTION_INFO
+Cosa dice di sé, al massimo 255 lettere (vuota la toglie):
+; What it says about itself, 255 letters at most (empty takes it away):
+MSG_W_DESCRIPTION_FIELD
+Testo
+; Text
+MSG_W_A_PICTURE_FOR_S
+Un'immagine JPEG o PNG per %s
+; A JPEG or PNG picture for %s
 MSG_G_CHOOSE_DESTINATION
 Scegli la destinazione...
 ; Choose destination...
@@ -2855,6 +2894,12 @@ Diritti di admin...
 MSG_G_MEMBER_DISMISS
 Togli da admin...
 ; Dismiss admin...
+MSG_G_EDIT_GROUP
+Modifica gruppo...
+; Edit group...
+MSG_G_EDIT_CHANNEL
+Modifica canale...
+; Edit channel...
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -4889,3 +4934,48 @@ Non puoi dare diritti che non hai.
 MSG_ST_CHANGING_THE_RIGHTS
 Cambio i diritti...
 ; Changing the rights...
+MSG_ST_CHANGING_THE_NAME
+Cambio il nome...
+; Changing the name...
+MSG_ST_NAME_CHANGED
+Nome cambiato
+; Name changed
+MSG_ST_READING_THE_DESCRIPTION
+Leggo la descrizione...
+; Reading the description...
+MSG_ST_CHANGING_THE_DESCRIPTION
+Cambio la descrizione...
+; Changing the description...
+MSG_ST_DESCRIPTION_CHANGED
+Descrizione cambiata
+; Description changed
+MSG_ST_DESCRIPTION_TAKEN_AWAY
+Descrizione tolta
+; Description taken away
+MSG_ST_SENDING_THE_PICTURE
+Mando l'immagine...
+; Sending the picture...
+MSG_ST_PICTURE_CHANGED
+Immagine cambiata
+; Picture changed
+MSG_ST_TAKING_THE_PICTURE_AWAY
+Tolgo l'immagine...
+; Taking the picture away...
+MSG_ST_PICTURE_TAKEN_AWAY
+Immagine tolta
+; Picture taken away
+MSG_ST_NOTHING_CHANGED
+Niente da cambiare: era già così
+; Nothing changed: it was already so
+MSG_ST_ONLY_AN_ADMIN_MAY_CHANGE
+Lo può cambiare solo un admin con quel diritto
+; Only an admin with that right may change it
+MSG_ST_DESCRIPTION_TOO_LONG
+Descrizione troppo lunga: massimo 255 lettere
+; Description too long: 255 letters at most
+MSG_ST_PICTURE_TOO_BIG
+Troppo grande: un'immagine sta in 10 MiB
+; Too big for a picture: 10 MiB at most
+MSG_ST_NOT_A_PICTURE_S
+Non è un'immagine che Telegram accetta: %.40s
+; Not a picture Telegram takes: %.40s

@@ -563,6 +563,10 @@ typedef struct tg_mtproto_peer_cache_entry {
        (0 = for ever). */
     unsigned long member_rights;
     unsigned long member_until;
+    /* 0.9: a group or channel whose name, description and picture this
+       account may change (its owner, an admin with that right, or a
+       member the group's rights let). Kept in the peers file. */
+    int can_edit_info;
     char title[128];
     char username[96];
     /* Avatar v1: profile-photo id/dc + inline stripped thumb, captured from
@@ -1222,6 +1226,32 @@ tg_mtproto_tl_status tg_mtproto_parse_participant(
     unsigned long constructor, const unsigned char *body,
     unsigned long body_length, int *role, unsigned long *rights,
     int *broadcast, char *rank, unsigned long rank_size);
+/* 0.9: a group's or channel's name (channels.editTitle /
+   messages.editChatTitle), description (messages.editChatAbout) and
+   picture (channels.editPhoto / messages.editChatPhoto: the parts
+   uploaded under file_id, or file_parts 0 to take it away).
+   peer_constructor TG_MTPROTO_PEER_CHANNEL_ or _CHAT_CONSTRUCTOR, texts
+   in UTF-8. */
+tg_mtproto_tl_status tg_mtproto_build_chat_edit_title(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, const char *title);
+tg_mtproto_tl_status tg_mtproto_build_chat_edit_about(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, const char *about);
+tg_mtproto_tl_status tg_mtproto_build_chat_edit_photo(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, unsigned long file_id_hi,
+    unsigned long file_id_lo, unsigned long file_parts,
+    const char *file_name);
+/* The description (UTF-8) in a messages.chatFull, body from its
+   constructor. */
+tg_mtproto_tl_status tg_mtproto_parse_chat_about(const unsigned char *body,
+                                                 unsigned long body_length,
+                                                 char *about,
+                                                 unsigned long about_size);
 
 tg_mtproto_tl_status tg_mtproto_parse_members(unsigned long constructor,
                                               const unsigned char *body,

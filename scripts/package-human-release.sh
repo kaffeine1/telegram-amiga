@@ -728,6 +728,11 @@ Chats
   rights... (switches for the rights you hold yourself, and in a group
   a title shown beside the name) and Dismiss admin... Each asks first,
   then the list is read again. In the window only.
+- Where you may change a group or channel, its row menu has Edit
+  group... (or Edit channel...): Name, Description or Picture. The name
+  and the description come up to be changed; the picture is a new one
+  from a file (a JPEG or PNG, 10 MiB at most) or taken away. In the
+  window only.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1194,6 +1199,11 @@ Chat
   diritti che hai tu, e in un gruppo un titolo accanto al nome) e
   Togli da admin... Ognuno chiede prima, poi l'elenco si rilegge. Solo
   nella finestra.
+- Dove puoi cambiare un gruppo o un canale, il menu della sua riga ha
+  Modifica gruppo... (o Modifica canale...): Nome, Descrizione o
+  Immagine. Il nome e la descrizione si presentano pronti da cambiare;
+  l'immagine e' una nuova da un file (JPEG o PNG, al massimo 10 MiB) o
+  si toglie. Solo nella finestra.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.
