@@ -172,6 +172,16 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   of the lists and messages with the system's font requester, or the
   screen's font again. Both are kept in data/ and the window opens
   again to take them. The 68000 text client does not carry them.
+- Chat background, the rest of the eleventh step: Settings > Chat
+  background... puts a picture of any format the datatypes read
+  behind the messages. One of 256 pixels a side or less is repeated;
+  a larger one covers the messages' area, cut to it. It is drawn once
+  into a bitmap of the screen's own kind (RGB rows on a truecolour
+  screen, the photos' dithered pens on a palette one) and copied with
+  a blit at each repaint; without the memory for it the window keeps
+  its plain colour. The pictures read through the datatypes for this
+  and for one's own profile picture may now be 4096 pixels a side
+  (2048 on a 68k), as a camera makes them; the stickers keep 1024.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

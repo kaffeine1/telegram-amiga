@@ -193,6 +193,14 @@ static int tg_image_dt_read_all(Object *object, unsigned char *argb, int w,
 int tg_image_dt_decode_rgb(const char *path, unsigned long background,
                            unsigned char **rgb_out, int *w_out, int *h_out)
 {
+    return tg_image_dt_decode_rgb_max(path, background, TG_IMAGE_DT_EDGE_MAX,
+                                      rgb_out, w_out, h_out);
+}
+
+int tg_image_dt_decode_rgb_max(const char *path, unsigned long background,
+                               int edge_max, unsigned char **rgb_out,
+                               int *w_out, int *h_out)
+{
     struct Process *self;
     APTR window;
     struct TagItem tags[6];
@@ -246,8 +254,7 @@ int tg_image_dt_decode_rgb(const char *path, unsigned long background,
         (void)GetDTAttrsA(object, get);
         w = header != 0 ? (int)header->bmh_Width : 0;
         h = header != 0 ? (int)header->bmh_Height : 0;
-        if (w > 0 && h > 0 && w <= TG_IMAGE_DT_EDGE_MAX &&
-            h <= TG_IMAGE_DT_EDGE_MAX) {
+        if (w > 0 && h > 0 && w <= edge_max && h <= edge_max) {
             count = (unsigned long)w * (unsigned long)h;
             use_alpha = header->bmh_Masking == mskHasAlpha;
             /* one block: the four bytes of a pixel as they come, the
@@ -409,6 +416,14 @@ int tg_image_dt_refresh(void)
 }
 
 #else /* no datatypes here: the host, the text-only builds */
+
+int tg_image_dt_decode_rgb_max(const char *path, unsigned long background,
+                               int edge_max, unsigned char **rgb_out,
+                               int *w_out, int *h_out)
+{
+    (void)edge_max;
+    return tg_image_dt_decode_rgb(path, background, rgb_out, w_out, h_out);
+}
 
 int tg_image_dt_decode_rgb(const char *path, unsigned long background,
                            unsigned char **rgb_out, int *w_out, int *h_out)

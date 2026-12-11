@@ -133,6 +133,9 @@ struct tg_gui_backend {
        can restore these pixels after direct photo replay without drawing text
        or allocating glyphs while the window's layer is locked. */
     void (*popup_area)(tg_gui_backend *backend, tg_gui_rect rect);
+    /* OPTIONAL (0.9 step 11): the chat's background picture drawn over the
+       window colour of the messages' area; 0 = none drawn. */
+    int (*backdrop)(tg_gui_backend *backend, tg_gui_rect area);
     int round_bg;
 };
 
@@ -848,6 +851,7 @@ typedef struct tg_gui_state {
     char skin[40];
     char font_name[40];
     int font_size;
+    char backdrop[TG_NOTIFY_SOUND_MAX]; /* the picture's path, "" = none */
     /* The settings panel, drawn over the chat while it is open: the line
        the keyboard is on, how far the lines are scrolled when they do not
        all fit, and two values only the window knows (it sets them when it
@@ -1402,6 +1406,7 @@ int tg_gui_attachment_is_photo(const char *path);
 #define TG_GUI_SET_CHARSET 27     /* choice: automatic or a character set */
 #define TG_GUI_SET_SKIN 28        /* choice: the built-in skins, then files */
 #define TG_GUI_SET_FONT 29        /* action: the window's font, or the screen's */
+#define TG_GUI_SET_BACKDROP 30    /* action: a picture behind the messages */
 #define TG_GUI_SET_KIND_HEADING 0
 #define TG_GUI_SET_KIND_SWITCH 1
 #define TG_GUI_SET_KIND_CHOICE 2

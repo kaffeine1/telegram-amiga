@@ -142,6 +142,17 @@ int tg_image_canonical_cache_read(const char *path,
 #define TG_IMAGE_DT_EDGE_MAX 1024
 int tg_image_dt_decode_rgb(const char *path, unsigned long background,
                            unsigned char **rgb_out, int *w_out, int *h_out);
+/* The same with a larger edge allowed (0.9: a picture of one's own, the
+   chat's background, may come from a camera); its 4 bytes a pixel must
+   fit in memory, or TG_IMAGE_DT_NO_MEMORY. */
+#if defined(__m68k__)
+#define TG_IMAGE_DT_PICTURE_EDGE_MAX 2048
+#else
+#define TG_IMAGE_DT_PICTURE_EDGE_MAX 4096
+#endif
+int tg_image_dt_decode_rgb_max(const char *path, unsigned long background,
+                               int edge_max, unsigned char **rgb_out,
+                               int *w_out, int *h_out);
 /* 1 when this machine has a datatype that reads WEBP. Asked once, until
    forgotten: a tiny WEBP is written to data/ and opened. */
 int tg_image_dt_reads_webp(void);

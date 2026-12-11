@@ -2020,6 +2020,9 @@ Sopra|Centro|Sotto|Annulla
 MSG_RQ_CHOOSE_SCREEN_FONT_CANCEL
 Scegli...|Carattere dello schermo|Annulla
 ; Choose...|Screen font|Cancel
+MSG_RQ_CHOOSE_NONE_CANCEL
+Scegli...|Nessuno|Annulla
+; Choose...|None|Cancel
 MSG_ABOUT_TITLE
 Informazioni su Amigram
 ; About Amigram
@@ -3249,6 +3252,9 @@ L'immagine viene tagliata quadrata. Quale parte tenere?
 MSG_W_FONT_FOR_AMIGRAM
 Carattere per elenco e messaggi
 ; Font for list and messages
+MSG_W_A_PICTURE_FOR_THE_CHATS
+Un'immagine dietro i messaggi
+; A picture behind the messages
 MSG_G_CHOOSE_DESTINATION
 Scegli la destinazione...
 ; Choose destination...
@@ -3873,6 +3879,12 @@ Colori dello schermo
 MSG_SETV_SCREEN_FONT
 Carattere dello schermo
 ; Screen font
+MSG_SET_CHAT_BACKGROUND
+Sfondo della chat...
+; Chat background...
+MSG_SETV_NO_BACKGROUND
+(nessuno)
+; (none)
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -6174,3 +6186,6 @@ Tema non capito: %.24s
 MSG_ST_FONT_NOT_OPENED
 Quel carattere non si apre
 ; That font could not be opened
+MSG_ST_BACKGROUND_NOT_SHOWN
+Lo sfondo della chat non si puo' mostrare
+; The chat background could not be shown

@@ -6617,6 +6617,15 @@ static void tg_gui_paint_main(const tg_gui_state *state,
         }
     }
     transcript_top = y;
+    /* 0.9 step 11: the chat's background picture, when one is chosen, over
+       the window colour of the messages' area (to the window's edge, under
+       the scrollbar drawn later) */
+    if (backend->backdrop != 0 && transcript_bottom > transcript_top) {
+        (void)backend->backdrop(
+            backend, tg_gui_make_rect(sidebar_w, transcript_top,
+                                      width - sidebar_w,
+                                      transcript_bottom - transcript_top));
+    }
     /* Pixel-granular transcript scroll: transcript_scroll is a PIXEL offset up
        from the newest-pinned position (0 = newest pinned to the bottom). This
        lets a single message taller than the viewport be scrolled through fully --
@@ -10296,6 +10305,7 @@ static const tg_gui_settings_line tg_gui_settings_table[] = {
     {MSG_SET_LOOK, MSG_SET_LOOK_STR, 0},
     {MSG_SET_SKIN, MSG_SET_SKIN_STR, TG_GUI_SET_SKIN},
     {MSG_SET_FONT, MSG_SET_FONT_STR, TG_GUI_SET_FONT},
+    {MSG_SET_CHAT_BACKGROUND, MSG_SET_CHAT_BACKGROUND_STR, TG_GUI_SET_BACKDROP},
     {MSG_SET_WINDOW_AND_FILES, MSG_SET_WINDOW_AND_FILES_STR, 0},
     {MSG_SET_USE_OWN_SCREEN, MSG_SET_USE_OWN_SCREEN_STR, TG_GUI_SET_OWN_SCREEN},
     {MSG_SET_DOWNLOAD_DRAWER, MSG_SET_DOWNLOAD_DRAWER_STR, TG_GUI_SET_DOWNLOAD},
@@ -10349,6 +10359,7 @@ int tg_gui_settings_kind(int id)
     case TG_GUI_SET_AREXX_NEWS:
     case TG_GUI_SET_LANGUAGE:
     case TG_GUI_SET_FONT:
+    case TG_GUI_SET_BACKDROP:
         return TG_GUI_SET_KIND_ACTION;
     case 0:
         return TG_GUI_SET_KIND_HEADING;
@@ -10458,6 +10469,11 @@ void tg_gui_settings_value(const tg_gui_state *state, int id, char *out,
         text = state->arexx_news[0] != '\0'
                    ? tg_gui_settings_leaf(state->arexx_news)
                    : TG_STR(MSG_SETV_NO_SCRIPT);
+        break;
+    case TG_GUI_SET_BACKDROP:
+        text = state->backdrop[0] != '\0'
+                   ? tg_gui_settings_leaf(state->backdrop)
+                   : TG_STR(MSG_SETV_NO_BACKGROUND);
         break;
     case TG_GUI_SET_LANGUAGE:
         /* the catalog in use: Amigram speaks it from start to quit */
@@ -14211,6 +14227,15 @@ static int tg_gui_rgb_pixels_self_test(void)
     return 0;
 }
 
+static tg_gui_rect tg_gui_rec_backdrop_area;
+
+static int tg_gui_rec_backdrop(tg_gui_backend *backend, tg_gui_rect area)
+{
+    (void)backend;
+    tg_gui_rec_backdrop_area = area;
+    return 1;
+}
+
 int tg_gui_self_test(void)
 {
     static tg_gui_state state; /* over half a megabyte on a 64-bit build: not on the stack */
@@ -14314,6 +14339,7 @@ int tg_gui_self_test(void)
     backend.font_ascent = 0; /* recorder: exercise the renderer's fallback */
     backend.font_height = 0;
     backend.popup_area = 0;
+    backend.backdrop = 0;
     backend.text_width = tg_gui_rec_text_width;
     backend.glyph_image = tg_gui_rec_glyph;
     backend.fill_rect = tg_gui_rec_fill;
@@ -16004,7 +16030,16 @@ int tg_gui_self_test(void)
         state.font_size = 0;
         tg_gui_settings_value(&state, TG_GUI_SET_FONT, value, sizeof(value));
         ok_set = ok_set && strcmp(value, TG_STR(MSG_SETV_SCREEN_FONT)) == 0;
-        ok_set = ok_set && lines == 35 && switches == 15 &&
+        tg_gui_copy(state.backdrop, sizeof(state.backdrop),
+                    "Work:Pictures/Sunset.jpg");
+        tg_gui_settings_value(&state, TG_GUI_SET_BACKDROP, value,
+                              sizeof(value));
+        ok_set = ok_set && strcmp(value, "Sunset.jpg") == 0;
+        state.backdrop[0] = '\0';
+        tg_gui_settings_value(&state, TG_GUI_SET_BACKDROP, value,
+                              sizeof(value));
+        ok_set = ok_set && strcmp(value, TG_STR(MSG_SETV_NO_BACKGROUND)) == 0;
+        ok_set = ok_set && lines == 36 && switches == 15 &&
                  tg_gui_settings_line_id(0) == 0 &&
                  tg_gui_settings_kind(TG_GUI_SET_NOTIFY) ==
                      TG_GUI_SET_KIND_CHOICE &&
@@ -16326,6 +16361,23 @@ int tg_gui_self_test(void)
                  tg_gui_settings_selected(&state) != 0;
 
         tg_gui_settings_show(&state, 0);
+        /* 0.9 step 11: the chat's background asked for the messages' area
+           only, below the header, above the line one writes in */
+        memset(&rec, 0, sizeof(rec));
+        rec.width = 640;
+        rec.height = 400;
+        b.context = &rec;
+        b.backdrop = tg_gui_rec_backdrop;
+        tg_gui_rec_backdrop_area.w = 0;
+        tg_gui_paint(&state, &b);
+        b.backdrop = 0;
+        ok_set = ok_set && tg_gui_rec_backdrop_area.w > 0 &&
+                 tg_gui_rec_backdrop_area.x == tg_gui_sidebar_w(640) &&
+                 tg_gui_rec_backdrop_area.x + tg_gui_rec_backdrop_area.w ==
+                     640 &&
+                 tg_gui_rec_backdrop_area.y >= tg_gui_header_h(&b) &&
+                 tg_gui_rec_backdrop_area.y + tg_gui_rec_backdrop_area.h <=
+                     rec.height - state.input_h;
         state.notify_mode = saved_notify;
         state.emoji_enabled = saved_emoji;
         state.arexx_port = saved_port;

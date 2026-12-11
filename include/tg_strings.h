@@ -1321,6 +1321,8 @@
 #define MSG_RQ_TOP_MIDDLE_BOTTOM_CANCEL_STR "Top|Middle|Bottom|Cancel"
 #define MSG_RQ_CHOOSE_SCREEN_FONT_CANCEL 729
 #define MSG_RQ_CHOOSE_SCREEN_FONT_CANCEL_STR "Choose...|Screen font|Cancel"
+#define MSG_RQ_CHOOSE_NONE_CANCEL 730
+#define MSG_RQ_CHOOSE_NONE_CANCEL_STR "Choose...|None|Cancel"
 #define MSG_ABOUT_TITLE 800
 #define MSG_ABOUT_TITLE_STR "About Amigram"
 #define MSG_ABOUT_BODY 801
@@ -2101,6 +2103,8 @@
 #define MSG_W_CUT_SQUARE_STR "The picture is cut square. Which part to keep?"
 #define MSG_W_FONT_FOR_AMIGRAM 1282
 #define MSG_W_FONT_FOR_AMIGRAM_STR "Font for list and messages"
+#define MSG_W_A_PICTURE_FOR_THE_CHATS 1283
+#define MSG_W_A_PICTURE_FOR_THE_CHATS_STR "A picture behind the messages"
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301
@@ -2517,6 +2521,10 @@
 #define MSG_SETV_SKIN_SCREEN_STR "Screen colours"
 #define MSG_SETV_SCREEN_FONT 1507
 #define MSG_SETV_SCREEN_FONT_STR "Screen font"
+#define MSG_SET_CHAT_BACKGROUND 1508
+#define MSG_SET_CHAT_BACKGROUND_STR "Chat background..."
+#define MSG_SETV_NO_BACKGROUND 1509
+#define MSG_SETV_NO_BACKGROUND_STR "(none)"
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601
@@ -4109,8 +4117,10 @@
 #define MSG_ST_SKIN_NOT_READ_S_STR "Skin not understood: %.24s"
 #define MSG_ST_FONT_NOT_OPENED 4102
 #define MSG_ST_FONT_NOT_OPENED_STR "That font could not be opened"
+#define MSG_ST_BACKGROUND_NOT_SHOWN 4103
+#define MSG_ST_BACKGROUND_NOT_SHOWN_STR "The chat background could not be shown"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4102
+#define TG_STRINGS_ID_MAX 4103
 
 #endif

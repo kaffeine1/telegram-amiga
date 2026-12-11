@@ -1553,6 +1553,7 @@ static int tg_gui_amiga_afa_text_compat(void)
 #define TG_MENU_SKIN_NEXT 56   /* 0.9 step 11: the settings' Skin line */
 #define TG_MENU_SKIN_PREV 57
 #define TG_MENU_FONT 58        /* the settings' Font line */
+#define TG_MENU_BACKDROP 59    /* the settings' Chat background line */
 
 /* Dark-theme palette: one RGB triplet per pen role and per avatar tint. The
    backend resolves the renderer's pen indices to obtained pens here; a future
@@ -6501,6 +6502,265 @@ static int tg_gui_photo_draw_slot(tg_gui_amiga_ctx *ctx,
     return 1;
 }
 
+/* 0.9 step 11: the chat's background picture. Read when the window opens
+   (data/telegram-backdrop.txt names it), at most 1024 pixels a side (512
+   on a 68k). One of 256 pixels a side or less is repeated; a larger one
+   covers the messages' area, cut to it. It is drawn into a bitmap of the
+   screen's own kind when the size it needs changes, then copied with a
+   blit at each repaint: never by the photos' direct path to the window,
+   which comes after the rest and would cover the messages. */
+#define TG_GUI_BACKDROP_FILE "data/telegram-backdrop.txt"
+#define TG_GUI_BACKDROP_TILE 256
+static tg_gui_photo_slot tg_gui_bd_slot;
+static struct BitMap *tg_gui_bd_bm; /* truecolour: the picture as drawn */
+static int tg_gui_bd_bw;
+static int tg_gui_bd_bh;
+static int tg_gui_bd_off; /* it could not be shown: the plain colour */
+
+static void tg_gui_backdrop_free(void)
+{
+    if (tg_gui_bd_bm != 0) {
+        WaitBlit(); /* the last repaint's copy may still read it */
+        FreeBitMap(tg_gui_bd_bm);
+        tg_gui_bd_bm = 0;
+    }
+    tg_gui_photo_slot_clear(&tg_gui_bd_slot);
+    tg_gui_bd_bw = 0;
+    tg_gui_bd_bh = 0;
+    tg_gui_bd_off = 0;
+}
+
+static void tg_gui_backdrop_load(tg_gui_state *state, tg_gui_amiga_ctx *ctx)
+{
+    unsigned char *rgb = 0;
+    int w = 0;
+    int h = 0;
+#if defined(__m68k__)
+    const int cap = 512;
+#else
+    const int cap = 1024;
+#endif
+
+    tg_gui_backdrop_free();
+    tg_gui_pref_line(TG_GUI_BACKDROP_FILE, state->backdrop,
+                     sizeof(state->backdrop));
+    if (state->backdrop[0] == '\0') {
+        return;
+    }
+    if (tg_image_dt_decode_rgb_max(state->backdrop, 0UL,
+                                   TG_IMAGE_DT_PICTURE_EDGE_MAX, &rgb, &w,
+                                   &h) != 0 ||
+        rgb == 0 || w <= 0 || h <= 0) {
+        free(rgb);
+        tg_gui_log("window: backdrop not read");
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_BACKGROUND_NOT_SHOWN));
+        return;
+    }
+    if (w > cap || h > cap) {
+        int dw = w >= h ? cap : (int)(((long)w * cap) / h);
+        int dh = w >= h ? (int)(((long)h * cap) / w) : cap;
+        unsigned char *small;
+
+        dw = dw < 1 ? 1 : dw;
+        dh = dh < 1 ? 1 : dh;
+        small = (unsigned char *)malloc((size_t)dw * (size_t)dh * 3U);
+        if (small == 0 ||
+            tg_image_scale_rgb_bilinear(rgb, w, h, small, dw, dh) != 0) {
+            free(small);
+            free(rgb);
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_BACKGROUND_NOT_SHOWN));
+            return;
+        }
+        free(rgb);
+        rgb = small;
+        w = dw;
+        h = dh;
+    }
+    tg_gui_bd_slot.rgb = rgb;
+    tg_gui_bd_slot.w = w;
+    tg_gui_bd_slot.h = h;
+    tg_gui_bd_slot.ready_rows = h;
+    tg_gui_bd_slot.state = 1;
+    {
+        char line[64];
+
+        sprintf(line, "window: backdrop %dx%d", w, h);
+        tg_gui_log(line);
+    }
+    if (!ctx->photo_truecolor &&
+        !tg_gui_photo_map_pen_rows(ctx, &tg_gui_bd_slot, rgb, w, h,
+                                   &tg_gui_bd_slot.pen, h,
+                                   &tg_gui_bd_slot.pen_rows, h)) {
+        tg_gui_backdrop_free();
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_BACKGROUND_NOT_SHOWN));
+    }
+}
+
+/* Truecolour: the picture scaled (bilinear) to bw x bh into a bitmap that
+   is a friend of the window's, checked by reading one pixel back. */
+static int tg_gui_backdrop_render_rgb(tg_gui_amiga_ctx *ctx, int bw, int bh)
+{
+#if defined(TG_GUI_HAVE_CYBERGRAPHICS)
+    const tg_gui_photo_slot *slot = &tg_gui_bd_slot;
+    struct BitMap *friend_bm;
+    struct BitMap *bm = 0;
+    struct RastPort rp;
+    unsigned char *row;
+    unsigned char back[3];
+    unsigned long depth;
+    int x;
+    int y;
+
+    friend_bm = ctx->window != 0 ? ctx->window->RPort->BitMap : 0;
+    if (friend_bm == 0 || CyberGfxBase == 0 || slot->rgb == 0 || bw < 1 ||
+        bh < 1 || bw > 4096 || bh > 4096) {
+        return 0;
+    }
+    if (tg_gui_bd_bm != 0) {
+        WaitBlit();
+        FreeBitMap(tg_gui_bd_bm);
+        tg_gui_bd_bm = 0;
+    }
+    depth = (unsigned long)GetBitMapAttr(friend_bm, BMA_DEPTH);
+#if defined(__MORPHOS__) || defined(__MORPHOS)
+    bm = AllocBitMap((ULONG)bw, (ULONG)bh, (ULONG)depth, BMF_MINPLANES,
+                     friend_bm); /* the buffer's own call, see there */
+#endif
+    if (bm == 0) {
+        bm = AllocBitMap((ULONG)bw, (ULONG)bh, (ULONG)depth, 0UL, friend_bm);
+    }
+    row = (unsigned char *)malloc((size_t)bw * 3U);
+    if (bm == 0 || row == 0) {
+        free(row);
+        if (bm != 0) {
+            FreeBitMap(bm);
+        }
+        return 0;
+    }
+    InitRastPort(&rp);
+    rp.BitMap = bm;
+    for (y = 0; y < bh; ++y) {
+        /* source position in 1/256 of a pixel, edges held */
+        long fy = bh > 1 ? ((long)y * (slot->h - 1) * 256L) / (bh - 1) : 0L;
+        int y0 = (int)(fy >> 8);
+        int y1 = y0 + 1 < slot->h ? y0 + 1 : y0;
+        int wy = (int)(fy & 255L);
+        const unsigned char *r0 = slot->rgb + (unsigned long)y0 * slot->w * 3UL;
+        const unsigned char *r1 = slot->rgb + (unsigned long)y1 * slot->w * 3UL;
+
+        for (x = 0; x < bw; ++x) {
+            long fx = bw > 1 ? ((long)x * (slot->w - 1) * 256L) / (bw - 1)
+                             : 0L;
+            int x0 = (int)(fx >> 8);
+            int x1 = x0 + 1 < slot->w ? x0 + 1 : x0;
+            int wx = (int)(fx & 255L);
+            int c;
+
+            for (c = 0; c < 3; ++c) {
+                int top = r0[x0 * 3 + c] * (256 - wx) + r0[x1 * 3 + c] * wx;
+                int bot = r1[x0 * 3 + c] * (256 - wx) + r1[x1 * 3 + c] * wx;
+
+                row[x * 3 + c] =
+                    (unsigned char)((top * (256 - wy) + bot * wy) >> 16);
+            }
+        }
+        if (tg_gui_cgx_write_pixel_array(row, 0, 0, (UWORD)(bw * 3), &rp, 0,
+                                         (UWORD)y, (UWORD)bw, 1,
+                                         RECTFMT_RGB) == 0UL) {
+            break;
+        }
+        if (y == bh - 1) {
+            memset(back, 0, sizeof(back));
+            (void)tg_gui_cgx_read_pixel_array(back, 0, 0, 3, &rp, 0,
+                                              (UWORD)y, 1, 1, RECTFMT_RGB);
+        }
+    }
+    if (y < bh || back[0] + 24 < row[0] || back[0] > row[0] + 24 ||
+        back[1] + 24 < row[1] || back[1] > row[1] + 24 ||
+        back[2] + 24 < row[2] || back[2] > row[2] + 24) {
+        free(row);
+        FreeBitMap(bm);
+        return 0; /* this screen's bitmaps do not take RGB rows */
+    }
+    free(row);
+    tg_gui_bd_bm = bm;
+    return 1;
+#else
+    (void)ctx;
+    (void)bw;
+    (void)bh;
+    return 0;
+#endif
+}
+
+static int tg_gui_amiga_backdrop(tg_gui_backend *backend, tg_gui_rect area)
+{
+    tg_gui_amiga_ctx *ctx = (tg_gui_amiga_ctx *)backend->context;
+    tg_gui_photo_slot *slot = &tg_gui_bd_slot;
+    struct BitMap *src;
+    tg_gui_rect r;
+    int tile;
+    int bw;
+    int bh;
+    int x;
+    int y;
+
+    if (tg_gui_bd_off || slot->state != 1 || area.w <= 0 || area.h <= 0 ||
+        ctx == 0 || ctx->rport == 0) {
+        return 0;
+    }
+    tile = slot->w <= TG_GUI_BACKDROP_TILE && slot->h <= TG_GUI_BACKDROP_TILE;
+    if (tile) {
+        bw = slot->w;
+        bh = slot->h;
+    } else if ((long)area.w * slot->h >= (long)area.h * slot->w) {
+        bw = area.w; /* as wide as the area, the top and bottom cut */
+        bh = (int)(((long)slot->h * area.w) / slot->w);
+        bh = bh < area.h ? area.h : bh;
+    } else {
+        bh = area.h;
+        bw = (int)(((long)slot->w * area.h) / slot->h);
+        bw = bw < area.w ? area.w : bw;
+    }
+    if (ctx->photo_truecolor && slot->rgb != 0) {
+        if (tg_gui_bd_bm == 0 || tg_gui_bd_bw != bw || tg_gui_bd_bh != bh) {
+            if (!tg_gui_backdrop_render_rgb(ctx, bw, bh)) {
+                tg_gui_log("window: backdrop RGB bitmap refused");
+                tg_gui_bd_off = 1;
+                return 0;
+            }
+            tg_gui_bd_bw = bw;
+            tg_gui_bd_bh = bh;
+        }
+        src = tg_gui_bd_bm;
+    } else if (slot->pen != 0 && (r.x = 0, r.y = 0, r.w = bw, r.h = bh,
+                                  tg_gui_photo_pen_bm_ensure(ctx, slot, r))) {
+        src = slot->pen_bm;
+    } else {
+        tg_gui_log("window: backdrop pen bitmap refused");
+        tg_gui_bd_off = 1; /* no memory for it (chip, on a planar screen) */
+        return 0;
+    }
+    if (!tile) {
+        BltBitMapRastPort(src, (bw - area.w) / 2, (bh - area.h) / 2,
+                          ctx->rport, ctx->origin_x + area.x,
+                          ctx->origin_y + area.y, area.w, area.h, 0xC0);
+        return 1;
+    }
+    for (y = 0; y < area.h; y += bh) {
+        for (x = 0; x < area.w; x += bw) {
+            BltBitMapRastPort(src, 0, 0, ctx->rport, ctx->origin_x + area.x + x,
+                              ctx->origin_y + area.y + y,
+                              area.w - x < bw ? area.w - x : bw,
+                              area.h - y < bh ? area.h - y : bh, 0xC0);
+        }
+    }
+    return 1;
+}
+
 static int tg_gui_amiga_photo_image(tg_gui_backend *backend,
                                     unsigned long id_hi,
                                     unsigned long id_lo,
@@ -11019,6 +11279,47 @@ static int tg_gui_window_pick_font(tg_gui_state *state, struct Window *win)
     return changed;
 }
 
+/* 0.9 step 11, the settings' Chat background line: a picture of any format
+   the datatypes read, or none again. 1 = changed (the window opens again
+   to take it). */
+static int tg_gui_window_pick_backdrop(tg_gui_state *state,
+                                       struct Window *win)
+{
+    static char path[TG_NOTIFY_SOUND_MAX];
+    struct EasyStruct es;
+    FILE *f;
+
+    if (state->backdrop[0] != '\0') {
+        es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+        es.es_Flags = 0UL;
+        es.es_Title = (APTR)TG_STR(MSG_SET_CHAT_BACKGROUND);
+        es.es_TextFormat = (APTR)TG_STR(MSG_W_A_PICTURE_FOR_THE_CHATS);
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_CHOOSE_NONE_CANCEL);
+        switch (tg_gui_amiga_easyreq_args(win, &es)) {
+        case 1L:
+            break;
+        case 2L:
+            remove(TG_GUI_BACKDROP_FILE);
+            state->backdrop[0] = '\0';
+            return 1;
+        default:
+            return 0;
+        }
+    }
+    if (!tg_gui_window_pick_file(state, win,
+                                 TG_STR(MSG_W_A_PICTURE_FOR_THE_CHATS), path,
+                                 sizeof(path))) {
+        return 0;
+    }
+    (void)mkdir("data", 0777);
+    f = fopen(TG_GUI_BACKDROP_FILE, "w");
+    if (f == 0) {
+        return 0;
+    }
+    fprintf(f, "%s\n", path);
+    return fclose(f) == 0;
+}
+
 /* "Download drawer...": ASL drawer requester -> where downloads land from
    now on (0.0.8; a tester on a slow disk wanted them in RAM:). The choice is
    written to data/telegram-downloads.txt, so it survives the next run. */
@@ -14540,7 +14841,9 @@ static void tg_gui_window_profile_picture(tg_gui_state *state,
     tg_gui_window_copy(state->status, sizeof(state->status),
                        TG_STR(MSG_ST_PREPARING_THE_PICTURE));
     tg_gui_window_paint(state, backend);
-    rc = tg_image_dt_decode_rgb(path, 0xffffffUL, &rgb, &w, &h);
+    rc = tg_image_dt_decode_rgb_max(path, 0xffffffUL,
+                                    TG_IMAGE_DT_PICTURE_EDGE_MAX, &rgb, &w,
+                                    &h);
     if (rc != 0 || rgb == 0) {
         tg_gui_window_copy(state->status, sizeof(state->status),
                            rc == TG_IMAGE_DT_NO_MEMORY
@@ -22925,6 +23228,7 @@ static APTR tg_gui_window_settings_action(tg_gui_state *state, int id,
     case TG_GUI_SET_SKIN:
         return (APTR)(dir < 0 ? TG_MENU_SKIN_PREV : TG_MENU_SKIN_NEXT);
     case TG_GUI_SET_FONT: return (APTR)TG_MENU_FONT;
+    case TG_GUI_SET_BACKDROP: return (APTR)TG_MENU_BACKDROP;
     case TG_GUI_SET_CHARSET:
         /* automatic, then every set, round; read once, at the next start */
         at = state->charset_choice < 0 ? -1 : state->charset_choice;
@@ -23414,6 +23718,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
     }
     tg_gui_amiga_measure_geometry(&ctx);
     tg_gui_amiga_buffer_alloc(&ctx); /* off-screen double-buffer (flicker-free) */
+    tg_gui_backdrop_load(state, &ctx); /* 0.9 step 11: the chat's picture */
     /* 0.0.8 punto 1e: an icon dropped on the window uploads the file to the
        open chat. Best-effort: a failed arm just means no drag-and-drop. */
     tg_gui_log(tg_platform_gui_drop_arm(ctx.window) == 0
@@ -23504,6 +23809,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
     backend.set_style = tg_gui_amiga_set_style;
     backend.fill_pill = tg_gui_amiga_fill_pill;
     backend.popup_area = tg_gui_amiga_popup_area;
+    backend.backdrop = tg_gui_amiga_backdrop;
     backend.round_bg = TG_GUI_PEN_WINDOW;
 
     mem_after = (unsigned long)AvailMem(MEMF_ANY);
@@ -25746,6 +26052,13 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                     state,
                                     ud == (APTR)TG_MENU_SKIN_PREV ? -1 : 1)) {
                                 done = 3;
+                            }
+                        } else if (ud == (APTR)TG_MENU_BACKDROP) {
+                            if (tg_gui_window_pick_backdrop(state,
+                                                            ctx.window)) {
+                                done = 3; /* opens again with it */
+                            } else {
+                                tg_gui_window_paint(state, &backend);
                             }
                         } else if (ud == (APTR)TG_MENU_FONT) {
                             if (tg_gui_window_pick_font(state, ctx.window)) {
@@ -28479,6 +28792,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
     tg_gui_window_save_geom(ctx.inner_w, ctx.inner_h,
                             (int)ctx.window->LeftEdge,
                             (int)ctx.window->TopEdge, want_own);
+    tg_gui_backdrop_free(); /* its bitmap is a friend of the window's */
     tg_gui_log("window: CloseWindow");
     CloseWindow(ctx.window);
     ctx.window = 0;
