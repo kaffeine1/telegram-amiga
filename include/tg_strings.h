@@ -4215,8 +4215,18 @@
 #define MSG_W_CAL_TITLE_STR "Go to date"
 #define MSG_W_CAL_WEEKDAYS 4129
 #define MSG_W_CAL_WEEKDAYS_STR "Mo Tu We Th Fr Sa Su"
+#define MSG_W_MENU_SAVED_FROM 4130
+#define MSG_W_MENU_SAVED_FROM_STR "Saved by origin..."
+#define MSG_W_SAVED_FROM_TITLE 4131
+#define MSG_W_SAVED_FROM_TITLE_STR "Saved by origin"
+#define MSG_W_SAVED_FROM_INFO 4132
+#define MSG_W_SAVED_FROM_INFO_STR "The chats your saved messages came from, the newest first:"
+#define MSG_ST_ONLY_IN_SAVED 4133
+#define MSG_ST_ONLY_IN_SAVED_STR "Open Saved Messages first"
+#define MSG_ST_NOTHING_SAVED_FROM 4134
+#define MSG_ST_NOTHING_SAVED_FROM_STR "Nothing saved from other chats"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4129
+#define TG_STRINGS_ID_MAX 4134
 
 #endif

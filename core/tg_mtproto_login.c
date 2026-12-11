@@ -2673,6 +2673,152 @@ static tg_mtproto_tl_status tg_build_messages_search(
     return status;
 }
 
+/* 0.9 step 12: Saved Messages by origin. messages.getSavedDialogs#1e91fc99
+   with no flags (pinned ones included), from the newest (offset_date and
+   offset_id 0, offset_peer inputPeerEmpty#7f3b18ea), `limit` of them, hash
+   0: the chats the saved messages came from. */
+tg_mtproto_tl_status tg_mtproto_build_messages_get_saved_dialogs(
+    tg_mtproto_tl_writer *writer,
+    unsigned long limit)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || limit == 0UL) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0x1e91fc99UL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0UL); /* flags */
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0UL); /* offset_date */
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0UL); /* offset_id */
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer,
+                                         TG_INPUT_PEER_EMPTY_CONSTRUCTOR);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, limit);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, 0UL, 0UL); /* hash */
+    }
+    return status;
+}
+
+/* The peers of an answer to it, in its order: messages.savedDialogs
+   #f83ae221 or savedDialogsSlice#44ba9dd9 (count first), each a
+   savedDialog#bd87cb6c flags peer top_message; savedDialogsNotModified
+   #c01f6fe8 has none. At most `max` are kept in out; *count says how many. */
+tg_mtproto_tl_status tg_mtproto_parse_saved_dialogs(
+    unsigned long result_constructor,
+    const unsigned char *body,
+    unsigned long body_length,
+    tg_mtproto_dialog_peer *out,
+    unsigned long max,
+    unsigned long *count)
+{
+    tg_mtproto_tl_reader reader;
+    unsigned long n;
+    unsigned long i;
+    unsigned long scratch;
+
+    if (count == 0 || (out == 0 && max > 0UL)) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    *count = 0UL;
+    if (result_constructor == 0xc01f6fe8UL) {
+        return TG_MTPROTO_TL_OK;
+    }
+    if (result_constructor != 0xf83ae221UL &&
+        result_constructor != 0x44ba9dd9UL) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    tg_mtproto_tl_reader_init(&reader, body, body_length);
+    if (result_constructor == 0x44ba9dd9UL &&
+        tg_mtproto_tl_read_u32(&reader, &scratch) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (tg_read_vector_count(&reader, &n) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    for (i = 0UL; i < n; ++i) {
+        tg_mtproto_dialog_peer peer;
+
+        memset(&peer, 0, sizeof(peer));
+        if (tg_mtproto_tl_read_u32(&reader, &scratch) != TG_MTPROTO_TL_OK ||
+            scratch != 0xbd87cb6cUL ||
+            tg_mtproto_tl_read_u32(&reader, &scratch) != TG_MTPROTO_TL_OK ||
+            tg_read_peer_ref(&reader, &peer) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(&reader, &scratch) != TG_MTPROTO_TL_OK) {
+            /* a dialog of another kind: what came before it stands */
+            return *count > 0UL ? TG_MTPROTO_TL_OK
+                                : TG_MTPROTO_TL_INVALID_DATA;
+        }
+        if (*count < max) {
+            out[(*count)++] = peer;
+        }
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+/* The saved messages that came from one chat, newest first: messages.search
+   in Saved Messages (peer: the account itself) with saved_peer_id
+   (flags.2) set to that chat, no words, inputMessagesFilterEmpty#57e2f66c;
+   below offset_id when it is set. */
+tg_mtproto_tl_status tg_mtproto_build_messages_search_saved(
+    tg_mtproto_tl_writer *writer,
+    unsigned long peer_constructor,
+    unsigned long peer_id_hi,
+    unsigned long peer_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    int has_access_hash,
+    const tg_mtproto_peer_cache_entry *from,
+    unsigned long offset_id,
+    unsigned long limit)
+{
+    tg_mtproto_tl_status status;
+    int k;
+
+    if (writer == 0 || from == 0 || limit == 0UL) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, TG_MESSAGES_SEARCH_CONSTRUCTOR);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 4UL); /* saved_peer_id */
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_input_peer(writer, peer_constructor, peer_id_hi,
+                                     peer_id_lo, access_hash_hi,
+                                     access_hash_lo, has_access_hash);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_bytes(writer,
+                                           (const unsigned char *)"", 0UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_input_peer(
+            writer, from->peer_constructor, from->id_hi, from->id_lo,
+            from->access_hash_hi, from->access_hash_lo, from->has_access_hash);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(
+            writer, TG_INPUT_MESSAGES_FILTER_EMPTY_CONSTRUCTOR);
+    }
+    for (k = 0; k < 7 && status == TG_MTPROTO_TL_OK; ++k) {
+        status = tg_mtproto_tl_write_u32(
+            writer, k == 2 ? offset_id : k == 4 ? limit : 0UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, 0UL, 0UL); /* hash */
+    }
+    return status;
+}
+
 /* 0.9 step 12: the account's calls, newest first, as Telegram lists them
    (messages.search#29ee847a over inputPeerEmpty#7f3b18ea, no words,
    inputMessagesFilterPhoneCalls#80c99768 with no flags: missed and not);
@@ -20279,6 +20425,75 @@ static void tg_late_test_message(tg_mtproto_tl_writer *w, unsigned long id,
 /* 0.9 step 12: a throw of the dice and a contact that come, read as
    "[Dice: 4]" and "[Contact: Ada Lovelace, +3912]", and the message after
    them still read. */
+/* 0.9 step 12: Saved Messages by origin, the requests byte for byte and an
+   answer's peers in order. */
+static int tg_saved_origin_self_test(void)
+{
+    static unsigned char q[128];
+    static unsigned char body[96];
+    tg_mtproto_tl_writer w;
+    tg_mtproto_peer_cache_entry from;
+    tg_mtproto_dialog_peer peers[2];
+    unsigned long n = 9UL;
+
+    tg_mtproto_tl_writer_init(&w, q, sizeof(q));
+    if (tg_mtproto_build_messages_get_saved_dialogs(&w, 16UL) !=
+            TG_MTPROTO_TL_OK ||
+        w.length != 32UL || tg_read_u32_le(q) != 0x1e91fc99UL ||
+        tg_read_u32_le(q + 16) != TG_INPUT_PEER_EMPTY_CONSTRUCTOR ||
+        tg_read_u32_le(q + 20) != 16UL) {
+        puts("saved origins self-test: getSavedDialogs bytes");
+        return 1;
+    }
+    memset(&from, 0, sizeof(from));
+    from.peer_constructor = TG_PEER_CHANNEL_CONSTRUCTOR;
+    from.id_lo = 77UL;
+    from.has_access_hash = 1;
+    from.access_hash_lo = 5UL;
+    tg_mtproto_tl_writer_init(&w, q, sizeof(q));
+    /* self as inputPeerSelf (no id), a channel of id 77 and hash 5 */
+    if (tg_mtproto_build_messages_search_saved(
+            &w, TG_MTPROTO_PEER_SELF_CONSTRUCTOR, 0UL, 0UL, 0UL, 0UL, 0,
+            &from, 0UL, 20UL) != TG_MTPROTO_TL_OK ||
+        w.length != 76UL ||
+        tg_read_u32_le(q) != TG_MESSAGES_SEARCH_CONSTRUCTOR ||
+        tg_read_u32_le(q + 4) != 4UL ||
+        tg_read_u32_le(q + 8) != TG_INPUT_PEER_SELF_CONSTRUCTOR ||
+        tg_read_u32_le(q + 16) != 0x27bcbbfcUL ||
+        tg_read_u32_le(q + 20) != 77UL || tg_read_u32_le(q + 28) != 5UL ||
+        tg_read_u32_le(q + 36) != TG_INPUT_MESSAGES_FILTER_EMPTY_CONSTRUCTOR ||
+        tg_read_u32_le(q + 56) != 20UL) {
+        puts("saved origins self-test: search bytes");
+        return 1;
+    }
+    tg_mtproto_tl_writer_init(&w, body, sizeof(body));
+    (void)tg_mtproto_tl_write_u32(&w, 7UL); /* slice: count */
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 3UL);
+    (void)tg_mtproto_tl_write_u32(&w, 0xbd87cb6cUL);
+    (void)tg_mtproto_tl_write_u32(&w, 4UL);
+    (void)tg_mtproto_tl_write_u32(&w, TG_PEER_CHANNEL_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 77UL);
+    (void)tg_mtproto_tl_write_u32(&w, 900UL);
+    (void)tg_mtproto_tl_write_u32(&w, 0xbd87cb6cUL);
+    (void)tg_mtproto_tl_write_u32(&w, 0UL);
+    (void)tg_mtproto_tl_write_u32(&w, TG_PEER_USER_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 42UL);
+    (void)tg_mtproto_tl_write_u32(&w, 899UL);
+    (void)tg_mtproto_tl_write_u32(&w, 0x64407ea7UL); /* another kind */
+    if (tg_mtproto_parse_saved_dialogs(0x44ba9dd9UL, body, w.length, peers,
+                                       2UL, &n) != TG_MTPROTO_TL_OK ||
+        n != 2UL || peers[0].peer_constructor != TG_PEER_CHANNEL_CONSTRUCTOR ||
+        peers[0].id_lo != 77UL || peers[1].id_lo != 42UL ||
+        tg_mtproto_parse_saved_dialogs(0xc01f6fe8UL, body, 0UL, peers, 2UL,
+                                       &n) != TG_MTPROTO_TL_OK ||
+        n != 0UL) {
+        puts("saved origins self-test: answer read wrong");
+        return 1;
+    }
+    return 0;
+}
+
 static int tg_dice_contact_self_test(void)
 {
     static unsigned char rpc[512];
@@ -21553,7 +21768,8 @@ static int tg_entity_marker_self_test(void)
     }
     if (tg_message_cut_self_test() != 0 ||
         tg_late_entities_self_test() != 0 || tg_album_id_self_test() != 0 ||
-        tg_dice_contact_self_test() != 0) {
+        tg_dice_contact_self_test() != 0 ||
+        tg_saved_origin_self_test() != 0) {
         return 2;
     }
     return tg_service_message_self_test();

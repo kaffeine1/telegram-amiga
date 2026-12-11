@@ -413,6 +413,13 @@ int tg_gui_session_search_messages_more(FILE *stream);
    8 GIFs. Its next page is tg_gui_session_search_messages_more. Returns
    the number of hits, or -1 when it could not run. */
 int tg_gui_session_search_messages_kind(int kind, FILE *stream);
+/* 0.9 step 12, Saved Messages by origin: the chats its messages came from
+   (their number, -1 no answer, -2 refused), the name (UTF-8) of one, and
+   the saved messages from one as the rows of a search (the hits, or -1). */
+int tg_gui_session_saved_origins_read(char *why, unsigned long why_size,
+                                      FILE *stream);
+const char *tg_gui_session_saved_origin_name(int i);
+int tg_gui_session_search_saved_from(int i, FILE *stream);
 
 /* Shows the open chat around message_id (a search hit): reloads the
    transcript centred on it, highlights it and asks the next paint to scroll

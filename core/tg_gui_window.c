@@ -1558,6 +1558,7 @@ static int tg_gui_amiga_afa_text_compat(void)
 #define TG_MENU_PINNED_LIST 61
 #define TG_MENU_CALLS 62       /* 0.9 step 12: the account's calls */
 #define TG_MENU_GO_TO_DATE 63  /* 0.9 step 12: the calendar */
+#define TG_MENU_SAVED_FROM 64  /* 0.9 step 12: Saved Messages by origin */
 
 /* Dark-theme palette: one RGB triplet per pen role and per avatar tint. The
    backend resolves the renderer's pen indices to obtained pens here; a future
@@ -9313,6 +9314,8 @@ static struct NewMenu tg_gui_newmenu[] = {
       (APTR)TG_MENU_MEDIA },
     { NM_ITEM,  (STRPTR)"Pinned messages", 0, 0, 0,
       (APTR)TG_MENU_PINNED_LIST },
+    { NM_ITEM,  (STRPTR)"Saved by origin...", 0, 0, 0,
+      (APTR)TG_MENU_SAVED_FROM },
 /* Chats: the list first, then what is sent to the open chat */
     { NM_TITLE, (STRPTR)"Chats", 0, 0, 0, 0 },
     { NM_ITEM,  (STRPTR)"Remove chat from list", (STRPTR)"R", 0, 0,
@@ -9376,6 +9379,7 @@ static void tg_gui_window_localize_menu(void)
         { MSG_W_MENU_GO_TO_DATE_STR, MSG_W_MENU_GO_TO_DATE },
         { MSG_W_MENU_MEDIA_STR, MSG_W_MENU_MEDIA },
         { MSG_W_MENU_PINNED_LIST_STR, MSG_W_MENU_PINNED_LIST },
+        { MSG_W_MENU_SAVED_FROM_STR, MSG_W_MENU_SAVED_FROM },
         { MSG_MENU_CHATS_STR, MSG_MENU_CHATS },
         { MSG_MENU_REMOVE_STR, MSG_MENU_REMOVE },
         { MSG_MENU_RELOAD_STR, MSG_MENU_RELOAD },
@@ -20663,9 +20667,11 @@ static void tg_gui_window_media_search(tg_gui_state *state,
                                        tg_gui_backend *backend, int kind)
 {
     static const int kinds[7] = {1, 2, 3, 4, 5, 6, 8};
-    const char *labels[7];
+    static char origins[16][48];
+    const char *labels[16];
     const char *name;
     char line[64];
+    int origin = 0;
     int n;
 
     if (kind == 9) {
@@ -20687,6 +20693,13 @@ static void tg_gui_window_media_search(tg_gui_state *state,
                            TG_STR(MSG_ST_OPEN_A_CHAT_FIRST));
         tg_gui_window_paint(state, backend);
         return;
+    } else if (kind == 10 && (state->selected_chat >= state->chat_count ||
+                              state->chats[state->selected_chat].index !=
+                                  TG_GUI_SAVED_PEER_INDEX)) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_ONLY_IN_SAVED));
+        tg_gui_window_paint(state, backend);
+        return;
     }
     labels[0] = TG_STR(MSG_W_KIND_PHOTOS);
     labels[1] = TG_STR(MSG_W_KIND_VIDEOS);
@@ -20699,6 +20712,43 @@ static void tg_gui_window_media_search(tg_gui_state *state,
         name = TG_STR(MSG_W_MENU_PINNED_LIST);
     } else if (kind == 9) {
         name = TG_STR(MSG_W_MENU_CALLS);
+    } else if (kind == 10) {
+        /* Saved Messages by origin: the chats Telegram names, newest first */
+        char why[96];
+        int count;
+        int k;
+
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_SEARCHING_THIS_CHAT));
+        tg_gui_window_paint(state, backend);
+        count = tg_gui_session_saved_origins_read(why, sizeof(why), stdout);
+        if (count <= 0) {
+            tg_gui_window_copy(
+                state->status, sizeof(state->status),
+                count == 0 ? TG_STR(MSG_ST_NOTHING_SAVED_FROM)
+                : count == -2 && why[0] != '\0'
+                    ? why
+                    : TG_STR(MSG_ST_SEARCH_FAILED_NETWORK));
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        for (k = 0; k < count && k < 16; ++k) {
+            tg_gui_driver_text_from_utf8(origins[k], sizeof(origins[k]),
+                                         tg_gui_session_saved_origin_name(k));
+            if (origins[k][0] == '\0') {
+                tg_gui_window_copy(origins[k], sizeof(origins[k]), "?");
+            }
+            labels[k] = origins[k];
+        }
+        state->status[0] = '\0';
+        origin = tg_gui_window_choice_dialog(
+            ctx, TG_STR(MSG_W_SAVED_FROM_TITLE),
+            TG_STR(MSG_W_SAVED_FROM_INFO), labels, k, -1);
+        if (origin < 0 || origin >= k) {
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        name = labels[origin];
     } else {
         int k = tg_gui_window_choice_dialog(ctx, TG_STR(MSG_W_MEDIA_TITLE),
                                             TG_STR(MSG_W_MEDIA_INFO), labels,
@@ -20716,8 +20766,9 @@ static void tg_gui_window_media_search(tg_gui_state *state,
                        kind == 9 ? TG_STR(MSG_ST_SEARCHING_ALL_CHATS)
                                  : TG_STR(MSG_ST_SEARCHING_THIS_CHAT));
     tg_gui_window_paint(state, backend);
-    n = kind == 9 ? tg_gui_session_search_calls(stdout)
-                  : tg_gui_session_search_messages_kind(kind, stdout);
+    n = kind == 9    ? tg_gui_session_search_calls(stdout)
+        : kind == 10 ? tg_gui_session_search_saved_from(origin, stdout)
+                     : tg_gui_session_search_messages_kind(kind, stdout);
     if (n > 0) {
         /* the rows are hits: the search box shows what they are, and ESC
            ends them as it ends a search; a call opens as a hit across
@@ -26794,11 +26845,13 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             }
                         } else if (ud == (APTR)TG_MENU_MEDIA ||
                                    ud == (APTR)TG_MENU_PINNED_LIST ||
-                                   ud == (APTR)TG_MENU_CALLS) {
+                                   ud == (APTR)TG_MENU_CALLS ||
+                                   ud == (APTR)TG_MENU_SAVED_FROM) {
                             tg_gui_window_media_search(
                                 state, &ctx, &backend,
                                 ud == (APTR)TG_MENU_PINNED_LIST ? 7
                                 : ud == (APTR)TG_MENU_CALLS     ? 9
+                                : ud == (APTR)TG_MENU_SAVED_FROM ? 10
                                                                 : 0);
                         } else if (ud == (APTR)TG_MENU_BACKDROP) {
                             if (tg_gui_window_pick_backdrop(state,

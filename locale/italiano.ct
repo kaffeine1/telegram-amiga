@@ -6333,3 +6333,18 @@ Vai alla data
 MSG_W_CAL_WEEKDAYS
 Lu Ma Me Gi Ve Sa Do
 ; Mo Tu We Th Fr Sa Su
+MSG_W_MENU_SAVED_FROM
+Salvati per origine...
+; Saved by origin...
+MSG_W_SAVED_FROM_TITLE
+Salvati per origine
+; Saved by origin
+MSG_W_SAVED_FROM_INFO
+Le chat da cui vengono i messaggi salvati, le più recenti prima:
+; The chats your saved messages came from, the newest first:
+MSG_ST_ONLY_IN_SAVED
+Prima apri i Messaggi salvati
+; Open Saved Messages first
+MSG_ST_NOTHING_SAVED_FROM
+Niente salvato da altre chat
+; Nothing saved from other chats

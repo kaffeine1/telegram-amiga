@@ -4406,3 +4406,13 @@ MSG_W_CAL_TITLE (4128//)
 Go to date
 MSG_W_CAL_WEEKDAYS (4129//)
 Mo Tu We Th Fr Sa Su
+MSG_W_MENU_SAVED_FROM (4130//)
+Saved by origin...
+MSG_W_SAVED_FROM_TITLE (4131//)
+Saved by origin
+MSG_W_SAVED_FROM_INFO (4132//)
+The chats your saved messages came from, the newest first:
+MSG_ST_ONLY_IN_SAVED (4133//)
+Open Saved Messages first
+MSG_ST_NOTHING_SAVED_FROM (4134//)
+Nothing saved from other chats

@@ -216,6 +216,10 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   holds a picture (MultiView's Copy, a paint program's), Paste in a
   chat opens the send-photo window with it, caption and all; the
   datatypes read it and it goes as a JPEG.
+- Saved Messages by origin, part of the twelfth step: Edit > Saved by
+  origin..., in Saved Messages, lists the chats its messages came from
+  (the sixteen newest, as Telegram keeps them); one chosen, its saved
+  messages are the rows, a click shows each in place, Esc ends it.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

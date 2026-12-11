@@ -2532,6 +2532,32 @@ tg_mtproto_tl_status tg_mtproto_build_messages_search_peer_topic(
     unsigned long limit,
     unsigned long topic_id);
 
+/* 0.9 step 12, Saved Messages by origin: the chats saved messages came from
+   (messages.getSavedDialogs, the newest `limit`), the peers of its answer
+   in order (at most max), and the saved messages from one of them
+   (messages.search with saved_peer_id). See tg_mtproto_login.c. */
+tg_mtproto_tl_status tg_mtproto_build_messages_get_saved_dialogs(
+    tg_mtproto_tl_writer *writer,
+    unsigned long limit);
+tg_mtproto_tl_status tg_mtproto_parse_saved_dialogs(
+    unsigned long result_constructor,
+    const unsigned char *body,
+    unsigned long body_length,
+    tg_mtproto_dialog_peer *out,
+    unsigned long max,
+    unsigned long *count);
+tg_mtproto_tl_status tg_mtproto_build_messages_search_saved(
+    tg_mtproto_tl_writer *writer,
+    unsigned long peer_constructor,
+    unsigned long peer_id_hi,
+    unsigned long peer_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    int has_access_hash,
+    const tg_mtproto_peer_cache_entry *from,
+    unsigned long offset_id,
+    unsigned long limit);
+
 /* The account's calls, newest first (messages.search over no chat with the
    calls filter), below offset_id when it is not 0. */
 tg_mtproto_tl_status tg_mtproto_build_messages_search_calls(

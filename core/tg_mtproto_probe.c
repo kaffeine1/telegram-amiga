@@ -950,6 +950,8 @@ static const char *tg_mtproto_history_search_query = 0;
 /* 0.9 step 12: with a search, only messages of this kind (1..8 of
    tg_mtproto_build_messages_search_kind; 0 = any) */
 static int tg_mtproto_history_search_kind = 0;
+/* 0.9 step 12: the chat whose saved messages a search of kind 10 lists */
+static tg_mtproto_peer_cache_entry tg_mtproto_history_saved_from;
 /* getHistory add_offset: negative centres the page on offset_id (the jump
    to a search hit); 0 everywhere else. */
 static long tg_mtproto_history_add_offset_override = 0L;
@@ -18870,6 +18872,14 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
         /* A forum topic reads its own thread; the whole chat otherwise. A
            topic only makes sense in a channel (a forum is a supergroup). */
         if ((tg_mtproto_history_search_query != 0 &&
+             tg_mtproto_history_search_kind == 10)
+                ? tg_mtproto_build_messages_search_saved(
+                      &writer, peer_constructor, peer_id_hi, peer_id_lo,
+                      access_hash_hi, access_hash_lo, has_access_hash,
+                      &tg_mtproto_history_saved_from,
+                      tg_mtproto_history_offset_id_override, limit) !=
+                      TG_MTPROTO_TL_OK
+            : (tg_mtproto_history_search_query != 0 &&
              tg_mtproto_history_search_kind != 0)
                 ? tg_mtproto_build_messages_search_kind(
                       &writer, peer_constructor, peer_id_hi, peer_id_lo,
@@ -33438,6 +33448,132 @@ int tg_gui_session_search_messages_kind(int kind, FILE *stream)
     }
     return hits;
 }
+
+/* --- 0.9 step 12: Saved Messages by origin -------------------------------
+   The chats the saved messages came from, newest first, as Telegram keeps
+   them (messages.getSavedDialogs); their names and keys from the same
+   answer. Then one of them as the rows of a search in Saved Messages. */
+#if !defined(TG_NO_GUI)
+#define TG_GUI_SAVED_ORIGINS_MAX 16
+static tg_mtproto_peer_cache_entry tg_gui_saved_origins[TG_GUI_SAVED_ORIGINS_MAX];
+static int tg_gui_saved_origin_n;
+
+/* Public: reads the origins; their number, -1 (no answer), -2 (refused,
+   why says it). */
+int tg_gui_session_saved_origins_read(char *why, unsigned long why_size,
+                                      FILE *stream)
+{
+    static unsigned char query[64];
+    static const char label[] = "gui messages.getSavedDialogs";
+    tg_mtproto_dialog_peer peers[TG_GUI_SAVED_ORIGINS_MAX];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    unsigned long n = 0UL;
+    unsigned long i;
+    unsigned long j;
+    FILE *quiet;
+    int rc;
+
+    tg_gui_saved_origin_n = 0;
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_mtproto_build_messages_get_saved_dialogs(
+             &writer, (unsigned long)TG_GUI_SAVED_ORIGINS_MAX) ==
+                 TG_MTPROTO_TL_OK
+             ? tg_gui_session_peer_request(query, writer.length, &result,
+                                           label, why, why_size, quiet)
+             : 2;
+    if (rc == 0) {
+        if (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+            tg_mtproto_parse_saved_dialogs(
+                result.result_constructor, result.result_body,
+                result.result_body_length, peers,
+                (unsigned long)TG_GUI_SAVED_ORIGINS_MAX, &n) !=
+                TG_MTPROTO_TL_OK) {
+            rc = 2;
+        } else {
+            tg_mtproto_parse_message_peers(result.result_body,
+                                           result.result_body_length,
+                                           &tg_peer_work_b);
+        }
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0) {
+        return rc == 1 ? -2 : -1;
+    }
+    for (i = 0UL; i < n; ++i) {
+        for (j = 0UL; j < tg_peer_work_b.count; ++j) {
+            const tg_mtproto_peer_cache_entry *e = &tg_peer_work_b.entries[j];
+
+            if (e->peer_constructor == peers[i].peer_constructor &&
+                e->id_hi == peers[i].id_hi && e->id_lo == peers[i].id_lo) {
+                /* one that cannot be named to Telegram is left out */
+                if (e->has_access_hash ||
+                    e->peer_constructor == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) {
+                    tg_gui_saved_origins[tg_gui_saved_origin_n++] = *e;
+                }
+                break;
+            }
+        }
+    }
+    tg_gui_log("saved origins: read");
+    return tg_gui_saved_origin_n;
+}
+
+/* Public: the name (UTF-8) of origin i, "" past the end. */
+const char *tg_gui_session_saved_origin_name(int i)
+{
+    if (i < 0 || i >= tg_gui_saved_origin_n) {
+        return "";
+    }
+    return tg_gui_saved_origins[i].title[0] != '\0'
+               ? tg_gui_saved_origins[i].title
+               : tg_gui_saved_origins[i].username;
+}
+
+/* Public: the saved messages from origin i as the rows, as a search of a
+   kind does; the hits, or -1. */
+int tg_gui_session_search_saved_from(int i, FILE *stream)
+{
+    tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+    int hits;
+    int rc;
+
+    tg_gui_msg_search_wire[0] = '\0';
+    tg_gui_msg_search_kind = 0;
+    if (!tg_gui_session_state.open || stream == 0 || gst == 0 || i < 0 ||
+        i >= tg_gui_saved_origin_n ||
+        tg_gui_session_state.current_peer_index[0] == '\0') {
+        return -1;
+    }
+    tg_mtproto_history_saved_from = tg_gui_saved_origins[i];
+    tg_gui_msg_search_kind = 10;
+    rc = tg_gui_search_messages_page("", 0UL, 0, stream);
+    if (rc != 0 && gst->chat_count == 0) {
+        tg_gui_msg_search_kind = 0;
+        return -1;
+    }
+    hits = gst->chat_count;
+    if (tg_gui_search_page_full(hits)) {
+        sprintf(tg_gui_msg_search_peer, "%.31s",
+                tg_gui_session_state.current_peer_index);
+        tg_gui_search_more_row(gst);
+    } else {
+        tg_gui_msg_search_kind = 0;
+    }
+    return hits;
+}
+#endif
 
 /* Public: show the open chat around one message (a search hit): reload the
    transcript with a getHistory page centred on message_id, highlight it and
