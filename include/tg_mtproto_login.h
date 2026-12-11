@@ -1369,6 +1369,21 @@ int tg_mtproto_parse_admin_log(unsigned long constructor,
                                unsigned long body_length,
                                tg_mtproto_admin_log *out);
 
+/* 0.9 step 7: a new channel (broadcast) or supergroup; one person into a
+   group or channel; whether the answer says they were not added (1), were
+   (0), or cannot tell (-1). */
+tg_mtproto_tl_status tg_mtproto_build_create_channel(
+    tg_mtproto_tl_writer *writer, int broadcast, const char *title_utf8,
+    const char *about_utf8);
+tg_mtproto_tl_status tg_mtproto_build_add_member(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, unsigned long user_id_hi, unsigned long user_id_lo,
+    unsigned long user_hash_hi, unsigned long user_hash_lo);
+int tg_mtproto_invited_missing(unsigned long constructor,
+                               const unsigned char *body,
+                               unsigned long body_length);
+
 /* 1 when anything was read; id is the chat's. */
 int tg_mtproto_parse_chat_settings(const unsigned char *body,
                                    unsigned long body_length,

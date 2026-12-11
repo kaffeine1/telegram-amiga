@@ -751,6 +751,12 @@ Chats
   name and picture, settings, pinned, edited and deleted messages,
   invite links, calls), Search... only what holds some words. In the
   window only.
+- Chats > New group... and New channel... make one of yours: a name
+  (and for a channel a description), then your contacts come up in the
+  left column, and each contact's menu has Add to <name>; ESC when you
+  are done. Add members... in a group's row menu does the same later.
+  Someone who lets only some people add them is better sent an invite
+  link. In the window only.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1242,6 +1248,12 @@ Chat
   messaggi fissati, modificati ed eliminati, link d'invito, chiamate),
   Cerca... solo quelle che contengono certe parole. Solo nella
   finestra.
+- Chat > Nuovo gruppo... e Nuovo canale... ne creano uno tuo: un nome
+  (e per un canale una descrizione), poi i tuoi contatti compaiono
+  nella colonna di sinistra e il menu di ognuno ha Aggiungi a <nome>;
+  ESC quando hai finito. Aggiungi membri... nel menu della riga di un
+  gruppo fa lo stesso dopo. A chi permette solo ad alcuni di
+  aggiungerlo conviene mandare un link d'invito. Solo nella finestra.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.

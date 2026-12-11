@@ -65,6 +65,10 @@
 #define MSG_MENU_FOLDER_NEXT_STR "Next folder"
 #define MSG_MENU_FOLDER_PREV 27
 #define MSG_MENU_FOLDER_PREV_STR "Previous folder"
+#define MSG_MENU_NEW_GROUP 28
+#define MSG_MENU_NEW_GROUP_STR "New group..."
+#define MSG_MENU_NEW_CHANNEL 29
+#define MSG_MENU_NEW_CHANNEL_STR "New channel..."
 #define MSG_QR_STEP1 30
 #define MSG_QR_STEP1_STR "1. Open Telegram on your phone"
 #define MSG_QR_STEP2 31
@@ -1839,6 +1843,18 @@
 #define MSG_W_E_AUTOTR_OFF_STR "turned automatic translation off"
 #define MSG_W_E_SOMEONE 1176
 #define MSG_W_E_SOMEONE_STR "someone"
+#define MSG_W_NEW_GROUP 1177
+#define MSG_W_NEW_GROUP_STR "New group"
+#define MSG_W_NEW_CHANNEL 1178
+#define MSG_W_NEW_CHANNEL_STR "New channel"
+#define MSG_W_NEW_GROUP_INFO 1179
+#define MSG_W_NEW_GROUP_INFO_STR "The name of the new group (you can change it later):"
+#define MSG_W_NEW_CHANNEL_INFO 1180
+#define MSG_W_NEW_CHANNEL_INFO_STR "The name of the new channel (you can change it later):"
+#define MSG_W_NEW_CHANNEL_ABOUT 1181
+#define MSG_W_NEW_CHANNEL_ABOUT_STR "A description, shown to who looks at the channel (it may stay empty):"
+#define MSG_W_ABOUT_FIELD 1182
+#define MSG_W_ABOUT_FIELD_STR "Description"
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301
@@ -2233,6 +2249,10 @@
 #define MSG_G_MEMBER_DECLINE_STR "Decline"
 #define MSG_G_RECENT_ACTIONS 1496
 #define MSG_G_RECENT_ACTIONS_STR "Recent actions..."
+#define MSG_G_ADD_MEMBERS 1497
+#define MSG_G_ADD_MEMBERS_STR "Add members..."
+#define MSG_G_ADD_TO_S 1498
+#define MSG_G_ADD_TO_S_STR "Add to %s"
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601
@@ -3723,8 +3743,32 @@
 #define MSG_ST_S_TURNED_AWAY_STR "%s turned away"
 #define MSG_ST_READING_RECENT_ACTIONS 4051
 #define MSG_ST_READING_RECENT_ACTIONS_STR "Reading the recent actions..."
+#define MSG_ST_MAKING_THE_GROUP 4052
+#define MSG_ST_MAKING_THE_GROUP_STR "Making the group..."
+#define MSG_ST_MAKING_THE_CHANNEL 4053
+#define MSG_ST_MAKING_THE_CHANNEL_STR "Making the channel..."
+#define MSG_ST_ADD_TO_S_HOW 4054
+#define MSG_ST_ADD_TO_S_HOW_STR "Adding to %s: a contact's menu, Add. ESC when done."
+#define MSG_ST_MADE_NOT_OPENED 4055
+#define MSG_ST_MADE_NOT_OPENED_STR "Made: Reload chat list shows it."
+#define MSG_ST_TOO_MANY_GROUPS 4056
+#define MSG_ST_TOO_MANY_GROUPS_STR "You are in too many groups and channels to make another."
+#define MSG_ST_ADDING_S 4057
+#define MSG_ST_ADDING_S_STR "Adding %s..."
+#define MSG_ST_S_ADDED 4058
+#define MSG_ST_S_ADDED_STR "%s added."
+#define MSG_ST_S_PRIVACY_NO_ADD 4059
+#define MSG_ST_S_PRIVACY_NO_ADD_STR "%s lets only some people add them: send an invite link instead."
+#define MSG_ST_S_ALREADY_IN 4060
+#define MSG_ST_S_ALREADY_IN_STR "%s is already in."
+#define MSG_ST_S_NOT_MUTUAL 4061
+#define MSG_ST_S_NOT_MUTUAL_STR "%s must have you among their contacts first."
+#define MSG_ST_GROUP_FULL 4062
+#define MSG_ST_GROUP_FULL_STR "The group is full."
+#define MSG_ST_TOO_MANY_ADDED 4063
+#define MSG_ST_TOO_MANY_ADDED_STR "Telegram lets you add no more for now: try later."
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4051
+#define TG_STRINGS_ID_MAX 4063
 
 #endif

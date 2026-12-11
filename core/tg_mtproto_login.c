@@ -16143,6 +16143,112 @@ int tg_mtproto_parse_admin_log(unsigned long constructor,
     return 1;
 }
 
+/* --- 0.9 step 7: new groups and channels, and their members ---------- */
+
+/* channels.createChannel#91006707 flags:# broadcast:flags.0?true
+   megagroup:flags.1?true for_import:flags.3?true forum:flags.5?true
+   title:string about:string geo_point:flags.2?InputGeoPoint
+   address:flags.2?string ttl_period:flags.4?int = Updates: a channel
+   (broadcast) or a supergroup (megagroup) owned by this account. */
+tg_mtproto_tl_status tg_mtproto_build_create_channel(
+    tg_mtproto_tl_writer *writer, int broadcast, const char *title_utf8,
+    const char *about_utf8)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || title_utf8 == 0 || title_utf8[0] == '\0') {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0x91006707UL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, broadcast ? 1UL : 2UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_string(writer, title_utf8);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_string(writer, about_utf8 != 0 ? about_utf8 : "");
+    }
+    return status;
+}
+
+/* One person into a group or channel: channels.inviteToChannel#c9e33d54
+   channel:InputChannel users:Vector<InputUser> for a supergroup or a
+   channel, messages.addChatUser#cbc6d107 chat_id:long user_id:InputUser
+   fwd_limit:int for a basic group (the last hundred messages shown to
+   them, as the apps do). Both answer messages.InvitedUsers. */
+tg_mtproto_tl_status tg_mtproto_build_add_member(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, unsigned long user_id_hi, unsigned long user_id_lo,
+    unsigned long user_hash_hi, unsigned long user_hash_lo)
+{
+    tg_mtproto_tl_status status;
+    int chat = peer_constructor == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR;
+
+    if (writer == 0 || (user_id_hi == 0UL && user_id_lo == 0UL) ||
+        (!chat && peer_constructor != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR)) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    if (chat) {
+        status = tg_mtproto_tl_write_u32(writer, 0xcbc6d107UL);
+        if (status == TG_MTPROTO_TL_OK) {
+            status = tg_mtproto_tl_write_u64(writer, id_hi, id_lo);
+        }
+    } else {
+        status = tg_mtproto_tl_write_u32(writer, 0xc9e33d54UL);
+        if (status == TG_MTPROTO_TL_OK) {
+            status = tg_write_input_channel(writer, id_hi, id_lo, hash_hi,
+                                            hash_lo);
+        }
+        if (status == TG_MTPROTO_TL_OK) {
+            status = tg_mtproto_tl_write_u32(writer, TG_VECTOR_CONSTRUCTOR);
+        }
+        if (status == TG_MTPROTO_TL_OK) {
+            status = tg_mtproto_tl_write_u32(writer, 1UL);
+        }
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_input_person(writer, TG_INPUT_USER_CONSTRUCTOR,
+                                       user_id_hi, user_id_lo, user_hash_hi,
+                                       user_hash_lo);
+    }
+    if (status == TG_MTPROTO_TL_OK && chat) {
+        status = tg_mtproto_tl_write_u32(writer, 100UL);
+    }
+    return status;
+}
+
+/* messages.invitedUsers#7f5defa6 updates:Updates
+   missing_invitees:Vector<MissingInvitee>: the list closes the answer, so
+   it is read from the end. One person asked: an empty list ends in the
+   vector and 0, one missing in the vector, 1, missingInvitee#628c9224,
+   its flags and the user's id. 1 when the person was not added (their
+   privacy lets only some people add them), 0 when they were, -1 when the
+   answer is not one of these. */
+int tg_mtproto_invited_missing(unsigned long constructor,
+                               const unsigned char *body,
+                               unsigned long body_length)
+{
+    const unsigned char *end;
+
+    if (constructor != 0x7f5defa6UL || body == 0 || body_length < 8UL) {
+        return -1;
+    }
+    end = body + body_length;
+    if (tg_read_u32_le(end - 8) == TG_VECTOR_CONSTRUCTOR &&
+        tg_read_u32_le(end - 4) == 0UL) {
+        return 0;
+    }
+    if (body_length >= 24UL &&
+        tg_read_u32_le(end - 24) == TG_VECTOR_CONSTRUCTOR &&
+        tg_read_u32_le(end - 20) == 1UL &&
+        tg_read_u32_le(end - 16) == 0x628c9224UL) {
+        return 1;
+    }
+    return -1;
+}
+
 /* The description in messages.chatFull#e5d7d19c full_chat:ChatFull ...:
    channelFull#e4e0b29d flags:# flags2:# id:long about:string ... or
    chatFull#2633421b flags:# id:long about:string ... `body` starts at
@@ -21670,6 +21776,52 @@ static int tg_members_self_test(void)
                  tg_mtproto_parse_admin_log(0x12345678UL, buf, w.length,
                                             &log) == 0;
         }
+        /* 0.9 step 7: a supergroup made, a person added to a supergroup
+           and to a basic group, and the answer read from its end */
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        ok = ok &&
+             tg_mtproto_build_create_channel(&w, 0, "G", 0) ==
+                 TG_MTPROTO_TL_OK &&
+             w.length == 16UL && tg_read_u32_le(buf) == 0x91006707UL &&
+             tg_read_u32_le(buf + 4) == 2UL && buf[8] == 1U && buf[9] == 'G' &&
+             buf[12] == 0U;
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        ok = ok &&
+             tg_mtproto_build_create_channel(&w, 1, "", "") ==
+                 TG_MTPROTO_TL_INVALID_ARGUMENT &&
+             tg_mtproto_build_create_channel(&w, 1, "C", "about") ==
+                 TG_MTPROTO_TL_OK &&
+             tg_read_u32_le(buf + 4) == 1UL && w.length == 20UL;
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        ok = ok &&
+             tg_mtproto_build_add_member(
+                 &w, TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR, 0UL, 5UL, 0UL, 6UL,
+                 0UL, 7UL, 0UL, 8UL) == TG_MTPROTO_TL_OK &&
+             w.length == 52UL && tg_read_u32_le(buf) == 0xc9e33d54UL &&
+             tg_read_u32_le(buf + 24) == TG_VECTOR_CONSTRUCTOR &&
+             tg_read_u32_le(buf + 28) == 1UL &&
+             tg_read_u32_le(buf + 32) == TG_INPUT_USER_CONSTRUCTOR &&
+             tg_read_u32_le(buf + 36) == 7UL;
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        ok = ok &&
+             tg_mtproto_build_add_member(
+                 &w, TG_MTPROTO_PEER_CHAT_CONSTRUCTOR, 0UL, 5UL, 0UL, 0UL,
+                 0UL, 7UL, 0UL, 8UL) == TG_MTPROTO_TL_OK &&
+             w.length == 36UL && tg_read_u32_le(buf) == 0xcbc6d107UL &&
+             tg_read_u32_le(buf + 4) == 5UL &&
+             tg_read_u32_le(buf + 32) == 100UL;
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        W32(0x74ae4240UL); W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        ok = ok &&
+             tg_mtproto_invited_missing(0x7f5defa6UL, buf, w.length) == 0;
+        W32(0UL); /* a list with one missing: replace the empty one */
+        w.length -= 12UL;
+        W32(TG_VECTOR_CONSTRUCTOR); W32(1UL); W32(0x628c9224UL); W32(0UL);
+        W64(0UL, 7UL);
+        ok = ok &&
+             tg_mtproto_invited_missing(0x7f5defa6UL, buf, w.length) == 1 &&
+             tg_mtproto_invited_missing(0x74ae4240UL, buf, w.length) == -1;
         /* the picture before: the history asked, the old one set again */
         tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
         ok = ok && tg_mtproto_build_chat_photo_history(

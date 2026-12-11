@@ -40604,6 +40604,161 @@ int tg_gui_session_admin_log_run(unsigned long peer_index,
     return kept;
 }
 
+
+/* --- 0.9 step 7: new groups and channels, and their members ---------- */
+
+/* Latin-1 from the window into UTF-8 for Telegram, cut to fit. */
+static void tg_gui_to_utf8(const char *latin1, char *out, unsigned long size)
+{
+    out[0] = '\0';
+    if (latin1 == 0) {
+        return;
+    }
+    strncpy(out, latin1, size - 1U);
+    out[size - 1U] = '\0';
+#if TG_MTPROTO_DISPLAY_LATIN1
+    {
+        static char u[640]; /* each Latin-1 letter two bytes at most */
+        unsigned long n;
+
+        if (tg_mtproto_latin1_to_utf8(latin1, u, sizeof(u))) {
+            n = (unsigned long)strlen(u);
+            if (n >= size) {
+                n = size - 1UL;
+            }
+            memcpy(out, u, (size_t)n);
+            out[n] = '\0';
+        }
+    }
+#endif
+}
+
+/* Public: a new supergroup (broadcast 0) or channel (1) of this account,
+   named title, with about (may be empty), then opened as the chat in
+   front. 0 = made and open, 1 = made but not opened, -1 = no answer,
+   -2 = refused (the reason in why). */
+int tg_gui_session_chat_create(int broadcast, const char *title_latin1,
+                               const char *about_latin1, char *why,
+                               unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[1200];
+    static char title[300];
+    static char about[600];
+    static tg_mtproto_peer_cache_entry made; /* out of the scratch below */
+    static const char label[] = "gui createChannel";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    unsigned long i;
+    int have = 0;
+    FILE *quiet;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 || title_latin1 == 0 ||
+        title_latin1[0] == '\0') {
+        return -1;
+    }
+    tg_gui_to_utf8(title_latin1, title, sizeof(title));
+    tg_gui_to_utf8(about_latin1, about, sizeof(about));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_create_channel(&writer, broadcast, title, about) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(15UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(&result, quiet, label) == 0) {
+        tg_mtproto_parse_message_peers(result.result_body,
+                                       result.result_body_length,
+                                       &tg_peer_work_b);
+        for (i = 0UL; i < tg_peer_work_b.count && !have; ++i) {
+            if (tg_peer_work_b.entries[i].peer_constructor ==
+                TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+                made = tg_peer_work_b.entries[i];
+                have = 1;
+            }
+        }
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0) {
+        tg_gui_log(rc == 1 ? "create: Telegram refused" : "create: no answer");
+        return rc == 1 ? -2 : -1;
+    }
+    tg_gui_log("create: made");
+    if (!have || tg_gui_search_open_entry(&made, stream) != 0) {
+        return 1;
+    }
+    return 0;
+}
+
+/* Public: the person of row ci of the address book (the rows the search
+   holds) into the group or channel peer_index. 0 = added, 3 = their
+   privacy lets only some people add them, -1 = no answer, -2 = refused
+   (the reason in why). */
+int tg_gui_session_chat_add_member(unsigned long peer_index, int ci,
+                                   char *why, unsigned long why_size,
+                                   FILE *stream)
+{
+    static unsigned char query[96];
+    static const char label[] = "gui add member";
+    const tg_mtproto_peer_cache_entry *u;
+    char index_text[24];
+    unsigned long pc, ph, pl, ahh, ahl;
+    unsigned long prev_timeout;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    FILE *quiet;
+    int missing = 0;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 || ci < 0 ||
+        ci >= tg_gui_search_openable_n) {
+        return -1;
+    }
+    u = &tg_gui_search_results.entries[tg_gui_search_openable_idx[ci]];
+    if (u->peer_constructor != TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_gui_chat_edit_peer(peer_index, index_text, &pc, &ph, &pl, &ahh,
+                              &ahl, quiet) != 0) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_add_member(&writer, pc, ph, pl, ahh, ahl, u->id_hi,
+                                    u->id_lo, u->access_hash_hi,
+                                    u->access_hash_lo) != TG_MTPROTO_TL_OK) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(&result, quiet, label) == 0) {
+        missing = tg_mtproto_invited_missing(result.result_constructor,
+                                             result.result_body,
+                                             result.result_body_length) == 1;
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc != 0 ? (rc == 1 ? "add member: Telegram refused"
+                                  : "add member: no answer")
+               : missing ? "add member: their privacy keeps them out"
+                         : "add member: added");
+    return rc == 0 ? (missing ? 3 : 0) : rc == 1 ? -2 : -1;
+}
 #endif /* !TG_NO_GUI */
 
 int tg_gui_session_search_count(void)

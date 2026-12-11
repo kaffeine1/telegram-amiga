@@ -8707,7 +8707,12 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
     }
     if (state->ctx_chat > 0 && state->ctx_chat <= state->chat_count &&
         state->chats[state->ctx_chat - 1].contact_row) {
-        /* A row of the address book: the person, not a chat of the list. */
+        /* A row of the address book: the person, not a chat of the list;
+           while members are being added, first "Add to <group>". */
+        if (state->add_to_on && state->search_active) {
+            labels[n] = state->add_to_label;
+            ids[n++] = TG_GUI_CTX_CONTACT_ADD;
+        }
         labels[n] = TG_STR(MSG_G_OPEN_CHAT);
         ids[n++] = TG_GUI_CTX_CONTACT_OPEN;
         labels[n] = TG_STR(MSG_G_CONTACT);
@@ -8776,6 +8781,11 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
             state->ctx_can_log) {
             labels[n] = TG_STR(MSG_G_RECENT_ACTIONS);
             ids[n++] = TG_GUI_CTX_CHAT_ADMIN_LOG;
+        }
+        if (state->chats[state->ctx_chat - 1].is_group &&
+            (state->ctx_can_log || state->ctx_can_edit)) {
+            labels[n] = TG_STR(MSG_G_ADD_MEMBERS);
+            ids[n++] = TG_GUI_CTX_CHAT_ADD_MEMBERS;
         }
         /* A person can be put in the contacts, renamed there or taken
            out (Telegram is asked which when it is chosen), and blocked on
@@ -12439,6 +12449,29 @@ static int tg_gui_notify_menu_self_test(void)
         puts("gui self-test: a contact's row has not its own menu");
         return 2;
     }
+    /* 0.9 step 7: while members are added from the address book, "Add
+       to <group>" first; not once the address book has gone */
+    {
+        int was_search = state->search_active;
+
+        state->add_to_on = 1;
+        strcpy(state->add_to_label, "Add to G");
+        state->search_active = 1;
+        if (tg_gui_context_items(state, labels, ids) != 4 ||
+            ids[0] != TG_GUI_CTX_CONTACT_ADD ||
+            strcmp(labels[0], "Add to G") != 0 ||
+            ids[1] != TG_GUI_CTX_CONTACT_OPEN) {
+            puts("gui self-test: a contact cannot be added to the new group");
+            return 2;
+        }
+        state->search_active = 0;
+        if (tg_gui_context_items(state, labels, ids) != 3) {
+            puts("gui self-test: Add to stays after the address book");
+            return 2;
+        }
+        state->add_to_on = 0;
+        state->search_active = was_search;
+    }
     /* a member's row, by what this account may do there: all of it on a
        restricted member, letting back in alone on a removed one */
     state->chats[0].member_can = 1 | 2 | 4 | 8 | 16;
@@ -12561,26 +12594,36 @@ static int tg_gui_notify_menu_self_test(void)
     /* 0.9: Edit group... after Members... where this account may change
        the group, Edit channel... for a channel, nothing otherwise */
     state->ctx_can_edit = 1;
-    if (tg_gui_context_items(state, labels, ids) != 11 ||
+    if (tg_gui_context_items(state, labels, ids) != 12 ||
         ids[8] != TG_GUI_CTX_CHAT_MEMBERS ||
         ids[9] != TG_GUI_CTX_CHAT_EDIT ||
         strcmp(labels[9], TG_STR(MSG_G_EDIT_GROUP)) != 0 ||
-        ids[10] != TG_GUI_CTX_CHAT_LEAVE) {
+        ids[10] != TG_GUI_CTX_CHAT_ADD_MEMBERS ||
+        ids[11] != TG_GUI_CTX_CHAT_LEAVE) {
         puts("gui self-test: a group one may change has no Edit group");
         return 2;
     }
     state->ctx_can_edit = 2;
-    if (tg_gui_context_items(state, labels, ids) != 11 ||
+    if (tg_gui_context_items(state, labels, ids) != 12 ||
         strcmp(labels[9], TG_STR(MSG_G_EDIT_CHANNEL)) != 0) {
         puts("gui self-test: a channel one may change has no Edit channel");
         return 2;
     }
     /* 0.9 step 6: Recent actions... after it, where one is an admin */
     state->ctx_can_log = 1;
-    if (tg_gui_context_items(state, labels, ids) != 12 ||
+    if (tg_gui_context_items(state, labels, ids) != 13 ||
         ids[10] != TG_GUI_CTX_CHAT_ADMIN_LOG ||
-        ids[11] != TG_GUI_CTX_CHAT_LEAVE) {
+        ids[11] != TG_GUI_CTX_CHAT_ADD_MEMBERS ||
+        ids[12] != TG_GUI_CTX_CHAT_LEAVE) {
         puts("gui self-test: an admin's channel has no Recent actions");
+        return 2;
+    }
+    /* 0.9 step 7: an admin who may not change the info still adds */
+    state->ctx_can_edit = 0;
+    if (tg_gui_context_items(state, labels, ids) != 12 ||
+        ids[9] != TG_GUI_CTX_CHAT_ADMIN_LOG ||
+        ids[10] != TG_GUI_CTX_CHAT_ADD_MEMBERS) {
+        puts("gui self-test: an admin's channel has no Add members");
         return 2;
     }
     state->ctx_can_log = 0;

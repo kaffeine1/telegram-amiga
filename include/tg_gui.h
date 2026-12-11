@@ -864,6 +864,11 @@ typedef struct tg_gui_state {
        and picture this account may change: Edit group... / channel... */
     int ctx_can_edit;
     int ctx_can_log; /* 0.9: it has an admin log this account may read */
+    /* 0.9 step 7: members being added from the address book: to which
+       group (its peer index) and the contacts' menu item that says so */
+    int add_to_on;
+    unsigned long add_to_index;
+    char add_to_label[96];
     int ctx_msg_pinned; /* the menu's message is pinned: it offers Unpin */
     /* The menu's message carries a file that a download from here saved
        and that is still on disk: Open and Show in drawer, not Download. */
@@ -1330,6 +1335,10 @@ int tg_gui_context_menu_measure(const tg_gui_state *state,
 #define TG_GUI_CTX_MEMBER_DECLINE (TG_GUI_CTX_CHAT_COMMON + 9)
 /* 0.9 step 6: Recent actions... on a supergroup's or channel's row */
 #define TG_GUI_CTX_CHAT_ADMIN_LOG (TG_GUI_CTX_CHAT_COMMON + 10)
+/* 0.9 step 7: Add members... on a group's row, and Add to <group> on a
+   contact's row while members are being added */
+#define TG_GUI_CTX_CHAT_ADD_MEMBERS (TG_GUI_CTX_CHAT_COMMON + 11)
+#define TG_GUI_CTX_CONTACT_ADD (TG_GUI_CTX_CHAT_COMMON + 12)
 /* The index of the sidebar row "More results...", under the hits of a
    search inside a chat: no message has this id. */
 #define TG_GUI_MORE_HITS_INDEX 0xfffffffeUL

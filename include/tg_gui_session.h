@@ -1015,6 +1015,16 @@ int tg_gui_session_admin_log_run(unsigned long peer_index,
                                  unsigned long before_hi,
                                  unsigned long before_lo, char *why,
                                  unsigned long why_size, FILE *stream);
+/* 0.9 step 7: a new supergroup (broadcast 0) or channel (1), opened as
+   the chat in front (0; 1 = made, not opened; -1 no answer; -2 refused,
+   the reason in why); the person of row ci of the address book into a
+   group or channel (0 added, 3 their privacy keeps them out, -1, -2). */
+int tg_gui_session_chat_create(int broadcast, const char *title_latin1,
+                               const char *about_latin1, char *why,
+                               unsigned long why_size, FILE *stream);
+int tg_gui_session_chat_add_member(unsigned long peer_index, int ci,
+                                   char *why, unsigned long why_size,
+                                   FILE *stream);
 const struct tg_mtproto_admin_event *tg_gui_session_admin_event(int k);
 int tg_gui_session_admin_log_partial(unsigned long *stop_hi,
                                      unsigned long *stop_lo);

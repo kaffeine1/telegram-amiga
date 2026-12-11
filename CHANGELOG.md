@@ -103,6 +103,19 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   action of a kind this version cannot read ends the page with a line
   that says so, and the next page starts past it. The 68000 text
   client does not carry it.
+- New groups and channels, the seventh step: New group... and New
+  channel... in the Chats menu ask for a name (and a channel for a
+  description), make it with channels.createChannel (a group is made a
+  supergroup, so public links, recent actions and the rest work at
+  once), open it from the chats the answer names, and put the address
+  book in the left column, where each contact's menu starts with "Add
+  to <name>" (channels.inviteToChannel) until ESC. Add members... in a
+  group's or channel's row menu, where this account is an admin or may
+  change it, does the same later (messages.addChatUser in a basic
+  group). Someone whose privacy lets only some people add them is told
+  apart (the missing invitees closing messages.invitedUsers) with the
+  advice to send a link instead. The 68000 text client does not carry
+  it.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

@@ -85,6 +85,12 @@ Cartella successiva
 MSG_MENU_FOLDER_PREV
 Cartella precedente
 ; Previous folder
+MSG_MENU_NEW_GROUP
+Nuovo gruppo...
+; New group...
+MSG_MENU_NEW_CHANNEL
+Nuovo canale...
+; New channel...
 MSG_QR_STEP1
 1. Apri Telegram sul telefono
 ; 1. Open Telegram on your phone
@@ -2855,6 +2861,24 @@ ha disattivato la traduzione automatica
 MSG_W_E_SOMEONE
 qualcuno
 ; someone
+MSG_W_NEW_GROUP
+Nuovo gruppo
+; New group
+MSG_W_NEW_CHANNEL
+Nuovo canale
+; New channel
+MSG_W_NEW_GROUP_INFO
+Il nome del nuovo gruppo (si può cambiare dopo):
+; The name of the new group (you can change it later):
+MSG_W_NEW_CHANNEL_INFO
+Il nome del nuovo canale (si può cambiare dopo):
+; The name of the new channel (you can change it later):
+MSG_W_NEW_CHANNEL_ABOUT
+Una descrizione, per chi guarda il canale (può restare vuota):
+; A description, shown to who looks at the channel (it may stay empty):
+MSG_W_ABOUT_FIELD
+Descrizione
+; Description
 MSG_G_CHOOSE_DESTINATION
 Scegli la destinazione...
 ; Choose destination...
@@ -3446,6 +3470,12 @@ Rifiuta
 MSG_G_RECENT_ACTIONS
 Azioni recenti...
 ; Recent actions...
+MSG_G_ADD_MEMBERS
+Aggiungi membri...
+; Add members...
+MSG_G_ADD_TO_S
+Aggiungi a %s
+; Add to %s
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -5594,3 +5624,39 @@ Richiesta di %s rifiutata
 MSG_ST_READING_RECENT_ACTIONS
 Leggo le azioni recenti...
 ; Reading the recent actions...
+MSG_ST_MAKING_THE_GROUP
+Creo il gruppo...
+; Making the group...
+MSG_ST_MAKING_THE_CHANNEL
+Creo il canale...
+; Making the channel...
+MSG_ST_ADD_TO_S_HOW
+Aggiungi a %s: menu di un contatto, Aggiungi. ESC per finire.
+; Adding to %s: a contact's menu, Add. ESC when done.
+MSG_ST_MADE_NOT_OPENED
+Fatto: Ricarica la lista chat per vederlo.
+; Made: Reload chat list shows it.
+MSG_ST_TOO_MANY_GROUPS
+Sei in troppi gruppi e canali per crearne un altro.
+; You are in too many groups and channels to make another.
+MSG_ST_ADDING_S
+Aggiungo %s...
+; Adding %s...
+MSG_ST_S_ADDED
+%s aggiunto.
+; %s added.
+MSG_ST_S_PRIVACY_NO_ADD
+%s permette solo ad alcuni di aggiungerlo: mandagli un link d'invito.
+; %s lets only some people add them: send an invite link instead.
+MSG_ST_S_ALREADY_IN
+%s c'è già.
+; %s is already in.
+MSG_ST_S_NOT_MUTUAL
+%s deve prima averti tra i suoi contatti.
+; %s must have you among their contacts first.
+MSG_ST_GROUP_FULL
+Il gruppo è pieno.
+; The group is full.
+MSG_ST_TOO_MANY_ADDED
+Telegram per ora non ti fa aggiungere altri: riprova più tardi.
+; Telegram lets you add no more for now: try later.

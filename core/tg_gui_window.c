@@ -1546,6 +1546,8 @@ static int tg_gui_amiga_afa_text_compat(void)
 #define TG_MENU_LANGUAGE 49   /* the settings' "Language..." */
 #define TG_MENU_FOLDER_NEXT 50
 #define TG_MENU_FOLDER_PREV 51
+#define TG_MENU_NEW_GROUP 52   /* 0.9 step 7 */
+#define TG_MENU_NEW_CHANNEL 53
 
 /* Dark-theme palette: one RGB triplet per pen role and per avatar tint. The
    backend resolves the renderer's pen indices to obtained pens here; a future
@@ -8816,6 +8818,10 @@ static struct NewMenu tg_gui_newmenu[] = {
       (APTR)TG_MENU_FOLDER_PREV },
     { NM_ITEM,  (STRPTR)"Contacts...", 0, 0, 0,
       (APTR)TG_MENU_CONTACTS },
+    { NM_ITEM,  (STRPTR)"New group...", 0, 0, 0,
+      (APTR)TG_MENU_NEW_GROUP },
+    { NM_ITEM,  (STRPTR)"New channel...", 0, 0, 0,
+      (APTR)TG_MENU_NEW_CHANNEL },
     { NM_ITEM,  (STRPTR)"New topic...", 0, 0, 0,
       (APTR)TG_MENU_TOPIC_NEW },
     { NM_ITEM,  NM_BARLABEL, 0, 0, 0, 0 },
@@ -8861,6 +8867,8 @@ static void tg_gui_window_localize_menu(void)
         { MSG_MENU_FOLDER_NEXT_STR, MSG_MENU_FOLDER_NEXT },
         { MSG_MENU_FOLDER_PREV_STR, MSG_MENU_FOLDER_PREV },
         { MSG_MENU_CONTACTS_STR, MSG_MENU_CONTACTS },
+        { MSG_MENU_NEW_GROUP_STR, MSG_MENU_NEW_GROUP },
+        { MSG_MENU_NEW_CHANNEL_STR, MSG_MENU_NEW_CHANNEL },
         { MSG_MENU_TOPIC_NEW_STR, MSG_MENU_TOPIC_NEW },
         { MSG_MENU_SENDFILE_STR, MSG_MENU_SENDFILE },
         { MSG_MENU_SENDPHOTO_STR, MSG_MENU_SENDPHOTO },
@@ -14464,6 +14472,8 @@ static void tg_gui_window_side_list(tg_gui_state *state,
     char line[96];
     int k;
 
+    state->add_to_on = 0; /* members or groups here, not the address book */
+
     if (n <= 0) {
         if (n == -2 && strcmp(why, "CHAT_ADMIN_REQUIRED") == 0) {
             /* the removed, asked by one who is no admin */
@@ -16365,6 +16375,144 @@ static void tg_gui_window_admin_log(tg_gui_state *state,
             }
         }
     }
+}
+
+/* --- 0.9 step 7: new groups and channels, and their members --------- */
+
+/* The address book in the left column, each contact's menu starting
+   with "Add to <name>" for the group or channel peer_index, until ESC
+   takes the address book away. */
+static void tg_gui_window_add_members(tg_gui_state *state,
+                                      tg_gui_backend *backend,
+                                      unsigned long peer_index,
+                                      const char *name)
+{
+    static char who[64];
+
+    state->add_to_on = 0;
+    tg_gui_window_contacts(state, backend);
+    if (state->chat_count <= 0 || !state->chats[0].contact_row) {
+        return; /* no address book: the status line says why */
+    }
+    tg_gui_requester_text(who, sizeof(who), name, 1);
+    if (strlen(who) > 40U) {
+        strcpy(who + 37, "...");
+    }
+    tg_locale_format(state->add_to_label, sizeof(state->add_to_label),
+                     TG_STR(MSG_G_ADD_TO_S), who);
+    state->add_to_on = 1;
+    state->add_to_index = peer_index;
+    tg_locale_format(state->status, sizeof(state->status),
+                     TG_STR(MSG_ST_ADD_TO_S_HOW), who);
+    tg_gui_window_paint(state, backend);
+}
+
+/* New group... and New channel... of the Chats menu: a name (and for a
+   channel a description), the group made on Telegram as a supergroup of
+   this account, opened, and its first members picked from the address
+   book. */
+static void tg_gui_window_new_chat(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
+                                   tg_gui_backend *backend, int broadcast)
+{
+    static char name[128];
+    static char about[256];
+    char why[48];
+    int rc;
+
+    if (state->mode != TG_GUI_MODE_CHAT || !tg_gui_session_is_open() ||
+        state->forward_pick_active) {
+        return;
+    }
+    name[0] = '\0';
+    if (!tg_gui_window_text_dialog(
+            ctx, ctx->window,
+            broadcast ? TG_STR(MSG_W_NEW_CHANNEL) : TG_STR(MSG_W_NEW_GROUP),
+            broadcast ? TG_STR(MSG_W_NEW_CHANNEL_INFO)
+                      : TG_STR(MSG_W_NEW_GROUP_INFO),
+            TG_STR(MSG_W_NAME_FIELD), TG_STR(MSG_W_CREATE), name,
+            sizeof(name)) ||
+        name[0] == '\0') {
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    about[0] = '\0';
+    if (broadcast &&
+        !tg_gui_window_text_dialog(ctx, ctx->window,
+                                   TG_STR(MSG_W_NEW_CHANNEL),
+                                   TG_STR(MSG_W_NEW_CHANNEL_ABOUT),
+                                   TG_STR(MSG_W_ABOUT_FIELD),
+                                   TG_STR(MSG_W_CREATE), about,
+                                   sizeof(about))) {
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       broadcast ? TG_STR(MSG_ST_MAKING_THE_CHANNEL)
+                                 : TG_STR(MSG_ST_MAKING_THE_GROUP));
+    tg_gui_window_paint(state, backend);
+    rc = tg_gui_session_chat_create(broadcast, name, about, why, sizeof(why),
+                                    stdout);
+    if (rc < 0) {
+        if (rc == -2 && strcmp(why, "CHANNELS_TOO_MUCH") == 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_TOO_MANY_GROUPS));
+        } else {
+            tg_gui_invite_refusal(state, rc, why);
+        }
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    if (rc != 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_MADE_NOT_OPENED));
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    tg_gui_window_add_members(state, backend,
+                              tg_gui_session_current_peer_index(), name);
+}
+
+/* "Add to <group>" on a contact's row: that person into the group, and
+   what came of it on the status line; the address book stays for the
+   next one. */
+static void tg_gui_window_contact_add(tg_gui_state *state, int ci,
+                                      tg_gui_backend *backend)
+{
+    static char who[64];
+    char why[48];
+    const char *said = 0;
+    int rc;
+
+    tg_gui_requester_text(who, sizeof(who), state->chats[ci].name, 1);
+    tg_locale_format(state->status, sizeof(state->status),
+                     TG_STR(MSG_ST_ADDING_S), who);
+    tg_gui_window_paint(state, backend);
+    rc = tg_gui_session_chat_add_member(state->add_to_index, ci, why,
+                                        sizeof(why), stdout);
+    if (rc == 0) {
+        said = TG_STR(MSG_ST_S_ADDED);
+    } else if (rc == 3 ||
+               (rc == -2 && strcmp(why, "USER_PRIVACY_RESTRICTED") == 0)) {
+        said = TG_STR(MSG_ST_S_PRIVACY_NO_ADD);
+    } else if (rc == -2 && strcmp(why, "USER_ALREADY_PARTICIPANT") == 0) {
+        said = TG_STR(MSG_ST_S_ALREADY_IN);
+    } else if (rc == -2 && strcmp(why, "USER_NOT_MUTUAL_CONTACT") == 0) {
+        said = TG_STR(MSG_ST_S_NOT_MUTUAL);
+    }
+    if (said != 0) {
+        tg_locale_format(state->status, sizeof(state->status), said, who);
+    } else if (rc == -2 && (strcmp(why, "USERS_TOO_MUCH") == 0 ||
+                            strcmp(why, "CHAT_MEMBER_ADD_FAILED") == 0)) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_GROUP_FULL));
+    } else if (rc == -2 && (strcmp(why, "PEER_FLOOD") == 0 ||
+                            strncmp(why, "FLOOD", 5U) == 0)) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_TOO_MANY_ADDED));
+    } else {
+        tg_gui_invite_refusal(state, rc, why);
+    }
+    tg_gui_window_paint(state, backend);
 }
 
 /* Edit group... / Edit channel...: its name, its description or its
@@ -23981,7 +24129,13 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         } else if (ud == (APTR)TG_MENU_PROFILE) {
                             tg_gui_window_profile(state, &ctx, &backend);
                         } else if (ud == (APTR)TG_MENU_CONTACTS) {
+                            state->add_to_on = 0;
                             tg_gui_window_contacts(state, &backend);
+                        } else if (ud == (APTR)TG_MENU_NEW_GROUP ||
+                                   ud == (APTR)TG_MENU_NEW_CHANNEL) {
+                            tg_gui_window_new_chat(
+                                state, &ctx, &backend,
+                                ud == (APTR)TG_MENU_NEW_CHANNEL);
                         } else if (ud == (APTR)TG_MENU_DEVICES) {
                             tg_gui_window_devices(ctx.window, state,
                                                   &backend);
@@ -24371,6 +24525,11 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                                    !state->archive_view);
                     } else if (ci >= 0 && ci < state->chat_count &&
                                state->chats[ci].contact_row &&
+                               it == TG_GUI_CTX_CONTACT_ADD &&
+                               state->add_to_on) {
+                        tg_gui_window_contact_add(state, ci, &backend);
+                    } else if (ci >= 0 && ci < state->chat_count &&
+                               state->chats[ci].contact_row &&
                                (it == TG_GUI_CTX_CONTACT_OPEN ||
                                 it == TG_GUI_CTX_CHAT_CONTACT ||
                                 it == TG_GUI_CTX_CHAT_BLOCK)) {
@@ -24396,6 +24555,12 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                !state->chats[ci].contact_row &&
                                it == TG_GUI_CTX_CHAT_ADMIN_LOG) {
                         tg_gui_window_admin_log(state, &ctx, ci, &backend);
+                    } else if (ci >= 0 && ci < state->chat_count &&
+                               !state->chats[ci].contact_row &&
+                               it == TG_GUI_CTX_CHAT_ADD_MEMBERS) {
+                        tg_gui_window_add_members(state, &backend,
+                                                  state->chats[ci].index,
+                                                  state->chats[ci].name);
                     } else if (ci >= 0 && ci < state->chat_count &&
                                !state->chats[ci].contact_row &&
                                it == TG_GUI_CTX_CHAT_COMMON) {
