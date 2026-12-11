@@ -73,6 +73,23 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   permissions, reactions and auto-delete (a public link would need
   them to become supergroups first). The 68000 text client does not
   carry it.
+- Invite links and join requests, the fifth step: Invites... in Edit
+  group / Edit channel lists this account's working links
+  (messages.getExportedChatInvites with inputUserSelf), each with what
+  sets it apart: permanent, how many came in of how many, until when,
+  asks first, how many are asking. New... makes one
+  (messages.exportChatInvite) that works always, a day, a week or a
+  month, lets people straight in (for anyone, 1, 10 or 100 of them) or
+  has them ask an admin first (Telegram takes no limit on those), and
+  shows it as a QR code; Show... shows a link's QR code, the same
+  encoder as the login screen's, with the link under it and Copy for
+  the clipboard; Revoke... stops one
+  (messages.editExportedChatInvite with revoked; a permanent link
+  comes back new). Requests... reads who asks to come in
+  (messages.getChatInviteImporters with requested) and lets them all
+  in or turns them all away (messages.hideAllChatJoinRequests), or
+  puts them in the sidebar as the members stand there, where a row's
+  menu has Accept and Decline (messages.hideChatJoinRequest).
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

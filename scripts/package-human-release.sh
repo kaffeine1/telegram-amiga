@@ -736,7 +736,14 @@ Chats
   the public link (t.me/name, empty for private), what every member
   may do, slow mode, which reactions may be used, after how long
   messages delete themselves, and for a channel its discussion group
-  and whether posts carry the admin's name. In the window only.
+  and whether posts carry the admin's name. Invites... lists your
+  invite links: New... makes one (for always, a day, a week or a
+  month; straight in, for anyone or 1, 10 or 100 people, or asking an
+  admin first), Show... draws a link as a QR code to scan with a phone
+  (Copy puts it on the clipboard), Revoke... stops one, Requests...
+  shows who asks to come in: let them all in, turn them all away, or
+  see them in the list and answer each from its menu (Accept,
+  Decline). In the window only.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1212,7 +1219,14 @@ Chat
   privato), cosa puo' fare ogni membro, la modalita' lenta, quali
   reazioni si possono usare, dopo quanto i messaggi si cancellano da
   soli e, per un canale, il gruppo di discussione e se i post portano
-  il nome dell'admin. Solo nella finestra.
+  il nome dell'admin. Inviti... elenca i tuoi link d'invito: Nuovo...
+  ne crea uno (per sempre, un giorno, una settimana o un mese; si entra
+  subito, chiunque o 1, 10 o 100 persone, oppure si chiede prima a un
+  admin), Mostra... disegna un link come codice QR da inquadrare col
+  telefono (Copia lo mette negli appunti), Revoca... ne ferma uno,
+  Richieste... mostra chi chiede di entrare: farli entrare tutti,
+  rifiutarli tutti, o vederli nell'elenco e rispondere a ognuno dal suo
+  menu (Accetta, Rifiuta). Solo nella finestra.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.

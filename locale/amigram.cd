@@ -1288,8 +1288,8 @@ MSG_RQ_EDIT_GROUP (677//)
 Edit group
 MSG_RQ_EDIT_CHANNEL (678//)
 Edit channel
-MSG_RQ_NAME_DESC_PICTURE_SETTINGS_CANCEL (679//)
-Name|Description|Picture|Settings...|Cancel
+MSG_RQ_EDIT_GROUP_BUTTONS (679//)
+Name|Description|Picture|Settings...|Invites...|Cancel
 MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL (680//)
 New picture...|The one before|Take it away|Cancel
 MSG_RQ_GROUP_SETTINGS (681//)
@@ -1314,6 +1314,28 @@ MSG_RQ_REACTIONS (690//)
 Reactions
 MSG_RQ_REACTIONS_CHOICES (691//)
 All|Some...|None|Cancel
+MSG_RQ_INVITE_LINKS (692//)
+Invite links
+MSG_RQ_INVITES_BUTTONS (693//)
+New...|Show...|Revoke...|Requests...|Done
+MSG_RQ_INVITES_BUTTONS_NONE (694//)
+New...|Requests...|Done
+MSG_RQ_INVITE_EXPIRY_CHOICES (695//)
+Always|1 day|1 week|1 month|Cancel
+MSG_RQ_INVITE_WHO_CHOICES (696//)
+Straight in|Ask first|Cancel
+MSG_RQ_INVITE_LIMIT_CHOICES (697//)
+No limit|1|10|100|Cancel
+MSG_RQ_REVOKE_CANCEL (698//)
+Revoke|Cancel
+MSG_RQ_JOIN_REQUESTS (699//)
+Join requests
+MSG_RQ_JOIN_CHOICES (700//)
+Show|Accept all|Decline all|Cancel
+MSG_RQ_ACCEPT_ALL_CANCEL (701//)
+Accept all|Cancel
+MSG_RQ_DECLINE_ALL_CANCEL (702//)
+Decline all|Cancel
 ; --- About, Support and Help (800-849) --------------------------------------
 MSG_ABOUT_TITLE (800//)
 About Amigram
@@ -1736,6 +1758,47 @@ MSG_W_SIGN_POSTS (1062//)
 Signed with the admin's name
 MSG_W_SIGN_PROFILES (1063//)
 With a link to the profile
+MSG_W_INVITE_LINKS_OF_S (1064//)
+Your invite links to %s:
+MSG_W_NO_INVITE_LINKS (1065//)
+None yet.
+MSG_W_AND_LU_MORE (1066//)
+and %lu more
+MSG_W_INV_PERMANENT (1067//)
+permanent
+MSG_W_INV_JOINED_LU (1068//)
+%lu joined
+MSG_W_INV_JOINED_LU_OF_LU (1069//)
+%lu of %lu joined
+MSG_W_INV_UNTIL_S (1070//)
+until %s
+MSG_W_INV_ASKS_FIRST (1071//)
+asks first
+MSG_W_INV_LU_ASKING (1072//)
+%lu asking
+MSG_W_NEW_LINK_HOW_LONG_S (1073//)
+How long does the new link to %s work?
+MSG_W_NEW_LINK_WHO (1074//)
+Do people come straight in with it, or ask an admin first?
+MSG_W_NEW_LINK_LIMIT (1075//)
+How many people may come in with it?
+MSG_W_WHICH_LINK (1076//)
+Which link?
+MSG_W_REVOKE_S (1077//)
+Revoke %s?\n\
+Nobody can come in with it any more.
+MSG_W_JOIN_REQUESTS_OF_S (1078//)
+The requests to join %s:
+MSG_W_ACCEPT_ALL_S (1079//)
+Let in everyone who asks to join %s?
+MSG_W_DECLINE_ALL_S (1080//)
+Turn away everyone who asks to join %s?
+MSG_W_INVITE_LINK (1081//)
+Invite link
+MSG_W_COPY (1082//)
+Copy
+MSG_W_CLOSE (1083//)
+Close
 ; --- painted texts (1300-1599) ---------------------------------------------
 MSG_G_CHOOSE_DESTINATION (1300//)
 Choose destination...
@@ -2126,6 +2189,10 @@ MSG_G_EDIT_CHANNEL (1492//)
 Edit channel...
 MSG_ST_ASKING_WHETHER_YOU_MAY (1493//)
 Asking Telegram whether you may change it...
+MSG_G_MEMBER_ACCEPT (1494//)
+Accept
+MSG_G_MEMBER_DECLINE (1495//)
+Decline
 ; --- what the session says (1600-1999) -------------------------------------
 MSG_S_LBL_PHOTO (1600//)
 [Photo]
@@ -2600,6 +2667,8 @@ MSG_S_ROLE_RESTRICTED (1834//)
 restricted
 MSG_S_ROLE_REMOVED (1835//)
 removed
+MSG_S_ROLE_REQUESTED (1836//)
+asks to join
 ; --- the text client (2000-3999) -------------------------------------------
 MSG_T_CODE_IN_TELEGRAM (2000//)
 Check your other Telegram apps (mobile/desktop/web) for the code.
@@ -3623,3 +3692,25 @@ MSG_ST_NO_GROUP_TO_LINK (4038//)
 No group of yours can be linked
 MSG_ST_PICK_ONE_REACTION (4039//)
 Pick at least one reaction
+MSG_ST_READING_INVITE_LINKS (4040//)
+Reading the invite links...
+MSG_ST_MAKING_THE_LINK (4041//)
+Making the link...
+MSG_ST_LINK_REVOKED (4042//)
+Link revoked
+MSG_ST_LINK_COPIED (4043//)
+Link copied
+MSG_ST_READING_THE_REQUESTS (4044//)
+Reading the requests...
+MSG_ST_NO_JOIN_REQUESTS (4045//)
+Nobody is asking to join
+MSG_ST_REQUESTS_CLICK_ONE (4046//)
+Requests: right-click one to answer it
+MSG_ST_ALL_ACCEPTED (4047//)
+Everyone who asked is in
+MSG_ST_ALL_DECLINED (4048//)
+All the requests turned away
+MSG_ST_S_IS_IN (4049//)
+%s is in
+MSG_ST_S_TURNED_AWAY (4050//)
+%s turned away

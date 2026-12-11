@@ -1123,12 +1123,14 @@ int tg_mtproto_parse_user_full_person(unsigned long constructor,
 #define TG_MTPROTO_MEMBERS_REMOVED 2    /* banned from the group: q */
 #define TG_MTPROTO_MEMBERS_RESTRICTED 3 /* allowed less: q */
 #define TG_MTPROTO_MEMBERS_SEARCH 4     /* by name: q, not empty */
+#define TG_MTPROTO_MEMBERS_REQUESTS 5   /* who asks to come in */
 /* ...and what a member is there */
 #define TG_MTPROTO_ROLE_MEMBER 0
 #define TG_MTPROTO_ROLE_ADMIN 1
 #define TG_MTPROTO_ROLE_OWNER 2
 #define TG_MTPROTO_ROLE_RESTRICTED 3
 #define TG_MTPROTO_ROLE_REMOVED 4
+#define TG_MTPROTO_ROLE_REQUESTED 5 /* asks to come in (join request) */
 
 /* chatAdminRights flags (layer 214) */
 #define TG_MTPROTO_ADMIN_CHANGE_INFO 0x00001UL
@@ -1289,6 +1291,44 @@ typedef struct tg_mtproto_chat_settings {
     tg_reactions_allowed reactions;
     char username[40];
 } tg_mtproto_chat_settings;
+
+/* 0.9 step 5: an invite link of this account's, as Telegram describes it */
+typedef struct tg_mtproto_invite {
+    char link[80];
+    char title[48];
+    unsigned long admin_hi, admin_lo;
+    unsigned long date, expire_date, usage_limit, usage, requested;
+    int revoked, permanent, request_needed, paid;
+} tg_mtproto_invite;
+
+tg_mtproto_tl_status tg_mtproto_build_chat_invites(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, int revoked, unsigned long limit);
+tg_mtproto_tl_status tg_mtproto_build_chat_invite_new(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, unsigned long expire_date,
+    unsigned long usage_limit, int request_needed);
+tg_mtproto_tl_status tg_mtproto_build_chat_invite_revoke(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, const char *link);
+tg_mtproto_tl_status tg_mtproto_build_join_requests(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, unsigned long limit);
+/* user 0/0: all the requests at once */
+tg_mtproto_tl_status tg_mtproto_build_join_answer(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, unsigned long user_hi, unsigned long user_lo,
+    unsigned long user_hash_hi, unsigned long user_hash_lo, int approved);
+int tg_mtproto_parse_chat_invites(unsigned long constructor,
+                                  const unsigned char *body,
+                                  unsigned long body_length,
+                                  tg_mtproto_invite *out, int max,
+                                  unsigned long *total);
 
 /* 1 when anything was read; id is the chat's. */
 int tg_mtproto_parse_chat_settings(const unsigned char *body,

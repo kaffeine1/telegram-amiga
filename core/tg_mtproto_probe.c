@@ -39090,7 +39090,16 @@ int tg_gui_session_members_run(unsigned long peer_index, int filter,
         return -1;
     }
     tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
-    if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR && hah) {
+    if (filter == TG_MTPROTO_MEMBERS_REQUESTS) {
+        /* who asks to come in, a supergroup's or a basic group's */
+        rc = ((pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR && hah) ||
+              pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) &&
+                     tg_mtproto_build_join_requests(
+                         &writer, pc, ph, pl, ahh, ahl,
+                         (unsigned long)TG_MTPROTO_PEER_CACHE_MAX) ==
+                         TG_MTPROTO_TL_OK
+                 ? 0 : 2;
+    } else if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR && hah) {
         rc = tg_mtproto_build_channels_get_members(
                  &writer, ph, pl, ahh, ahl, filter, q, 0UL,
                  (unsigned long)TG_MTPROTO_PEER_CACHE_MAX) ==
@@ -39128,7 +39137,11 @@ int tg_gui_session_members_run(unsigned long peer_index, int filter,
         tg_gui_members_pl = pl;
         tg_gui_members_ahh = ahh;
         tg_gui_members_ahl = ahl;
-        if (pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) {
+        if (filter == TG_MTPROTO_MEMBERS_REQUESTS) {
+            /* the requests say nothing of this account's role: what a
+               request's row offers needs none (the list itself is an
+               admin's) */
+        } else if (pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) {
             /* a basic group's whole list says it */
             tg_gui_members_me = -1;
             tg_gui_members_my_rights = 0UL;
@@ -39152,7 +39165,8 @@ int tg_gui_session_members_run(unsigned long peer_index, int filter,
                            : "members: no answer");
         return rc == 1 ? -2 : -1;
     }
-    if (pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) {
+    if (pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR &&
+        filter != TG_MTPROTO_MEMBERS_REQUESTS) {
         /* a basic group comes whole: the filter is ours */
         for (i = 0UL, kept = 0UL; i < tg_gui_search_results.count; ++i) {
             const tg_mtproto_peer_cache_entry *e =
@@ -39214,7 +39228,8 @@ const char *tg_gui_session_search_role(int k)
          : role == TG_MTPROTO_ROLE_ADMIN ? TG_STR(MSG_S_ROLE_ADMIN)
          : role == TG_MTPROTO_ROLE_RESTRICTED ? TG_STR(MSG_S_ROLE_RESTRICTED)
          : role == TG_MTPROTO_ROLE_REMOVED ? TG_STR(MSG_S_ROLE_REMOVED)
-                                           : "";
+         : role == TG_MTPROTO_ROLE_REQUESTED ? TG_STR(MSG_S_ROLE_REQUESTED)
+                                             : "";
 }
 
 /* The k-th row of the members list, 0 when there is none. */
@@ -39239,6 +39254,9 @@ int tg_gui_session_member_can(int k)
     int can_promote;
     int out;
 
+    if (e != 0 && e->member_role == TG_MTPROTO_ROLE_REQUESTED) {
+        return TG_GUI_MEMBER_ACCEPT | TG_GUI_MEMBER_DECLINE;
+    }
     if (e == 0 || e->is_self || tg_gui_members_me_of != tg_gui_members_peer ||
         e->peer_constructor != TG_MTPROTO_PEER_USER_CONSTRUCTOR ||
         e->member_role == TG_MTPROTO_ROLE_OWNER ||
@@ -39439,6 +39457,14 @@ int tg_gui_session_member_act(int k, int what, unsigned long rights,
             e->access_hash_hi, e->access_hash_lo,
             what == TG_GUI_MEMBER_UNBAN ? 0UL : rights,
             what == TG_GUI_MEMBER_UNBAN ? 0UL : until);
+        break;
+    case TG_GUI_MEMBER_ACCEPT:
+    case TG_GUI_MEMBER_DECLINE:
+        built = tg_mtproto_build_join_answer(
+            &writer, tg_gui_members_pc, tg_gui_members_ph, tg_gui_members_pl,
+            tg_gui_members_ahh, tg_gui_members_ahl, e->id_hi, e->id_lo,
+            e->access_hash_hi, e->access_hash_lo,
+            what == TG_GUI_MEMBER_ACCEPT);
         break;
     case TG_GUI_MEMBER_PROMOTE:
     case TG_GUI_MEMBER_DISMISS:
@@ -40248,6 +40274,153 @@ int tg_gui_session_chat_settings_set(unsigned long peer_index, int what,
     return rc == 0 ? 0 : rc == 1 ? -2 : -1;
 }
 
+/* 0.9 step 5: this account's invite links of a group or channel, and
+   the one just made (or the new permanent link a revoke brought). */
+#define TG_GUI_INVITES_MAX 16
+static tg_mtproto_invite tg_gui_invites[TG_GUI_INVITES_MAX];
+static tg_mtproto_invite tg_gui_invite_made;
+static int tg_gui_invites_n;
+static unsigned long tg_gui_invites_total;
+
+/* Public: the k-th link read by TG_GUI_INVITE_LIST, the one made by
+   TG_GUI_INVITE_NEW for k = -1; 0 when there is none. */
+const struct tg_mtproto_invite *tg_gui_session_invite(int k)
+{
+    if (k == -1) {
+        return tg_gui_invite_made.link[0] != '\0' ? &tg_gui_invite_made : 0;
+    }
+    return k >= 0 && k < tg_gui_invites_n ? &tg_gui_invites[k] : 0;
+}
+
+/* Public: how many working links this account has made there, as
+   Telegram counts them (the list keeps the first TG_GUI_INVITES_MAX). */
+unsigned long tg_gui_session_invites_total(void)
+{
+    return tg_gui_invites_total;
+}
+
+/* Public: invite links and join requests of the group or channel at this
+   cache index (TG_GUI_INVITE_*). LIST reads this account's working links
+   (the links, or -1 / -2); NEW makes one, expiring after `seconds` (0
+   never), for `limit` people (0 any) or asking first (request), kept for
+   tg_gui_session_invite(-1); REVOKE stops the k-th link of the list
+   (a permanent one comes back new, also in -1); ACCEPT_ALL and
+   DECLINE_ALL answer every join request at once. 0 done, -1 no answer,
+   -2 refused (why). */
+int tg_gui_session_invite_act(unsigned long peer_index, int what, int k,
+                              unsigned long seconds, unsigned long limit,
+                              int request, char *why, unsigned long why_size,
+                              FILE *stream)
+{
+    static unsigned char query[192];
+    static const char label[] = "gui invites";
+    char index_text[24];
+    unsigned long pc, ph, pl, ahh, ahl;
+    unsigned long prev_timeout;
+    unsigned long expire = 0UL;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_tl_status built = TG_MTPROTO_TL_INVALID_ARGUMENT;
+    FILE *quiet;
+    int rc;
+    int n;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    if (what == TG_GUI_INVITE_NEW && seconds > 0UL) {
+        expire = tg_gui_session_server_time();
+        if (expire == 0UL) {
+            return -1; /* no clock: "for a day" would be wrong */
+        }
+        expire += seconds;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_gui_chat_edit_peer(peer_index, index_text, &pc, &ph, &pl, &ahh,
+                              &ahl, quiet) != 0) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    switch (what) {
+    case TG_GUI_INVITE_LIST:
+        built = tg_mtproto_build_chat_invites(&writer, pc, ph, pl, ahh, ahl, 0,
+                                              (unsigned long)
+                                                  TG_GUI_INVITES_MAX);
+        break;
+    case TG_GUI_INVITE_NEW:
+        built = tg_mtproto_build_chat_invite_new(&writer, pc, ph, pl, ahh, ahl,
+                                                 expire, limit, request);
+        break;
+    case TG_GUI_INVITE_REVOKE:
+        if (k >= 0 && k < tg_gui_invites_n) {
+            built = tg_mtproto_build_chat_invite_revoke(
+                &writer, pc, ph, pl, ahh, ahl, tg_gui_invites[k].link);
+        }
+        break;
+    case TG_GUI_INVITE_ACCEPT_ALL:
+    case TG_GUI_INVITE_DECLINE_ALL:
+        built = tg_mtproto_build_join_answer(
+            &writer, pc, ph, pl, ahh, ahl, 0UL, 0UL, 0UL, 0UL,
+            what == TG_GUI_INVITE_ACCEPT_ALL);
+        break;
+    default:
+        break;
+    }
+    if (built != TG_MTPROTO_TL_OK) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    if (rc == 0 && (what == TG_GUI_INVITE_LIST || what == TG_GUI_INVITE_NEW ||
+                    what == TG_GUI_INVITE_REVOKE)) {
+        if (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0) {
+            rc = 2;
+        } else if (what == TG_GUI_INVITE_LIST) {
+            n = tg_mtproto_parse_chat_invites(
+                result.result_constructor, result.result_body,
+                result.result_body_length, tg_gui_invites,
+                TG_GUI_INVITES_MAX, &tg_gui_invites_total);
+            if (n < 0) {
+                tg_gui_invites_n = 0;
+                rc = 2;
+            } else {
+                tg_gui_invites_n = n;
+            }
+        } else {
+            static tg_mtproto_invite one;
+
+            if (tg_mtproto_parse_chat_invites(result.result_constructor,
+                                              result.result_body,
+                                              result.result_body_length,
+                                              &one, 1, 0) == 1) {
+                /* the new link; after a revoke only a permanent one's
+                   successor counts */
+                if (what == TG_GUI_INVITE_NEW || !one.revoked) {
+                    tg_gui_invite_made = one;
+                }
+            } else if (what == TG_GUI_INVITE_NEW) {
+                rc = 2;
+            }
+        }
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0 ? "invites: done"
+               : rc == 1 ? "invites: Telegram refused"
+                         : "invites: no answer");
+    if (rc != 0) {
+        return rc == 1 ? -2 : -1;
+    }
+    return what == TG_GUI_INVITE_LIST ? tg_gui_invites_n : 0;
+}
+
 #endif /* !TG_NO_GUI */
 
 int tg_gui_session_search_count(void)
@@ -40914,6 +41087,21 @@ static long tg_gui_later_delta(void)
    "28/11/2026 21:30"): 1 = read and within a year from now, *when on
    Telegram's clock and `shown` as "28/11 21:30"; 0 = not a time; -1 = a
    moment passed or more than a year away. */
+/* Public: a moment on Telegram's clock as the user reads it, "28/11 21:30"
+   (16 bytes do); empty for 0. */
+void tg_gui_session_when_text(unsigned long server, char *out)
+{
+    if (out == 0) {
+        return;
+    }
+    out[0] = '\0';
+    if (server != 0UL) {
+        tg_later_when_text(tg_mtproto_chat_local_epoch(server,
+                                                       tg_gui_later_delta()),
+                           out);
+    }
+}
+
 int tg_gui_session_later_when(const char *typed, unsigned long *when,
                               char *shown, unsigned long size)
 {

@@ -1215,8 +1215,8 @@
 #define MSG_RQ_EDIT_GROUP_STR "Edit group"
 #define MSG_RQ_EDIT_CHANNEL 678
 #define MSG_RQ_EDIT_CHANNEL_STR "Edit channel"
-#define MSG_RQ_NAME_DESC_PICTURE_SETTINGS_CANCEL 679
-#define MSG_RQ_NAME_DESC_PICTURE_SETTINGS_CANCEL_STR "Name|Description|Picture|Settings...|Cancel"
+#define MSG_RQ_EDIT_GROUP_BUTTONS 679
+#define MSG_RQ_EDIT_GROUP_BUTTONS_STR "Name|Description|Picture|Settings...|Invites...|Cancel"
 #define MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL 680
 #define MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL_STR "New picture...|The one before|Take it away|Cancel"
 #define MSG_RQ_GROUP_SETTINGS 681
@@ -1241,6 +1241,28 @@
 #define MSG_RQ_REACTIONS_STR "Reactions"
 #define MSG_RQ_REACTIONS_CHOICES 691
 #define MSG_RQ_REACTIONS_CHOICES_STR "All|Some...|None|Cancel"
+#define MSG_RQ_INVITE_LINKS 692
+#define MSG_RQ_INVITE_LINKS_STR "Invite links"
+#define MSG_RQ_INVITES_BUTTONS 693
+#define MSG_RQ_INVITES_BUTTONS_STR "New...|Show...|Revoke...|Requests...|Done"
+#define MSG_RQ_INVITES_BUTTONS_NONE 694
+#define MSG_RQ_INVITES_BUTTONS_NONE_STR "New...|Requests...|Done"
+#define MSG_RQ_INVITE_EXPIRY_CHOICES 695
+#define MSG_RQ_INVITE_EXPIRY_CHOICES_STR "Always|1 day|1 week|1 month|Cancel"
+#define MSG_RQ_INVITE_WHO_CHOICES 696
+#define MSG_RQ_INVITE_WHO_CHOICES_STR "Straight in|Ask first|Cancel"
+#define MSG_RQ_INVITE_LIMIT_CHOICES 697
+#define MSG_RQ_INVITE_LIMIT_CHOICES_STR "No limit|1|10|100|Cancel"
+#define MSG_RQ_REVOKE_CANCEL 698
+#define MSG_RQ_REVOKE_CANCEL_STR "Revoke|Cancel"
+#define MSG_RQ_JOIN_REQUESTS 699
+#define MSG_RQ_JOIN_REQUESTS_STR "Join requests"
+#define MSG_RQ_JOIN_CHOICES 700
+#define MSG_RQ_JOIN_CHOICES_STR "Show|Accept all|Decline all|Cancel"
+#define MSG_RQ_ACCEPT_ALL_CANCEL 701
+#define MSG_RQ_ACCEPT_ALL_CANCEL_STR "Accept all|Cancel"
+#define MSG_RQ_DECLINE_ALL_CANCEL 702
+#define MSG_RQ_DECLINE_ALL_CANCEL_STR "Decline all|Cancel"
 #define MSG_ABOUT_TITLE 800
 #define MSG_ABOUT_TITLE_STR "About Amigram"
 #define MSG_ABOUT_BODY 801
@@ -1583,6 +1605,46 @@
 #define MSG_W_SIGN_POSTS_STR "Signed with the admin's name"
 #define MSG_W_SIGN_PROFILES 1063
 #define MSG_W_SIGN_PROFILES_STR "With a link to the profile"
+#define MSG_W_INVITE_LINKS_OF_S 1064
+#define MSG_W_INVITE_LINKS_OF_S_STR "Your invite links to %s:"
+#define MSG_W_NO_INVITE_LINKS 1065
+#define MSG_W_NO_INVITE_LINKS_STR "None yet."
+#define MSG_W_AND_LU_MORE 1066
+#define MSG_W_AND_LU_MORE_STR "and %lu more"
+#define MSG_W_INV_PERMANENT 1067
+#define MSG_W_INV_PERMANENT_STR "permanent"
+#define MSG_W_INV_JOINED_LU 1068
+#define MSG_W_INV_JOINED_LU_STR "%lu joined"
+#define MSG_W_INV_JOINED_LU_OF_LU 1069
+#define MSG_W_INV_JOINED_LU_OF_LU_STR "%lu of %lu joined"
+#define MSG_W_INV_UNTIL_S 1070
+#define MSG_W_INV_UNTIL_S_STR "until %s"
+#define MSG_W_INV_ASKS_FIRST 1071
+#define MSG_W_INV_ASKS_FIRST_STR "asks first"
+#define MSG_W_INV_LU_ASKING 1072
+#define MSG_W_INV_LU_ASKING_STR "%lu asking"
+#define MSG_W_NEW_LINK_HOW_LONG_S 1073
+#define MSG_W_NEW_LINK_HOW_LONG_S_STR "How long does the new link to %s work?"
+#define MSG_W_NEW_LINK_WHO 1074
+#define MSG_W_NEW_LINK_WHO_STR "Do people come straight in with it, or ask an admin first?"
+#define MSG_W_NEW_LINK_LIMIT 1075
+#define MSG_W_NEW_LINK_LIMIT_STR "How many people may come in with it?"
+#define MSG_W_WHICH_LINK 1076
+#define MSG_W_WHICH_LINK_STR "Which link?"
+#define MSG_W_REVOKE_S 1077
+#define MSG_W_REVOKE_S_STR "Revoke %s?\nNobody can come in with it any more."
+#define MSG_W_JOIN_REQUESTS_OF_S 1078
+#define MSG_W_JOIN_REQUESTS_OF_S_STR "The requests to join %s:"
+#define MSG_W_ACCEPT_ALL_S 1079
+#define MSG_W_ACCEPT_ALL_S_STR "Let in everyone who asks to join %s?"
+#define MSG_W_DECLINE_ALL_S 1080
+#define MSG_W_DECLINE_ALL_S_STR "Turn away everyone who asks to join %s?"
+#define MSG_W_INVITE_LINK 1081
+#define MSG_W_INVITE_LINK_STR "Invite link"
+#define MSG_W_COPY 1082
+#define MSG_W_COPY_STR "Copy"
+#define MSG_W_CLOSE 1083
+#define MSG_W_CLOSE_STR "Close"
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301
@@ -1971,6 +2033,10 @@
 #define MSG_G_EDIT_CHANNEL_STR "Edit channel..."
 #define MSG_ST_ASKING_WHETHER_YOU_MAY 1493
 #define MSG_ST_ASKING_WHETHER_YOU_MAY_STR "Asking Telegram whether you may change it..."
+#define MSG_G_MEMBER_ACCEPT 1494
+#define MSG_G_MEMBER_ACCEPT_STR "Accept"
+#define MSG_G_MEMBER_DECLINE 1495
+#define MSG_G_MEMBER_DECLINE_STR "Decline"
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601
@@ -2443,6 +2509,8 @@
 #define MSG_S_ROLE_RESTRICTED_STR "restricted"
 #define MSG_S_ROLE_REMOVED 1835
 #define MSG_S_ROLE_REMOVED_STR "removed"
+#define MSG_S_ROLE_REQUESTED 1836
+#define MSG_S_ROLE_REQUESTED_STR "asks to join"
 #define MSG_T_CODE_IN_TELEGRAM 2000
 #define MSG_T_CODE_IN_TELEGRAM_STR "Check your other Telegram apps (mobile/desktop/web) for the code."
 #define MSG_T_CODE_BY_SMS 2001
@@ -3435,8 +3503,30 @@
 #define MSG_ST_NO_GROUP_TO_LINK_STR "No group of yours can be linked"
 #define MSG_ST_PICK_ONE_REACTION 4039
 #define MSG_ST_PICK_ONE_REACTION_STR "Pick at least one reaction"
+#define MSG_ST_READING_INVITE_LINKS 4040
+#define MSG_ST_READING_INVITE_LINKS_STR "Reading the invite links..."
+#define MSG_ST_MAKING_THE_LINK 4041
+#define MSG_ST_MAKING_THE_LINK_STR "Making the link..."
+#define MSG_ST_LINK_REVOKED 4042
+#define MSG_ST_LINK_REVOKED_STR "Link revoked"
+#define MSG_ST_LINK_COPIED 4043
+#define MSG_ST_LINK_COPIED_STR "Link copied"
+#define MSG_ST_READING_THE_REQUESTS 4044
+#define MSG_ST_READING_THE_REQUESTS_STR "Reading the requests..."
+#define MSG_ST_NO_JOIN_REQUESTS 4045
+#define MSG_ST_NO_JOIN_REQUESTS_STR "Nobody is asking to join"
+#define MSG_ST_REQUESTS_CLICK_ONE 4046
+#define MSG_ST_REQUESTS_CLICK_ONE_STR "Requests: right-click one to answer it"
+#define MSG_ST_ALL_ACCEPTED 4047
+#define MSG_ST_ALL_ACCEPTED_STR "Everyone who asked is in"
+#define MSG_ST_ALL_DECLINED 4048
+#define MSG_ST_ALL_DECLINED_STR "All the requests turned away"
+#define MSG_ST_S_IS_IN 4049
+#define MSG_ST_S_IS_IN_STR "%s is in"
+#define MSG_ST_S_TURNED_AWAY 4050
+#define MSG_ST_S_TURNED_AWAY_STR "%s turned away"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4039
+#define TG_STRINGS_ID_MAX 4050
 
 #endif

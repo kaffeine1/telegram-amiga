@@ -15196,6 +15196,316 @@ int tg_mtproto_parse_chat_settings(const unsigned char *body,
     return out->full_known || out->chat_known;
 }
 
+/* --- 0.9 step 5: invite links and join requests ----------------------- */
+
+/* messages.getExportedChatInvites#a2b5a3f6 flags revoked:flags.3 peer
+   admin_id:InputUser offset_date:flags.2 offset_link:flags.2 limit: this
+   account's own links (inputUserSelf), the working ones or the revoked. */
+tg_mtproto_tl_status tg_mtproto_build_chat_invites(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, int revoked, unsigned long limit)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || (peer_constructor != TG_PEER_CHANNEL_CONSTRUCTOR &&
+                        peer_constructor != TG_PEER_CHAT_CONSTRUCTOR) ||
+        limit == 0UL || limit > 100UL) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0xa2b5a3f6UL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, revoked ? 8UL : 0UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_input_peer(
+            writer, peer_constructor, id_hi, id_lo, hash_hi, hash_lo,
+            peer_constructor == TG_PEER_CHANNEL_CONSTRUCTOR);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0xf7c1b13fUL); /* self */
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, limit);
+    }
+    return status;
+}
+
+/* messages.exportChatInvite#a455de90 flags request_needed:flags.3 peer
+   expire_date:flags.0 usage_limit:flags.1: a new link. Telegram takes no
+   limit on a link that asks first, so that pair is refused here. */
+tg_mtproto_tl_status tg_mtproto_build_chat_invite_new(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, unsigned long expire_date,
+    unsigned long usage_limit, int request_needed)
+{
+    tg_mtproto_tl_status status;
+    unsigned long flags = 0UL;
+
+    if (writer == 0 || (peer_constructor != TG_PEER_CHANNEL_CONSTRUCTOR &&
+                        peer_constructor != TG_PEER_CHAT_CONSTRUCTOR) ||
+        (request_needed && usage_limit != 0UL) || usage_limit > 99999UL) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    if (expire_date != 0UL) {
+        flags |= 1UL;
+    }
+    if (usage_limit != 0UL) {
+        flags |= 2UL;
+    }
+    if (request_needed) {
+        flags |= 8UL;
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0xa455de90UL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, flags);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_input_peer(
+            writer, peer_constructor, id_hi, id_lo, hash_hi, hash_lo,
+            peer_constructor == TG_PEER_CHANNEL_CONSTRUCTOR);
+    }
+    if (status == TG_MTPROTO_TL_OK && expire_date != 0UL) {
+        status = tg_mtproto_tl_write_u32(writer, expire_date);
+    }
+    if (status == TG_MTPROTO_TL_OK && usage_limit != 0UL) {
+        status = tg_mtproto_tl_write_u32(writer, usage_limit);
+    }
+    return status;
+}
+
+/* messages.editExportedChatInvite#bdca2f75 flags revoked:flags.2 peer
+   link: the link stops working (a permanent one is replaced). */
+tg_mtproto_tl_status tg_mtproto_build_chat_invite_revoke(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, const char *link)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || link == 0 || link[0] == '\0' ||
+        (peer_constructor != TG_PEER_CHANNEL_CONSTRUCTOR &&
+         peer_constructor != TG_PEER_CHAT_CONSTRUCTOR)) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0xbdca2f75UL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 4UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_input_peer(
+            writer, peer_constructor, id_hi, id_lo, hash_hi, hash_lo,
+            peer_constructor == TG_PEER_CHANNEL_CONSTRUCTOR);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_string(writer, link);
+    }
+    return status;
+}
+
+/* messages.getChatInviteImporters#df04dd4e flags requested:flags.0 peer
+   offset_date offset_user:inputUserEmpty limit: who asks to come in. */
+tg_mtproto_tl_status tg_mtproto_build_join_requests(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, unsigned long limit)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || (peer_constructor != TG_PEER_CHANNEL_CONSTRUCTOR &&
+                        peer_constructor != TG_PEER_CHAT_CONSTRUCTOR) ||
+        limit == 0UL || limit > 200UL) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0xdf04dd4eUL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 1UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_input_peer(
+            writer, peer_constructor, id_hi, id_lo, hash_hi, hash_lo,
+            peer_constructor == TG_PEER_CHANNEL_CONSTRUCTOR);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0UL); /* offset_date */
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0xb98886cfUL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, limit);
+    }
+    return status;
+}
+
+/* messages.hideChatJoinRequest#7fe7e815 flags approved:flags.0 peer
+   user_id:InputUser: one request let in or turned away; with user 0/0
+   messages.hideAllChatJoinRequests#e085f4ea flags approved:flags.0 peer:
+   all of them. */
+tg_mtproto_tl_status tg_mtproto_build_join_answer(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, unsigned long user_hi, unsigned long user_lo,
+    unsigned long user_hash_hi, unsigned long user_hash_lo, int approved)
+{
+    tg_mtproto_tl_status status;
+    int all = user_hi == 0UL && user_lo == 0UL;
+
+    if (writer == 0 || (peer_constructor != TG_PEER_CHANNEL_CONSTRUCTOR &&
+                        peer_constructor != TG_PEER_CHAT_CONSTRUCTOR)) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer,
+                                     all ? 0xe085f4eaUL : 0x7fe7e815UL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, approved ? 1UL : 0UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_input_peer(
+            writer, peer_constructor, id_hi, id_lo, hash_hi, hash_lo,
+            peer_constructor == TG_PEER_CHANNEL_CONSTRUCTOR);
+    }
+    if (status == TG_MTPROTO_TL_OK && !all) {
+        status = tg_write_input_person(writer, TG_INPUT_USER_CONSTRUCTOR,
+                                       user_hi, user_lo, user_hash_hi,
+                                       user_hash_lo);
+    }
+    return status;
+}
+
+/* chatInviteExported#a22cbd96 flags revoked:.0 permanent:.5
+   request_needed:.6 link admin_id date start_date:.4 expire_date:.1
+   usage_limit:.2 usage:.3 requested:.7 subscription_expired:.10
+   title:.8 subscription_pricing:.9 (starsSubscriptionPricing#5416d58
+   period amount:long); its constructor already read. */
+static tg_mtproto_tl_status tg_read_chat_invite(tg_mtproto_tl_reader *r,
+                                                tg_mtproto_invite *out)
+{
+    unsigned long flags;
+    unsigned long v;
+    unsigned long hi;
+
+    memset(out, 0, sizeof(*out));
+    if (tg_mtproto_tl_read_u32(r, &flags) != TG_MTPROTO_TL_OK ||
+        tg_read_string_copy(r, out->link, sizeof(out->link)) !=
+            TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u64(r, &out->admin_hi, &out->admin_lo) !=
+            TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(r, &out->date) != TG_MTPROTO_TL_OK ||
+        ((flags & 0x10UL) != 0UL &&
+         tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) ||
+        ((flags & 0x02UL) != 0UL &&
+         tg_mtproto_tl_read_u32(r, &out->expire_date) != TG_MTPROTO_TL_OK) ||
+        ((flags & 0x04UL) != 0UL &&
+         tg_mtproto_tl_read_u32(r, &out->usage_limit) != TG_MTPROTO_TL_OK) ||
+        ((flags & 0x08UL) != 0UL &&
+         tg_mtproto_tl_read_u32(r, &out->usage) != TG_MTPROTO_TL_OK) ||
+        ((flags & 0x80UL) != 0UL &&
+         tg_mtproto_tl_read_u32(r, &out->requested) != TG_MTPROTO_TL_OK) ||
+        ((flags & 0x400UL) != 0UL &&
+         tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) ||
+        ((flags & 0x100UL) != 0UL &&
+         tg_read_string_copy(r, out->title, sizeof(out->title)) !=
+             TG_MTPROTO_TL_OK)) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if ((flags & 0x200UL) != 0UL &&
+        (tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK ||
+         v != 0x05416d58UL ||
+         tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK ||
+         tg_mtproto_tl_read_u64(r, &hi, &v) != TG_MTPROTO_TL_OK)) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    out->revoked = (flags & 0x01UL) != 0UL;
+    out->permanent = (flags & 0x20UL) != 0UL;
+    out->request_needed = (flags & 0x40UL) != 0UL;
+    out->paid = (flags & 0x200UL) != 0UL;
+    return TG_MTPROTO_TL_OK;
+}
+
+/* The links of messages.exportedChatInvites#bdc62dcc count invites users,
+   or the one link of an exportChatInvite (chatInviteExported) or an
+   editExportedChatInvite (messages.exportedChatInvite#1871be50 invite,
+   messages.exportedChatInviteReplaced#222600ef invite new_invite: the new
+   one); body after the constructor. The links read, at most max; -1 on a
+   reply of another shape. */
+int tg_mtproto_parse_chat_invites(unsigned long constructor,
+                                  const unsigned char *body,
+                                  unsigned long body_length,
+                                  tg_mtproto_invite *out, int max,
+                                  unsigned long *total)
+{
+    tg_mtproto_tl_reader r;
+    unsigned long count;
+    unsigned long ctor;
+    unsigned long i;
+    int n = 0;
+
+    if (body == 0 || out == 0 || max <= 0) {
+        return -1;
+    }
+    if (total != 0) {
+        *total = 0UL;
+    }
+    tg_mtproto_tl_reader_init(&r, body, body_length);
+    if (constructor == 0xa22cbd96UL) {
+        if (tg_read_chat_invite(&r, &out[0]) != TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+        if (total != 0) {
+            *total = 1UL;
+        }
+        return 1;
+    }
+    if (constructor == 0x1871be50UL || constructor == 0x222600efUL) {
+        if (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK ||
+            ctor != 0xa22cbd96UL ||
+            tg_read_chat_invite(&r, &out[0]) != TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+        if (constructor == 0x222600efUL &&
+            (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK ||
+             ctor != 0xa22cbd96UL ||
+             tg_read_chat_invite(&r, &out[0]) != TG_MTPROTO_TL_OK)) {
+            return -1;
+        }
+        if (total != 0) {
+            *total = 1UL;
+        }
+        return 1;
+    }
+    if (constructor != 0xbdc62dccUL ||
+        tg_mtproto_tl_read_u32(&r, &count) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK ||
+        ctor != TG_VECTOR_CONSTRUCTOR ||
+        tg_mtproto_tl_read_u32(&r, &i) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    if (total != 0) {
+        *total = count;
+    }
+    count = i;
+    for (i = 0UL; i < count; ++i) {
+        tg_mtproto_invite one;
+
+        if (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+        if (ctor == 0xed107ab7UL) {
+            continue; /* chatInvitePublicJoinRequests: no link of ours */
+        }
+        if (ctor != 0xa22cbd96UL ||
+            tg_read_chat_invite(&r, &one) != TG_MTPROTO_TL_OK) {
+            return n > 0 ? n : -1;
+        }
+        if (n < max) {
+            out[n++] = one;
+        }
+    }
+    return n;
+}
+
 /* The description in messages.chatFull#e5d7d19c full_chat:ChatFull ...:
    channelFull#e4e0b29d flags:# flags2:# id:long about:string ... or
    chatFull#2633421b flags:# id:long about:string ... `body` starts at
@@ -15444,6 +15754,13 @@ tg_mtproto_tl_status tg_mtproto_parse_members(unsigned long constructor,
             return TG_MTPROTO_TL_INVALID_DATA;
         }
         total = count;
+    } else if (constructor == 0x81b6b00aUL) {
+        /* messages.chatInviteImporters count importers users: who asks
+           to come in (getChatInviteImporters with requested) */
+        if (tg_mtproto_tl_read_u32(&reader, &total) != TG_MTPROTO_TL_OK ||
+            tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
     } else {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
@@ -15457,11 +15774,32 @@ tg_mtproto_tl_status tg_mtproto_parse_members(unsigned long constructor,
         int role = -1;
         tg_mtproto_peer_cache_entry *e;
 
-        if ((constructor == 0x9ab0feafUL
-                 ? tg_read_channel_member(&reader, &hi, &lo, &role, &rights,
-                                          &until, 0, 0UL)
-                 : tg_read_chat_member(&reader, &hi, &lo, &role)) !=
-            TG_MTPROTO_TL_OK) {
+        if (constructor == 0x81b6b00aUL) {
+            /* chatInviteImporter#8c5adfd9 flags requested:.0
+               via_chatlist:.3 user_id date about:.2 approved_by:.1 */
+            unsigned long flags;
+            unsigned long skip;
+
+            if (tg_mtproto_tl_read_u32(&reader, &skip) != TG_MTPROTO_TL_OK ||
+                skip != 0x8c5adfd9UL ||
+                tg_mtproto_tl_read_u32(&reader, &flags) != TG_MTPROTO_TL_OK ||
+                tg_mtproto_tl_read_u64(&reader, &hi, &lo) !=
+                    TG_MTPROTO_TL_OK ||
+                tg_mtproto_tl_read_u32(&reader, &until) != TG_MTPROTO_TL_OK ||
+                ((flags & 4UL) != 0UL &&
+                 tg_skip_string(&reader) != TG_MTPROTO_TL_OK) ||
+                ((flags & 2UL) != 0UL &&
+                 tg_mtproto_tl_read_u64(&reader, &skip, &skip) !=
+                     TG_MTPROTO_TL_OK)) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+            role = (flags & 1UL) != 0UL ? TG_MTPROTO_ROLE_REQUESTED
+                                        : TG_MTPROTO_ROLE_MEMBER;
+        } else if ((constructor == 0x9ab0feafUL
+                        ? tg_read_channel_member(&reader, &hi, &lo, &role,
+                                                 &rights, &until, 0, 0UL)
+                        : tg_read_chat_member(&reader, &hi, &lo, &role)) !=
+                   TG_MTPROTO_TL_OK) {
             return TG_MTPROTO_TL_INVALID_DATA;
         }
         if (role < 0 ||
@@ -20519,6 +20857,131 @@ static int tg_members_self_test(void)
                  cs.ttl_period == 604800UL && cs.reactions_known &&
                  cs.reactions.mode == TG_REACTIONS_ALLOW_ALL &&
                  cs.default_rights == 0x8000UL && cs.username[0] == '\0';
+        }
+        /* step 5: invite links and join requests */
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        ok = ok && tg_mtproto_build_chat_invites(
+                       &w, TG_PEER_CHANNEL_CONSTRUCTOR, 0UL, 7UL, 0UL, 8UL,
+                       0, 20UL) == TG_MTPROTO_TL_OK &&
+             w.length == 36UL && buf[0] == 0xf6U && buf[3] == 0xa2U &&
+             buf[4] == 0U && buf[28] == 0x3fU && buf[31] == 0xf7U &&
+             buf[32] == 20U;
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        ok = ok && tg_mtproto_build_chat_invite_new(
+                       &w, TG_PEER_CHAT_CONSTRUCTOR, 0UL, 7UL, 0UL, 0UL,
+                       0UL, 5UL, 1) != TG_MTPROTO_TL_OK;
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        ok = ok && tg_mtproto_build_chat_invite_new(
+                       &w, TG_PEER_CHAT_CONSTRUCTOR, 0UL, 7UL, 0UL, 0UL,
+                       1000UL, 10UL, 0) == TG_MTPROTO_TL_OK &&
+             w.length == 28UL && buf[0] == 0x90U && buf[3] == 0xa4U &&
+             buf[4] == 3U && buf[20] == 0xe8U && buf[21] == 3U &&
+             buf[24] == 10U;
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        ok = ok && tg_mtproto_build_chat_invite_new(
+                       &w, TG_PEER_CHAT_CONSTRUCTOR, 0UL, 7UL, 0UL, 0UL,
+                       0UL, 0UL, 1) == TG_MTPROTO_TL_OK &&
+             w.length == 20UL && buf[4] == 8U;
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        ok = ok && tg_mtproto_build_chat_invite_revoke(
+                       &w, TG_PEER_CHAT_CONSTRUCTOR, 0UL, 7UL, 0UL, 0UL,
+                       "") != TG_MTPROTO_TL_OK;
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        ok = ok && tg_mtproto_build_chat_invite_revoke(
+                       &w, TG_PEER_CHAT_CONSTRUCTOR, 0UL, 7UL, 0UL, 0UL,
+                       "t.me/+ab") == TG_MTPROTO_TL_OK &&
+             w.length == 32UL && buf[0] == 0x75U && buf[3] == 0xbdU &&
+             buf[4] == 4U && buf[20] == 8U && buf[21] == 't';
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        ok = ok && tg_mtproto_build_join_requests(
+                       &w, TG_PEER_CHANNEL_CONSTRUCTOR, 0UL, 7UL, 0UL, 8UL,
+                       50UL) == TG_MTPROTO_TL_OK &&
+             w.length == 40UL && buf[0] == 0x4eU && buf[3] == 0xdfU &&
+             buf[4] == 1U && buf[28] == 0U && buf[32] == 0xcfU &&
+             buf[35] == 0xb9U && buf[36] == 50U;
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        ok = ok && tg_mtproto_build_join_answer(
+                       &w, TG_PEER_CHANNEL_CONSTRUCTOR, 0UL, 7UL, 0UL, 8UL,
+                       0UL, 9UL, 0UL, 10UL, 1) == TG_MTPROTO_TL_OK &&
+             w.length == 48UL && buf[0] == 0x15U && buf[3] == 0x7fU &&
+             buf[4] == 1U && buf[28] == 0xc6U && buf[32] == 9U &&
+             buf[40] == 10U;
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        ok = ok && tg_mtproto_build_join_answer(
+                       &w, TG_PEER_CHAT_CONSTRUCTOR, 0UL, 7UL, 0UL, 0UL, 0UL,
+                       0UL, 0UL, 0UL, 0) == TG_MTPROTO_TL_OK &&
+             w.length == 20UL && buf[0] == 0xeaU && buf[3] == 0xe0U &&
+             buf[4] == 0U;
+        {
+            static tg_mtproto_invite inv[4];
+            static tg_mtproto_peer_cache pcache;
+            unsigned long total = 0UL;
+
+            /* a list: a link that asks first, used 3 of 10, until 1000,
+               titled; the public requests entry (skipped); a permanent,
+               paid one */
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            W32(5UL); W32(TG_VECTOR_CONSTRUCTOR); W32(3UL);
+            W32(0xa22cbd96UL);
+            W32(0x02UL | 0x04UL | 0x08UL | 0x10UL | 0x40UL | 0x80UL |
+                0x100UL | 0x400UL);
+            WSTR("https://t.me/+AAA"); W64(0UL, 1UL); W32(900UL);
+            W32(950UL); W32(1000UL); W32(10UL); W32(3UL); W32(2UL);
+            W32(4UL); WSTR("Amici");
+            W32(0xed107ab7UL);
+            W32(0xa22cbd96UL); W32(0x20UL | 0x200UL);
+            WSTR("https://t.me/+BBB"); W64(0UL, 1UL); W32(800UL);
+            W32(0x05416d58UL); W32(2592000UL); W64(0UL, 50UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            ok = ok &&
+                 tg_mtproto_parse_chat_invites(0xbdc62dccUL, buf, w.length,
+                                               inv, 4, &total) == 2 &&
+                 total == 5UL && strcmp(inv[0].link, "https://t.me/+AAA") ==
+                     0 &&
+                 inv[0].request_needed && !inv[0].permanent &&
+                 inv[0].expire_date == 1000UL && inv[0].usage_limit == 10UL &&
+                 inv[0].usage == 3UL && inv[0].requested == 2UL &&
+                 strcmp(inv[0].title, "Amici") == 0 && inv[1].permanent &&
+                 inv[1].paid && inv[1].date == 800UL &&
+                 inv[1].link[14] == 'B';
+            /* a permanent link revoked: the new one replaces it */
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            W32(0xa22cbd96UL); W32(0x21UL); WSTR("https://t.me/+OLD");
+            W64(0UL, 1UL); W32(5UL);
+            W32(0xa22cbd96UL); W32(0x20UL); WSTR("https://t.me/+NEW");
+            W64(0UL, 1UL); W32(6UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            ok = ok &&
+                 tg_mtproto_parse_chat_invites(0x222600efUL, buf, w.length,
+                                               inv, 4, 0) == 1 &&
+                 strcmp(inv[0].link, "https://t.me/+NEW") == 0 &&
+                 !inv[0].revoked &&
+                 tg_mtproto_parse_chat_invites(0x1871be50UL, buf, w.length,
+                                               inv, 4, 0) == 1 &&
+                 inv[0].revoked &&
+                 tg_mtproto_parse_chat_invites(0x12345678UL, buf, w.length,
+                                               inv, 4, 0) == -1;
+            /* who asks to come in: two, one with a note, and their users */
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            W32(2UL); W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+            W32(0x8c5adfd9UL); W32(1UL | 4UL); W64(0UL, 41UL); W32(700UL);
+            WSTR("hello");
+            W32(0x8c5adfd9UL); W32(1UL); W64(0UL, 42UL); W32(701UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+            W32(TG_USER_CONSTRUCTOR); W32(1UL | 2UL); W32(0UL);
+            W64(0UL, 41UL); W64(0UL, 51UL); WSTR("Ann");
+            W32(TG_USER_CONSTRUCTOR); W32(1UL | 2UL); W32(0UL);
+            W64(0UL, 42UL); W64(0UL, 52UL); WSTR("Bob");
+            ok = ok &&
+                 tg_mtproto_parse_members(0x81b6b00aUL, buf, w.length,
+                                          &pcache) == TG_MTPROTO_TL_OK &&
+                 pcache.count == 2UL &&
+                 pcache.entries[0].member_role ==
+                     TG_MTPROTO_ROLE_REQUESTED &&
+                 pcache.entries[0].id_lo == 41UL &&
+                 pcache.entries[0].access_hash_lo == 51UL &&
+                 pcache.entries[1].member_until == 701UL &&
+                 strcmp(pcache.entries[1].title, "Bob") == 0;
         }
         /* the picture before: the history asked, the old one set again */
         tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));

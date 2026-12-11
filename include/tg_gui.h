@@ -1324,6 +1324,9 @@ int tg_gui_context_menu_measure(const tg_gui_state *state,
 /* 0.9: Edit group... / Edit channel... on its row, where this account may
    change its name, description and picture. */
 #define TG_GUI_CTX_CHAT_EDIT (TG_GUI_CTX_CHAT_COMMON + 7)
+/* 0.9 step 5: a join request's row of the requests list. */
+#define TG_GUI_CTX_MEMBER_ACCEPT (TG_GUI_CTX_CHAT_COMMON + 8)
+#define TG_GUI_CTX_MEMBER_DECLINE (TG_GUI_CTX_CHAT_COMMON + 9)
 /* The index of the sidebar row "More results...", under the hits of a
    search inside a chat: no message has this id. */
 #define TG_GUI_MORE_HITS_INDEX 0xfffffffeUL

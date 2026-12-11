@@ -995,6 +995,20 @@ int tg_gui_session_discussion_groups(char *why, unsigned long why_size,
                                      FILE *stream);
 const char *tg_gui_session_discussion_title(int k);
 int tg_gui_session_discussion_current(void);
+/* 0.9 step 5: invite links and join requests */
+#define TG_GUI_INVITE_LIST 1
+#define TG_GUI_INVITE_NEW 2
+#define TG_GUI_INVITE_REVOKE 3
+#define TG_GUI_INVITE_ACCEPT_ALL 4
+#define TG_GUI_INVITE_DECLINE_ALL 5
+struct tg_mtproto_invite;
+int tg_gui_session_invite_act(unsigned long peer_index, int what, int k,
+                              unsigned long seconds, unsigned long limit,
+                              int request, char *why, unsigned long why_size,
+                              FILE *stream);
+const struct tg_mtproto_invite *tg_gui_session_invite(int k);
+unsigned long tg_gui_session_invites_total(void);
+void tg_gui_session_when_text(unsigned long server, char *out);
 int tg_gui_session_chat_settings_set(unsigned long peer_index, int what,
                                      unsigned long value, const char *text,
                                      const tg_reactions_allowed *reactions,
@@ -1021,6 +1035,8 @@ const char *tg_gui_session_search_role(int k);
 #define TG_GUI_MEMBER_UNBAN 8     /* let back in, restriction lifted */
 #define TG_GUI_MEMBER_PROMOTE 16  /* made admin, or an admin's rights */
 #define TG_GUI_MEMBER_DISMISS 32  /* an admin no more */
+#define TG_GUI_MEMBER_ACCEPT 64   /* a join request let in */
+#define TG_GUI_MEMBER_DECLINE 128 /* a join request turned away */
 int tg_gui_session_member_can(int k);
 /* 1 when the list is of a channel, 0 of a group. */
 int tg_gui_session_members_broadcast(void);

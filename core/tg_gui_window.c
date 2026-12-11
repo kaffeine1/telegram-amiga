@@ -12725,6 +12725,259 @@ static int tg_gui_window_check_dialog(tg_gui_amiga_ctx *main_ctx,
     return result;
 }
 
+/* 0.9 step 5: an invite link as a QR code, the link under it, Copy and
+   Close. The code on white with the darkest pen, as the login screen. */
+typedef struct tg_gui_qrbox_ui {
+    tg_gui_sendphoto_ui base;
+    const char *link;
+    tg_qr_code *code;
+    int ready;
+    int mw, mh, quiet, cells;
+    int qr_x, qr_y;
+    int link_y;
+    int btn_y;
+    int btn_x[2];
+    int btn_w[2]; /* Copy, Close */
+} tg_gui_qrbox_ui;
+
+static void tg_gui_qrbox_paint(tg_gui_qrbox_ui *ui)
+{
+    tg_gui_sendphoto_ui *b = &ui->base;
+    struct RastPort *rp = b->win->RPort;
+    int lh = b->main_ctx->line_h;
+    int ascent = (rp->Font != 0) ? (int)rp->Font->tf_Baseline : lh - 2;
+    const char *labels[2];
+    unsigned long len;
+    int x;
+    int y;
+    int i;
+
+    tg_gui_sendphoto_box(b, TG_GUI_PEN_WINDOW, 0, 0, b->iw, b->ih);
+    if (ui->ready) {
+        tg_gui_sendphoto_box(b, TG_GUI_PEN_BADGE_TEXT, ui->qr_x, ui->qr_y,
+                             ui->cells * ui->mw, ui->cells * ui->mh);
+        for (y = 0; y < ui->code->size; ++y) {
+            x = 0;
+            while (x < ui->code->size) {
+                int run = 0;
+
+                while (x + run < ui->code->size &&
+                       tg_qr_dark(ui->code, x + run, y)) {
+                    ++run;
+                }
+                if (run > 0) {
+                    tg_gui_sendphoto_box(
+                        b, TG_GUI_PEN_WINDOW,
+                        ui->qr_x + (x + ui->quiet) * ui->mw,
+                        ui->qr_y + (y + ui->quiet) * ui->mh, run * ui->mw,
+                        ui->mh);
+                    x += run;
+                } else {
+                    ++x;
+                }
+            }
+        }
+    }
+    /* the link, its tail cut when the box is narrow */
+    len = (unsigned long)strlen(ui->link);
+    while (len > 0UL &&
+           tg_gui_sendphoto_text_width(b, ui->link, len) > b->iw - 16) {
+        --len;
+    }
+    x = (b->iw - tg_gui_sendphoto_text_width(b, ui->link, len)) / 2;
+    tg_gui_sendphoto_text(b, TG_GUI_PEN_TEXT, x < 8 ? 8 : x,
+                          ui->link_y + ascent, ui->link, len);
+    labels[0] = TG_STR(MSG_W_COPY);
+    labels[1] = TG_STR(MSG_W_CLOSE);
+    x = b->iw - 8;
+    for (i = 1; i >= 0; --i) {
+        ui->btn_w[i] = tg_gui_sendphoto_text_width(
+                           b, labels[i], (unsigned long)strlen(labels[i])) +
+                       16;
+        x -= ui->btn_w[i];
+        ui->btn_x[i] = x;
+        x -= 6;
+    }
+    for (i = 0; i < 2; ++i) {
+        tg_gui_sendphoto_box(b, i == 0 ? TG_GUI_PEN_ACCENT : TG_GUI_PEN_SURFACE,
+                             ui->btn_x[i], ui->btn_y, ui->btn_w[i], lh + 8);
+        tg_gui_sendphoto_text(b, i == 0 ? TG_GUI_PEN_ACCENT_TEXT
+                                        : TG_GUI_PEN_TEXT,
+                              ui->btn_x[i] + 8, ui->btn_y + 4 + ascent,
+                              labels[i], (unsigned long)strlen(labels[i]));
+    }
+}
+
+/* The box over the window until Close, Esc or the close gadget; Copy (or
+   Return, or C) puts the link on the clipboard: 1 when it was copied. */
+static int tg_gui_window_qr_dialog(tg_gui_amiga_ctx *main_ctx,
+                                   struct Window *parent, const char *link)
+{
+    static tg_qr_code code;
+    tg_gui_qrbox_ui ui;
+    struct TagItem tags[16];
+    struct Screen *screen;
+    struct RastPort *mrp;
+    unsigned long len;
+    int lh;
+    int i;
+    int copied = 0;
+    int done = 0;
+    int bor_w;
+    int bor_h;
+    int init_l;
+    int init_t;
+    int room_w;
+    int room_h;
+    int text_w;
+
+    if (main_ctx == 0 || parent == 0 || link == 0 || link[0] == '\0') {
+        return 0;
+    }
+    memset(&ui, 0, sizeof(ui));
+    ui.base.main_ctx = main_ctx;
+    ui.link = link;
+    ui.code = &code;
+    len = (unsigned long)strlen(link);
+    ui.ready = tg_qr_encode((const unsigned char *)link, len, -1, &code) == 0;
+    lh = main_ctx->line_h;
+    screen = parent->WScreen;
+    bor_w = (screen != 0) ? (int)screen->WBorLeft + (int)screen->WBorRight
+                          : (int)parent->BorderLeft + (int)parent->BorderRight;
+    bor_h = (screen != 0)
+        ? (int)screen->WBorTop + (int)screen->WBorBottom +
+          ((screen->Font != 0) ? (int)screen->Font->ta_YSize + 1 : 11)
+        : (int)parent->BorderTop + (int)parent->BorderBottom;
+    ui.quiet = 4;
+    ui.cells = (ui.ready ? code.size : 29) + 2 * ui.quiet;
+    room_w = (screen != 0 ? (int)screen->Width : 640) - bor_w - 40;
+    room_h = (screen != 0 ? (int)screen->Height : 256) - bor_h -
+             (2 * lh + 40);
+    if (room_w > 6 * ui.cells) {
+        room_w = 6 * ui.cells; /* big enough for a phone, no bigger */
+    }
+    tg_qr_module_size(room_w, room_h, ui.cells, tg_qr_screen_ratio(screen, 0),
+                      1, &ui.mw, &ui.mh);
+    if (!ui.ready) {
+        ui.mw = ui.mh = 0;
+    }
+    mrp = main_ctx->rport != 0 ? main_ctx->rport : parent->RPort;
+    text_w = (main_ctx->bitmap_text_compat
+                  ? tg_gui_amiga_bitmap_text_width(mrp, link, len)
+                  : (int)TextLength(mrp, (STRPTR)link, (UWORD)len)) +
+             16;
+    ui.base.iw = ui.cells * ui.mw + 16;
+    if (text_w > ui.base.iw) {
+        ui.base.iw = text_w;
+    }
+    if (ui.base.iw < 240) {
+        ui.base.iw = 240;
+    }
+    if (screen != 0 && ui.base.iw > (int)screen->Width - bor_w - 8) {
+        ui.base.iw = (int)screen->Width - bor_w - 8;
+    }
+    ui.qr_x = (ui.base.iw - ui.cells * ui.mw) / 2;
+    ui.qr_y = 8;
+    ui.link_y = ui.qr_y + ui.cells * ui.mh + 8;
+    ui.btn_y = ui.link_y + lh + 8;
+    ui.base.ih = ui.btn_y + lh + 8 + 8;
+    init_l = (int)parent->LeftEdge +
+             (((int)parent->Width - (ui.base.iw + bor_w)) / 2);
+    init_t = (int)parent->TopEdge +
+             (((int)parent->Height - (ui.base.ih + bor_h)) / 2);
+    if (screen != 0) {
+        if (init_l + ui.base.iw + bor_w > (int)screen->Width) {
+            init_l = (int)screen->Width - (ui.base.iw + bor_w);
+        }
+        if (init_t + ui.base.ih + bor_h > (int)screen->Height) {
+            init_t = (int)screen->Height - (ui.base.ih + bor_h);
+        }
+    }
+    i = 0;
+    tags[i].ti_Tag = WA_Title;
+    tags[i++].ti_Data = TG_GUI_TAG(TG_STR(MSG_W_INVITE_LINK));
+    tags[i].ti_Tag = WA_InnerWidth;
+    tags[i++].ti_Data = (ULONG)ui.base.iw;
+    tags[i].ti_Tag = WA_InnerHeight;
+    tags[i++].ti_Data = (ULONG)ui.base.ih;
+    tags[i].ti_Tag = WA_Left;
+    tags[i++].ti_Data = (ULONG)(init_l < 0 ? 0 : init_l);
+    tags[i].ti_Tag = WA_Top;
+    tags[i++].ti_Data = (ULONG)(init_t < 0 ? 0 : init_t);
+    tags[i].ti_Tag = WA_DragBar;
+    tags[i++].ti_Data = TRUE;
+    tags[i].ti_Tag = WA_DepthGadget;
+    tags[i++].ti_Data = TRUE;
+    tags[i].ti_Tag = WA_CloseGadget;
+    tags[i++].ti_Data = TRUE;
+    tags[i].ti_Tag = WA_Activate;
+    tags[i++].ti_Data = FALSE;
+    tags[i].ti_Tag = WA_SmartRefresh;
+    tags[i++].ti_Data = TRUE;
+    tags[i].ti_Tag = WA_AutoAdjust;
+    tags[i++].ti_Data = TRUE;
+    tags[i].ti_Tag = WA_IDCMP;
+    tags[i++].ti_Data = IDCMP_CLOSEWINDOW | IDCMP_VANILLAKEY |
+                        IDCMP_MOUSEBUTTONS | IDCMP_REFRESHWINDOW;
+    tags[i].ti_Tag = WA_CustomScreen;
+    tags[i++].ti_Data = TG_GUI_TAG(screen);
+    tags[i].ti_Tag = TAG_END;
+    tags[i++].ti_Data = 0;
+    ui.base.win = OpenWindowTagList(0, tags);
+    if (ui.base.win == 0) {
+        return 0;
+    }
+    if (main_ctx->rport != 0 && main_ctx->rport->Font != 0) {
+        SetFont(ui.base.win->RPort, main_ctx->rport->Font);
+    }
+    tg_gui_qrbox_paint(&ui);
+    ActivateWindow(ui.base.win);
+    while (!done) {
+        struct IntuiMessage *msg;
+
+        TG_GUI_PHASE("qr wait");
+        Wait(1UL << ui.base.win->UserPort->mp_SigBit);
+        while ((msg = (struct IntuiMessage *)GetMsg(
+                    ui.base.win->UserPort)) != 0) {
+            ULONG cls = msg->Class;
+            UWORD code_key = msg->Code;
+            int ix = (int)msg->MouseX - (int)ui.base.win->BorderLeft;
+            int iy = (int)msg->MouseY - (int)ui.base.win->BorderTop;
+            int copy = 0;
+
+            ReplyMsg((struct Message *)msg);
+            if (cls == IDCMP_CLOSEWINDOW) {
+                done = 1;
+            } else if (cls == IDCMP_REFRESHWINDOW) {
+                BeginRefresh(ui.base.win);
+                tg_gui_qrbox_paint(&ui);
+                EndRefresh(ui.base.win, TRUE);
+            } else if (cls == IDCMP_VANILLAKEY) {
+                if (code_key == 27U) {
+                    done = 1;
+                } else if (code_key == 13U || code_key == 'c' ||
+                           code_key == 'C') {
+                    copy = 1;
+                }
+            } else if (cls == IDCMP_MOUSEBUTTONS && code_key == SELECTDOWN &&
+                       iy >= ui.btn_y && iy < ui.btn_y + lh + 8) {
+                if (ix >= ui.btn_x[0] && ix < ui.btn_x[0] + ui.btn_w[0]) {
+                    copy = 1;
+                } else if (ix >= ui.btn_x[1] &&
+                           ix < ui.btn_x[1] + ui.btn_w[1]) {
+                    done = 1;
+                }
+            }
+            if (copy && tg_gui_clip_write_text(link)) {
+                copied = 1;
+                done = 1;
+            }
+        }
+    }
+    CloseWindow(ui.base.win);
+    return copied;
+}
+
 /* "Create poll...": the dialog, then the poll into the open chat. What was
    typed is kept when Telegram refuses or cannot be reached, so that it can
    be sent again; it is cleared once sent or cancelled. 1 = sent. */
@@ -14256,13 +14509,26 @@ static void tg_gui_window_members_load(tg_gui_state *state,
     char why[48];
     int n;
 
+    int asking = tg_gui_side_filter == TG_MTPROTO_MEMBERS_REQUESTS;
+
     tg_gui_window_copy(state->status, sizeof(state->status),
-                       TG_STR(MSG_ST_READING_THE_MEMBERS));
+                       asking ? TG_STR(MSG_ST_READING_THE_REQUESTS)
+                              : TG_STR(MSG_ST_READING_THE_MEMBERS));
     tg_gui_window_paint(state, backend);
     n = tg_gui_session_members_run(tg_gui_side_peer, tg_gui_side_filter,
                                    tg_gui_side_query, why, sizeof(why),
                                    stdout);
     tg_gui_side_kind = TG_GUI_SIDE_MEMBERS;
+    if (asking) {
+        if (n == 0 && state->in_search) {
+            /* the last one answered: the sidebar empty, ESC goes back */
+            tg_gui_window_load_search_results(state);
+        }
+        tg_gui_window_side_list(state, backend, n, why, 1,
+                                TG_STR(MSG_ST_NO_JOIN_REQUESTS),
+                                TG_STR(MSG_ST_REQUESTS_CLICK_ONE), 0);
+        return;
+    }
     tg_gui_window_side_list(state, backend, n, why, 1,
                             TG_STR(MSG_ST_NOBODY_THERE),
                             TG_STR(MSG_ST_MEMBERS_CLICK_ONE),
@@ -14715,6 +14981,14 @@ static void tg_gui_window_member_act(tg_gui_state *state,
         }
         what = TG_GUI_MEMBER_DISMISS;
         done_text = TG_STR(MSG_ST_S_IS_NO_ADMIN);
+        break;
+    case TG_GUI_CTX_MEMBER_ACCEPT:
+        what = TG_GUI_MEMBER_ACCEPT; /* the person asked: no question */
+        done_text = TG_STR(MSG_ST_S_IS_IN);
+        break;
+    case TG_GUI_CTX_MEMBER_DECLINE:
+        what = TG_GUI_MEMBER_DECLINE;
+        done_text = TG_STR(MSG_ST_S_TURNED_AWAY);
         break;
     default:
         break;
@@ -15340,6 +15614,378 @@ static void tg_gui_window_chat_settings(tg_gui_state *state,
 /* The description as typed: Telegram takes 255 characters. */
 #define TG_GUI_CHAT_ABOUT_MAX 256
 
+/* text after what out holds, cut to fit */
+static void tg_gui_window_append(char *out, unsigned long size,
+                                 const char *text)
+{
+    unsigned long len = (unsigned long)strlen(out);
+
+    if (len + 1UL < size) {
+        tg_gui_window_copy(out + len, size - len, text);
+    }
+}
+
+/* 0.9 step 5: what Telegram said no to about links or requests, on the
+   status line. */
+static void tg_gui_invite_refusal(tg_gui_state *state, int rc,
+                                  const char *why)
+{
+    if (rc == -2 && (strcmp(why, "CHAT_ADMIN_REQUIRED") == 0 ||
+                     strcmp(why, "RIGHT_FORBIDDEN") == 0)) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_ONLY_AN_ADMIN_SEES_THAT));
+    } else if (rc == -2) {
+        tg_locale_format(state->status, sizeof(state->status),
+                         TG_STR(MSG_ST_TELEGRAM_REFUSED_28S), why);
+    } else {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+    }
+}
+
+/* A link of the list as one line: the link, then what sets it apart
+   (permanent, how many came in of how many, until when, asks first,
+   how many are asking). */
+static void tg_gui_invite_line(char *out, unsigned long size,
+                               const tg_mtproto_invite *inv)
+{
+    static char part[64];
+    char when[20];
+    int first = 1;
+
+    tg_gui_requester_text(out, size, inv->link, 1);
+#define TG_GUI_INVITE_PART(text)                                            \
+    do {                                                                    \
+        tg_gui_window_append(out, size, first ? "  (" : ", ");              \
+        tg_gui_window_append(out, size, (text));                            \
+        first = 0;                                                          \
+    } while (0)
+    if (inv->title[0] != '\0') {
+        tg_gui_requester_text(part, sizeof(part), inv->title, 1);
+        TG_GUI_INVITE_PART(part);
+    }
+    if (inv->permanent) {
+        TG_GUI_INVITE_PART(TG_STR(MSG_W_INV_PERMANENT));
+    }
+    if (inv->usage_limit != 0UL) {
+        tg_locale_format(part, sizeof(part), TG_STR(MSG_W_INV_JOINED_LU_OF_LU),
+                         inv->usage, inv->usage_limit);
+        TG_GUI_INVITE_PART(part);
+    } else if (inv->usage != 0UL) {
+        tg_locale_format(part, sizeof(part), TG_STR(MSG_W_INV_JOINED_LU),
+                         inv->usage);
+        TG_GUI_INVITE_PART(part);
+    }
+    if (inv->expire_date != 0UL) {
+        tg_gui_session_when_text(inv->expire_date, when);
+        tg_locale_format(part, sizeof(part), TG_STR(MSG_W_INV_UNTIL_S), when);
+        TG_GUI_INVITE_PART(part);
+    }
+    if (inv->request_needed) {
+        TG_GUI_INVITE_PART(TG_STR(MSG_W_INV_ASKS_FIRST));
+    }
+    if (inv->requested != 0UL) {
+        tg_locale_format(part, sizeof(part), TG_STR(MSG_W_INV_LU_ASKING),
+                         inv->requested);
+        TG_GUI_INVITE_PART(part);
+    }
+#undef TG_GUI_INVITE_PART
+    if (!first) {
+        tg_gui_window_append(out, size, ")");
+    }
+}
+
+/* Requests... of the invite links: who asks to come in, read; then all
+   let in or turned away at once, or the people in the sidebar, where a
+   row's menu answers one. */
+static void tg_gui_window_join_requests(tg_gui_state *state,
+                                        tg_gui_amiga_ctx *ctx,
+                                        unsigned long index, const char *name,
+                                        const char *who,
+                                        tg_gui_backend *backend)
+{
+    static char body[900];
+    static char line[120];
+    char why[48];
+    struct EasyStruct es;
+    int n;
+    int k;
+    int rc;
+    LONG r;
+
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_READING_THE_REQUESTS));
+    tg_gui_window_paint(state, backend);
+    n = tg_gui_session_members_run(index, TG_MTPROTO_MEMBERS_REQUESTS, "",
+                                   why, sizeof(why), stdout);
+    if (n <= 0) {
+        if (n == 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_NO_JOIN_REQUESTS));
+        } else {
+            tg_gui_invite_refusal(state, n, why);
+        }
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    tg_locale_format(body, sizeof(body), TG_STR(MSG_W_JOIN_REQUESTS_OF_S),
+                     who);
+    tg_gui_window_append(body, sizeof(body), "\n");
+    for (k = 0; k < n && k < 8; ++k) {
+        tg_gui_requester_text(line, sizeof(line),
+                              tg_gui_session_search_name(k), 1);
+        tg_gui_window_append(body, sizeof(body), "\n");
+        tg_gui_window_append(body, sizeof(body), line);
+    }
+    if (n > 8) {
+        tg_locale_format(line, sizeof(line), TG_STR(MSG_W_AND_LU_MORE),
+                         (unsigned long)(n - 8));
+        tg_gui_window_append(body, sizeof(body), "\n");
+        tg_gui_window_append(body, sizeof(body), line);
+    }
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    es.es_Title = (APTR)TG_STR(MSG_RQ_JOIN_REQUESTS);
+    es.es_TextFormat = (APTR)body;
+    es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_JOIN_CHOICES);
+    r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+    tg_gui_window_paint(state, backend);
+    if (r == 1L) {
+        /* the people stand in the sidebar, as Members... puts them */
+        if (state->archive_view) {
+            tg_gui_session_set_archive_view(0);
+        }
+        tg_gui_side_peer = index;
+        tg_gui_window_copy(tg_gui_side_title, sizeof(tg_gui_side_title),
+                           name);
+        tg_gui_side_filter = TG_MTPROTO_MEMBERS_REQUESTS;
+        tg_gui_side_query[0] = '\0';
+        tg_gui_side_kind = TG_GUI_SIDE_MEMBERS;
+        tg_gui_window_side_list(state, backend, n, why, 1,
+                                TG_STR(MSG_ST_NO_JOIN_REQUESTS),
+                                TG_STR(MSG_ST_REQUESTS_CLICK_ONE), 0);
+        return;
+    }
+    if (r != 2L && r != 3L) {
+        return;
+    }
+    tg_locale_format(body, sizeof(body),
+                     r == 2L ? TG_STR(MSG_W_ACCEPT_ALL_S)
+                             : TG_STR(MSG_W_DECLINE_ALL_S),
+                     who);
+    es.es_GadgetFormat = r == 2L ? (APTR)TG_STR(MSG_RQ_ACCEPT_ALL_CANCEL)
+                                 : (APTR)TG_STR(MSG_RQ_DECLINE_ALL_CANCEL);
+    if (tg_gui_amiga_easyreq_args(ctx->window, &es) != 1L) {
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_ASKING_TELEGRAM));
+    tg_gui_window_paint(state, backend);
+    rc = tg_gui_session_invite_act(index,
+                                   r == 2L ? TG_GUI_INVITE_ACCEPT_ALL
+                                           : TG_GUI_INVITE_DECLINE_ALL,
+                                   0, 0UL, 0UL, 0, why, sizeof(why), stdout);
+    if (rc == 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           r == 2L ? TG_STR(MSG_ST_ALL_ACCEPTED)
+                                   : TG_STR(MSG_ST_ALL_DECLINED));
+    } else {
+        tg_gui_invite_refusal(state, rc, why);
+    }
+    tg_gui_window_paint(state, backend);
+}
+
+/* Which link of the list: the only one, or the one picked; -1 none. */
+static int tg_gui_window_invite_pick(tg_gui_amiga_ctx *ctx, int n)
+{
+    static const char *labels[16];
+    int k;
+
+    if (n == 1) {
+        return 0;
+    }
+    for (k = 0; k < n && k < 16; ++k) {
+        const tg_mtproto_invite *inv = tg_gui_session_invite(k);
+
+        labels[k] = inv != 0 ? inv->link : "";
+    }
+    return tg_gui_window_choice_dialog(ctx, TG_STR(MSG_RQ_INVITE_LINKS),
+                                       TG_STR(MSG_W_WHICH_LINK), labels,
+                                       n < 16 ? n : 16, 0);
+}
+
+/* Invites... of Edit group / Edit channel: this account's working links
+   in a requester, again after each change: New... (how long, straight in
+   or asking first, for how many; then its QR code), Show... (a link's QR
+   code, Copy puts it on the clipboard), Revoke..., Requests... */
+static void tg_gui_window_invites(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
+                                  unsigned long index, const char *name,
+                                  const char *who, tg_gui_backend *backend)
+{
+    static char body[1400];
+    static char line[240];
+    static char link[sizeof(((tg_mtproto_invite *)0)->link)];
+    char why[48];
+    struct EasyStruct es;
+    const tg_mtproto_invite *inv;
+    unsigned long seconds;
+    unsigned long limit;
+    int request;
+    int n;
+    int k;
+    int rc;
+    LONG r;
+
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    es.es_Title = (APTR)TG_STR(MSG_RQ_INVITE_LINKS);
+    es.es_TextFormat = (APTR)body;
+    for (;;) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_READING_INVITE_LINKS));
+        tg_gui_window_paint(state, backend);
+        n = tg_gui_session_invite_act(index, TG_GUI_INVITE_LIST, 0, 0UL, 0UL,
+                                      0, why, sizeof(why), stdout);
+        if (n < 0) {
+            tg_gui_invite_refusal(state, n, why);
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        state->status[0] = '\0';
+        tg_locale_format(body, sizeof(body), TG_STR(MSG_W_INVITE_LINKS_OF_S),
+                         who);
+        tg_gui_window_append(body, sizeof(body), "\n");
+        if (n == 0) {
+            tg_gui_window_append(body, sizeof(body), "\n");
+            tg_gui_window_append(body, sizeof(body),
+                                 TG_STR(MSG_W_NO_INVITE_LINKS));
+        }
+        for (k = 0; k < n && k < 8; ++k) {
+            inv = tg_gui_session_invite(k);
+            if (inv != 0) {
+                tg_gui_invite_line(line, sizeof(line), inv);
+                tg_gui_window_append(body, sizeof(body), "\n");
+                tg_gui_window_append(body, sizeof(body), line);
+            }
+        }
+        if (tg_gui_session_invites_total() > 8UL &&
+            tg_gui_session_invites_total() >= (unsigned long)k) {
+            tg_locale_format(line, sizeof(line), TG_STR(MSG_W_AND_LU_MORE),
+                             tg_gui_session_invites_total() -
+                                 (unsigned long)k);
+            tg_gui_window_append(body, sizeof(body), "\n");
+            tg_gui_window_append(body, sizeof(body), line);
+        }
+        es.es_GadgetFormat = n > 0 ? (APTR)TG_STR(MSG_RQ_INVITES_BUTTONS)
+                                   : (APTR)TG_STR(MSG_RQ_INVITES_BUTTONS_NONE);
+        tg_gui_window_paint(state, backend);
+        r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+        tg_gui_window_paint(state, backend);
+        if (n == 0 && r == 2L) {
+            r = 4L; /* New...|Requests...|Done: the second is Requests */
+        }
+        if (r == 1L) { /* New... */
+            tg_locale_format(body, sizeof(body),
+                             TG_STR(MSG_W_NEW_LINK_HOW_LONG_S), who);
+            es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_INVITE_EXPIRY_CHOICES);
+            r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+            if (r < 1L || r > 4L) {
+                continue;
+            }
+            seconds = r == 2L ? 86400UL : r == 3L ? 7UL * 86400UL
+                    : r == 4L ? 30UL * 86400UL : 0UL;
+            tg_gui_window_copy(body, sizeof(body), TG_STR(MSG_W_NEW_LINK_WHO));
+            es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_INVITE_WHO_CHOICES);
+            r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+            if (r != 1L && r != 2L) {
+                continue;
+            }
+            request = r == 2L;
+            limit = 0UL;
+            if (!request) {
+                /* Telegram takes no limit on a link that asks first */
+                tg_gui_window_copy(body, sizeof(body),
+                                   TG_STR(MSG_W_NEW_LINK_LIMIT));
+                es.es_GadgetFormat =
+                    (APTR)TG_STR(MSG_RQ_INVITE_LIMIT_CHOICES);
+                r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+                if (r < 1L || r > 4L) {
+                    continue;
+                }
+                limit = r == 2L ? 1UL : r == 3L ? 10UL : r == 4L ? 100UL
+                                                               : 0UL;
+            }
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_MAKING_THE_LINK));
+            tg_gui_window_paint(state, backend);
+            rc = tg_gui_session_invite_act(index, TG_GUI_INVITE_NEW, 0,
+                                           seconds, limit, request, why,
+                                           sizeof(why), stdout);
+            inv = tg_gui_session_invite(-1);
+            if (rc != 0 || inv == 0) {
+                tg_gui_invite_refusal(state, rc != 0 ? rc : -1, why);
+                tg_gui_window_paint(state, backend);
+                return;
+            }
+            tg_gui_window_copy(link, sizeof(link), inv->link);
+            state->status[0] = '\0';
+            tg_gui_window_paint(state, backend);
+            if (tg_gui_window_qr_dialog(ctx, ctx->window, link)) {
+                tg_gui_window_copy(state->status, sizeof(state->status),
+                                   TG_STR(MSG_ST_LINK_COPIED));
+                tg_gui_window_paint(state, backend);
+                return;
+            }
+        } else if (r == 2L) { /* Show... */
+            k = tg_gui_window_invite_pick(ctx, n);
+            inv = tg_gui_session_invite(k);
+            if (inv == 0) {
+                continue;
+            }
+            tg_gui_window_copy(link, sizeof(link), inv->link);
+            tg_gui_window_paint(state, backend);
+            if (tg_gui_window_qr_dialog(ctx, ctx->window, link)) {
+                tg_gui_window_copy(state->status, sizeof(state->status),
+                                   TG_STR(MSG_ST_LINK_COPIED));
+                tg_gui_window_paint(state, backend);
+                return;
+            }
+        } else if (r == 3L) { /* Revoke... */
+            k = tg_gui_window_invite_pick(ctx, n);
+            inv = tg_gui_session_invite(k);
+            if (inv == 0) {
+                continue;
+            }
+            tg_gui_window_paint(state, backend);
+            tg_gui_requester_text(line, sizeof(line), inv->link, 1);
+            tg_locale_format(body, sizeof(body), TG_STR(MSG_W_REVOKE_S),
+                             line);
+            es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_REVOKE_CANCEL);
+            if (tg_gui_amiga_easyreq_args(ctx->window, &es) != 1L) {
+                continue;
+            }
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_ASKING_TELEGRAM));
+            tg_gui_window_paint(state, backend);
+            rc = tg_gui_session_invite_act(index, TG_GUI_INVITE_REVOKE, k,
+                                           0UL, 0UL, 0, why, sizeof(why),
+                                           stdout);
+            if (rc != 0) {
+                tg_gui_invite_refusal(state, rc, why);
+                tg_gui_window_paint(state, backend);
+                return;
+            }
+        } else if (r == 4L) { /* Requests... */
+            tg_gui_window_join_requests(state, ctx, index, name, who,
+                                        backend);
+            return;
+        } else {
+            return; /* Done */
+        }
+    }
+}
+
 /* Edit group... / Edit channel...: its name, its description or its
    picture, chosen in a requester, asked in the window's own boxes (the
    picture with the file requester), sent, and said on the status line.
@@ -15396,7 +16042,7 @@ static void tg_gui_window_chat_edit(tg_gui_state *state,
                                  : TG_STR(MSG_RQ_EDIT_GROUP));
     es.es_TextFormat = (APTR)body;
     tg_locale_format(body, sizeof(body), TG_STR(MSG_W_CHANGE_WHAT_OF_S), who);
-    es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_NAME_DESC_PICTURE_SETTINGS_CANCEL);
+    es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_EDIT_GROUP_BUTTONS);
     /* the menu is closed: the window without it under the requester */
     tg_gui_window_paint(state, backend);
     r = tg_gui_amiga_easyreq_args(ctx->window, &es);
@@ -15404,6 +16050,10 @@ static void tg_gui_window_chat_edit(tg_gui_state *state,
     said[0] = '\0';
     if (r == 4L) {
         tg_gui_window_chat_settings(state, ctx, index, who, backend);
+        return;
+    }
+    if (r == 5L) {
+        tg_gui_window_invites(state, ctx, index, name, who, backend);
         return;
     }
     if (r == 1L) {
@@ -23343,8 +23993,10 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                                   &backend);
                     } else if (ci >= 0 && ci < state->chat_count &&
                                state->chats[ci].contact_row &&
-                               it >= TG_GUI_CTX_MEMBER_REMOVE &&
-                               it <= TG_GUI_CTX_MEMBER_DISMISS) {
+                               ((it >= TG_GUI_CTX_MEMBER_REMOVE &&
+                                 it <= TG_GUI_CTX_MEMBER_DISMISS) ||
+                                it == TG_GUI_CTX_MEMBER_ACCEPT ||
+                                it == TG_GUI_CTX_MEMBER_DECLINE)) {
                         tg_gui_window_member_act(state, &ctx, ci, it,
                                                  &backend);
                     } else if (ci >= 0 && ci < state->chat_count &&

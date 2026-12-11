@@ -8083,6 +8083,14 @@ static void tg_gui_member_items(int can, const char **labels, int *ids,
         labels[*n] = TG_STR(MSG_G_MEMBER_DISMISS);
         ids[(*n)++] = TG_GUI_CTX_MEMBER_DISMISS;
     }
+    if ((can & 64) != 0) { /* ACCEPT: a join request */
+        labels[*n] = TG_STR(MSG_G_MEMBER_ACCEPT);
+        ids[(*n)++] = TG_GUI_CTX_MEMBER_ACCEPT;
+    }
+    if ((can & 128) != 0) { /* DECLINE */
+        labels[*n] = TG_STR(MSG_G_MEMBER_DECLINE);
+        ids[(*n)++] = TG_GUI_CTX_MEMBER_DECLINE;
+    }
 }
 
 /* Entry i's codepoint, 0 for the arrow. */
@@ -12452,6 +12460,14 @@ static int tg_gui_notify_menu_self_test(void)
         strcmp(labels[3], TG_STR(MSG_G_MEMBER_ADMIN_RIGHTS)) != 0 ||
         ids[4] != TG_GUI_CTX_MEMBER_DISMISS) {
         puts("gui self-test: an admin's row has not their rights");
+        return 2;
+    }
+    state->chats[0].member_can = 64 | 128; /* a join request */
+    if (tg_gui_context_items(state, labels, ids) != 5 ||
+        ids[3] != TG_GUI_CTX_MEMBER_ACCEPT ||
+        strcmp(labels[3], TG_STR(MSG_G_MEMBER_ACCEPT)) != 0 ||
+        ids[4] != TG_GUI_CTX_MEMBER_DECLINE) {
+        puts("gui self-test: a join request is not answered");
         return 2;
     }
     state->chats[0].member_can = 0;
