@@ -24727,6 +24727,57 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         tg_gui_window_filter_chats(state, &backend);
                     }
                 }
+            } else if (msg_class == IDCMP_VANILLAKEY && msg_code == 9 &&
+                       (msg_qual & IEQUALIFIER_CONTROL) != 0 &&
+                       !state->search_active && tg_gui_session_is_open() &&
+                       state->chat_count > 1) {
+                /* 0.9 step 12: Ctrl+Tab opens the next chat of the list,
+                   Ctrl+Shift+Tab the one before, round at the ends, as in
+                   the official clients. */
+                int n = state->chat_count;
+                int at = state->selected_chat;
+
+                if ((msg_qual & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) !=
+                    0) {
+                    at = at <= 0 ? n - 1 : at - 1;
+                } else {
+                    at = at < 0 || at + 1 >= n ? 0 : at + 1;
+                }
+                tg_gui_window_open_selection(state, at, &backend);
+            } else if (msg_class == IDCMP_VANILLAKEY && msg_code == 0x13 &&
+                       (msg_qual & IEQUALIFIER_CONTROL) != 0 &&
+                       !state->search_active && tg_gui_session_is_open()) {
+                /* 0.9 step 12: Ctrl+S puts the text being written aside
+                   and brings it back, in this chat or another one: the
+                   two are swapped. One text is kept, until quitting. */
+                static char aside[TG_GUI_INPUT_MAX];
+                static char swap[TG_GUI_INPUT_MAX];
+                int had_input = state->input[0] != '\0';
+                int had_aside = aside[0] != '\0';
+
+                if (!had_input && !had_aside) {
+                    tg_gui_window_copy(state->status, sizeof(state->status),
+                                       TG_STR(MSG_ST_NOTHING_PUT_ASIDE));
+                } else {
+                    tg_gui_window_copy(swap, sizeof(swap), state->input);
+                    tg_gui_window_copy(state->input, sizeof(state->input),
+                                       aside);
+                    tg_gui_window_copy(aside, sizeof(aside), swap);
+                    state->input_caret = (int)strlen(state->input);
+                    state->in_sel_active = 0;
+                    tg_gui_window_mention_refresh(state);
+                    if (state->input[0] != '\0') {
+                        state->composing = 1;
+                        state->cursor_on = 1;
+                        caret_ticks = 0;
+                    }
+                    tg_gui_window_copy(
+                        state->status, sizeof(state->status),
+                        had_input && had_aside ? TG_STR(MSG_ST_TEXTS_SWAPPED)
+                        : had_input            ? TG_STR(MSG_ST_TEXT_PUT_ASIDE)
+                                               : TG_STR(MSG_ST_TEXT_BACK));
+                }
+                tg_gui_window_paint(state, &backend);
             } else if (msg_class == IDCMP_VANILLAKEY && state->composing) {
                 int old_input_h;
                 int old_mention_active;

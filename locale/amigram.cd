@@ -4310,3 +4310,11 @@ MSG_ST_FONT_NOT_OPENED (4102//)
 That font could not be opened
 MSG_ST_BACKGROUND_NOT_SHOWN (4103//)
 The chat background could not be shown
+MSG_ST_TEXT_PUT_ASIDE (4104//)
+Text put aside: Ctrl+S brings it back
+MSG_ST_TEXT_BACK (4105//)
+The text put aside is back
+MSG_ST_TEXTS_SWAPPED (4106//)
+Text swapped with the one put aside
+MSG_ST_NOTHING_PUT_ASIDE (4107//)
+Nothing to put aside

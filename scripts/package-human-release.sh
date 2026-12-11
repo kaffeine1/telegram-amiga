@@ -787,6 +787,9 @@ Chats
   picks the font of the lists and messages. Settings > Chat
   background... puts a picture of yours behind the messages: a small
   one is repeated, a large one fills the chat. In the window only.
+- Ctrl+Tab opens the next chat, Ctrl+Shift+Tab the one before. Ctrl+S
+  puts what you are writing aside and brings it back, here or in
+  another chat.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1315,6 +1318,9 @@ Chat
   sceglie il carattere di elenchi e messaggi. Impostazioni > Sfondo
   della chat... mette una tua immagine dietro i messaggi: una piccola
   si ripete, una grande riempie la chat. Solo nella finestra.
+- Ctrl+Tab apre la chat seguente, Ctrl+Shift+Tab la precedente.
+  Ctrl+S mette da parte quello che stai scrivendo e lo riprende, qui
+  o in un'altra chat.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.

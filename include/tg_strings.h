@@ -4119,8 +4119,16 @@
 #define MSG_ST_FONT_NOT_OPENED_STR "That font could not be opened"
 #define MSG_ST_BACKGROUND_NOT_SHOWN 4103
 #define MSG_ST_BACKGROUND_NOT_SHOWN_STR "The chat background could not be shown"
+#define MSG_ST_TEXT_PUT_ASIDE 4104
+#define MSG_ST_TEXT_PUT_ASIDE_STR "Text put aside: Ctrl+S brings it back"
+#define MSG_ST_TEXT_BACK 4105
+#define MSG_ST_TEXT_BACK_STR "The text put aside is back"
+#define MSG_ST_TEXTS_SWAPPED 4106
+#define MSG_ST_TEXTS_SWAPPED_STR "Text swapped with the one put aside"
+#define MSG_ST_NOTHING_PUT_ASIDE 4107
+#define MSG_ST_NOTHING_PUT_ASIDE_STR "Nothing to put aside"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4103
+#define TG_STRINGS_ID_MAX 4107
 
 #endif

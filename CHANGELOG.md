@@ -182,6 +182,10 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   its plain colour. The pictures read through the datatypes for this
   and for one's own profile picture may now be 4096 pixels a side
   (2048 on a 68k), as a camera makes them; the stickers keep 1024.
+- Keys, part of the twelfth step: Ctrl+Tab opens the next chat of the
+  list and Ctrl+Shift+Tab the one before. Ctrl+S puts the text being
+  written aside and brings it back, in the same chat or another one
+  (the two are swapped; one text is kept until quitting).
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

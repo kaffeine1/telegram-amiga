@@ -6189,3 +6189,15 @@ Quel carattere non si apre
 MSG_ST_BACKGROUND_NOT_SHOWN
 Lo sfondo della chat non si puo' mostrare
 ; The chat background could not be shown
+MSG_ST_TEXT_PUT_ASIDE
+Testo messo da parte: Ctrl+S lo riprende
+; Text put aside: Ctrl+S brings it back
+MSG_ST_TEXT_BACK
+Il testo messo da parte e' tornato
+; The text put aside is back
+MSG_ST_TEXTS_SWAPPED
+Testo scambiato con quello da parte
+; Text swapped with the one put aside
+MSG_ST_NOTHING_PUT_ASIDE
+Niente da mettere da parte
+; Nothing to put aside
