@@ -408,6 +408,12 @@ int tg_gui_session_search_messages(const char *query, FILE *stream);
    (the row stays), -2 when there is no search to go on with. */
 int tg_gui_session_search_messages_more(FILE *stream);
 
+/* The open chat's messages of one kind as the hits of a search (0.9 step
+   12): 1 photos, 2 videos, 3 files, 4 links, 5 voice, 6 music, 7 pinned,
+   8 GIFs. Its next page is tg_gui_session_search_messages_more. Returns
+   the number of hits, or -1 when it could not run. */
+int tg_gui_session_search_messages_kind(int kind, FILE *stream);
+
 /* Shows the open chat around message_id (a search hit): reloads the
    transcript centred on it, highlights it and asks the next paint to scroll
    it into view; a page that misses the newest marks the ring bottom stale

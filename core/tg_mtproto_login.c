@@ -2582,6 +2582,39 @@ tg_mtproto_tl_status tg_mtproto_build_messages_search_documents(
         TG_INPUT_MESSAGES_FILTER_DOCUMENT_CONSTRUCTOR, 0UL, limit, 0UL);
 }
 
+/* 0.9 step 12: a chat's messages of one kind, newest first, for its media
+   overview and its pinned list: messages.search with the words given
+   (which may be none) and one of the filters of the layer 214 schema:
+   1 inputMessagesFilterPhotos#9609a51c, 2 Video#9fc00e65, 3 Document
+   #9eddf188, 4 Url#7ef0dd87, 5 Voice#50f5c392, 6 Music#3751b49e, 7 Pinned
+   #1bb00451, 8 Gif#ffc86587. Below offset_id when it is set. */
+tg_mtproto_tl_status tg_mtproto_build_messages_search_kind(
+    tg_mtproto_tl_writer *writer,
+    unsigned long peer_constructor,
+    unsigned long peer_id_hi,
+    unsigned long peer_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    int has_access_hash,
+    const char *query_utf8,
+    int kind,
+    unsigned long offset_id,
+    unsigned long limit,
+    unsigned long topic_id)
+{
+    static const unsigned long filters[8] = {
+        0x9609a51cUL, 0x9fc00e65UL, 0x9eddf188UL, 0x7ef0dd87UL,
+        0x50f5c392UL, 0x3751b49eUL, 0x1bb00451UL, 0xffc86587UL};
+
+    if (kind < 1 || kind > 8) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    return tg_build_messages_search(
+        writer, peer_constructor, peer_id_hi, peer_id_lo, access_hash_hi,
+        access_hash_lo, has_access_hash, query_utf8 != 0 ? query_utf8 : "",
+        filters[kind - 1], offset_id, limit, topic_id);
+}
+
 static tg_mtproto_tl_status tg_build_messages_search(
     tg_mtproto_tl_writer *writer,
     unsigned long peer_constructor,
@@ -24907,6 +24940,28 @@ int tg_mtproto_login_self_test(void)
         query[24] != 0x51U || query[25] != 0x04U ||
         query[26] != 0xb0U || query[27] != 0x1bU ||
         query[36] != 0x00U || query[44] != 1U || query[56] != 0x00U) {
+        return 2;
+    }
+    /* 0.9 step 12: the links of the same group, no words, below message
+       300, limit 20: inputMessagesFilterUrl#7ef0dd87 where the pinned one
+       stood; the photos are filter 1, and a kind out of 1..8 is refused */
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_messages_search_kind(
+            &writer, TG_PEER_CHAT_CONSTRUCTOR, 0x01020304UL, 0x05060708UL,
+            0UL, 0UL, 0, 0, 4, 300UL, 20UL, 0UL) != TG_MTPROTO_TL_OK ||
+        writer.length != 64UL || query[24] != 0x87U || query[25] != 0xddU ||
+        query[26] != 0xf0U || query[27] != 0x7eU ||
+        query[36] != 0x2cU || query[37] != 0x01U || query[44] != 20U) {
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_messages_search_kind(
+            &writer, TG_PEER_CHAT_CONSTRUCTOR, 0x01020304UL, 0x05060708UL,
+            0UL, 0UL, 0, "", 1, 0UL, 20UL, 0UL) != TG_MTPROTO_TL_OK ||
+        query[24] != 0x1cU || query[27] != 0x96U ||
+        tg_mtproto_build_messages_search_kind(
+            &writer, TG_PEER_CHAT_CONSTRUCTOR, 0x01020304UL, 0x05060708UL,
+            0UL, 0UL, 0, "", 9, 0UL, 20UL, 0UL) == TG_MTPROTO_TL_OK) {
         return 2;
     }
     /* The files of the same group named "WebP": the words (4 bytes and

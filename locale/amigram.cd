@@ -2261,6 +2261,30 @@ MSG_W_FONT_FOR_AMIGRAM (1282//)
 Font for list and messages
 MSG_W_A_PICTURE_FOR_THE_CHATS (1283//)
 A picture behind the messages
+MSG_W_MENU_MEDIA (1284//)
+Media of the chat...
+MSG_W_MENU_PINNED_LIST (1285//)
+Pinned messages
+MSG_W_MEDIA_TITLE (1286//)
+Media of the chat
+MSG_W_MEDIA_INFO (1287//)
+What to list, newest first
+MSG_W_KIND_PHOTOS (1288//)
+Photos
+MSG_W_KIND_VIDEOS (1289//)
+Videos
+MSG_W_KIND_FILES (1290//)
+Files
+MSG_W_KIND_LINKS (1291//)
+Links
+MSG_W_KIND_VOICE (1292//)
+Voice messages
+MSG_W_KIND_MUSIC (1293//)
+Music
+MSG_W_KIND_GIFS (1294//)
+GIFs
+MSG_W_CHOOSE (1295//)
+Choose
 ; --- painted texts (1300-1599) ---------------------------------------------
 MSG_G_CHOOSE_DESTINATION (1300//)
 Choose destination...
@@ -4318,3 +4342,7 @@ MSG_ST_TEXTS_SWAPPED (4106//)
 Text swapped with the one put aside
 MSG_ST_NOTHING_PUT_ASIDE (4107//)
 Nothing to put aside
+MSG_ST_LISTING_S (4108//)
+Listing: %.30s
+MSG_ST_NONE_OF_THOSE (4109//)
+None in this chat

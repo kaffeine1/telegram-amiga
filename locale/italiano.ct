@@ -3255,6 +3255,42 @@ Carattere per elenco e messaggi
 MSG_W_A_PICTURE_FOR_THE_CHATS
 Un'immagine dietro i messaggi
 ; A picture behind the messages
+MSG_W_MENU_MEDIA
+Media della chat...
+; Media of the chat...
+MSG_W_MENU_PINNED_LIST
+Messaggi fissati
+; Pinned messages
+MSG_W_MEDIA_TITLE
+Media della chat
+; Media of the chat
+MSG_W_MEDIA_INFO
+Cosa elencare, dal piu' recente
+; What to list, newest first
+MSG_W_KIND_PHOTOS
+Foto
+; Photos
+MSG_W_KIND_VIDEOS
+Video
+; Videos
+MSG_W_KIND_FILES
+File
+; Files
+MSG_W_KIND_LINKS
+Link
+; Links
+MSG_W_KIND_VOICE
+Messaggi vocali
+; Voice messages
+MSG_W_KIND_MUSIC
+Musica
+; Music
+MSG_W_KIND_GIFS
+GIF
+; GIFs
+MSG_W_CHOOSE
+Scegli
+; Choose
 MSG_G_CHOOSE_DESTINATION
 Scegli la destinazione...
 ; Choose destination...
@@ -6201,3 +6237,9 @@ Testo scambiato con quello da parte
 MSG_ST_NOTHING_PUT_ASIDE
 Niente da mettere da parte
 ; Nothing to put aside
+MSG_ST_LISTING_S
+Elenco: %.30s
+; Listing: %.30s
+MSG_ST_NONE_OF_THOSE
+Nessuno in questa chat
+; None in this chat

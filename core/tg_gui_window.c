@@ -1554,6 +1554,8 @@ static int tg_gui_amiga_afa_text_compat(void)
 #define TG_MENU_SKIN_PREV 57
 #define TG_MENU_FONT 58        /* the settings' Font line */
 #define TG_MENU_BACKDROP 59    /* the settings' Chat background line */
+#define TG_MENU_MEDIA 60       /* 0.9 step 12: a chat's messages by kind */
+#define TG_MENU_PINNED_LIST 61
 
 /* Dark-theme palette: one RGB triplet per pen role and per avatar tint. The
    backend resolves the renderer's pen indices to obtained pens here; a future
@@ -9276,6 +9278,10 @@ static struct NewMenu tg_gui_newmenu[] = {
       (APTR)TG_MENU_FINDCHAT },
     { NM_ITEM,  (STRPTR)"Find in all chats...", (STRPTR)"G", 0, 0,
       (APTR)TG_MENU_FINDALL },
+    { NM_ITEM,  (STRPTR)"Media of the chat...", 0, 0, 0,
+      (APTR)TG_MENU_MEDIA },
+    { NM_ITEM,  (STRPTR)"Pinned messages", 0, 0, 0,
+      (APTR)TG_MENU_PINNED_LIST },
 /* Chats: the list first, then what is sent to the open chat */
     { NM_TITLE, (STRPTR)"Chats", 0, 0, 0, 0 },
     { NM_ITEM,  (STRPTR)"Remove chat from list", (STRPTR)"R", 0, 0,
@@ -9334,6 +9340,8 @@ static void tg_gui_window_localize_menu(void)
         { MSG_MENU_PASTE_STR, MSG_MENU_PASTE },
         { MSG_MENU_FINDCHAT_STR, MSG_MENU_FINDCHAT },
         { MSG_MENU_FINDALL_STR, MSG_MENU_FINDALL },
+        { MSG_W_MENU_MEDIA_STR, MSG_W_MENU_MEDIA },
+        { MSG_W_MENU_PINNED_LIST_STR, MSG_W_MENU_PINNED_LIST },
         { MSG_MENU_CHATS_STR, MSG_MENU_CHATS },
         { MSG_MENU_REMOVE_STR, MSG_MENU_REMOVE },
         { MSG_MENU_RELOAD_STR, MSG_MENU_RELOAD },
@@ -13071,7 +13079,8 @@ static void tg_gui_check_buttons(tg_gui_check_ui *ui)
     int x;
     int i;
 
-    labels[0] = TG_STR(MSG_W_SAVE);
+    /* a choice among several picks one: nothing is saved by it */
+    labels[0] = tg_gui_check_radio ? TG_STR(MSG_W_CHOOSE) : TG_STR(MSG_W_SAVE);
     labels[1] = TG_STR(MSG_W_CANCEL);
     tg_gui_sendphoto_box(b, TG_GUI_PEN_WINDOW, 0, ui->btn_y, b->iw,
                          b->ih - ui->btn_y);
@@ -20090,6 +20099,80 @@ static void tg_gui_window_run_msg_search(tg_gui_state *state,
     tg_gui_window_paint(state, backend);
 }
 
+/* 0.9 step 12: the open chat's photos, videos, files, links, voice
+   messages, music or GIFs (chosen from a list), or its pinned messages
+   (kind 7), as the hits of a search: the rows say who and when, a click
+   shows the chat around the message, ESC brings the chats back. */
+static void tg_gui_window_media_search(tg_gui_state *state,
+                                       tg_gui_amiga_ctx *ctx,
+                                       tg_gui_backend *backend, int kind)
+{
+    static const int kinds[7] = {1, 2, 3, 4, 5, 6, 8};
+    const char *labels[7];
+    const char *name;
+    char line[64];
+    int n;
+
+    if (!tg_gui_session_is_open() || state->selected_chat < 0 ||
+        state->in_search) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_OPEN_A_CHAT_FIRST));
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    labels[0] = TG_STR(MSG_W_KIND_PHOTOS);
+    labels[1] = TG_STR(MSG_W_KIND_VIDEOS);
+    labels[2] = TG_STR(MSG_W_KIND_FILES);
+    labels[3] = TG_STR(MSG_W_KIND_LINKS);
+    labels[4] = TG_STR(MSG_W_KIND_VOICE);
+    labels[5] = TG_STR(MSG_W_KIND_MUSIC);
+    labels[6] = TG_STR(MSG_W_KIND_GIFS);
+    if (kind == 7) {
+        name = TG_STR(MSG_W_MENU_PINNED_LIST);
+    } else {
+        int k = tg_gui_window_choice_dialog(ctx, TG_STR(MSG_W_MEDIA_TITLE),
+                                            TG_STR(MSG_W_MEDIA_INFO), labels,
+                                            7, -1);
+
+        if (k < 0 || k >= 7) {
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        kind = kinds[k];
+        name = labels[k];
+    }
+    state->composing = 0;
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_SEARCHING_THIS_CHAT));
+    tg_gui_window_paint(state, backend);
+    n = tg_gui_session_search_messages_kind(kind, stdout);
+    if (n > 0) {
+        /* the rows are hits: the search box shows what they are, and ESC
+           ends them as it ends a search */
+        state->msg_search_active = 1;
+        state->msg_search_global = 0;
+        state->search_active = 1;
+        tg_gui_window_copy(state->search_query, sizeof(state->search_query),
+                           name);
+        state->search_caret = (int)strlen(state->search_query);
+        state->in_search = 1;
+        state->selected_chat = 0;
+        state->nav_chat = -1;
+        state->chat_scroll = 0;
+        tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_LISTING_S), name);
+        tg_gui_window_copy(state->status, sizeof(state->status), line);
+    } else {
+        state->in_search = 0;
+        tg_gui_session_refresh_chats();
+        state->nav_chat = -1;
+        state->chat_scroll_to_sel = 1;
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           n < 0 ? TG_STR(MSG_ST_SEARCH_FAILED_NETWORK)
+                                 : TG_STR(MSG_ST_NONE_OF_THOSE));
+    }
+    tg_gui_window_paint(state, backend);
+}
+
 /* Show the chat around the hit in sidebar row `row`. The paging latches are
    the event loop's; a fresh window of history re-arms them. */
 static void tg_gui_window_open_msg_hit(tg_gui_state *state,
@@ -26104,6 +26187,11 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                     ud == (APTR)TG_MENU_SKIN_PREV ? -1 : 1)) {
                                 done = 3;
                             }
+                        } else if (ud == (APTR)TG_MENU_MEDIA ||
+                                   ud == (APTR)TG_MENU_PINNED_LIST) {
+                            tg_gui_window_media_search(
+                                state, &ctx, &backend,
+                                ud == (APTR)TG_MENU_PINNED_LIST ? 7 : 0);
                         } else if (ud == (APTR)TG_MENU_BACKDROP) {
                             if (tg_gui_window_pick_backdrop(state,
                                                             ctx.window)) {

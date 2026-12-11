@@ -186,6 +186,13 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   list and Ctrl+Shift+Tab the one before. Ctrl+S puts the text being
   written aside and brings it back, in the same chat or another one
   (the two are swapped; one text is kept until quitting).
+- Media and pinned messages, part of the twelfth step: Edit > Media of
+  the chat... lists the open chat's photos, videos, files, links,
+  voice messages, music or GIFs, and Edit > Pinned messages its pinned
+  messages, newest first, in the left column as the hits of a search
+  (messages.search with the filter of that kind): a click shows the
+  chat around one, "More results..." the older ones, ESC the chats.
+  A choice among several now says Choose, not Save.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

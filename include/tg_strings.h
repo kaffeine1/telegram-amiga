@@ -2105,6 +2105,30 @@
 #define MSG_W_FONT_FOR_AMIGRAM_STR "Font for list and messages"
 #define MSG_W_A_PICTURE_FOR_THE_CHATS 1283
 #define MSG_W_A_PICTURE_FOR_THE_CHATS_STR "A picture behind the messages"
+#define MSG_W_MENU_MEDIA 1284
+#define MSG_W_MENU_MEDIA_STR "Media of the chat..."
+#define MSG_W_MENU_PINNED_LIST 1285
+#define MSG_W_MENU_PINNED_LIST_STR "Pinned messages"
+#define MSG_W_MEDIA_TITLE 1286
+#define MSG_W_MEDIA_TITLE_STR "Media of the chat"
+#define MSG_W_MEDIA_INFO 1287
+#define MSG_W_MEDIA_INFO_STR "What to list, newest first"
+#define MSG_W_KIND_PHOTOS 1288
+#define MSG_W_KIND_PHOTOS_STR "Photos"
+#define MSG_W_KIND_VIDEOS 1289
+#define MSG_W_KIND_VIDEOS_STR "Videos"
+#define MSG_W_KIND_FILES 1290
+#define MSG_W_KIND_FILES_STR "Files"
+#define MSG_W_KIND_LINKS 1291
+#define MSG_W_KIND_LINKS_STR "Links"
+#define MSG_W_KIND_VOICE 1292
+#define MSG_W_KIND_VOICE_STR "Voice messages"
+#define MSG_W_KIND_MUSIC 1293
+#define MSG_W_KIND_MUSIC_STR "Music"
+#define MSG_W_KIND_GIFS 1294
+#define MSG_W_KIND_GIFS_STR "GIFs"
+#define MSG_W_CHOOSE 1295
+#define MSG_W_CHOOSE_STR "Choose"
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301
@@ -4127,8 +4151,12 @@
 #define MSG_ST_TEXTS_SWAPPED_STR "Text swapped with the one put aside"
 #define MSG_ST_NOTHING_PUT_ASIDE 4107
 #define MSG_ST_NOTHING_PUT_ASIDE_STR "Nothing to put aside"
+#define MSG_ST_LISTING_S 4108
+#define MSG_ST_LISTING_S_STR "Listing: %.30s"
+#define MSG_ST_NONE_OF_THOSE 4109
+#define MSG_ST_NONE_OF_THOSE_STR "None in this chat"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4107
+#define TG_STRINGS_ID_MAX 4109
 
 #endif

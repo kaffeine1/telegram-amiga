@@ -947,6 +947,9 @@ static unsigned long tg_mtproto_history_offset_id_override = 0UL;
 /* The same fetch as a messages.search: non-NULL holds the UTF-8 query, set
    by tg_gui_session_search_messages around its one call. */
 static const char *tg_mtproto_history_search_query = 0;
+/* 0.9 step 12: with a search, only messages of this kind (1..8 of
+   tg_mtproto_build_messages_search_kind; 0 = any) */
+static int tg_mtproto_history_search_kind = 0;
 /* getHistory add_offset: negative centres the page on offset_id (the jump
    to a search hit); 0 everywhere else. */
 static long tg_mtproto_history_add_offset_override = 0L;
@@ -18866,7 +18869,18 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
         tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
         /* A forum topic reads its own thread; the whole chat otherwise. A
            topic only makes sense in a channel (a forum is a supergroup). */
-        if ((tg_mtproto_history_search_query != 0
+        if ((tg_mtproto_history_search_query != 0 &&
+             tg_mtproto_history_search_kind != 0)
+                ? tg_mtproto_build_messages_search_kind(
+                      &writer, peer_constructor, peer_id_hi, peer_id_lo,
+                      access_hash_hi, access_hash_lo, has_access_hash,
+                      tg_mtproto_history_search_query,
+                      tg_mtproto_history_search_kind,
+                      tg_mtproto_history_offset_id_override, limit,
+                      peer_constructor == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR
+                          ? tg_mtproto_history_topic_id : 0UL) !=
+                      TG_MTPROTO_TL_OK
+                : (tg_mtproto_history_search_query != 0
                  ? tg_mtproto_build_messages_search_peer_topic(
                        &writer, peer_constructor, peer_id_hi, peer_id_lo,
                        access_hash_hi, access_hash_lo, has_access_hash,
@@ -33238,6 +33252,8 @@ static int tg_hist_short_self_test(void)
    they went on the wire, and the chat they were searched in. */
 static char tg_gui_msg_search_wire[TG_GUI_SEARCH_MAX * 2 + 4];
 static char tg_gui_msg_search_peer[32];
+/* 0.9 step 12: the kind of messages that search lists (0 = any) */
+static int tg_gui_msg_search_kind;
 
 /* The row "More results..." at the end of the hits, when there is room
    for it and for at least one more hit after it. */
@@ -33287,6 +33303,7 @@ static int tg_gui_search_messages_page(const char *wire,
     dummy_last_seen = 0UL;
     dummy_printed = 0UL;
     tg_mtproto_history_search_query = wire;
+    tg_mtproto_history_search_kind = tg_gui_msg_search_kind;
     tg_mtproto_history_offset_id_override = offset_id;
     tg_chat_message_driver_override = &collect_driver;
     rc = tg_mtproto_auth_print_history_text_peer_on_context(
@@ -33300,6 +33317,7 @@ static int tg_gui_search_messages_page(const char *wire,
         tg_gui_session_state.own_label);
     tg_chat_message_driver_override = 0;
     tg_mtproto_history_search_query = 0;
+    tg_mtproto_history_search_kind = 0;
     tg_mtproto_history_offset_id_override = 0UL;
     tg_net_set_connect_timeout_seconds(prev_timeout);
     tg_mtproto_close_quiet_stream(quiet, stream);
@@ -33323,6 +33341,7 @@ int tg_gui_session_search_messages(const char *query, FILE *stream)
 
     gst = tg_gui_session_state.gui_driver.state;
     tg_gui_msg_search_wire[0] = '\0';
+    tg_gui_msg_search_kind = 0;
     if (!tg_gui_session_state.open || stream == 0 || gst == 0 ||
         query == 0 || query[0] == '\0' ||
         tg_gui_session_state.current_peer_index[0] == '\0') {
@@ -33363,7 +33382,8 @@ int tg_gui_session_search_messages_more(FILE *stream)
     int rc;
 
     if (!tg_gui_session_state.open || stream == 0 || gst == 0 ||
-        tg_gui_msg_search_wire[0] == '\0' || gst->chat_count < 2 ||
+        (tg_gui_msg_search_wire[0] == '\0' && tg_gui_msg_search_kind == 0) ||
+        gst->chat_count < 2 ||
         gst->chats[gst->chat_count - 1].index != TG_GUI_MORE_HITS_INDEX ||
         strcmp(tg_gui_msg_search_peer,
                tg_gui_session_state.current_peer_index) != 0) {
@@ -33385,6 +33405,38 @@ int tg_gui_session_search_messages_more(FILE *stream)
         tg_gui_search_more_row(gst);
     }
     return got;
+}
+
+/* Public (0.9 step 12): the open chat's messages of one kind, as the hits
+   of a search: its photos, videos, files, links, voice messages, music or
+   pinned messages. */
+int tg_gui_session_search_messages_kind(int kind, FILE *stream)
+{
+    tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+    int hits;
+    int rc;
+
+    tg_gui_msg_search_wire[0] = '\0';
+    tg_gui_msg_search_kind = 0;
+    if (!tg_gui_session_state.open || stream == 0 || gst == 0 || kind < 1 ||
+        kind > 8 || tg_gui_session_state.current_peer_index[0] == '\0') {
+        return -1;
+    }
+    tg_gui_msg_search_kind = kind;
+    rc = tg_gui_search_messages_page("", 0UL, 0, stream);
+    if (rc != 0 && gst->chat_count == 0) {
+        tg_gui_msg_search_kind = 0;
+        return -1;
+    }
+    hits = gst->chat_count;
+    if (tg_gui_search_page_full(hits)) {
+        sprintf(tg_gui_msg_search_peer, "%.31s",
+                tg_gui_session_state.current_peer_index);
+        tg_gui_search_more_row(gst);
+    } else {
+        tg_gui_msg_search_kind = 0;
+    }
+    return hits;
 }
 
 /* Public: show the open chat around one message (a search hit): reload the

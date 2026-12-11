@@ -2395,6 +2395,24 @@ tg_mtproto_tl_status tg_mtproto_build_messages_search_pinned(
     int has_access_hash,
     unsigned long limit);
 
+/* A chat's messages of one kind, newest first (0.9 step 12): 1 photos,
+   2 videos, 3 files, 4 links, 5 voice, 6 music, 7 pinned, 8 GIFs;
+   `query_utf8` narrows it and may be "" or NULL; below offset_id when it
+   is not 0; topic_id 0 = the whole chat. */
+tg_mtproto_tl_status tg_mtproto_build_messages_search_kind(
+    tg_mtproto_tl_writer *writer,
+    unsigned long peer_constructor,
+    unsigned long peer_id_hi,
+    unsigned long peer_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    int has_access_hash,
+    const char *query_utf8,
+    int kind,
+    unsigned long offset_id,
+    unsigned long limit,
+    unsigned long topic_id);
+
 /* The files of a chat, newest first (messages.search with the document
    filter); `query_utf8` narrows it and may be "" or NULL. */
 tg_mtproto_tl_status tg_mtproto_build_messages_search_documents(
