@@ -371,7 +371,11 @@ needs, every constructor checked on layer 214. In the order of work:
     dice and contacts sent, photos turned by their EXIF orientation,
     a picture pasted from the clipboard, Saved Messages by origin, a
     share button on posts, a bot's menu button, a channel caught up
-    after a gap with getChannelDifference.
+    after a gap with getChannelDifference, and Amigram starting
+    again by itself after an update ("Restart|Later", also when
+    updates install by themselves, never on its own: the new
+    program is started first and waits for a port the old one holds
+    until its files are written, before it opens the session).
 
 ## The 0.5 list: what shipped and what is left over
 
