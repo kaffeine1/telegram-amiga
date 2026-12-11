@@ -3748,17 +3748,17 @@
 #define MSG_ST_MAKING_THE_CHANNEL 4053
 #define MSG_ST_MAKING_THE_CHANNEL_STR "Making the channel..."
 #define MSG_ST_ADD_TO_S_HOW 4054
-#define MSG_ST_ADD_TO_S_HOW_STR "Adding to %s: a contact's menu, Add. ESC when done."
+#define MSG_ST_ADD_TO_S_HOW_STR "%s: a contact's menu > Add; ESC ends"
 #define MSG_ST_MADE_NOT_OPENED 4055
 #define MSG_ST_MADE_NOT_OPENED_STR "Made: Reload chat list shows it."
 #define MSG_ST_TOO_MANY_GROUPS 4056
-#define MSG_ST_TOO_MANY_GROUPS_STR "You are in too many groups and channels to make another."
+#define MSG_ST_TOO_MANY_GROUPS_STR "Too many groups and channels to make one"
 #define MSG_ST_ADDING_S 4057
 #define MSG_ST_ADDING_S_STR "Adding %s..."
 #define MSG_ST_S_ADDED 4058
 #define MSG_ST_S_ADDED_STR "%s added."
 #define MSG_ST_S_PRIVACY_NO_ADD 4059
-#define MSG_ST_S_PRIVACY_NO_ADD_STR "%s lets only some people add them: send an invite link instead."
+#define MSG_ST_S_PRIVACY_NO_ADD_STR "%s lets few add them: send a link"
 #define MSG_ST_S_ALREADY_IN 4060
 #define MSG_ST_S_ALREADY_IN_STR "%s is already in."
 #define MSG_ST_S_NOT_MUTUAL 4061
@@ -3766,7 +3766,7 @@
 #define MSG_ST_GROUP_FULL 4062
 #define MSG_ST_GROUP_FULL_STR "The group is full."
 #define MSG_ST_TOO_MANY_ADDED 4063
-#define MSG_ST_TOO_MANY_ADDED_STR "Telegram lets you add no more for now: try later."
+#define MSG_ST_TOO_MANY_ADDED_STR "Telegram says: no more for now, try later"
 
 /* the highest id above: the host build sizes its table by it */
 #define TG_STRINGS_ID_MAX 4063

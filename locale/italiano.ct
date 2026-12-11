@@ -5631,14 +5631,14 @@ MSG_ST_MAKING_THE_CHANNEL
 Creo il canale...
 ; Making the channel...
 MSG_ST_ADD_TO_S_HOW
-Aggiungi a %s: menu di un contatto, Aggiungi. ESC per finire.
-; Adding to %s: a contact's menu, Add. ESC when done.
+%s: menu di un contatto > Aggiungi; ESC
+; %s: a contact's menu > Add; ESC ends
 MSG_ST_MADE_NOT_OPENED
 Fatto: Ricarica la lista chat per vederlo.
 ; Made: Reload chat list shows it.
 MSG_ST_TOO_MANY_GROUPS
-Sei in troppi gruppi e canali per crearne un altro.
-; You are in too many groups and channels to make another.
+Troppi gruppi e canali per crearne un altro
+; Too many groups and channels to make one
 MSG_ST_ADDING_S
 Aggiungo %s...
 ; Adding %s...
@@ -5646,8 +5646,8 @@ MSG_ST_S_ADDED
 %s aggiunto.
 ; %s added.
 MSG_ST_S_PRIVACY_NO_ADD
-%s permette solo ad alcuni di aggiungerlo: mandagli un link d'invito.
-; %s lets only some people add them: send an invite link instead.
+%s non si fa aggiungere: mandagli un link
+; %s lets few add them: send a link
 MSG_ST_S_ALREADY_IN
 %s c'è già.
 ; %s is already in.
@@ -5658,5 +5658,5 @@ MSG_ST_GROUP_FULL
 Il gruppo è pieno.
 ; The group is full.
 MSG_ST_TOO_MANY_ADDED
-Telegram per ora non ti fa aggiungere altri: riprova più tardi.
-; Telegram lets you add no more for now: try later.
+Telegram dice: basta per ora, riprova dopo
+; Telegram says: no more for now, try later

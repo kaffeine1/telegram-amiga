@@ -3937,17 +3937,17 @@ Making the group...
 MSG_ST_MAKING_THE_CHANNEL (4053//)
 Making the channel...
 MSG_ST_ADD_TO_S_HOW (4054//)
-Adding to %s: a contact's menu, Add. ESC when done.
+%s: a contact's menu > Add; ESC ends
 MSG_ST_MADE_NOT_OPENED (4055//)
 Made: Reload chat list shows it.
 MSG_ST_TOO_MANY_GROUPS (4056//)
-You are in too many groups and channels to make another.
+Too many groups and channels to make one
 MSG_ST_ADDING_S (4057//)
 Adding %s...
 MSG_ST_S_ADDED (4058//)
 %s added.
 MSG_ST_S_PRIVACY_NO_ADD (4059//)
-%s lets only some people add them: send an invite link instead.
+%s lets few add them: send a link
 MSG_ST_S_ALREADY_IN (4060//)
 %s is already in.
 MSG_ST_S_NOT_MUTUAL (4061//)
@@ -3955,4 +3955,4 @@ MSG_ST_S_NOT_MUTUAL (4061//)
 MSG_ST_GROUP_FULL (4062//)
 The group is full.
 MSG_ST_TOO_MANY_ADDED (4063//)
-Telegram lets you add no more for now: try later.
+Telegram says: no more for now, try later
