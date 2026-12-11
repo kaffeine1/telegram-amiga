@@ -744,6 +744,13 @@ Chats
   shows who asks to come in: let them all in, turn them all away, or
   see them in the list and answer each from its menu (Accept,
   Decline). In the window only.
+- In a group or channel you run, the row menu has Recent actions...:
+  what the admins and members did there in the last two days, fifteen
+  at a time, newest first (Older for more). Filters... shows only some
+  kinds (who came and went, removed and restricted members, admins,
+  name and picture, settings, pinned, edited and deleted messages,
+  invite links, calls), Search... only what holds some words. In the
+  window only.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1227,6 +1234,14 @@ Chat
   Richieste... mostra chi chiede di entrare: farli entrare tutti,
   rifiutarli tutti, o vederli nell'elenco e rispondere a ognuno dal suo
   menu (Accetta, Rifiuta). Solo nella finestra.
+- In un gruppo o canale che gestisci, il menu della riga ha Azioni
+  recenti...: cosa hanno fatto li' admin e membri negli ultimi due
+  giorni, quindici alla volta, le piu' recenti prima (Piu' vecchie per
+  le altre). Filtri... ne mostra solo alcuni tipi (chi entra ed esce,
+  membri rimossi e limitati, admin, nome e immagine, impostazioni,
+  messaggi fissati, modificati ed eliminati, link d'invito, chiamate),
+  Cerca... solo quelle che contengono certe parole. Solo nella
+  finestra.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.

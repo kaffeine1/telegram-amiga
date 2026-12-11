@@ -11061,6 +11061,7 @@ typedef struct tg_mtproto_peer_line {
     int kind; /* TG_MTPROTO_PEER_KIND_*: the optional "kind" word */
     int can_edit_info; /* the optional "info yes" (0.9) */
     int info_known; /* an "info" word was there, yes or no */
+    int is_admin; /* "admin yes" after it (0.9 step 6) */
 } tg_mtproto_peer_line;
 
 static void tg_peer_line_skip(const char **p)
@@ -11265,6 +11266,11 @@ static int tg_mtproto_parse_peer_line(const char *line,
         tg_peer_line_token(&p, flag, sizeof(flag))) {
         out->can_edit_info = strcmp(flag, "yes") == 0;
         out->info_known = 1;
+        /* "admin yes": this account is its owner or an admin */
+        if (tg_peer_line_word(&p, "admin") &&
+            tg_peer_line_token(&p, flag, sizeof(flag))) {
+            out->is_admin = strcmp(flag, "yes") == 0;
+        }
     }
     return 9;
 }
@@ -11360,6 +11366,7 @@ static int tg_mtproto_load_peer_cache_file(const char *path,
         entry->kind = pl.kind;
         entry->can_edit_info = pl.can_edit_info;
         entry->info_known = pl.info_known;
+        entry->is_admin = pl.is_admin;
         entry->has_access_hash = pl.has_access_hash;
         entry->access_hash_hi = pl.access_hash_hi;
         entry->access_hash_lo = pl.access_hash_lo;
@@ -11534,6 +11541,9 @@ static int tg_mtproto_save_peer_cache_file(
         }
         if (entry->info_known) {
             fprintf(file, entry->can_edit_info ? "info yes " : "info no ");
+            if (entry->is_admin) {
+                fprintf(file, "admin yes ");
+            }
         }
         fprintf(file, "username ");
         if (entry->username[0] != '\0') {
@@ -27013,8 +27023,10 @@ int tg_mtproto_probe_self_test(void)
             tg_mtproto_parse_peer_line("peer 3 type chat id 0x7 access_hash - top 0 unread 0 self no bot no username - title info yes", &pl) != 9 ||
             pl.can_edit_info || pl.info_known ||
             tg_mtproto_parse_peer_line("peer 4 type channel id 0x8 access_hash 0x9 top 0 unread 0 self no bot no kind channel info no username - title C", &pl) != 9 ||
-            pl.can_edit_info || !pl.info_known ||
-            pl.kind != TG_MTPROTO_PEER_KIND_BROADCAST) {
+            pl.can_edit_info || !pl.info_known || pl.is_admin ||
+            pl.kind != TG_MTPROTO_PEER_KIND_BROADCAST ||
+            tg_mtproto_parse_peer_line("peer 5 type channel id 0xa access_hash 0xb top 0 unread 0 self no bot no kind group info no admin yes username - title A", &pl) != 9 ||
+            pl.can_edit_info || !pl.is_admin) {
             puts("peer line self-test: the info word misread");
             return 2;
         }
@@ -39691,9 +39703,11 @@ static void tg_gui_chat_edit_store(const unsigned char *body,
             changed = 1;
         }
         if (n->info_known && (!e->info_known ||
-                              e->can_edit_info != n->can_edit_info)) {
+                              e->can_edit_info != n->can_edit_info ||
+                              e->is_admin != n->is_admin)) {
             e->info_known = 1;
             e->can_edit_info = n->can_edit_info;
+            e->is_admin = n->is_admin;
             changed = 1;
         }
     }
@@ -40419,6 +40433,175 @@ int tg_gui_session_invite_act(unsigned long peer_index, int what, int k,
         return rc == 1 ? -2 : -1;
     }
     return what == TG_GUI_INVITE_LIST ? tg_gui_invites_n : 0;
+}
+
+/* --- 0.9 step 6: recent actions -------------------------------------- */
+
+static tg_mtproto_admin_log tg_gui_admin_log;
+
+/* Public: whether the row's group or channel has an admin log this
+   account may read: a supergroup or channel it is an admin of (one not
+   read yet is offered too, and Telegram says). */
+int tg_gui_session_chat_admin_log(unsigned long peer_index)
+{
+    static char line[512];
+    unsigned long wanted = peer_index % 100000000UL;
+    FILE *file;
+    int can = 0;
+
+    if (!tg_gui_session_state.open || peer_index == 0UL ||
+        peer_index == TG_GUI_SAVED_PEER_INDEX) {
+        return 0;
+    }
+    file = fopen(tg_gui_session_state.peer_cache_file, "r");
+    if (file == 0) {
+        return 0;
+    }
+    while (fgets(line, sizeof(line), file) != 0) {
+        tg_mtproto_peer_line pl;
+
+        if (tg_mtproto_parse_peer_line(line, &pl) == 9 &&
+            pl.index == wanted) {
+            can = strcmp(pl.type, "channel") == 0 &&
+                  (!pl.info_known || pl.is_admin);
+            break;
+        }
+    }
+    fclose(file);
+    return can;
+}
+
+/* Public: the k-th event of the page read last; 0 past its end. */
+const struct tg_mtproto_admin_event *tg_gui_session_admin_event(int k)
+{
+    return k >= 0 && k < tg_gui_admin_log.count ? &tg_gui_admin_log.events[k]
+                                                : 0;
+}
+
+/* Public: the page ended on an event this version cannot read; its id
+   (for the next page to start past it) when it was one. */
+int tg_gui_session_admin_log_partial(unsigned long *stop_hi,
+                                     unsigned long *stop_lo)
+{
+    *stop_hi = tg_gui_admin_log.stop_hi;
+    *stop_lo = tg_gui_admin_log.stop_lo;
+    return tg_gui_admin_log.partial;
+}
+
+/* Public: a person the page names, UTF-8; "" one it does not. */
+const char *tg_gui_session_admin_name(unsigned long hi, unsigned long lo)
+{
+    int k;
+
+    for (k = 0; k < tg_gui_admin_log.names_count; ++k) {
+        if (tg_gui_admin_log.names[k].id_hi == hi &&
+            tg_gui_admin_log.names[k].id_lo == lo) {
+            return tg_gui_admin_log.names[k].name;
+        }
+    }
+    return "";
+}
+
+/* Public: a page of the admin log of the supergroup or channel at this
+   cache index, newest first: `filter` channelAdminLogEventsFilter flags (0
+   all), `query_latin1` words looked for ("" none), from the newest
+   (before 0/0) or older than the event with that id. The events read
+   (0 none), -1 no answer, -2 refused (why). */
+int tg_gui_session_admin_log_run(unsigned long peer_index,
+                                 unsigned long filter,
+                                 const char *query_latin1,
+                                 unsigned long before_hi,
+                                 unsigned long before_lo, char *why,
+                                 unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[384];
+    static const char label[] = "gui admin log";
+    static char q[160];
+    char index_text[24];
+    unsigned long pc, ph, pl, ahh, ahl;
+    unsigned long prev_timeout;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    FILE *quiet;
+    int rc;
+    int k;
+    int kept;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    memset(&tg_gui_admin_log, 0, sizeof(tg_gui_admin_log));
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    q[0] = '\0';
+    if (query_latin1 != 0) {
+        strncpy(q, query_latin1, sizeof(q) - 1U);
+        q[sizeof(q) - 1U] = '\0';
+#if TG_MTPROTO_DISPLAY_LATIN1
+        {
+            static char u[160];
+
+            if (tg_mtproto_latin1_to_utf8(q, u, sizeof(u))) {
+                strncpy(q, u, sizeof(q) - 1U);
+                q[sizeof(q) - 1U] = '\0';
+            }
+        }
+#endif
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_gui_chat_edit_peer(peer_index, index_text, &pc, &ph, &pl, &ahh,
+                              &ahl, quiet) != 0 ||
+        pc != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    /* one more than a page: an event equal to the one before is dropped */
+    if (tg_mtproto_build_admin_log(&writer, ph, pl, ahh, ahl, q, filter,
+                                   before_hi, before_lo,
+                                   (unsigned long)TG_MTPROTO_ADMIN_LOG_MAX) !=
+        TG_MTPROTO_TL_OK) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    if (rc == 0) {
+        if (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+            tg_mtproto_parse_admin_log(result.result_constructor,
+                                       result.result_body,
+                                       result.result_body_length,
+                                       &tg_gui_admin_log) != 1) {
+            memset(&tg_gui_admin_log, 0, sizeof(tg_gui_admin_log));
+            rc = 2;
+        }
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0 ? "admin log: read"
+               : rc == 1 ? "admin log: Telegram refused"
+                         : "admin log: no answer");
+    if (rc != 0) {
+        return rc == 1 ? -2 : -1;
+    }
+    /* max_id may or may not take the event itself: never twice */
+    for (k = 0, kept = 0; k < tg_gui_admin_log.count; ++k) {
+        const tg_mtproto_admin_event *e = &tg_gui_admin_log.events[k];
+
+        if ((before_hi != 0UL || before_lo != 0UL) &&
+            e->id_hi == before_hi && e->id_lo == before_lo) {
+            continue;
+        }
+        if (kept != k) {
+            tg_gui_admin_log.events[kept] = *e;
+        }
+        ++kept;
+    }
+    tg_gui_admin_log.count = kept;
+    return kept;
 }
 
 #endif /* !TG_NO_GUI */

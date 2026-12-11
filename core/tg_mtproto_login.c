@@ -7291,6 +7291,8 @@ static void tg_chat_info_capture(tg_mtproto_tl_reader *reader,
     }
     entry->can_edit_info = can;
     entry->info_known = 1;
+    /* the owner (creator) or one with admin rights: the admin log */
+    entry->is_admin = (flags & 1UL) != 0UL || (flags & (1UL << 14)) != 0UL;
 }
 #endif
 
@@ -15506,6 +15508,641 @@ int tg_mtproto_parse_chat_invites(unsigned long constructor,
     return n;
 }
 
+/* --- 0.9 step 6: recent actions, the admin log ------------------------- */
+
+static tg_mtproto_tl_status tg_read_channel_member(
+    tg_mtproto_tl_reader *reader, unsigned long *id_hi,
+    unsigned long *id_lo, int *role, unsigned long *rights,
+    unsigned long *until, char *rank, unsigned long rank_size);
+
+/* channels.getAdminLog#33ddf480 flags:# channel:InputChannel q:string
+   events_filter:flags.0?channelAdminLogEventsFilter#ea107ae4
+   admins:flags.1?Vector<InputUser> max_id:long min_id:long limit:int */
+tg_mtproto_tl_status tg_mtproto_build_admin_log(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, const char *query_utf8,
+    unsigned long filter, unsigned long max_id_hi, unsigned long max_id_lo,
+    unsigned long limit)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || limit == 0UL || limit > 100UL) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0x33ddf480UL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, filter != 0UL ? 1UL : 0UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_input_channel(writer, id_hi, id_lo, hash_hi,
+                                        hash_lo);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_string(writer, query_utf8 != 0 ? query_utf8 : "");
+    }
+    if (status == TG_MTPROTO_TL_OK && filter != 0UL) {
+        status = tg_mtproto_tl_write_u32(writer, 0xea107ae4UL);
+        if (status == TG_MTPROTO_TL_OK) {
+            status = tg_mtproto_tl_write_u32(writer, filter);
+        }
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, max_id_hi, max_id_lo);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, 0UL, 0UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, limit);
+    }
+    return status;
+}
+
+/* A UTF-8 string cut to the buffer on a character's edge. */
+static void tg_admin_text(char *dst, unsigned long size, const char *src)
+{
+    unsigned long n = 0UL;
+
+    while (src[n] != '\0' && n + 1UL < size) {
+        ++n;
+    }
+    if (src[n] != '\0') {
+        while (n > 0UL && ((unsigned char)src[n] & 0xc0U) == 0x80U) {
+            --n; /* back to the start of the cut character */
+        }
+    }
+    memcpy(dst, src, n);
+    dst[n] = '\0';
+    while (n > 0UL && (dst[n - 1UL] == '\n' || dst[n - 1UL] == '\r')) {
+        dst[--n] = '\0';
+    }
+    for (n = 0UL; dst[n] != '\0'; ++n) {
+        if (dst[n] == '\n' || dst[n] == '\r' || dst[n] == '\t') {
+            dst[n] = ' '; /* one line in the log */
+        }
+    }
+}
+
+static tg_mtproto_tl_status tg_admin_string(tg_mtproto_tl_reader *r,
+                                            char *dst, unsigned long size)
+{
+    static char whole[256];
+
+    if (tg_read_string_copy_cut(r, whole, sizeof(whole), 0) !=
+        TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (dst != 0) {
+        tg_admin_text(dst, size, whole);
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+static tg_mtproto_tl_status tg_admin_bool(tg_mtproto_tl_reader *r, int *on)
+{
+    unsigned long v;
+
+    if (tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK ||
+        (v != 0x997275b5UL && v != 0xbc799737UL)) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    *on = v == 0x997275b5UL;
+    return TG_MTPROTO_TL_OK;
+}
+
+/* A Message: its text (or what stands for its media) into the event. */
+static tg_mtproto_tl_status tg_admin_message(tg_mtproto_tl_reader *r,
+                                             tg_mtproto_admin_event *e,
+                                             int keep)
+{
+    static tg_mtproto_message_text msg; /* big: off the stack */
+
+    memset(&msg, 0, sizeof(msg));
+    if (tg_read_common_message_text(r, &msg, 0, 0) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (keep) {
+        tg_admin_text(e->text, sizeof(e->text), msg.text);
+        e->on = (msg.flags & (1UL << 24)) != 0UL; /* pinned */
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+/* A ChannelParticipant: who, and their role (-1 one who left). */
+static tg_mtproto_tl_status tg_admin_member(tg_mtproto_tl_reader *r,
+                                            tg_mtproto_admin_event *e,
+                                            long *role)
+{
+    unsigned long hi = 0UL;
+    unsigned long lo = 0UL;
+    unsigned long rights;
+    unsigned long until;
+    int got = -1;
+
+    if (tg_read_channel_member(r, &hi, &lo, &got, &rights, &until, 0, 0UL) !=
+        TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (hi != 0UL || lo != 0UL) {
+        e->target_hi = hi;
+        e->target_lo = lo;
+    }
+    *role = got;
+    return TG_MTPROTO_TL_OK;
+}
+
+/* PeerColor: peerColor#b54b5acf flags color:.0?int bg_emoji:.1?long */
+static tg_mtproto_tl_status tg_admin_skip_color(tg_mtproto_tl_reader *r)
+{
+    unsigned long ctor;
+    unsigned long flags;
+    unsigned long v;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
+        ctor != 0xb54b5acfUL ||
+        tg_mtproto_tl_read_u32(r, &flags) != TG_MTPROTO_TL_OK ||
+        ((flags & 1UL) != 0UL &&
+         tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) ||
+        ((flags & 2UL) != 0UL &&
+         tg_mtproto_tl_read_u64(r, &v, &v) != TG_MTPROTO_TL_OK)) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+/* EmojiStatus: empty, emojiStatus#e7ff068a, emojiStatusCollectible */
+static tg_mtproto_tl_status tg_admin_skip_status(tg_mtproto_tl_reader *r)
+{
+    unsigned long ctor;
+    unsigned long flags;
+    unsigned long v;
+    int i;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (ctor == 0x2de11aaeUL) {
+        return TG_MTPROTO_TL_OK;
+    }
+    if (tg_mtproto_tl_read_u32(r, &flags) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u64(r, &v, &v) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (ctor == 0x7184603bUL) {
+        /* document_id title slug pattern_document_id and four colours */
+        if (tg_mtproto_tl_read_u64(r, &v, &v) != TG_MTPROTO_TL_OK ||
+            tg_skip_string(r) != TG_MTPROTO_TL_OK ||
+            tg_skip_string(r) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u64(r, &v, &v) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        for (i = 0; i < 4; ++i) {
+            if (tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+        }
+    } else if (ctor != 0xe7ff068aUL) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if ((flags & 1UL) != 0UL &&
+        tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+/* groupCallParticipantVideo#67753ac8 flags endpoint source_groups
+   audio_source:flags.1?int; groupCallParticipantVideoSourceGroup#dcb118b7
+   semantics sources:Vector<int> */
+static tg_mtproto_tl_status tg_admin_skip_call_video(tg_mtproto_tl_reader *r)
+{
+    unsigned long ctor;
+    unsigned long flags;
+    unsigned long count;
+    unsigned long i;
+    unsigned long v;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
+        ctor != 0x67753ac8UL ||
+        tg_mtproto_tl_read_u32(r, &flags) != TG_MTPROTO_TL_OK ||
+        tg_skip_string(r) != TG_MTPROTO_TL_OK ||
+        tg_read_vector_count(r, &count) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    for (i = 0UL; i < count; ++i) {
+        if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
+            ctor != 0xdcb118b7UL || tg_skip_string(r) != TG_MTPROTO_TL_OK ||
+            tg_skip_int_vector(r) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+    }
+    if ((flags & 2UL) != 0UL &&
+        tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+/* groupCallParticipant#eba636fe: the one muted, unmuted or turned down */
+static tg_mtproto_tl_status tg_admin_call_member(tg_mtproto_tl_reader *r,
+                                                 tg_mtproto_admin_event *e)
+{
+    unsigned long ctor;
+    unsigned long flags;
+    unsigned long v;
+    tg_mtproto_dialog_peer peer;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
+        ctor != 0xeba636feUL ||
+        tg_mtproto_tl_read_u32(r, &flags) != TG_MTPROTO_TL_OK ||
+        tg_read_peer_ref(r, &peer) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK || /* date */
+        ((flags & (1UL << 3)) != 0UL &&
+         tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) ||
+        tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK || /* source */
+        ((flags & (1UL << 7)) != 0UL &&
+         tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) ||
+        ((flags & (1UL << 11)) != 0UL &&
+         tg_skip_string(r) != TG_MTPROTO_TL_OK) ||
+        ((flags & (1UL << 13)) != 0UL &&
+         tg_mtproto_tl_read_u64(r, &v, &v) != TG_MTPROTO_TL_OK) ||
+        ((flags & (1UL << 6)) != 0UL &&
+         tg_admin_skip_call_video(r) != TG_MTPROTO_TL_OK) ||
+        ((flags & (1UL << 14)) != 0UL &&
+         tg_admin_skip_call_video(r) != TG_MTPROTO_TL_OK)) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (peer.peer_constructor == TG_PEER_USER_CONSTRUCTOR) {
+        e->target_hi = peer.id_hi;
+        e->target_lo = peer.id_lo;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+/* wallPaperSettings#372efcd0 flags colours:.0/.4/.5/.6 intensity:.3
+   rotation:.4 emoticon:.7?string */
+static tg_mtproto_tl_status tg_admin_skip_paper_settings(
+    tg_mtproto_tl_reader *r)
+{
+    unsigned long ctor;
+    unsigned long flags;
+    unsigned long v;
+    static const unsigned long ints[6] = { 1UL, 16UL, 32UL, 64UL, 8UL, 16UL };
+    int i;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
+        ctor != 0x372efcd0UL ||
+        tg_mtproto_tl_read_u32(r, &flags) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    for (i = 0; i < 6; ++i) {
+        if ((flags & ints[i]) != 0UL &&
+            tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+    }
+    if ((flags & (1UL << 7)) != 0UL && tg_skip_string(r) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+/* wallPaper#a437c3ed id flags access_hash slug document settings:.2,
+   wallPaperNoFile#e0804116 id flags settings:.2 */
+static tg_mtproto_tl_status tg_admin_skip_paper(tg_mtproto_tl_reader *r)
+{
+    static tg_mtproto_document_meta doc; /* only walked past */
+    static tg_mtproto_photo_meta thumb;
+    unsigned long ctor;
+    unsigned long flags;
+    unsigned long v;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
+        (ctor != 0xa437c3edUL && ctor != 0xe0804116UL) ||
+        tg_mtproto_tl_read_u64(r, &v, &v) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(r, &flags) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (ctor == 0xa437c3edUL &&
+        (tg_mtproto_tl_read_u64(r, &v, &v) != TG_MTPROTO_TL_OK ||
+         tg_skip_string(r) != TG_MTPROTO_TL_OK ||
+         tg_mtproto_read_document(r, &doc, &thumb) != TG_MTPROTO_TL_OK)) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if ((flags & 4UL) != 0UL &&
+        tg_admin_skip_paper_settings(r) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+/* An ExportedChatInvite: the link, when it is one. */
+static tg_mtproto_tl_status tg_admin_invite(tg_mtproto_tl_reader *r,
+                                            tg_mtproto_admin_event *e)
+{
+    static tg_mtproto_invite one;
+    unsigned long ctor;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (ctor == 0xed107ab7UL) {
+        return TG_MTPROTO_TL_OK; /* chatInvitePublicJoinRequests */
+    }
+    memset(&one, 0, sizeof(one));
+    if (ctor != 0xa22cbd96UL ||
+        tg_read_chat_invite(r, &one) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (e != 0) {
+        tg_admin_text(e->text, sizeof(e->text), one.link);
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+static tg_mtproto_tl_status tg_admin_topic(tg_mtproto_tl_reader *r,
+                                           tg_mtproto_admin_event *e)
+{
+    static tg_mtproto_forum_topic topic;
+    unsigned long ctor;
+    unsigned long v;
+    int whole = 0;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (ctor == 0x023f109bUL) { /* forumTopicDeleted id */
+        return tg_mtproto_tl_read_u32(r, &v);
+    }
+    memset(&topic, 0, sizeof(topic));
+    if (ctor != 0x71701da9UL ||
+        tg_read_forum_topic(r, &topic, &whole) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (e != 0) {
+        tg_admin_text(e->text, sizeof(e->text), topic.title);
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+/* One action's fields, what a line needs kept in e. 0 walked, -1 one
+   this reader cannot walk (the page ends there). */
+static int tg_admin_action(tg_mtproto_tl_reader *r, unsigned long a,
+                           tg_mtproto_admin_event *e)
+{
+    static tg_mtproto_photo_meta photo; /* only walked past */
+    static tg_reactions_allowed reactions;
+    unsigned long v;
+    unsigned long hi = 0UL;
+    unsigned long lo = 0UL;
+    long role;
+    int ok;
+
+    switch (a) {
+    case 0xe6dfb825UL: /* ChangeTitle prev new */
+    case 0x55188a2eUL: /* ChangeAbout */
+    case 0x6a4afc38UL: /* ChangeUsername */
+        ok = tg_admin_string(r, 0, 0UL) == TG_MTPROTO_TL_OK &&
+             tg_admin_string(r, e->text, sizeof(e->text)) ==
+                 TG_MTPROTO_TL_OK;
+        break;
+    case 0x434bd2afUL: /* ChangePhoto prev new */
+        memset(&photo, 0, sizeof(photo));
+        ok = tg_mtproto_read_photo(r, &photo) == TG_MTPROTO_TL_OK;
+        memset(&photo, 0, sizeof(photo));
+        ok = ok && tg_mtproto_read_photo(r, &photo) == TG_MTPROTO_TL_OK;
+        e->on = ok && photo.has_photo;
+        break;
+    case 0x1b7907aeUL: /* ToggleInvites */
+    case 0x26ae0971UL: /* ToggleSignatures */
+    case 0x5f5c95f1UL: /* TogglePreHistoryHidden */
+    case 0x56d6a247UL: /* ToggleGroupCallSetting join_muted */
+    case 0xcb2ac766UL: /* ToggleNoForwards */
+    case 0x02cc6383UL: /* ToggleForum */
+    case 0x64f36dfcUL: /* ToggleAntiSpam */
+    case 0x60a79c79UL: /* ToggleSignatureProfiles */
+    case 0xc517f77eUL: /* ToggleAutotranslation */
+        ok = tg_admin_bool(r, &e->on) == TG_MTPROTO_TL_OK;
+        break;
+    case 0xe9e82c18UL: /* UpdatePinned message */
+    case 0x42e047bbUL: /* DeleteMessage */
+    case 0x8f079643UL: /* StopPoll */
+    case 0x278f2868UL: /* SendMessage */
+        ok = tg_admin_message(r, e, 1) == TG_MTPROTO_TL_OK;
+        break;
+    case 0x709b2405UL: /* EditMessage prev new */
+        ok = tg_admin_message(r, e, 0) == TG_MTPROTO_TL_OK &&
+             tg_admin_message(r, e, 1) == TG_MTPROTO_TL_OK;
+        break;
+    case 0x183040d3UL: /* ParticipantJoin */
+    case 0xf89777f2UL: /* ParticipantLeave */
+        ok = 1;
+        break;
+    case 0xe31c34d8UL: /* ParticipantInvite participant */
+        ok = tg_admin_member(r, e, &role) == TG_MTPROTO_TL_OK;
+        break;
+    case 0xe6d83d7eUL: /* ParticipantToggleBan prev new */
+    case 0xd5676710UL: /* ParticipantToggleAdmin prev new */
+    case 0x64642db3UL: /* ParticipantSubExtend prev new */
+        ok = tg_admin_member(r, e, &e->before) == TG_MTPROTO_TL_OK &&
+             tg_admin_member(r, e, &e->after) == TG_MTPROTO_TL_OK;
+        break;
+    case 0xb1c3caa7UL: /* ChangeStickerSet prev new */
+    case 0x46d840abUL: /* ChangeEmojiStickerSet */
+        ok = tg_skip_input_sticker_set(r) == TG_MTPROTO_TL_OK &&
+             tg_skip_input_sticker_set(r) == TG_MTPROTO_TL_OK;
+        break;
+    case 0x2df5fc0aUL: /* DefaultBannedRights prev new */
+        ok = tg_mtproto_tl_read_u32(r, &v) == TG_MTPROTO_TL_OK &&
+             v == 0x9f120418UL &&
+             tg_mtproto_tl_read_u64(r, &hi, &lo) == TG_MTPROTO_TL_OK &&
+             tg_mtproto_tl_read_u32(r, &v) == TG_MTPROTO_TL_OK &&
+             v == 0x9f120418UL &&
+             tg_mtproto_tl_read_u64(r, &hi, &lo) == TG_MTPROTO_TL_OK;
+        break;
+    case 0x050c7ac8UL: /* ChangeLinkedChat prev new */
+        ok = tg_mtproto_tl_read_u64(r, &hi, &lo) == TG_MTPROTO_TL_OK &&
+             tg_mtproto_tl_read_u64(r, &hi, &lo) == TG_MTPROTO_TL_OK;
+        e->on = ok && (hi != 0UL || lo != 0UL);
+        break;
+    case 0x0e6b76aeUL: /* ChangeLocation prev new */
+        ok = tg_skip_channel_location(r) == TG_MTPROTO_TL_OK &&
+             tg_skip_channel_location(r) == TG_MTPROTO_TL_OK;
+        break;
+    case 0x53909779UL: /* ToggleSlowMode prev new */
+    case 0x6e941a38UL: /* ChangeHistoryTTL prev new */
+        ok = tg_mtproto_tl_read_u32(r, &hi) == TG_MTPROTO_TL_OK &&
+             tg_mtproto_tl_read_u32(r, &lo) == TG_MTPROTO_TL_OK;
+        e->before = (long)hi;
+        e->after = (long)lo;
+        break;
+    case 0x23209745UL: /* StartGroupCall call */
+    case 0xdb9f9140UL: /* DiscardGroupCall */
+        ok = tg_skip_input_group_call(r) == TG_MTPROTO_TL_OK;
+        break;
+    case 0xf92424d2UL: /* ParticipantMute participant */
+    case 0xe64429c0UL: /* ParticipantUnmute */
+    case 0x3e7f6847UL: /* ParticipantVolume */
+        ok = tg_admin_call_member(r, e) == TG_MTPROTO_TL_OK;
+        break;
+    case 0xfe9fc158UL: /* ParticipantJoinByInvite flags invite */
+        ok = tg_mtproto_tl_read_u32(r, &v) == TG_MTPROTO_TL_OK &&
+             tg_admin_invite(r, e) == TG_MTPROTO_TL_OK;
+        break;
+    case 0x5a50fca4UL: /* ExportedInviteDelete invite */
+    case 0x410a134eUL: /* ExportedInviteRevoke */
+        ok = tg_admin_invite(r, e) == TG_MTPROTO_TL_OK;
+        break;
+    case 0xe90ebb59UL: /* ExportedInviteEdit prev new */
+        ok = tg_admin_invite(r, 0) == TG_MTPROTO_TL_OK &&
+             tg_admin_invite(r, e) == TG_MTPROTO_TL_OK;
+        break;
+    case 0xafb6144aUL: /* ParticipantJoinByRequest invite approved_by */
+        ok = tg_admin_invite(r, 0) == TG_MTPROTO_TL_OK &&
+             tg_mtproto_tl_read_u64(r, &e->target_hi, &e->target_lo) ==
+                 TG_MTPROTO_TL_OK;
+        break;
+    case 0xbe4e0ef8UL: /* ChangeAvailableReactions prev new */
+        ok = tg_read_chat_reactions(r, &reactions) == TG_MTPROTO_TL_OK &&
+             tg_read_chat_reactions(r, &reactions) == TG_MTPROTO_TL_OK;
+        break;
+    case 0xf04fb3a9UL: /* ChangeUsernames prev new */
+        ok = tg_skip_string_vector(r) == TG_MTPROTO_TL_OK &&
+             tg_skip_string_vector(r) == TG_MTPROTO_TL_OK;
+        break;
+    case 0x58707d28UL: /* CreateTopic topic */
+    case 0xae168909UL: /* DeleteTopic */
+        ok = tg_admin_topic(r, e) == TG_MTPROTO_TL_OK;
+        break;
+    case 0xf06fe208UL: /* EditTopic prev new */
+        ok = tg_admin_topic(r, 0) == TG_MTPROTO_TL_OK &&
+             tg_admin_topic(r, e) == TG_MTPROTO_TL_OK;
+        break;
+    case 0x5d8d353bUL: /* PinTopic flags prev:.0 new:.1 */
+        ok = tg_mtproto_tl_read_u32(r, &v) == TG_MTPROTO_TL_OK &&
+             ((v & 1UL) == 0UL || tg_admin_topic(r, e) == TG_MTPROTO_TL_OK);
+        if (ok && (v & 2UL) != 0UL) {
+            e->text[0] = '\0';
+            ok = tg_admin_topic(r, e) == TG_MTPROTO_TL_OK;
+        }
+        e->on = (v & 2UL) != 0UL;
+        break;
+    case 0x5796e780UL: /* ChangePeerColor prev new */
+    case 0x5e477b25UL: /* ChangeProfilePeerColor */
+        ok = tg_admin_skip_color(r) == TG_MTPROTO_TL_OK &&
+             tg_admin_skip_color(r) == TG_MTPROTO_TL_OK;
+        break;
+    case 0x31bb5d52UL: /* ChangeWallpaper prev new */
+        ok = tg_admin_skip_paper(r) == TG_MTPROTO_TL_OK &&
+             tg_admin_skip_paper(r) == TG_MTPROTO_TL_OK;
+        break;
+    case 0x3ea9feb1UL: /* ChangeEmojiStatus prev new */
+        ok = tg_admin_skip_status(r) == TG_MTPROTO_TL_OK &&
+             tg_admin_skip_status(r) == TG_MTPROTO_TL_OK;
+        break;
+    default:
+        return -1;
+    }
+    return ok ? 0 : -1;
+}
+
+/* channels.adminLogResults#ed8af74d events chats users: the events read
+   in order (an action of a newer layer ends the page there, marked
+   partial), and the names of the people they name. */
+int tg_mtproto_parse_admin_log(unsigned long constructor,
+                               const unsigned char *body,
+                               unsigned long body_length,
+                               tg_mtproto_admin_log *out)
+{
+    tg_mtproto_tl_reader reader;
+    unsigned long count;
+    unsigned long i;
+    unsigned long ctor;
+    unsigned long v;
+    int k;
+
+    if (body == 0 || out == 0) {
+        return -1;
+    }
+    memset(out, 0, sizeof(*out));
+    if (constructor != 0xed8af74dUL) {
+        return 0;
+    }
+    tg_mtproto_tl_reader_init(&reader, body, body_length);
+    if (tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    for (i = 0UL; i < count; ++i) {
+        tg_mtproto_admin_event *e;
+
+        if (out->count >= TG_MTPROTO_ADMIN_LOG_MAX) {
+            out->partial = 1;
+            break;
+        }
+        e = &out->events[out->count];
+        memset(e, 0, sizeof(*e));
+        if (tg_mtproto_tl_read_u32(&reader, &ctor) != TG_MTPROTO_TL_OK ||
+            ctor != 0x1fad68cdUL ||
+            tg_mtproto_tl_read_u64(&reader, &e->id_hi, &e->id_lo) !=
+                TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(&reader, &e->date) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u64(&reader, &e->actor_hi, &e->actor_lo) !=
+                TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(&reader, &e->action) != TG_MTPROTO_TL_OK) {
+            out->partial = 1;
+            break;
+        }
+        if (tg_admin_action(&reader, e->action, e) != 0) {
+            out->partial = 1;
+            out->stop_hi = e->id_hi;
+            out->stop_lo = e->id_lo;
+            break;
+        }
+        ++out->count;
+    }
+    /* the names: every user after the events (as the members list) */
+    for (v = reader.offset; v + 20UL <= body_length; v += 4UL) {
+        tg_mtproto_tl_reader user_reader;
+        tg_mtproto_user_summary user;
+        tg_mtproto_admin_name *n;
+
+        if (out->names_count >= TG_MTPROTO_ADMIN_NAMES_MAX) {
+            break;
+        }
+        if (tg_read_u32_le(body + v) != TG_USER_CONSTRUCTOR) {
+            continue;
+        }
+        tg_mtproto_tl_reader_init(&user_reader, body + v, body_length - v);
+        if (tg_read_user_leading_from_reader(&user_reader, &user) !=
+            TG_MTPROTO_TL_OK) {
+            continue;
+        }
+        for (k = 0; k < out->names_count; ++k) {
+            if (out->names[k].id_hi == user.id_hi &&
+                out->names[k].id_lo == user.id_lo) {
+                break;
+            }
+        }
+        if (k < out->names_count) {
+            continue;
+        }
+        n = &out->names[out->names_count++];
+        n->id_hi = user.id_hi;
+        n->id_lo = user.id_lo;
+        if (user.last_name[0] != '\0' && user.first_name[0] != '\0') {
+            static char both[200];
+
+            sprintf(both, "%.96s %.96s", user.first_name, user.last_name);
+            tg_admin_text(n->name, sizeof(n->name), both);
+        } else {
+            tg_admin_text(n->name, sizeof(n->name),
+                          user.first_name[0] != '\0' ? user.first_name
+                                                     : user.last_name);
+        }
+    }
+    return 1;
+}
+
 /* The description in messages.chatFull#e5d7d19c full_chat:ChatFull ...:
    channelFull#e4e0b29d flags:# flags2:# id:long about:string ... or
    chatFull#2633421b flags:# id:long about:string ... `body` starts at
@@ -20982,6 +21619,56 @@ static int tg_members_self_test(void)
                  pcache.entries[0].access_hash_lo == 51UL &&
                  pcache.entries[1].member_until == 701UL &&
                  strcmp(pcache.entries[1].title, "Bob") == 0;
+        }
+        /* 0.9 step 6: the admin log asked with a filter and words, and a
+           page read: a new name, slow mode at 30 s, then an action of a
+           newer layer that ends the page, and the two people's names */
+        {
+            static tg_mtproto_admin_log log;
+
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok && tg_mtproto_build_admin_log(&w, 0UL, 5UL, 0UL, 6UL, "x",
+                                                  0x800UL, 0UL, 7UL, 15UL) ==
+                           TG_MTPROTO_TL_OK &&
+                 w.length == 60UL && tg_read_u32_le(buf) == 0x33ddf480UL &&
+                 tg_read_u32_le(buf + 4) == 1UL &&
+                 tg_read_u32_le(buf + 32) == 0xea107ae4UL &&
+                 tg_read_u32_le(buf + 36) == 0x800UL &&
+                 tg_read_u32_le(buf + 40) == 7UL &&
+                 tg_read_u32_le(buf + 56) == 15UL;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok && tg_mtproto_build_admin_log(&w, 0UL, 5UL, 0UL, 6UL, "",
+                                                  0UL, 0UL, 0UL, 15UL) ==
+                           TG_MTPROTO_TL_OK &&
+                 w.length == 52UL && tg_read_u32_le(buf + 4) == 0UL;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            W32(TG_VECTOR_CONSTRUCTOR); W32(3UL);
+            W32(0x1fad68cdUL); W64(0UL, 100UL); W32(1000UL); W64(0UL, 41UL);
+            W32(0xe6dfb825UL); WSTR("Old"); WSTR("New name");
+            W32(0x1fad68cdUL); W64(0UL, 99UL); W32(999UL); W64(0UL, 42UL);
+            W32(0x53909779UL); W32(0UL); W32(30UL);
+            W32(0x1fad68cdUL); W64(0UL, 98UL); W32(998UL); W64(0UL, 41UL);
+            W32(0x12345678UL); W32(1UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+            W32(TG_USER_CONSTRUCTOR); W32(1UL | 2UL); W32(0UL);
+            W64(0UL, 41UL); W64(0UL, 51UL); WSTR("Ann");
+            W32(TG_USER_CONSTRUCTOR); W32(1UL | 2UL); W32(0UL);
+            W64(0UL, 42UL); W64(0UL, 52UL); WSTR("Bob");
+            ok = ok &&
+                 tg_mtproto_parse_admin_log(0xed8af74dUL, buf, w.length,
+                                            &log) == 1 &&
+                 log.count == 2 && log.partial && log.stop_lo == 98UL &&
+                 log.events[0].action == 0xe6dfb825UL &&
+                 strcmp(log.events[0].text, "New name") == 0 &&
+                 log.events[0].date == 1000UL &&
+                 log.events[0].actor_lo == 41UL &&
+                 log.events[1].after == 30L && log.events[1].before == 0L &&
+                 log.names_count == 2 &&
+                 strcmp(log.names[0].name, "Ann") == 0 &&
+                 log.names[1].id_lo == 42UL &&
+                 tg_mtproto_parse_admin_log(0x12345678UL, buf, w.length,
+                                            &log) == 0;
         }
         /* the picture before: the history asked, the old one set again */
         tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));

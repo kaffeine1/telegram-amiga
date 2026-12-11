@@ -1336,6 +1336,14 @@ MSG_RQ_ACCEPT_ALL_CANCEL (701//)
 Accept all|Cancel
 MSG_RQ_DECLINE_ALL_CANCEL (702//)
 Decline all|Cancel
+MSG_RQ_RECENT_ACTIONS (703//)
+Recent actions
+MSG_RQ_LOG_BUTTONS_MORE (704//)
+Older|Filters...|Search...|Close
+MSG_RQ_LOG_BUTTONS_START (705//)
+Newest|Filters...|Search...|Close
+MSG_RQ_LOG_BUTTONS (706//)
+Filters...|Search...|Close
 ; --- About, Support and Help (800-849) --------------------------------------
 MSG_ABOUT_TITLE (800//)
 About Amigram
@@ -1799,6 +1807,192 @@ MSG_W_COPY (1082//)
 Copy
 MSG_W_CLOSE (1083//)
 Close
+MSG_W_RECENT_ACTIONS_IN_S (1084//)
+Recent actions in %s
+MSG_W_LOG_ONLY_SOME (1085//)
+Only the kinds chosen in Filters.
+MSG_W_LOG_LOOKING_FOR_S (1086//)
+Looking for: %s
+MSG_W_NO_RECENT_ACTIONS (1087//)
+No actions in the last 48 hours.
+MSG_W_NO_OLDER_ACTIONS (1088//)
+No older actions.
+MSG_W_LOG_UNREADABLE (1089//)
+Further on is an action of a kind this version cannot show.
+MSG_W_LOG_FILTERS (1090//)
+Filters
+MSG_W_LOG_SHOW_WHICH (1091//)
+Which actions to show:
+MSG_W_LOG_F_JOIN (1092//)
+People who joined or left
+MSG_W_LOG_F_BANS (1093//)
+Removed and restricted members
+MSG_W_LOG_F_ADMINS (1094//)
+Admins named and dismissed
+MSG_W_LOG_F_INFO (1095//)
+Name, picture, description, link
+MSG_W_LOG_F_SETTINGS (1096//)
+Settings
+MSG_W_LOG_F_PINNED (1097//)
+Pinned messages
+MSG_W_LOG_F_EDITED (1098//)
+Edited messages
+MSG_W_LOG_F_DELETED (1099//)
+Deleted messages
+MSG_W_LOG_F_INVITES (1100//)
+Invite links
+MSG_W_LOG_F_CALLS (1101//)
+Calls
+MSG_W_LOG_F_OTHER (1102//)
+Messages sent, topics, subscriptions
+MSG_W_LOG_SEARCH (1103//)
+Search the actions
+MSG_W_LOG_SEARCH_INFO (1104//)
+Words to look for (none: every action):
+MSG_W_LOG_WORDS (1105//)
+Words
+MSG_W_LOG_FIND (1106//)
+Search
+MSG_W_E_TITLE_S (1107//)
+changed the name to \"%s\"
+MSG_W_E_ABOUT (1108//)
+changed the description
+MSG_W_E_LINK_S (1109//)
+set the public link t.me/%s
+MSG_W_E_LINK_OFF (1110//)
+took the public link away
+MSG_W_E_LINKS (1111//)
+changed the public links
+MSG_W_E_PHOTO (1112//)
+changed the picture
+MSG_W_E_PHOTO_OFF (1113//)
+took the picture away
+MSG_W_E_INVITES_ON (1114//)
+let members add people
+MSG_W_E_INVITES_OFF (1115//)
+stopped members adding people
+MSG_W_E_SIGN_ON (1116//)
+turned signatures on
+MSG_W_E_SIGN_OFF (1117//)
+turned signatures off
+MSG_W_E_PIN_S (1118//)
+pinned: %s
+MSG_W_E_UNPIN_S (1119//)
+unpinned: %s
+MSG_W_E_EDIT_S (1120//)
+edited a message: %s
+MSG_W_E_DELETE_S (1121//)
+deleted a message: %s
+MSG_W_E_JOINED (1122//)
+joined
+MSG_W_E_LEFT (1123//)
+left
+MSG_W_E_ADDED_S (1124//)
+added %s
+MSG_W_E_REMOVED_S (1125//)
+removed %s
+MSG_W_E_RESTRICTED_S (1126//)
+restricted %s
+MSG_W_E_LET_BACK_S (1127//)
+let %s back in
+MSG_W_E_UNRESTRICTED_S (1128//)
+lifted the restrictions on %s
+MSG_W_E_PROMOTED_S (1129//)
+made %s an admin
+MSG_W_E_RIGHTS_S (1130//)
+changed the admin rights of %s
+MSG_W_E_DISMISSED_S (1131//)
+dismissed %s as admin
+MSG_W_E_STICKERS (1132//)
+changed the sticker set
+MSG_W_E_HISTORY_HIDDEN (1133//)
+hid the history from new members
+MSG_W_E_HISTORY_SHOWN (1134//)
+showed the history to new members
+MSG_W_E_PERMISSIONS (1135//)
+changed what members may do
+MSG_W_E_POLL_S (1136//)
+stopped a poll: %s
+MSG_W_E_DISCUSSION (1137//)
+changed the discussion group
+MSG_W_E_LOCATION (1138//)
+changed the location
+MSG_W_E_SLOW_S (1139//)
+set slow mode to %s
+MSG_W_E_SLOW_OFF (1140//)
+turned slow mode off
+MSG_W_E_CALL_START (1141//)
+started a call
+MSG_W_E_CALL_END (1142//)
+ended the call
+MSG_W_E_CALL_MUTE_S (1143//)
+muted %s in the call
+MSG_W_E_CALL_UNMUTE_S (1144//)
+unmuted %s in the call
+MSG_W_E_CALL_VOLUME_S (1145//)
+changed the volume of %s
+MSG_W_E_CALL_SETTINGS (1146//)
+changed the call settings
+MSG_W_E_JOINED_LINK (1147//)
+joined with an invite link
+MSG_W_E_LINK_DELETED (1148//)
+deleted an invite link
+MSG_W_E_LINK_REVOKED_S (1149//)
+revoked the invite link %s
+MSG_W_E_LINK_EDITED (1150//)
+edited an invite link
+MSG_W_E_JOINED_ACCEPTED_S (1151//)
+joined, let in by %s
+MSG_W_E_TTL_S (1152//)
+set auto-delete to %s
+MSG_W_E_TTL_OFF (1153//)
+turned auto-delete off
+MSG_W_E_NOFWD_ON (1154//)
+stopped forwarding and saving
+MSG_W_E_NOFWD_OFF (1155//)
+allowed forwarding and saving
+MSG_W_E_SENT_S (1156//)
+wrote: %s
+MSG_W_E_REACTIONS (1157//)
+changed the reactions allowed
+MSG_W_E_FORUM_ON (1158//)
+turned topics on
+MSG_W_E_FORUM_OFF (1159//)
+turned topics off
+MSG_W_E_TOPIC_NEW_S (1160//)
+created the topic \"%s\"
+MSG_W_E_TOPIC_EDIT_S (1161//)
+changed the topic \"%s\"
+MSG_W_E_TOPIC_DEL_S (1162//)
+deleted the topic \"%s\"
+MSG_W_E_TOPIC_PIN_S (1163//)
+pinned the topic \"%s\"
+MSG_W_E_TOPIC_UNPIN (1164//)
+unpinned a topic
+MSG_W_E_ANTISPAM_ON (1165//)
+turned anti-spam on
+MSG_W_E_ANTISPAM_OFF (1166//)
+turned anti-spam off
+MSG_W_E_COLOR (1167//)
+changed the colour
+MSG_W_E_WALLPAPER (1168//)
+changed the background
+MSG_W_E_STATUS (1169//)
+changed the status
+MSG_W_E_EMOJI_SET (1170//)
+changed the emoji set
+MSG_W_E_SIGNPROF_ON (1171//)
+turned profiles in signatures on
+MSG_W_E_SIGNPROF_OFF (1172//)
+turned profiles in signatures off
+MSG_W_E_SUB_S (1173//)
+extended the subscription of %s
+MSG_W_E_AUTOTR_ON (1174//)
+turned automatic translation on
+MSG_W_E_AUTOTR_OFF (1175//)
+turned automatic translation off
+MSG_W_E_SOMEONE (1176//)
+someone
 ; --- painted texts (1300-1599) ---------------------------------------------
 MSG_G_CHOOSE_DESTINATION (1300//)
 Choose destination...
@@ -2193,6 +2387,8 @@ MSG_G_MEMBER_ACCEPT (1494//)
 Accept
 MSG_G_MEMBER_DECLINE (1495//)
 Decline
+MSG_G_RECENT_ACTIONS (1496//)
+Recent actions...
 ; --- what the session says (1600-1999) -------------------------------------
 MSG_S_LBL_PHOTO (1600//)
 [Photo]
@@ -3714,3 +3910,5 @@ MSG_ST_S_IS_IN (4049//)
 %s is in
 MSG_ST_S_TURNED_AWAY (4050//)
 %s turned away
+MSG_ST_READING_RECENT_ACTIONS (4051//)
+Reading the recent actions...

@@ -8772,6 +8772,11 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
                                                  : TG_STR(MSG_G_EDIT_GROUP);
             ids[n++] = TG_GUI_CTX_CHAT_EDIT;
         }
+        if (state->chats[state->ctx_chat - 1].is_group &&
+            state->ctx_can_log) {
+            labels[n] = TG_STR(MSG_G_RECENT_ACTIONS);
+            ids[n++] = TG_GUI_CTX_CHAT_ADMIN_LOG;
+        }
         /* A person can be put in the contacts, renamed there or taken
            out (Telegram is asked which when it is chosen), and blocked on
            Telegram, or let back in. */
@@ -12570,6 +12575,15 @@ static int tg_gui_notify_menu_self_test(void)
         puts("gui self-test: a channel one may change has no Edit channel");
         return 2;
     }
+    /* 0.9 step 6: Recent actions... after it, where one is an admin */
+    state->ctx_can_log = 1;
+    if (tg_gui_context_items(state, labels, ids) != 12 ||
+        ids[10] != TG_GUI_CTX_CHAT_ADMIN_LOG ||
+        ids[11] != TG_GUI_CTX_CHAT_LEAVE) {
+        puts("gui self-test: an admin's channel has no Recent actions");
+        return 2;
+    }
+    state->ctx_can_log = 0;
     state->chats[0].is_group = 0;
     {
         int n = tg_gui_context_items(state, labels, ids);

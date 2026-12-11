@@ -1006,6 +1006,20 @@ int tg_gui_session_invite_act(unsigned long peer_index, int what, int k,
                               unsigned long seconds, unsigned long limit,
                               int request, char *why, unsigned long why_size,
                               FILE *stream);
+/* 0.9 step 6: recent actions (the admin log) of a supergroup or channel */
+struct tg_mtproto_admin_event;
+int tg_gui_session_chat_admin_log(unsigned long peer_index);
+int tg_gui_session_admin_log_run(unsigned long peer_index,
+                                 unsigned long filter,
+                                 const char *query_latin1,
+                                 unsigned long before_hi,
+                                 unsigned long before_lo, char *why,
+                                 unsigned long why_size, FILE *stream);
+const struct tg_mtproto_admin_event *tg_gui_session_admin_event(int k);
+int tg_gui_session_admin_log_partial(unsigned long *stop_hi,
+                                     unsigned long *stop_lo);
+const char *tg_gui_session_admin_name(unsigned long hi, unsigned long lo);
+
 const struct tg_mtproto_invite *tg_gui_session_invite(int k);
 unsigned long tg_gui_session_invites_total(void);
 void tg_gui_session_when_text(unsigned long server, char *out);

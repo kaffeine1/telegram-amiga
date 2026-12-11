@@ -15994,6 +15994,379 @@ static void tg_gui_window_invites(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
     }
 }
 
+/* --- 0.9 step 6: recent actions (the admin log) ------------------------ */
+
+/* The filter switches and the channelAdminLogEventsFilter flags each
+   stands for. */
+#define TG_GUI_LOG_FILTERS 11
+static const unsigned long tg_gui_log_filter_bits[TG_GUI_LOG_FILTERS] = {
+    0x7UL,     /* join, leave, invite */
+    0x78UL,    /* ban, unban, kick, unkick */
+    0x180UL,   /* promote, demote */
+    0x200UL,   /* info */
+    0x400UL,   /* settings */
+    0x800UL,   /* pinned */
+    0x1000UL,  /* edit */
+    0x2000UL,  /* delete */
+    0x8000UL,  /* invites */
+    0x4000UL,  /* group calls */
+    0x70000UL  /* send, forums, subscriptions */
+};
+
+/* A person the page names, as the window shows names. */
+static void tg_gui_log_name(char *out, unsigned long size, unsigned long hi,
+                            unsigned long lo)
+{
+    const char *utf8 = tg_gui_session_admin_name(hi, lo);
+
+    if (utf8[0] == '\0') {
+        tg_gui_window_copy(out, size, TG_STR(MSG_W_E_SOMEONE));
+        return;
+    }
+    tg_gui_driver_text_from_utf8(out, (unsigned long)size, utf8);
+}
+
+/* What an event did, after the name of who did it. */
+static void tg_gui_log_what(char *out, unsigned long size,
+                            const tg_mtproto_admin_event *e)
+{
+    static char text[96];
+    static char whom[64];
+    const char *with = 0;  /* a format with %s */
+    const char *plain = 0; /* a text as it is */
+    const char *arg = text;
+    int on = e->on;
+
+    tg_gui_driver_text_from_utf8(text, sizeof(text), e->text);
+    tg_gui_log_name(whom, sizeof(whom), e->target_hi, e->target_lo);
+    switch (e->action) {
+    case 0xe6dfb825UL: with = TG_STR(MSG_W_E_TITLE_S); break;
+    case 0x55188a2eUL: plain = TG_STR(MSG_W_E_ABOUT); break;
+    case 0x6a4afc38UL:
+        if (text[0] != '\0') {
+            with = TG_STR(MSG_W_E_LINK_S);
+        } else {
+            plain = TG_STR(MSG_W_E_LINK_OFF);
+        }
+        break;
+    case 0xf04fb3a9UL: plain = TG_STR(MSG_W_E_LINKS); break;
+    case 0x434bd2afUL:
+        plain = on ? TG_STR(MSG_W_E_PHOTO) : TG_STR(MSG_W_E_PHOTO_OFF);
+        break;
+    case 0x1b7907aeUL:
+        plain = on ? TG_STR(MSG_W_E_INVITES_ON) : TG_STR(MSG_W_E_INVITES_OFF);
+        break;
+    case 0x26ae0971UL:
+        plain = on ? TG_STR(MSG_W_E_SIGN_ON) : TG_STR(MSG_W_E_SIGN_OFF);
+        break;
+    case 0xe9e82c18UL:
+        with = on ? TG_STR(MSG_W_E_PIN_S) : TG_STR(MSG_W_E_UNPIN_S);
+        break;
+    case 0x709b2405UL: with = TG_STR(MSG_W_E_EDIT_S); break;
+    case 0x42e047bbUL: with = TG_STR(MSG_W_E_DELETE_S); break;
+    case 0x183040d3UL: plain = TG_STR(MSG_W_E_JOINED); break;
+    case 0xf89777f2UL: plain = TG_STR(MSG_W_E_LEFT); break;
+    case 0xe31c34d8UL: with = TG_STR(MSG_W_E_ADDED_S); arg = whom; break;
+    case 0xe6d83d7eUL: /* ToggleBan: by the roles before and after */
+        arg = whom;
+        with = e->after == TG_MTPROTO_ROLE_REMOVED
+                   ? TG_STR(MSG_W_E_REMOVED_S)
+               : e->after == TG_MTPROTO_ROLE_RESTRICTED
+                   ? TG_STR(MSG_W_E_RESTRICTED_S)
+               : e->before == TG_MTPROTO_ROLE_REMOVED
+                   ? TG_STR(MSG_W_E_LET_BACK_S)
+                   : TG_STR(MSG_W_E_UNRESTRICTED_S);
+        break;
+    case 0xd5676710UL: /* ToggleAdmin */
+        arg = whom;
+        with = (e->after == TG_MTPROTO_ROLE_ADMIN ||
+                e->after == TG_MTPROTO_ROLE_OWNER)
+                   ? ((e->before == TG_MTPROTO_ROLE_ADMIN ||
+                       e->before == TG_MTPROTO_ROLE_OWNER)
+                          ? TG_STR(MSG_W_E_RIGHTS_S)
+                          : TG_STR(MSG_W_E_PROMOTED_S))
+                   : TG_STR(MSG_W_E_DISMISSED_S);
+        break;
+    case 0x64642db3UL: with = TG_STR(MSG_W_E_SUB_S); arg = whom; break;
+    case 0xb1c3caa7UL: plain = TG_STR(MSG_W_E_STICKERS); break;
+    case 0x46d840abUL: plain = TG_STR(MSG_W_E_EMOJI_SET); break;
+    case 0x5f5c95f1UL:
+        plain = on ? TG_STR(MSG_W_E_HISTORY_HIDDEN)
+                   : TG_STR(MSG_W_E_HISTORY_SHOWN);
+        break;
+    case 0x2df5fc0aUL: plain = TG_STR(MSG_W_E_PERMISSIONS); break;
+    case 0x8f079643UL: with = TG_STR(MSG_W_E_POLL_S); break;
+    case 0x050c7ac8UL: plain = TG_STR(MSG_W_E_DISCUSSION); break;
+    case 0x0e6b76aeUL: plain = TG_STR(MSG_W_E_LOCATION); break;
+    case 0x53909779UL:
+    case 0x6e941a38UL:
+        if (e->after <= 0L) {
+            plain = e->action == 0x53909779UL ? TG_STR(MSG_W_E_SLOW_OFF)
+                                              : TG_STR(MSG_W_E_TTL_OFF);
+        } else {
+            tg_gui_window_seconds_text(text, sizeof(text),
+                                       (unsigned long)e->after);
+            with = e->action == 0x53909779UL ? TG_STR(MSG_W_E_SLOW_S)
+                                             : TG_STR(MSG_W_E_TTL_S);
+        }
+        break;
+    case 0x23209745UL: plain = TG_STR(MSG_W_E_CALL_START); break;
+    case 0xdb9f9140UL: plain = TG_STR(MSG_W_E_CALL_END); break;
+    case 0xf92424d2UL: with = TG_STR(MSG_W_E_CALL_MUTE_S); arg = whom; break;
+    case 0xe64429c0UL:
+        with = TG_STR(MSG_W_E_CALL_UNMUTE_S);
+        arg = whom;
+        break;
+    case 0x3e7f6847UL:
+        with = TG_STR(MSG_W_E_CALL_VOLUME_S);
+        arg = whom;
+        break;
+    case 0x56d6a247UL: plain = TG_STR(MSG_W_E_CALL_SETTINGS); break;
+    case 0xfe9fc158UL: plain = TG_STR(MSG_W_E_JOINED_LINK); break;
+    case 0x5a50fca4UL: plain = TG_STR(MSG_W_E_LINK_DELETED); break;
+    case 0x410a134eUL: with = TG_STR(MSG_W_E_LINK_REVOKED_S); break;
+    case 0xe90ebb59UL: plain = TG_STR(MSG_W_E_LINK_EDITED); break;
+    case 0xafb6144aUL:
+        with = TG_STR(MSG_W_E_JOINED_ACCEPTED_S);
+        arg = whom;
+        break;
+    case 0xcb2ac766UL:
+        plain = on ? TG_STR(MSG_W_E_NOFWD_ON) : TG_STR(MSG_W_E_NOFWD_OFF);
+        break;
+    case 0x278f2868UL: with = TG_STR(MSG_W_E_SENT_S); break;
+    case 0xbe4e0ef8UL: plain = TG_STR(MSG_W_E_REACTIONS); break;
+    case 0x02cc6383UL:
+        plain = on ? TG_STR(MSG_W_E_FORUM_ON) : TG_STR(MSG_W_E_FORUM_OFF);
+        break;
+    case 0x58707d28UL: with = TG_STR(MSG_W_E_TOPIC_NEW_S); break;
+    case 0xf06fe208UL: with = TG_STR(MSG_W_E_TOPIC_EDIT_S); break;
+    case 0xae168909UL: with = TG_STR(MSG_W_E_TOPIC_DEL_S); break;
+    case 0x5d8d353bUL:
+        if (on) {
+            with = TG_STR(MSG_W_E_TOPIC_PIN_S);
+        } else {
+            plain = TG_STR(MSG_W_E_TOPIC_UNPIN);
+        }
+        break;
+    case 0x64f36dfcUL:
+        plain = on ? TG_STR(MSG_W_E_ANTISPAM_ON)
+                   : TG_STR(MSG_W_E_ANTISPAM_OFF);
+        break;
+    case 0x5796e780UL:
+    case 0x5e477b25UL: plain = TG_STR(MSG_W_E_COLOR); break;
+    case 0x31bb5d52UL: plain = TG_STR(MSG_W_E_WALLPAPER); break;
+    case 0x3ea9feb1UL: plain = TG_STR(MSG_W_E_STATUS); break;
+    case 0x60a79c79UL:
+        plain = on ? TG_STR(MSG_W_E_SIGNPROF_ON)
+                   : TG_STR(MSG_W_E_SIGNPROF_OFF);
+        break;
+    case 0xc517f77eUL:
+        plain = on ? TG_STR(MSG_W_E_AUTOTR_ON) : TG_STR(MSG_W_E_AUTOTR_OFF);
+        break;
+    default:
+        plain = "?";
+        break;
+    }
+    if (with != 0) {
+        tg_locale_format(out, size, with, arg);
+    } else {
+        tg_gui_window_copy(out, size, plain);
+    }
+}
+
+/* One event as a line: when, who, what. */
+static void tg_gui_log_line(char *out, unsigned long size,
+                            const tg_mtproto_admin_event *e)
+{
+    static char who[64];
+    static char what[200];
+    char when[24];
+
+    tg_gui_session_when_text(e->date, when);
+    tg_gui_log_name(who, sizeof(who), e->actor_hi, e->actor_lo);
+    tg_gui_log_what(what, sizeof(what), e);
+    tg_gui_window_copy(out, size, when);
+    tg_gui_window_append(out, size, "  ");
+    tg_gui_window_append(out, size, who);
+    tg_gui_window_append(out, size, ": ");
+    tg_gui_window_append(out, size, what);
+    if (strlen(out) > 110U) {
+        strcpy(out + 107, "...");
+    }
+}
+
+/* Recent actions... of a supergroup's or channel's row: a page of its
+   admin log at a time, newest first, with Older, Filters... (the kinds
+   shown), Search... (words in it) and Close. */
+static void tg_gui_window_admin_log(tg_gui_state *state,
+                                    tg_gui_amiga_ctx *ctx, int ci,
+                                    tg_gui_backend *backend)
+{
+    static char body[2600];
+    static char line[240];
+    static char shown[240];
+    static char who[200];
+    static char query[64];
+    static char typed[64];
+    static char info[120];
+    static int on[TG_GUI_LOG_FILTERS];
+    static const char *labels[TG_GUI_LOG_FILTERS];
+    char why[48];
+    struct EasyStruct es;
+    const tg_mtproto_admin_event *e;
+    unsigned long index;
+    unsigned long filter = 0UL;
+    unsigned long before_hi = 0UL;
+    unsigned long before_lo = 0UL;
+    unsigned long stop_hi;
+    unsigned long stop_lo;
+    int partial;
+    int paged = 0;
+    int more;
+    int n;
+    int k;
+    LONG r;
+
+    if (ci < 0 || ci >= state->chat_count || !state->chats[ci].is_group) {
+        return;
+    }
+    index = state->chats[ci].index;
+    tg_gui_requester_text(who, sizeof(who), state->chats[ci].name, 1);
+    query[0] = '\0';
+    for (k = 0; k < TG_GUI_LOG_FILTERS; ++k) {
+        on[k] = 1;
+    }
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    es.es_Title = (APTR)TG_STR(MSG_RQ_RECENT_ACTIONS);
+    es.es_TextFormat = (APTR)body;
+    for (;;) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_READING_RECENT_ACTIONS));
+        tg_gui_window_paint(state, backend);
+        n = tg_gui_session_admin_log_run(index, filter, query, before_hi,
+                                         before_lo, why, sizeof(why), stdout);
+        if (n < 0) {
+            tg_gui_invite_refusal(state, n, why);
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        state->status[0] = '\0';
+        partial = tg_gui_session_admin_log_partial(&stop_hi, &stop_lo);
+        tg_locale_format(body, sizeof(body), TG_STR(MSG_W_RECENT_ACTIONS_IN_S),
+                         who);
+        if (filter != 0UL) {
+            tg_gui_window_append(body, sizeof(body), "\n");
+            tg_gui_window_append(body, sizeof(body),
+                                 TG_STR(MSG_W_LOG_ONLY_SOME));
+        }
+        if (query[0] != '\0') {
+            tg_gui_requester_text(shown, sizeof(shown), query, 1);
+            tg_locale_format(line, sizeof(line),
+                             TG_STR(MSG_W_LOG_LOOKING_FOR_S), shown);
+            tg_gui_window_append(body, sizeof(body), "\n");
+            tg_gui_window_append(body, sizeof(body), line);
+        }
+        tg_gui_window_append(body, sizeof(body), "\n");
+        if (n == 0 && !partial) {
+            tg_gui_window_append(body, sizeof(body), "\n");
+            tg_gui_window_append(body, sizeof(body),
+                                 paged ? TG_STR(MSG_W_NO_OLDER_ACTIONS)
+                                       : TG_STR(MSG_W_NO_RECENT_ACTIONS));
+        }
+        for (k = 0; k < n; ++k) {
+            e = tg_gui_session_admin_event(k);
+            if (e == 0) {
+                break;
+            }
+            tg_gui_log_line(shown, sizeof(shown), e);
+            tg_gui_requester_text(line, sizeof(line), shown, 1);
+            tg_gui_window_append(body, sizeof(body), "\n");
+            tg_gui_window_append(body, sizeof(body), line);
+        }
+        if (partial && (stop_hi != 0UL || stop_lo != 0UL)) {
+            tg_gui_window_append(body, sizeof(body), "\n");
+            tg_gui_window_append(body, sizeof(body),
+                                 TG_STR(MSG_W_LOG_UNREADABLE));
+        }
+        /* a page full, or one that stopped short: there is more */
+        more = partial || n >= TG_MTPROTO_ADMIN_LOG_MAX - 1;
+        es.es_GadgetFormat = more ? (APTR)TG_STR(MSG_RQ_LOG_BUTTONS_MORE)
+                             : paged ? (APTR)TG_STR(MSG_RQ_LOG_BUTTONS_START)
+                                     : (APTR)TG_STR(MSG_RQ_LOG_BUTTONS);
+        tg_gui_window_paint(state, backend);
+        r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+        tg_gui_window_paint(state, backend);
+        if (!more && !paged && r != 0L) {
+            ++r; /* Filters...|Search...|Close: no first button */
+        }
+        if (r == 0L) {
+            return;
+        }
+        if (r == 1L) {
+            if (more) {
+                if (partial && (stop_hi != 0UL || stop_lo != 0UL)) {
+                    before_hi = stop_hi; /* past the one not shown */
+                    before_lo = stop_lo;
+                } else if (n > 0) {
+                    e = tg_gui_session_admin_event(n - 1);
+                    before_hi = e->id_hi;
+                    before_lo = e->id_lo;
+                }
+                paged = 1;
+            } else {
+                before_hi = before_lo = 0UL;
+                paged = 0;
+            }
+        } else if (r == 2L) {
+            labels[0] = TG_STR(MSG_W_LOG_F_JOIN);
+            labels[1] = TG_STR(MSG_W_LOG_F_BANS);
+            labels[2] = TG_STR(MSG_W_LOG_F_ADMINS);
+            labels[3] = TG_STR(MSG_W_LOG_F_INFO);
+            labels[4] = TG_STR(MSG_W_LOG_F_SETTINGS);
+            labels[5] = TG_STR(MSG_W_LOG_F_PINNED);
+            labels[6] = TG_STR(MSG_W_LOG_F_EDITED);
+            labels[7] = TG_STR(MSG_W_LOG_F_DELETED);
+            labels[8] = TG_STR(MSG_W_LOG_F_INVITES);
+            labels[9] = TG_STR(MSG_W_LOG_F_CALLS);
+            labels[10] = TG_STR(MSG_W_LOG_F_OTHER);
+            tg_gui_window_copy(info, sizeof(info),
+                               TG_STR(MSG_W_LOG_SHOW_WHICH));
+            if (tg_gui_window_check_dialog(ctx, ctx->window,
+                                           TG_STR(MSG_W_LOG_FILTERS), info,
+                                           labels, on, TG_GUI_LOG_FILTERS)) {
+                filter = 0UL;
+                for (k = 0; k < TG_GUI_LOG_FILTERS; ++k) {
+                    if (on[k]) {
+                        filter |= tg_gui_log_filter_bits[k];
+                    }
+                }
+                if (filter == 0x7ffffUL || filter == 0UL) {
+                    /* all of them (none would show nothing): no filter */
+                    filter = 0UL;
+                    for (k = 0; k < TG_GUI_LOG_FILTERS; ++k) {
+                        on[k] = 1;
+                    }
+                }
+                before_hi = before_lo = 0UL;
+                paged = 0;
+            }
+        } else if (r == 3L) {
+            tg_gui_window_copy(typed, sizeof(typed), query);
+            if (tg_gui_window_text_dialog(ctx, ctx->window,
+                                          TG_STR(MSG_W_LOG_SEARCH),
+                                          TG_STR(MSG_W_LOG_SEARCH_INFO),
+                                          TG_STR(MSG_W_LOG_WORDS),
+                                          TG_STR(MSG_W_LOG_FIND), typed,
+                                          sizeof(typed))) {
+                tg_gui_window_copy(query, sizeof(query), typed);
+                before_hi = before_lo = 0UL;
+                paged = 0;
+            }
+        }
+    }
+}
+
 /* Edit group... / Edit channel...: its name, its description or its
    picture, chosen in a requester, asked in the window's own boxes (the
    picture with the file requester), sent, and said on the status line.
@@ -23808,6 +24181,10 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         if (state->ctx_can_edit > 2) {
                             state->ctx_can_edit -= 2;
                         }
+                        state->ctx_can_log =
+                            chat->is_group && !chat->contact_row
+                                ? tg_gui_session_chat_admin_log(chat->index)
+                                : 0;
                         state->ctx_msg = -1;
                         state->ctx_msg_id = 0UL;
                         state->ctx_visible = 1;
@@ -24015,6 +24392,10 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                !state->chats[ci].contact_row &&
                                it == TG_GUI_CTX_CHAT_EDIT) {
                         tg_gui_window_chat_edit(state, &ctx, ci, &backend);
+                    } else if (ci >= 0 && ci < state->chat_count &&
+                               !state->chats[ci].contact_row &&
+                               it == TG_GUI_CTX_CHAT_ADMIN_LOG) {
+                        tg_gui_window_admin_log(state, &ctx, ci, &backend);
                     } else if (ci >= 0 && ci < state->chat_count &&
                                !state->chats[ci].contact_row &&
                                it == TG_GUI_CTX_CHAT_COMMON) {

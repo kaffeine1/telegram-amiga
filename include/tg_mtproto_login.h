@@ -568,6 +568,7 @@ typedef struct tg_mtproto_peer_cache_entry {
        member the group's rights let). Kept in the peers file. */
     int can_edit_info;
     int info_known; /* 0.9: can_edit_info read from the chat object */
+    int is_admin; /* 0.9 step 6: its owner or an admin (with info_known) */
     char title[128];
     char username[96];
     /* Avatar v1: profile-photo id/dc + inline stripped thumb, captured from
@@ -1329,6 +1330,44 @@ int tg_mtproto_parse_chat_invites(unsigned long constructor,
                                   unsigned long body_length,
                                   tg_mtproto_invite *out, int max,
                                   unsigned long *total);
+
+/* 0.9 step 6: one event of a supergroup's or channel's admin log
+   (channels.getAdminLog), what the window needs to tell it in a line. */
+#define TG_MTPROTO_ADMIN_LOG_MAX 15
+#define TG_MTPROTO_ADMIN_NAMES_MAX 32
+typedef struct tg_mtproto_admin_event {
+    unsigned long id_hi, id_lo;
+    unsigned long date;
+    unsigned long actor_hi, actor_lo;   /* who did it */
+    unsigned long target_hi, target_lo; /* the member it was done to */
+    unsigned long action;    /* channelAdminLogEventAction* constructor */
+    long before, after;      /* numbers: slow mode, auto-delete, roles */
+    int on;                  /* a Bool's new value, a pin or a topic pinned */
+    char text[72];           /* a name, link, title or message: UTF-8 */
+} tg_mtproto_admin_event;
+typedef struct tg_mtproto_admin_name {
+    unsigned long id_hi, id_lo;
+    char name[48];           /* UTF-8, first and last name */
+} tg_mtproto_admin_name;
+typedef struct tg_mtproto_admin_log {
+    tg_mtproto_admin_event events[TG_MTPROTO_ADMIN_LOG_MAX];
+    int count;
+    int partial;             /* an event this reader cannot walk ended it */
+    unsigned long stop_hi, stop_lo; /* that event's id, to go past it */
+    tg_mtproto_admin_name names[TG_MTPROTO_ADMIN_NAMES_MAX];
+    int names_count;
+} tg_mtproto_admin_log;
+/* channelAdminLogEventsFilter flags; 0 = every event. */
+tg_mtproto_tl_status tg_mtproto_build_admin_log(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, const char *query_utf8,
+    unsigned long filter, unsigned long max_id_hi, unsigned long max_id_lo,
+    unsigned long limit);
+/* 1 read (maybe partial), 0 not an admin log, -1 broken */
+int tg_mtproto_parse_admin_log(unsigned long constructor,
+                               const unsigned char *body,
+                               unsigned long body_length,
+                               tg_mtproto_admin_log *out);
 
 /* 1 when anything was read; id is the chat's. */
 int tg_mtproto_parse_chat_settings(const unsigned char *body,

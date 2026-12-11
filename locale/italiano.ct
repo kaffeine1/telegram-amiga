@@ -1933,6 +1933,18 @@ Accetta tutte|Annulla
 MSG_RQ_DECLINE_ALL_CANCEL
 Rifiuta tutte|Annulla
 ; Decline all|Cancel
+MSG_RQ_RECENT_ACTIONS
+Azioni recenti
+; Recent actions
+MSG_RQ_LOG_BUTTONS_MORE
+Più vecchie|Filtri...|Cerca...|Chiudi
+; Older|Filters...|Search...|Close
+MSG_RQ_LOG_BUTTONS_START
+Più recenti|Filtri...|Cerca...|Chiudi
+; Newest|Filters...|Search...|Close
+MSG_RQ_LOG_BUTTONS
+Filtri...|Cerca...|Chiudi
+; Filters...|Search...|Close
 MSG_ABOUT_TITLE
 Informazioni su Amigram
 ; About Amigram
@@ -2564,6 +2576,285 @@ Copia
 MSG_W_CLOSE
 Chiudi
 ; Close
+MSG_W_RECENT_ACTIONS_IN_S
+Azioni recenti in %s
+; Recent actions in %s
+MSG_W_LOG_ONLY_SOME
+Solo i tipi scelti in Filtri.
+; Only the kinds chosen in Filters.
+MSG_W_LOG_LOOKING_FOR_S
+Cerco: %s
+; Looking for: %s
+MSG_W_NO_RECENT_ACTIONS
+Nessuna azione nelle ultime 48 ore.
+; No actions in the last 48 hours.
+MSG_W_NO_OLDER_ACTIONS
+Nessuna azione più vecchia.
+; No older actions.
+MSG_W_LOG_UNREADABLE
+Più avanti c'è un'azione di un tipo che questa versione non sa mostrare.
+; Further on is an action of a kind this version cannot show.
+MSG_W_LOG_FILTERS
+Filtri
+; Filters
+MSG_W_LOG_SHOW_WHICH
+Quali azioni mostrare:
+; Which actions to show:
+MSG_W_LOG_F_JOIN
+Chi entra ed esce
+; People who joined or left
+MSG_W_LOG_F_BANS
+Membri rimossi e limitati
+; Removed and restricted members
+MSG_W_LOG_F_ADMINS
+Admin nominati e tolti
+; Admins named and dismissed
+MSG_W_LOG_F_INFO
+Nome, immagine, descrizione, link
+; Name, picture, description, link
+MSG_W_LOG_F_SETTINGS
+Impostazioni
+; Settings
+MSG_W_LOG_F_PINNED
+Messaggi fissati
+; Pinned messages
+MSG_W_LOG_F_EDITED
+Messaggi modificati
+; Edited messages
+MSG_W_LOG_F_DELETED
+Messaggi eliminati
+; Deleted messages
+MSG_W_LOG_F_INVITES
+Link d'invito
+; Invite links
+MSG_W_LOG_F_CALLS
+Chiamate
+; Calls
+MSG_W_LOG_F_OTHER
+Messaggi inviati, argomenti, abbonamenti
+; Messages sent, topics, subscriptions
+MSG_W_LOG_SEARCH
+Cerca nelle azioni
+; Search the actions
+MSG_W_LOG_SEARCH_INFO
+Parole da cercare (nessuna: tutte le azioni):
+; Words to look for (none: every action):
+MSG_W_LOG_WORDS
+Parole
+; Words
+MSG_W_LOG_FIND
+Cerca
+; Search
+MSG_W_E_TITLE_S
+ha cambiato il nome in \"%s\"
+; changed the name to "%s"
+MSG_W_E_ABOUT
+ha cambiato la descrizione
+; changed the description
+MSG_W_E_LINK_S
+ha messo il link pubblico t.me/%s
+; set the public link t.me/%s
+MSG_W_E_LINK_OFF
+ha tolto il link pubblico
+; took the public link away
+MSG_W_E_LINKS
+ha cambiato i link pubblici
+; changed the public links
+MSG_W_E_PHOTO
+ha cambiato l'immagine
+; changed the picture
+MSG_W_E_PHOTO_OFF
+ha tolto l'immagine
+; took the picture away
+MSG_W_E_INVITES_ON
+ha permesso ai membri di aggiungere persone
+; let members add people
+MSG_W_E_INVITES_OFF
+ha vietato ai membri di aggiungere persone
+; stopped members adding people
+MSG_W_E_SIGN_ON
+ha attivato le firme
+; turned signatures on
+MSG_W_E_SIGN_OFF
+ha disattivato le firme
+; turned signatures off
+MSG_W_E_PIN_S
+ha fissato: %s
+; pinned: %s
+MSG_W_E_UNPIN_S
+ha tolto dai fissati: %s
+; unpinned: %s
+MSG_W_E_EDIT_S
+ha modificato un messaggio: %s
+; edited a message: %s
+MSG_W_E_DELETE_S
+ha eliminato un messaggio: %s
+; deleted a message: %s
+MSG_W_E_JOINED
+è entrato
+; joined
+MSG_W_E_LEFT
+è uscito
+; left
+MSG_W_E_ADDED_S
+ha aggiunto %s
+; added %s
+MSG_W_E_REMOVED_S
+ha rimosso %s
+; removed %s
+MSG_W_E_RESTRICTED_S
+ha limitato %s
+; restricted %s
+MSG_W_E_LET_BACK_S
+ha riammesso %s
+; let %s back in
+MSG_W_E_UNRESTRICTED_S
+ha tolto i limiti a %s
+; lifted the restrictions on %s
+MSG_W_E_PROMOTED_S
+ha nominato admin %s
+; made %s an admin
+MSG_W_E_RIGHTS_S
+ha cambiato i diritti di admin di %s
+; changed the admin rights of %s
+MSG_W_E_DISMISSED_S
+ha tolto %s dagli admin
+; dismissed %s as admin
+MSG_W_E_STICKERS
+ha cambiato il pacchetto di sticker
+; changed the sticker set
+MSG_W_E_HISTORY_HIDDEN
+ha nascosto la cronologia ai nuovi membri
+; hid the history from new members
+MSG_W_E_HISTORY_SHOWN
+ha mostrato la cronologia ai nuovi membri
+; showed the history to new members
+MSG_W_E_PERMISSIONS
+ha cambiato i permessi dei membri
+; changed what members may do
+MSG_W_E_POLL_S
+ha chiuso un sondaggio: %s
+; stopped a poll: %s
+MSG_W_E_DISCUSSION
+ha cambiato il gruppo di discussione
+; changed the discussion group
+MSG_W_E_LOCATION
+ha cambiato il luogo
+; changed the location
+MSG_W_E_SLOW_S
+ha messo la modalità lenta a %s
+; set slow mode to %s
+MSG_W_E_SLOW_OFF
+ha disattivato la modalità lenta
+; turned slow mode off
+MSG_W_E_CALL_START
+ha avviato una chiamata
+; started a call
+MSG_W_E_CALL_END
+ha chiuso la chiamata
+; ended the call
+MSG_W_E_CALL_MUTE_S
+ha silenziato %s nella chiamata
+; muted %s in the call
+MSG_W_E_CALL_UNMUTE_S
+ha ridato la voce a %s nella chiamata
+; unmuted %s in the call
+MSG_W_E_CALL_VOLUME_S
+ha cambiato il volume di %s
+; changed the volume of %s
+MSG_W_E_CALL_SETTINGS
+ha cambiato le impostazioni della chiamata
+; changed the call settings
+MSG_W_E_JOINED_LINK
+è entrato con un link d'invito
+; joined with an invite link
+MSG_W_E_LINK_DELETED
+ha eliminato un link d'invito
+; deleted an invite link
+MSG_W_E_LINK_REVOKED_S
+ha revocato il link d'invito %s
+; revoked the invite link %s
+MSG_W_E_LINK_EDITED
+ha modificato un link d'invito
+; edited an invite link
+MSG_W_E_JOINED_ACCEPTED_S
+è entrato, accolto da %s
+; joined, let in by %s
+MSG_W_E_TTL_S
+ha messo l'autoeliminazione a %s
+; set auto-delete to %s
+MSG_W_E_TTL_OFF
+ha disattivato l'autoeliminazione
+; turned auto-delete off
+MSG_W_E_NOFWD_ON
+ha vietato l'inoltro e il salvataggio
+; stopped forwarding and saving
+MSG_W_E_NOFWD_OFF
+ha permesso l'inoltro e il salvataggio
+; allowed forwarding and saving
+MSG_W_E_SENT_S
+ha scritto: %s
+; wrote: %s
+MSG_W_E_REACTIONS
+ha cambiato le reazioni permesse
+; changed the reactions allowed
+MSG_W_E_FORUM_ON
+ha attivato gli argomenti
+; turned topics on
+MSG_W_E_FORUM_OFF
+ha disattivato gli argomenti
+; turned topics off
+MSG_W_E_TOPIC_NEW_S
+ha creato l'argomento \"%s\"
+; created the topic "%s"
+MSG_W_E_TOPIC_EDIT_S
+ha modificato l'argomento \"%s\"
+; changed the topic "%s"
+MSG_W_E_TOPIC_DEL_S
+ha eliminato l'argomento \"%s\"
+; deleted the topic "%s"
+MSG_W_E_TOPIC_PIN_S
+ha fissato l'argomento \"%s\"
+; pinned the topic "%s"
+MSG_W_E_TOPIC_UNPIN
+ha tolto un argomento dai fissati
+; unpinned a topic
+MSG_W_E_ANTISPAM_ON
+ha attivato l'antispam
+; turned anti-spam on
+MSG_W_E_ANTISPAM_OFF
+ha disattivato l'antispam
+; turned anti-spam off
+MSG_W_E_COLOR
+ha cambiato il colore
+; changed the colour
+MSG_W_E_WALLPAPER
+ha cambiato lo sfondo
+; changed the background
+MSG_W_E_STATUS
+ha cambiato lo stato
+; changed the status
+MSG_W_E_EMOJI_SET
+ha cambiato il pacchetto di emoji
+; changed the emoji set
+MSG_W_E_SIGNPROF_ON
+ha attivato i profili nelle firme
+; turned profiles in signatures on
+MSG_W_E_SIGNPROF_OFF
+ha disattivato i profili nelle firme
+; turned profiles in signatures off
+MSG_W_E_SUB_S
+ha esteso l'abbonamento di %s
+; extended the subscription of %s
+MSG_W_E_AUTOTR_ON
+ha attivato la traduzione automatica
+; turned automatic translation on
+MSG_W_E_AUTOTR_OFF
+ha disattivato la traduzione automatica
+; turned automatic translation off
+MSG_W_E_SOMEONE
+qualcuno
+; someone
 MSG_G_CHOOSE_DESTINATION
 Scegli la destinazione...
 ; Choose destination...
@@ -3152,6 +3443,9 @@ Accetta
 MSG_G_MEMBER_DECLINE
 Rifiuta
 ; Decline
+MSG_G_RECENT_ACTIONS
+Azioni recenti...
+; Recent actions...
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -5297,3 +5591,6 @@ MSG_ST_S_IS_IN
 MSG_ST_S_TURNED_AWAY
 Richiesta di %s rifiutata
 ; %s turned away
+MSG_ST_READING_RECENT_ACTIONS
+Leggo le azioni recenti...
+; Reading the recent actions...

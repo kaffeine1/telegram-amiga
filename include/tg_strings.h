@@ -1263,6 +1263,14 @@
 #define MSG_RQ_ACCEPT_ALL_CANCEL_STR "Accept all|Cancel"
 #define MSG_RQ_DECLINE_ALL_CANCEL 702
 #define MSG_RQ_DECLINE_ALL_CANCEL_STR "Decline all|Cancel"
+#define MSG_RQ_RECENT_ACTIONS 703
+#define MSG_RQ_RECENT_ACTIONS_STR "Recent actions"
+#define MSG_RQ_LOG_BUTTONS_MORE 704
+#define MSG_RQ_LOG_BUTTONS_MORE_STR "Older|Filters...|Search...|Close"
+#define MSG_RQ_LOG_BUTTONS_START 705
+#define MSG_RQ_LOG_BUTTONS_START_STR "Newest|Filters...|Search...|Close"
+#define MSG_RQ_LOG_BUTTONS 706
+#define MSG_RQ_LOG_BUTTONS_STR "Filters...|Search...|Close"
 #define MSG_ABOUT_TITLE 800
 #define MSG_ABOUT_TITLE_STR "About Amigram"
 #define MSG_ABOUT_BODY 801
@@ -1645,6 +1653,192 @@
 #define MSG_W_COPY_STR "Copy"
 #define MSG_W_CLOSE 1083
 #define MSG_W_CLOSE_STR "Close"
+#define MSG_W_RECENT_ACTIONS_IN_S 1084
+#define MSG_W_RECENT_ACTIONS_IN_S_STR "Recent actions in %s"
+#define MSG_W_LOG_ONLY_SOME 1085
+#define MSG_W_LOG_ONLY_SOME_STR "Only the kinds chosen in Filters."
+#define MSG_W_LOG_LOOKING_FOR_S 1086
+#define MSG_W_LOG_LOOKING_FOR_S_STR "Looking for: %s"
+#define MSG_W_NO_RECENT_ACTIONS 1087
+#define MSG_W_NO_RECENT_ACTIONS_STR "No actions in the last 48 hours."
+#define MSG_W_NO_OLDER_ACTIONS 1088
+#define MSG_W_NO_OLDER_ACTIONS_STR "No older actions."
+#define MSG_W_LOG_UNREADABLE 1089
+#define MSG_W_LOG_UNREADABLE_STR "Further on is an action of a kind this version cannot show."
+#define MSG_W_LOG_FILTERS 1090
+#define MSG_W_LOG_FILTERS_STR "Filters"
+#define MSG_W_LOG_SHOW_WHICH 1091
+#define MSG_W_LOG_SHOW_WHICH_STR "Which actions to show:"
+#define MSG_W_LOG_F_JOIN 1092
+#define MSG_W_LOG_F_JOIN_STR "People who joined or left"
+#define MSG_W_LOG_F_BANS 1093
+#define MSG_W_LOG_F_BANS_STR "Removed and restricted members"
+#define MSG_W_LOG_F_ADMINS 1094
+#define MSG_W_LOG_F_ADMINS_STR "Admins named and dismissed"
+#define MSG_W_LOG_F_INFO 1095
+#define MSG_W_LOG_F_INFO_STR "Name, picture, description, link"
+#define MSG_W_LOG_F_SETTINGS 1096
+#define MSG_W_LOG_F_SETTINGS_STR "Settings"
+#define MSG_W_LOG_F_PINNED 1097
+#define MSG_W_LOG_F_PINNED_STR "Pinned messages"
+#define MSG_W_LOG_F_EDITED 1098
+#define MSG_W_LOG_F_EDITED_STR "Edited messages"
+#define MSG_W_LOG_F_DELETED 1099
+#define MSG_W_LOG_F_DELETED_STR "Deleted messages"
+#define MSG_W_LOG_F_INVITES 1100
+#define MSG_W_LOG_F_INVITES_STR "Invite links"
+#define MSG_W_LOG_F_CALLS 1101
+#define MSG_W_LOG_F_CALLS_STR "Calls"
+#define MSG_W_LOG_F_OTHER 1102
+#define MSG_W_LOG_F_OTHER_STR "Messages sent, topics, subscriptions"
+#define MSG_W_LOG_SEARCH 1103
+#define MSG_W_LOG_SEARCH_STR "Search the actions"
+#define MSG_W_LOG_SEARCH_INFO 1104
+#define MSG_W_LOG_SEARCH_INFO_STR "Words to look for (none: every action):"
+#define MSG_W_LOG_WORDS 1105
+#define MSG_W_LOG_WORDS_STR "Words"
+#define MSG_W_LOG_FIND 1106
+#define MSG_W_LOG_FIND_STR "Search"
+#define MSG_W_E_TITLE_S 1107
+#define MSG_W_E_TITLE_S_STR "changed the name to \"%s\""
+#define MSG_W_E_ABOUT 1108
+#define MSG_W_E_ABOUT_STR "changed the description"
+#define MSG_W_E_LINK_S 1109
+#define MSG_W_E_LINK_S_STR "set the public link t.me/%s"
+#define MSG_W_E_LINK_OFF 1110
+#define MSG_W_E_LINK_OFF_STR "took the public link away"
+#define MSG_W_E_LINKS 1111
+#define MSG_W_E_LINKS_STR "changed the public links"
+#define MSG_W_E_PHOTO 1112
+#define MSG_W_E_PHOTO_STR "changed the picture"
+#define MSG_W_E_PHOTO_OFF 1113
+#define MSG_W_E_PHOTO_OFF_STR "took the picture away"
+#define MSG_W_E_INVITES_ON 1114
+#define MSG_W_E_INVITES_ON_STR "let members add people"
+#define MSG_W_E_INVITES_OFF 1115
+#define MSG_W_E_INVITES_OFF_STR "stopped members adding people"
+#define MSG_W_E_SIGN_ON 1116
+#define MSG_W_E_SIGN_ON_STR "turned signatures on"
+#define MSG_W_E_SIGN_OFF 1117
+#define MSG_W_E_SIGN_OFF_STR "turned signatures off"
+#define MSG_W_E_PIN_S 1118
+#define MSG_W_E_PIN_S_STR "pinned: %s"
+#define MSG_W_E_UNPIN_S 1119
+#define MSG_W_E_UNPIN_S_STR "unpinned: %s"
+#define MSG_W_E_EDIT_S 1120
+#define MSG_W_E_EDIT_S_STR "edited a message: %s"
+#define MSG_W_E_DELETE_S 1121
+#define MSG_W_E_DELETE_S_STR "deleted a message: %s"
+#define MSG_W_E_JOINED 1122
+#define MSG_W_E_JOINED_STR "joined"
+#define MSG_W_E_LEFT 1123
+#define MSG_W_E_LEFT_STR "left"
+#define MSG_W_E_ADDED_S 1124
+#define MSG_W_E_ADDED_S_STR "added %s"
+#define MSG_W_E_REMOVED_S 1125
+#define MSG_W_E_REMOVED_S_STR "removed %s"
+#define MSG_W_E_RESTRICTED_S 1126
+#define MSG_W_E_RESTRICTED_S_STR "restricted %s"
+#define MSG_W_E_LET_BACK_S 1127
+#define MSG_W_E_LET_BACK_S_STR "let %s back in"
+#define MSG_W_E_UNRESTRICTED_S 1128
+#define MSG_W_E_UNRESTRICTED_S_STR "lifted the restrictions on %s"
+#define MSG_W_E_PROMOTED_S 1129
+#define MSG_W_E_PROMOTED_S_STR "made %s an admin"
+#define MSG_W_E_RIGHTS_S 1130
+#define MSG_W_E_RIGHTS_S_STR "changed the admin rights of %s"
+#define MSG_W_E_DISMISSED_S 1131
+#define MSG_W_E_DISMISSED_S_STR "dismissed %s as admin"
+#define MSG_W_E_STICKERS 1132
+#define MSG_W_E_STICKERS_STR "changed the sticker set"
+#define MSG_W_E_HISTORY_HIDDEN 1133
+#define MSG_W_E_HISTORY_HIDDEN_STR "hid the history from new members"
+#define MSG_W_E_HISTORY_SHOWN 1134
+#define MSG_W_E_HISTORY_SHOWN_STR "showed the history to new members"
+#define MSG_W_E_PERMISSIONS 1135
+#define MSG_W_E_PERMISSIONS_STR "changed what members may do"
+#define MSG_W_E_POLL_S 1136
+#define MSG_W_E_POLL_S_STR "stopped a poll: %s"
+#define MSG_W_E_DISCUSSION 1137
+#define MSG_W_E_DISCUSSION_STR "changed the discussion group"
+#define MSG_W_E_LOCATION 1138
+#define MSG_W_E_LOCATION_STR "changed the location"
+#define MSG_W_E_SLOW_S 1139
+#define MSG_W_E_SLOW_S_STR "set slow mode to %s"
+#define MSG_W_E_SLOW_OFF 1140
+#define MSG_W_E_SLOW_OFF_STR "turned slow mode off"
+#define MSG_W_E_CALL_START 1141
+#define MSG_W_E_CALL_START_STR "started a call"
+#define MSG_W_E_CALL_END 1142
+#define MSG_W_E_CALL_END_STR "ended the call"
+#define MSG_W_E_CALL_MUTE_S 1143
+#define MSG_W_E_CALL_MUTE_S_STR "muted %s in the call"
+#define MSG_W_E_CALL_UNMUTE_S 1144
+#define MSG_W_E_CALL_UNMUTE_S_STR "unmuted %s in the call"
+#define MSG_W_E_CALL_VOLUME_S 1145
+#define MSG_W_E_CALL_VOLUME_S_STR "changed the volume of %s"
+#define MSG_W_E_CALL_SETTINGS 1146
+#define MSG_W_E_CALL_SETTINGS_STR "changed the call settings"
+#define MSG_W_E_JOINED_LINK 1147
+#define MSG_W_E_JOINED_LINK_STR "joined with an invite link"
+#define MSG_W_E_LINK_DELETED 1148
+#define MSG_W_E_LINK_DELETED_STR "deleted an invite link"
+#define MSG_W_E_LINK_REVOKED_S 1149
+#define MSG_W_E_LINK_REVOKED_S_STR "revoked the invite link %s"
+#define MSG_W_E_LINK_EDITED 1150
+#define MSG_W_E_LINK_EDITED_STR "edited an invite link"
+#define MSG_W_E_JOINED_ACCEPTED_S 1151
+#define MSG_W_E_JOINED_ACCEPTED_S_STR "joined, let in by %s"
+#define MSG_W_E_TTL_S 1152
+#define MSG_W_E_TTL_S_STR "set auto-delete to %s"
+#define MSG_W_E_TTL_OFF 1153
+#define MSG_W_E_TTL_OFF_STR "turned auto-delete off"
+#define MSG_W_E_NOFWD_ON 1154
+#define MSG_W_E_NOFWD_ON_STR "stopped forwarding and saving"
+#define MSG_W_E_NOFWD_OFF 1155
+#define MSG_W_E_NOFWD_OFF_STR "allowed forwarding and saving"
+#define MSG_W_E_SENT_S 1156
+#define MSG_W_E_SENT_S_STR "wrote: %s"
+#define MSG_W_E_REACTIONS 1157
+#define MSG_W_E_REACTIONS_STR "changed the reactions allowed"
+#define MSG_W_E_FORUM_ON 1158
+#define MSG_W_E_FORUM_ON_STR "turned topics on"
+#define MSG_W_E_FORUM_OFF 1159
+#define MSG_W_E_FORUM_OFF_STR "turned topics off"
+#define MSG_W_E_TOPIC_NEW_S 1160
+#define MSG_W_E_TOPIC_NEW_S_STR "created the topic \"%s\""
+#define MSG_W_E_TOPIC_EDIT_S 1161
+#define MSG_W_E_TOPIC_EDIT_S_STR "changed the topic \"%s\""
+#define MSG_W_E_TOPIC_DEL_S 1162
+#define MSG_W_E_TOPIC_DEL_S_STR "deleted the topic \"%s\""
+#define MSG_W_E_TOPIC_PIN_S 1163
+#define MSG_W_E_TOPIC_PIN_S_STR "pinned the topic \"%s\""
+#define MSG_W_E_TOPIC_UNPIN 1164
+#define MSG_W_E_TOPIC_UNPIN_STR "unpinned a topic"
+#define MSG_W_E_ANTISPAM_ON 1165
+#define MSG_W_E_ANTISPAM_ON_STR "turned anti-spam on"
+#define MSG_W_E_ANTISPAM_OFF 1166
+#define MSG_W_E_ANTISPAM_OFF_STR "turned anti-spam off"
+#define MSG_W_E_COLOR 1167
+#define MSG_W_E_COLOR_STR "changed the colour"
+#define MSG_W_E_WALLPAPER 1168
+#define MSG_W_E_WALLPAPER_STR "changed the background"
+#define MSG_W_E_STATUS 1169
+#define MSG_W_E_STATUS_STR "changed the status"
+#define MSG_W_E_EMOJI_SET 1170
+#define MSG_W_E_EMOJI_SET_STR "changed the emoji set"
+#define MSG_W_E_SIGNPROF_ON 1171
+#define MSG_W_E_SIGNPROF_ON_STR "turned profiles in signatures on"
+#define MSG_W_E_SIGNPROF_OFF 1172
+#define MSG_W_E_SIGNPROF_OFF_STR "turned profiles in signatures off"
+#define MSG_W_E_SUB_S 1173
+#define MSG_W_E_SUB_S_STR "extended the subscription of %s"
+#define MSG_W_E_AUTOTR_ON 1174
+#define MSG_W_E_AUTOTR_ON_STR "turned automatic translation on"
+#define MSG_W_E_AUTOTR_OFF 1175
+#define MSG_W_E_AUTOTR_OFF_STR "turned automatic translation off"
+#define MSG_W_E_SOMEONE 1176
+#define MSG_W_E_SOMEONE_STR "someone"
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301
@@ -2037,6 +2231,8 @@
 #define MSG_G_MEMBER_ACCEPT_STR "Accept"
 #define MSG_G_MEMBER_DECLINE 1495
 #define MSG_G_MEMBER_DECLINE_STR "Decline"
+#define MSG_G_RECENT_ACTIONS 1496
+#define MSG_G_RECENT_ACTIONS_STR "Recent actions..."
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601
@@ -3525,8 +3721,10 @@
 #define MSG_ST_S_IS_IN_STR "%s is in"
 #define MSG_ST_S_TURNED_AWAY 4050
 #define MSG_ST_S_TURNED_AWAY_STR "%s turned away"
+#define MSG_ST_READING_RECENT_ACTIONS 4051
+#define MSG_ST_READING_RECENT_ACTIONS_STR "Reading the recent actions..."
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4050
+#define TG_STRINGS_ID_MAX 4051
 
 #endif

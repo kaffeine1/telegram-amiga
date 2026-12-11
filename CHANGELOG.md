@@ -90,6 +90,19 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   in or turns them all away (messages.hideAllChatJoinRequests), or
   puts them in the sidebar as the members stand there, where a row's
   menu has Accept and Decline (messages.hideChatJoinRequest).
+- Recent actions, the sixth step: Recent actions... in the row menu of
+  a supergroup or channel this account runs (owner or admin, kept in
+  the peers file as "admin yes" after the info word, which older
+  versions skip) reads its admin log (channels.getAdminLog) fifteen
+  actions at a time, newest first, one line each: when, who, and what
+  they did, for all the 51 kinds of layer 214 (a new name, a message
+  pinned, edited or deleted with its text, a member removed,
+  restricted, let back in or made admin, slow mode, an invite link,
+  a topic and so on). Older pages back, Filters... picks the kinds
+  shown (channelAdminLogEventsFilter), Search... looks for words. An
+  action of a kind this version cannot read ends the page with a line
+  that says so, and the next page starts past it. The 68000 text
+  client does not carry it.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,
