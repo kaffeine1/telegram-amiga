@@ -6348,3 +6348,12 @@ Prima apri i Messaggi salvati
 MSG_ST_NOTHING_SAVED_FROM
 Niente salvato da altre chat
 ; Nothing saved from other chats
+MSG_W_BOT_MENU_TITLE
+Comandi del bot
+; Bot commands
+MSG_W_BOT_MENU_INFO
+Scegline uno da mandare al bot:
+; Pick one to send it to the bot:
+MSG_ST_BOT_NO_COMMANDS
+Questo bot non elenca comandi
+; This bot lists no commands

@@ -26,6 +26,10 @@
 
 #define TG_GUI_EMOJI_BUTTON_W 22 /* smiley button in the composer row */
 #define TG_GUI_ATTACH_BUTTON_W 22 /* paperclip at the left of the input */
+#define TG_GUI_BOT_BUTTON_W 18 /* 0.9 step 12: a bot's "/" after the clip */
+/* what stands left of the typed text: the paperclip, and a bot's "/" */
+#define TG_GUI_COMPOSER_LEAD(state) \
+    (TG_GUI_ATTACH_BUTTON_W + ((state)->bot_menu ? TG_GUI_BOT_BUTTON_W : 0))
 #define TG_GUI_INPUT_TEXT_PAD 6 /* equal air above and below the glyph block */
 #include "tg_gui_session.h" /* tg_gui_log: crash-safe first-paint trail */
 
@@ -2591,7 +2595,7 @@ int tg_gui_input_click_caret(const tg_gui_state *state,
         return -1;
     }
     sidebar_w = tg_gui_sidebar_w(width);
-    area_x = sidebar_w + 12 + TG_GUI_ATTACH_BUTTON_W;
+    area_x = sidebar_w + 12 + TG_GUI_COMPOSER_LEAD(state);
     rows = tg_gui_input_rows(state, backend, width, sidebar_w);
     input_h = (rows * lh) + 14;
     box_top = (height - (lh + 6)) - input_h;
@@ -5350,7 +5354,7 @@ static int tg_gui_input_text_w(const tg_gui_state *state, int width, int sidebar
     int w;
 
     w = (width - 64 - (state->emoji_enabled ? TG_GUI_EMOJI_BUTTON_W : 0)) -
-        (sidebar_w + 12 + TG_GUI_ATTACH_BUTTON_W) - 8;
+        (sidebar_w + 12 + TG_GUI_COMPOSER_LEAD(state)) - 8;
     if (w < 20) {
         w = 20;
     }
@@ -6131,7 +6135,7 @@ static void tg_gui_paint_input_row(const tg_gui_state *state,
     status_h = lh + 6;
     content_h = height - status_h;
     sidebar_w = tg_gui_sidebar_w(width);
-    area_x = sidebar_w + 12 + TG_GUI_ATTACH_BUTTON_W;
+    area_x = sidebar_w + 12 + TG_GUI_COMPOSER_LEAD(state);
     rows = tg_gui_input_rows(state, backend, width, sidebar_w);
     input_h = (rows * lh) + 14;
     box_top = content_h - input_h;
@@ -6193,6 +6197,15 @@ static void tg_gui_paint_input_row(const tg_gui_state *state,
                        tg_gui_make_rect(sidebar_w + 8, box_top,
                                         width - sidebar_w - 16, input_h - 4));
     tg_gui_paint_attach_button(backend, sidebar_w, box_top, input_h);
+    if (state->bot_menu) {
+        /* a bot's commands: a "/" in the accent pen, on the text's line */
+        int gw = backend->text_width(backend, "/", 1UL);
+
+        backend->draw_text(backend, TG_GUI_PEN_ACCENT,
+                           sidebar_w + 8 + TG_GUI_ATTACH_BUTTON_W +
+                               (TG_GUI_BOT_BUTTON_W - gw) / 2,
+                           text_base, "/", 1UL);
+    }
     if (state->input[0] != '\0') {
         unsigned long starts[TG_GUI_WRAP_MAX_LINES];
         unsigned long lengths[TG_GUI_WRAP_MAX_LINES];
@@ -7421,6 +7434,10 @@ int tg_gui_hit_test(const tg_gui_state *state, int width, int height, int lh,
         if (x >= sidebar_w + 8 &&
             x < sidebar_w + 8 + TG_GUI_ATTACH_BUTTON_W) {
             return TG_GUI_HIT_ATTACH_BUTTON;
+        }
+        if (state->bot_menu && x >= sidebar_w + 8 + TG_GUI_ATTACH_BUTTON_W &&
+            x < sidebar_w + 8 + TG_GUI_ATTACH_BUTTON_W + TG_GUI_BOT_BUTTON_W) {
+            return TG_GUI_HIT_BOT_MENU;
         }
         if (x >= width - 64) {
             return TG_GUI_HIT_SEND;
@@ -17668,6 +17685,28 @@ int tg_gui_self_test(void)
                 puts("gui self-test: paperclip overlaps input or shifts caret clicks");
                 return 2;
             }
+            /* 0.9 step 12: a bot's "/" stands after the clip and the
+               text moves over by its width, clicks with it */
+            draft->bot_menu = 1;
+            tg_gui_paint_input_row(draft, &b);
+            /* the "/" is the first text drawn, inside its button */
+            if (rec.first_text_x < sw + 8 + TG_GUI_ATTACH_BUTTON_W ||
+                rec.first_text_x >= sw + 8 + TG_GUI_ATTACH_BUTTON_W +
+                                        TG_GUI_BOT_BUTTON_W ||
+                tg_gui_hit_test(draft, 1280, 720, rec.line_h,
+                                sw + 8 + TG_GUI_ATTACH_BUTTON_W + 4, y) !=
+                    TG_GUI_HIT_BOT_MENU ||
+                tg_gui_input_click_caret(
+                    draft, &b, sw + 34 + TG_GUI_BOT_BUTTON_W + 6, y) != 1 ||
+                tg_gui_hit_test(draft, 1280, 720, rec.line_h,
+                                sw + 34 + TG_GUI_BOT_BUTTON_W, y) !=
+                    TG_GUI_HIT_INPUT) {
+                draft->bot_menu = 0;
+                puts("gui self-test: a bot's / button overlaps the input");
+                return 2;
+            }
+            draft->bot_menu = 0;
+            tg_gui_paint_input_row(draft, &b);
             /* Shift+Enter (issue #18): a final line feed opens an empty
                row at once, which grows the box and takes the caret. */
             {

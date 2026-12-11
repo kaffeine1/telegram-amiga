@@ -20662,6 +20662,64 @@ static void tg_gui_window_run_msg_search(tg_gui_state *state,
    messages, music or GIFs (chosen from a list), or its pinned messages
    (kind 7), as the hits of a search: the rows say who and when, a click
    shows the chat around the message, ESC brings the chats back. */
+/* 0.9 step 12: a bot's "/" button. Its commands, as the bot lists them,
+   offered as a choice; the one picked goes to the bot at once, as Telegram
+   sends them, and the composer keeps what was being written. */
+static void tg_gui_window_bot_menu(tg_gui_state *state,
+                                   tg_gui_amiga_ctx *ctx,
+                                   tg_gui_backend *backend)
+{
+    static char rows[TG_MTPROTO_BOT_COMMANDS_MAX][80];
+    static char utf8[160];
+    static char draft[sizeof(state->input)];
+    const char *labels[TG_MTPROTO_BOT_COMMANDS_MAX];
+    int draft_caret;
+    int n;
+    int k;
+
+    if (!tg_gui_session_is_open() || !state->open_chat_valid ||
+        !state->bot_menu) {
+        return;
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_ASKING_TELEGRAM));
+    tg_gui_window_paint(state, backend);
+    n = tg_gui_session_bot_commands(state->open_chat.index, stdout);
+    if (n <= 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           n == 0 ? TG_STR(MSG_ST_BOT_NO_COMMANDS)
+                                  : TG_STR(MSG_W_NO_ANSWER_FROM_TELEGRAM));
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    for (k = 0; k < n && k < TG_MTPROTO_BOT_COMMANDS_MAX; ++k) {
+        sprintf(utf8, "/%.32s  %.100s", tg_gui_session_bot_command(k, 0),
+                tg_gui_session_bot_command(k, 1));
+        tg_gui_driver_text_from_utf8(rows[k], sizeof(rows[k]), utf8);
+        labels[k] = rows[k];
+    }
+    state->status[0] = '\0';
+    k = tg_gui_window_choice_dialog(ctx, TG_STR(MSG_W_BOT_MENU_TITLE),
+                                    TG_STR(MSG_W_BOT_MENU_INFO), labels, n,
+                                    -1);
+    if (k < 0 || k >= n) {
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    /* the draft stands aside while the command goes */
+    memcpy(draft, state->input, sizeof(draft));
+    draft_caret = state->input_caret;
+    sprintf(utf8, "/%.32s", tg_gui_session_bot_command(k, 0));
+    tg_gui_driver_text_from_utf8(state->input, sizeof(state->input), utf8);
+    state->input_caret = (int)strlen(state->input);
+    if (tg_gui_window_send_input(state, 0) == 0) {
+        tg_gui_window_sent_status(state);
+    }
+    memcpy(state->input, draft, sizeof(draft));
+    state->input_caret = draft_caret;
+    tg_gui_window_paint(state, backend);
+}
+
 static void tg_gui_window_media_search(tg_gui_state *state,
                                        tg_gui_amiga_ctx *ctx,
                                        tg_gui_backend *backend, int kind)
@@ -28374,6 +28432,14 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         state->cursor_on = 1;
                         caret_ticks = 0;
                         tg_gui_window_paint(state, &backend);
+                        continue;
+                    } else if (hit == TG_GUI_HIT_BOT_MENU) {
+                        /* 0.9 step 12: a bot's commands */
+                        tg_gui_emoji_close(state);
+                        state->mention_active = 0;
+                        if (state->mode == TG_GUI_MODE_CHAT) {
+                            tg_gui_window_bot_menu(state, &ctx, &backend);
+                        }
                         continue;
                     } else if (hit == TG_GUI_HIT_ATTACH_BUTTON) {
                         /* The paperclip opens its menu: Photo, File and,

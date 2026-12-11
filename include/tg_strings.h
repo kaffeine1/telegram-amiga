@@ -4225,8 +4225,14 @@
 #define MSG_ST_ONLY_IN_SAVED_STR "Open Saved Messages first"
 #define MSG_ST_NOTHING_SAVED_FROM 4134
 #define MSG_ST_NOTHING_SAVED_FROM_STR "Nothing saved from other chats"
+#define MSG_W_BOT_MENU_TITLE 4135
+#define MSG_W_BOT_MENU_TITLE_STR "Bot commands"
+#define MSG_W_BOT_MENU_INFO 4136
+#define MSG_W_BOT_MENU_INFO_STR "Pick one to send it to the bot:"
+#define MSG_ST_BOT_NO_COMMANDS 4137
+#define MSG_ST_BOT_NO_COMMANDS_STR "This bot lists no commands"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4134
+#define TG_STRINGS_ID_MAX 4137
 
 #endif

@@ -553,6 +553,9 @@ typedef struct tg_gui_state {
        says that ENTER starts the bot, and ENTER on an empty line (or a
        click on Send) sends it /start. The session sets it. */
     int bot_start;
+    /* 0.9 step 12: the open chat is a bot's: a "/" button beside the
+       paperclip lists its commands. The session sets it. */
+    int bot_menu;
     /* The chat open in the transcript, as its sidebar row was when it was
        opened (tg_gui_note_open_chat). While the sidebar shows other rows (the
        local filter, online results, a forward picker) chats[selected_chat] is
@@ -1066,6 +1069,8 @@ int tg_gui_input_layout_height(const tg_gui_state *state,
 #define TG_GUI_HIT_ARCHIVE (-12)
 /* The folder band above it ("Folder: Work"): opens the list of folders. */
 #define TG_GUI_HIT_FOLDER (-13)
+/* 0.9 step 12: the "/" beside the paperclip in a bot's chat */
+#define TG_GUI_HIT_BOT_MENU (-14)
 /* Emoji picker cells: TG_GUI_HIT_EMOJI_BASE + cell. Positive on purpose: the
    message and photo ranges are negative and their dispatch tests "<=". */
 #define TG_GUI_HIT_EMOJI_BASE 1000

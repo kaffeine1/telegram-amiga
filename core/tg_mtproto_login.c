@@ -15000,7 +15000,10 @@ static tg_mtproto_tl_status tg_skip_exported_invite(
     return TG_MTPROTO_TL_OK;
 }
 
-static tg_mtproto_tl_status tg_skip_bot_info(tg_mtproto_tl_reader *reader)
+/* botInfo, its commands kept in out when it is given (0.9 step 12: a
+   bot's "/" button), stepped over otherwise. */
+static tg_mtproto_tl_status tg_read_bot_info(tg_mtproto_tl_reader *reader,
+                                             tg_mtproto_bot_commands *out)
 {
     static tg_mtproto_photo_meta photo;
     static tg_mtproto_document_meta doc;
@@ -15028,11 +15031,22 @@ static tg_mtproto_tl_status tg_skip_bot_info(tg_mtproto_tl_reader *reader)
             return TG_MTPROTO_TL_INVALID_DATA;
         }
         for (i = 0UL; i < count; ++i) {
+            int keep = out != 0 && out->count < TG_MTPROTO_BOT_COMMANDS_MAX;
+
             if (tg_mtproto_tl_read_u32(reader, &ctor) != TG_MTPROTO_TL_OK ||
                 ctor != 0xc27ac8c7UL ||
-                tg_skip_string(reader) != TG_MTPROTO_TL_OK ||
-                tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
+                (keep ? tg_read_string_copy(reader,
+                                            out->command[out->count],
+                                            sizeof(out->command[0]))
+                      : tg_skip_string(reader)) != TG_MTPROTO_TL_OK ||
+                (keep ? tg_read_string_copy(reader,
+                                            out->about[out->count],
+                                            sizeof(out->about[0]))
+                      : tg_skip_string(reader)) != TG_MTPROTO_TL_OK) {
                 return TG_MTPROTO_TL_INVALID_DATA;
+            }
+            if (keep) {
+                ++out->count;
             }
         }
     }
@@ -15287,6 +15301,11 @@ static tg_mtproto_tl_status tg_skip_long_vector(tg_mtproto_tl_reader *reader)
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     return tg_skip_u32s(reader, count * 2UL);
+}
+
+static tg_mtproto_tl_status tg_skip_bot_info(tg_mtproto_tl_reader *reader)
+{
+    return tg_read_bot_info(reader, 0);
 }
 
 static tg_mtproto_tl_status tg_skip_bot_info_vector(
@@ -17367,6 +17386,56 @@ static tg_mtproto_tl_status tg_skip_notify_settings(tg_mtproto_tl_reader *r)
         }
     }
     return TG_MTPROTO_TL_OK;
+}
+
+/* 0.9 step 12: a bot's commands from its users.userFull#3b6d152e: the
+   walk of userFull#c577b5ad to its bot_info (flags.3). Their number (0
+   when it has none), -1 when the answer is not read. */
+int tg_mtproto_parse_user_full_bot_commands(unsigned long constructor,
+                                            const unsigned char *body,
+                                            unsigned long length,
+                                            tg_mtproto_bot_commands *out)
+{
+    tg_mtproto_tl_reader r;
+    unsigned long ctor;
+    unsigned long flags;
+    unsigned long flags2;
+    unsigned long hi;
+    unsigned long lo;
+
+    if (out == 0) {
+        return -1;
+    }
+    memset(out, 0, sizeof(*out));
+    if (constructor != 0x3b6d152eUL || body == 0) {
+        return -1;
+    }
+    tg_mtproto_tl_reader_init(&r, body, length);
+    if (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK ||
+        ctor != 0xc577b5adUL ||
+        tg_mtproto_tl_read_u32(&r, &flags) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(&r, &flags2) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u64(&r, &hi, &lo) != TG_MTPROTO_TL_OK ||
+        ((flags & 2UL) != 0UL && tg_skip_string(&r) != TG_MTPROTO_TL_OK) ||
+        tg_skip_peer_settings(&r) != TG_MTPROTO_TL_OK ||
+        ((flags & (1UL << 21)) != 0UL &&
+         tg_skip_photo_object(&r) != TG_MTPROTO_TL_OK) ||
+        ((flags & (1UL << 2)) != 0UL &&
+         tg_skip_photo_object(&r) != TG_MTPROTO_TL_OK) ||
+        ((flags & (1UL << 22)) != 0UL &&
+         tg_skip_photo_object(&r) != TG_MTPROTO_TL_OK) ||
+        tg_skip_notify_settings(&r) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    (void)flags2;
+    if ((flags & (1UL << 3)) == 0UL) {
+        return 0;
+    }
+    if (tg_read_bot_info(&r, out) != TG_MTPROTO_TL_OK) {
+        out->count = 0;
+        return -1;
+    }
+    return out->count;
 }
 
 int tg_mtproto_parse_own_more(unsigned long constructor,
@@ -20494,6 +20563,52 @@ static int tg_saved_origin_self_test(void)
     return 0;
 }
 
+/* 0.9 step 12: a bot's commands read from its full user. */
+static int tg_bot_commands_self_test(void)
+{
+#if !defined(TG_NO_GUI)
+    static unsigned char body[256];
+    static tg_mtproto_bot_commands cmds;
+    tg_mtproto_tl_writer w;
+
+    tg_mtproto_tl_writer_init(&w, body, sizeof(body));
+    (void)tg_mtproto_tl_write_u32(&w, 0xc577b5adUL);
+    (void)tg_mtproto_tl_write_u32(&w, 8UL | 2UL); /* bot_info, about */
+    (void)tg_mtproto_tl_write_u32(&w, 0UL);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 99UL);
+    (void)tg_write_string(&w, "A bot");
+    (void)tg_mtproto_tl_write_u32(&w, 0xf47741f7UL); /* peerSettings */
+    (void)tg_mtproto_tl_write_u32(&w, 0UL);
+    (void)tg_mtproto_tl_write_u32(&w, 0x99622c0cUL); /* notify settings */
+    (void)tg_mtproto_tl_write_u32(&w, 0UL);
+    (void)tg_mtproto_tl_write_u32(&w, 0x4d8a0299UL);
+    (void)tg_mtproto_tl_write_u32(&w, 4UL | 8UL); /* commands, menu */
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 2UL);
+    (void)tg_mtproto_tl_write_u32(&w, 0xc27ac8c7UL);
+    (void)tg_write_string(&w, "start");
+    (void)tg_write_string(&w, "Begin");
+    (void)tg_mtproto_tl_write_u32(&w, 0xc27ac8c7UL);
+    (void)tg_write_string(&w, "help");
+    (void)tg_write_string(&w, "What it does");
+    (void)tg_mtproto_tl_write_u32(&w, 0x4258c205UL); /* menu: commands */
+    if (tg_mtproto_parse_user_full_bot_commands(0x3b6d152eUL, body, w.length,
+                                                &cmds) != 2 ||
+        strcmp(cmds.command[1], "help") != 0 ||
+        strcmp(cmds.about[0], "Begin") != 0) {
+        puts("bot commands self-test: read wrong");
+        return 1;
+    }
+    body[4] = 2U; /* flags without bot_info: a person */
+    if (tg_mtproto_parse_user_full_bot_commands(0x3b6d152eUL, body, w.length,
+                                                &cmds) != 0) {
+        puts("bot commands self-test: a person has commands");
+        return 1;
+    }
+#endif
+    return 0;
+}
+
 static int tg_dice_contact_self_test(void)
 {
     static unsigned char rpc[512];
@@ -21769,7 +21884,8 @@ static int tg_entity_marker_self_test(void)
     if (tg_message_cut_self_test() != 0 ||
         tg_late_entities_self_test() != 0 || tg_album_id_self_test() != 0 ||
         tg_dice_contact_self_test() != 0 ||
-        tg_saved_origin_self_test() != 0) {
+        tg_saved_origin_self_test() != 0 ||
+        tg_bot_commands_self_test() != 0) {
         return 2;
     }
     return tg_service_message_self_test();

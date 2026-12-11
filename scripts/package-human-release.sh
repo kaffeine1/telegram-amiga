@@ -803,6 +803,8 @@ Chats
   sent with Paste (Amiga+V) in a chat: the send-photo window opens.
 - In Saved Messages, Edit > Saved by origin... lists the chats the
   saved messages came from; pick one to see only what came from it.
+- In a bot's chat the "/" after the paperclip lists the bot's
+  commands: the one you pick is sent to the bot.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1349,6 +1351,8 @@ Chat
   finestra di invio foto.
 - Nei Messaggi salvati, Modifica > Salvati per origine... elenca le
   chat da cui vengono i messaggi; scegline una per vedere solo quelli.
+- Nella chat di un bot la "/" dopo la graffetta elenca i comandi del
+  bot: quello che scegli viene mandato al bot.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.

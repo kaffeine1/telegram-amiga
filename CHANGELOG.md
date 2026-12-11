@@ -220,6 +220,10 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   origin..., in Saved Messages, lists the chats its messages came from
   (the sixteen newest, as Telegram keeps them); one chosen, its saved
   messages are the rows, a click shows each in place, Esc ends it.
+- A bot's menu button, part of the twelfth step: in a bot's chat a
+  "/" stands after the paperclip; a click lists the commands the bot
+  gives (from its full user), and the one picked is sent to it at once,
+  while the composer keeps what was being written.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

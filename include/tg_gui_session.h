@@ -419,6 +419,11 @@ int tg_gui_session_search_messages_kind(int kind, FILE *stream);
 int tg_gui_session_saved_origins_read(char *why, unsigned long why_size,
                                       FILE *stream);
 const char *tg_gui_session_saved_origin_name(int i);
+/* 0.9 step 12, a bot's "/" button: the commands of the bot at a 1-based
+   cache index (their number, -1 no answer), and command i (without the
+   "/", about 0) or what it does (about 1), UTF-8. */
+int tg_gui_session_bot_commands(unsigned long peer_index, FILE *stream);
+const char *tg_gui_session_bot_command(int i, int about);
 int tg_gui_session_search_saved_from(int i, FILE *stream);
 
 /* Shows the open chat around message_id (a search hit): reloads the

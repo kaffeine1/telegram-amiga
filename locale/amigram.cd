@@ -4416,3 +4416,9 @@ MSG_ST_ONLY_IN_SAVED (4133//)
 Open Saved Messages first
 MSG_ST_NOTHING_SAVED_FROM (4134//)
 Nothing saved from other chats
+MSG_W_BOT_MENU_TITLE (4135//)
+Bot commands
+MSG_W_BOT_MENU_INFO (4136//)
+Pick one to send it to the bot:
+MSG_ST_BOT_NO_COMMANDS (4137//)
+This bot lists no commands

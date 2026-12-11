@@ -38919,6 +38919,80 @@ static int tg_gui_contact_peer(unsigned long peer_index, unsigned long *ph,
     return 0;
 }
 
+/* --- 0.9 step 12: a bot's "/" button --------------------------------------
+   The commands a bot lists, from its full user (users.getFullUser, its
+   bot_info), asked once for the bot of the open chat and kept until
+   another bot's are asked. */
+static tg_mtproto_bot_commands tg_gui_bot_cmds;
+static unsigned long tg_gui_bot_cmds_peer;
+
+/* Public: the commands of the bot at this 1-based cache index: their
+   number, -1 when Telegram did not answer. */
+int tg_gui_session_bot_commands(unsigned long peer_index, FILE *stream)
+{
+    static unsigned char query[32];
+    static const char label[] = "mtproto users.getFullUser (bot)";
+    char emsg[48] = "";
+    unsigned long ph;
+    unsigned long pl;
+    unsigned long ahh;
+    unsigned long ahl;
+    unsigned long prev_timeout;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    FILE *quiet;
+    int rc;
+
+    if (peer_index != 0UL && peer_index == tg_gui_bot_cmds_peer) {
+        return tg_gui_bot_cmds.count;
+    }
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_gui_contact_peer(peer_index, &ph, &pl, &ahh, &ahl, quiet) != 0) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_users_get_full_user(&writer, ph, pl, ahh, ahl) !=
+        TG_MTPROTO_TL_OK) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     emsg, sizeof(emsg), quiet);
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0 ||
+        tg_mtproto_parse_user_full_bot_commands(
+            result.result_constructor, result.result_body,
+            result.result_body_length, &tg_gui_bot_cmds) < 0) {
+        tg_gui_bot_cmds.count = 0;
+        tg_gui_bot_cmds_peer = 0UL;
+        tg_gui_log("bot commands: not read");
+        return -1;
+    }
+    tg_gui_bot_cmds_peer = peer_index;
+    tg_gui_log("bot commands: read");
+    return tg_gui_bot_cmds.count;
+}
+
+/* Public: command i of the bot asked last (without "/") and what it does,
+   UTF-8; "" past the end. */
+const char *tg_gui_session_bot_command(int i, int about)
+{
+    if (i < 0 || i >= tg_gui_bot_cmds.count) {
+        return "";
+    }
+    return about ? tg_gui_bot_cmds.about[i] : tg_gui_bot_cmds.command[i];
+}
+
 /* Public: whether the person of the chat at this 1-based cache index is in
    this account's contacts, asked of Telegram (users.getFullUser), and the
    names it has for them (Latin-1): 1 in them, 0 not, -1 no other person's
@@ -54128,6 +54202,16 @@ static int tg_gui_session_apply_bot_start(void)
             tg_gui_session_state.open_peer_constructor ==
                 TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
             tg_gui_peer_seen_bot && gst->message_count == 0;
+    /* 0.9 step 12: a bot's chat has its "/" button, messages or not */
+    if (gst->bot_menu != (tg_gui_session_state.current_peer_index[0] != '\0' &&
+                          tg_gui_session_state.open_peer_constructor ==
+                              TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
+                          tg_gui_peer_seen_bot)) {
+        gst->bot_menu = !gst->bot_menu;
+        if (gst->bot_start == start) {
+            return 1;
+        }
+    }
     if (gst->bot_start == start) {
         return 0;
     }

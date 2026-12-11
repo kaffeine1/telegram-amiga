@@ -1500,6 +1500,18 @@ typedef struct tg_mtproto_profile_more {
     unsigned long channel_message;
 } tg_mtproto_profile_more;
 /* 1 = read (birthday_known says how far), -1 = not a userFull. */
+/* 0.9 step 12: a bot's commands, from its full user (its bot_info): the
+   number read, 0 none, -1 not read. Names without the "/", UTF-8. */
+#define TG_MTPROTO_BOT_COMMANDS_MAX 16
+typedef struct tg_mtproto_bot_commands {
+    int count;
+    char command[TG_MTPROTO_BOT_COMMANDS_MAX][33];
+    char about[TG_MTPROTO_BOT_COMMANDS_MAX][96];
+} tg_mtproto_bot_commands;
+int tg_mtproto_parse_user_full_bot_commands(unsigned long constructor,
+                                            const unsigned char *body,
+                                            unsigned long length,
+                                            tg_mtproto_bot_commands *out);
 int tg_mtproto_parse_own_more(unsigned long constructor,
                               const unsigned char *body, unsigned long length,
                               tg_mtproto_profile_more *out);
