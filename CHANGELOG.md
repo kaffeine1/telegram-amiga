@@ -208,6 +208,10 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   arrows (or "<" and ">") change the month, the cursor keys the day,
   a click or Return goes there: the chat from that day on, as a date
   typed in Find in chat does.
+- Pictures stand upright, part of the twelfth step: a camera's JPEG
+  read from disk (a profile picture, a chat background) is turned as
+  its EXIF orientation says it was held, which the datatypes do not
+  do; one a datatype has already turned is left as it comes.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

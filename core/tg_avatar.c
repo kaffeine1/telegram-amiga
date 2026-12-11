@@ -1634,6 +1634,169 @@ int tg_image_square_cut(const unsigned char *rgb, int w, int h, int where,
     *out_side = side;
     return 0;
 }
+
+/* 0.9 step 12: a camera's JPEG says in its EXIF how it was held; the
+   datatypes do not turn it. Bytes of the file's head: the orientation
+   (1..8, 1 = as stored, also when there is none) and the size the frame
+   header gives (0 when not found). */
+static unsigned long tg_exif_u16(const unsigned char *p, int big)
+{
+    return big ? ((unsigned long)p[0] << 8) | p[1]
+               : ((unsigned long)p[1] << 8) | p[0];
+}
+
+static unsigned long tg_exif_u32(const unsigned char *p, int big)
+{
+    return big ? (tg_exif_u16(p, 1) << 16) | tg_exif_u16(p + 2, 1)
+               : (tg_exif_u16(p + 2, 0) << 16) | tg_exif_u16(p, 0);
+}
+
+int tg_image_jpeg_orientation(const unsigned char *data, unsigned long len,
+                              int *sof_w, int *sof_h)
+{
+    unsigned long at = 2UL;
+    int orientation = 1;
+
+    if (sof_w != 0) {
+        *sof_w = 0;
+    }
+    if (sof_h != 0) {
+        *sof_h = 0;
+    }
+    if (data == 0 || len < 4UL || data[0] != 0xffU || data[1] != 0xd8U) {
+        return 1;
+    }
+    while (at + 4UL <= len && data[at] == 0xffU) {
+        unsigned int marker = data[at + 1UL];
+        unsigned long seg = tg_exif_u16(data + at + 2UL, 1);
+        const unsigned char *p = data + at + 4UL;
+
+        if (marker == 0xd8U || (marker >= 0xd0U && marker <= 0xd7U) ||
+            marker == 0x01U || marker == 0xffU) {
+            at += marker == 0xffU ? 1UL : 2UL; /* fill, or no length */
+            continue;
+        }
+        if (seg < 2UL || marker == 0xdaU || marker == 0xd9U) {
+            break; /* the scan: no header comes after it */
+        }
+        if (marker == 0xe1U && at + 2UL + seg <= len && seg >= 16UL &&
+            memcmp(p, "Exif\0\0", 6) == 0) {
+            const unsigned char *tiff = p + 6;
+            unsigned long tlen = seg - 8UL;
+            int big = tiff[0] == 'M';
+            unsigned long ifd;
+            unsigned long n;
+            unsigned long k;
+
+            if ((tiff[0] == 'I' || tiff[0] == 'M') && tiff[1] == tiff[0] &&
+                tg_exif_u16(tiff + 2, big) == 42UL) {
+                ifd = tg_exif_u32(tiff + 4, big);
+                if (ifd + 2UL <= tlen) {
+                    n = tg_exif_u16(tiff + ifd, big);
+                    for (k = 0UL; k < n && ifd + 2UL + k * 12UL + 12UL <= tlen;
+                         ++k) {
+                        const unsigned char *e = tiff + ifd + 2UL + k * 12UL;
+
+                        if (tg_exif_u16(e, big) == 0x0112UL &&
+                            tg_exif_u16(e + 2, big) == 3UL) {
+                            unsigned long v = tg_exif_u16(e + 8, big);
+
+                            if (v >= 1UL && v <= 8UL) {
+                                orientation = (int)v;
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+        } else if (marker >= 0xc0U && marker <= 0xcfU && marker != 0xc4U &&
+                   marker != 0xc8U && marker != 0xccU && seg >= 7UL &&
+                   at + 2UL + seg <= len) {
+            if (sof_h != 0) {
+                *sof_h = (int)tg_exif_u16(p + 1, 1);
+            }
+            if (sof_w != 0) {
+                *sof_w = (int)tg_exif_u16(p + 3, 1);
+            }
+            break;
+        }
+        at += 2UL + seg;
+    }
+    return orientation;
+}
+
+int tg_image_file_orientation(const char *path, int *sof_w, int *sof_h)
+{
+    static unsigned char head[65536 + 4];
+    FILE *f;
+    size_t got;
+
+    if (sof_w != 0) {
+        *sof_w = 0;
+    }
+    if (sof_h != 0) {
+        *sof_h = 0;
+    }
+    if (path == 0 || (f = fopen(path, "rb")) == 0) {
+        return 1;
+    }
+    got = fread(head, 1, sizeof(head), f);
+    fclose(f);
+    return tg_image_jpeg_orientation(head, (unsigned long)got, sof_w, sof_h);
+}
+
+/* The picture turned upright: the same buffer for 1, otherwise a new one
+   (the old freed) and the new sides; 0 when there was no memory, the old
+   buffer still the caller's. */
+unsigned char *tg_image_rgb_orient(unsigned char *rgb, int *w, int *h,
+                                   int orientation)
+{
+    unsigned char *out;
+    int sw;
+    int sh;
+    int dw;
+    int dh;
+    int x;
+    int y;
+
+    if (rgb == 0 || w == 0 || h == 0 || orientation < 2 || orientation > 8) {
+        return rgb;
+    }
+    sw = *w;
+    sh = *h;
+    dw = orientation >= 5 ? sh : sw;
+    dh = orientation >= 5 ? sw : sh;
+    out = (unsigned char *)malloc((size_t)sw * (size_t)sh * 3U);
+    if (out == 0) {
+        return 0;
+    }
+    for (y = 0; y < dh; ++y) {
+        for (x = 0; x < dw; ++x) {
+            int sx;
+            int sy;
+            const unsigned char *from;
+            unsigned char *to = out + ((size_t)y * (size_t)dw + (size_t)x) * 3U;
+
+            switch (orientation) {
+            case 2: sx = sw - 1 - x; sy = y; break;            /* mirrored */
+            case 3: sx = sw - 1 - x; sy = sh - 1 - y; break;   /* upside down */
+            case 4: sx = x; sy = sh - 1 - y; break;            /* flipped */
+            case 5: sx = y; sy = x; break;                     /* transposed */
+            case 6: sx = y; sy = sh - 1 - x; break;            /* a quarter right */
+            case 7: sx = sw - 1 - y; sy = sh - 1 - x; break;   /* transversed */
+            default: sx = sw - 1 - y; sy = x; break;           /* a quarter left */
+            }
+            from = rgb + ((size_t)sy * (size_t)sw + (size_t)sx) * 3U;
+            to[0] = from[0];
+            to[1] = from[1];
+            to[2] = from[2];
+        }
+    }
+    free(rgb);
+    *w = dw;
+    *h = dh;
+    return out;
+}
 #endif /* !TG_NO_GUI */
 
 #if !defined(TG_NO_SELFTEST)
@@ -2088,6 +2251,59 @@ int tg_avatar_self_test(void)
     }
 
 #if !defined(TG_NO_GUI)
+    /* 0.9 step 12: EXIF orientation. Intel order with 6 and the frame
+       4x2, Motorola order with 8; no EXIF is 1. A picture 3x2 turned a
+       quarter right is 2x3 with its bottom-left pixel at the top-left. */
+    {
+        static const unsigned char ii[] = {
+            0xff, 0xd8, 0xff, 0xe1, 0x00, 0x22, 'E', 'x', 'i', 'f', 0, 0,
+            'I', 'I', 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 0x01, 3, 0, 1, 0, 0, 0,
+            6, 0, 0, 0, 0, 0, 0, 0,
+            0xff, 0xc0, 0x00, 0x0b, 8, 0x00, 0x02, 0x00, 0x04, 1, 1, 0x11, 0,
+            0xff, 0xda};
+        static const unsigned char mm[] = {
+            0xff, 0xd8, 0xff, 0xe1, 0x00, 0x22, 'E', 'x', 'i', 'f', 0, 0,
+            'M', 'M', 0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1,
+            0, 8, 0, 0, 0, 0, 0, 0,
+            0xff, 0xda};
+        static const unsigned char none[] = {0xff, 0xd8, 0xff, 0xda};
+        unsigned char *pic3 = (unsigned char *)malloc(18);
+        int ow = 3;
+        int oh = 2;
+        int sw = 0;
+        int sh = 0;
+        int k;
+
+        if (pic3 == 0 ||
+            tg_image_jpeg_orientation(ii, sizeof(ii), &sw, &sh) != 6 ||
+            sw != 4 || sh != 2 ||
+            tg_image_jpeg_orientation(mm, sizeof(mm), 0, 0) != 8 ||
+            tg_image_jpeg_orientation(none, sizeof(none), 0, 0) != 1) {
+            puts("avatar self-test: EXIF orientation read wrong");
+            free(pic3);
+            return 1;
+        }
+        for (k = 0; k < 18; ++k) { /* pixel i is i,i,i */
+            pic3[k] = (unsigned char)(k / 3);
+        }
+        /* 0 1 2 / 3 4 5 a quarter right: 3 0 / 4 1 / 5 2 */
+        pic3 = tg_image_rgb_orient(pic3, &ow, &oh, 6);
+        if (pic3 == 0 || ow != 2 || oh != 3 || pic3[0] != 3 ||
+            pic3[3] != 0 || pic3[6] != 4 || pic3[15] != 2) {
+            puts("avatar self-test: a picture turned wrong");
+            free(pic3);
+            return 1;
+        }
+        /* and a quarter left takes it back */
+        pic3 = tg_image_rgb_orient(pic3, &ow, &oh, 8);
+        for (k = 0; pic3 != 0 && k < 6 && pic3[k * 3] == k; ++k) {
+        }
+        free(pic3);
+        if (k != 6 || ow != 3 || oh != 2) {
+            puts("avatar self-test: a picture turned back wrong");
+            return 1;
+        }
+    }
     /* step 10: the JPEG writer. The AC tables hold each of the 162
        symbols once; a picture written and read back by the decoder is
        the picture (within what quality 90 loses); the square cut takes

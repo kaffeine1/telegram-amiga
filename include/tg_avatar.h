@@ -191,6 +191,14 @@ int tg_jpeg_write_file(const char *path, const unsigned char *rgb, int w,
                        int h, int quality);
 int tg_image_square_cut(const unsigned char *rgb, int w, int h, int where,
                         int side, unsigned char **out, int *out_side);
+/* 0.9 step 12 (windowed builds): a JPEG's EXIF orientation, 1..8 (1 = as
+   stored, also when none), and its frame's size (0 unknown), from its
+   bytes or its file; a picture turned upright (see tg_avatar.c). */
+int tg_image_jpeg_orientation(const unsigned char *data, unsigned long len,
+                              int *sof_w, int *sof_h);
+int tg_image_file_orientation(const char *path, int *sof_w, int *sof_h);
+unsigned char *tg_image_rgb_orient(unsigned char *rgb, int *w, int *h,
+                                   int orientation);
 int tg_avatar_self_test(void);
 
 #endif

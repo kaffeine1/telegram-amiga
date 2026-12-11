@@ -294,6 +294,29 @@ int tg_image_dt_decode_rgb_max(const char *path, unsigned long background,
         }
         DisposeDTObject(object);
         if (rc == 0) {
+            /* 0.9 step 12: a camera's picture stood upright, as its EXIF
+               says it was held. A datatype that turned it already gives
+               the frame's sides swapped: then it is left alone. */
+            int fw = 0;
+            int fh = 0;
+            int turn = tg_image_file_orientation(path, &fw, &fh);
+
+            if (turn >= 5 && fw == h && fh == w && fw != fh) {
+                turn = 1;
+            }
+            if (turn >= 2) {
+                unsigned char *upright;
+                unsigned char *shrunk =
+                    (unsigned char *)realloc(pixels, (size_t)count * 3U);
+
+                if (shrunk != 0) {
+                    pixels = shrunk;
+                }
+                upright = tg_image_rgb_orient(pixels, &w, &h, turn);
+                if (upright != 0) {
+                    pixels = upright;
+                }
+            }
             *rgb_out = pixels;
             *w_out = w;
             *h_out = h;
