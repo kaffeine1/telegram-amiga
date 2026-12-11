@@ -3924,6 +3924,9 @@ Sfondo della chat...
 MSG_SETV_NO_BACKGROUND
 (nessuno)
 ; (none)
+MSG_G_DICE
+Dadi...
+; Dice...
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -4635,6 +4638,30 @@ rimosso
 MSG_S_ROLE_REQUESTED
 chiede di entrare
 ; asks to join
+MSG_S_LBL_DICE_D
+[%s: %lu]
+; [%s: %lu]
+MSG_S_LBL_CONTACT_S
+[Contatto: %s, %s]
+; [Contact: %s, %s]
+MSG_S_DICE_NAME_DICE
+Dado
+; Dice
+MSG_S_DICE_NAME_DARTS
+Freccette
+; Darts
+MSG_S_DICE_NAME_BASKET
+Pallacanestro
+; Basketball
+MSG_S_DICE_NAME_FOOTBALL
+Calcio
+; Football
+MSG_S_DICE_NAME_BOWLING
+Bowling
+; Bowling
+MSG_S_DICE_NAME_SLOT
+Slot machine
+; Slot machine
 MSG_T_CODE_IN_TELEGRAM
 Cerca il codice nelle altre app Telegram (telefono, desktop, web).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.
@@ -6249,3 +6276,51 @@ Nessuno in questa chat
 MSG_ST_NO_CALLS
 Nessuna chiamata
 ; No calls
+MSG_W_DICE_TITLE
+Lancio
+; Throw
+MSG_W_DICE_INFO
+Lo lancia Telegram: tutti vedono lo stesso
+; Telegram throws it: everyone sees the same
+MSG_W_DICE_DICE
+Dado
+; Dice
+MSG_W_DICE_DARTS
+Freccette
+; Darts
+MSG_W_DICE_BASKET
+Pallacanestro
+; Basketball
+MSG_W_DICE_FOOTBALL
+Calcio
+; Football
+MSG_W_DICE_BOWLING
+Bowling
+; Bowling
+MSG_W_DICE_SLOT
+Slot machine
+; Slot machine
+MSG_W_SEND_A_CONTACT
+Manda un contatto
+; Send a contact
+MSG_W_CONTACT_NAME_PROMPT
+Il nome della persona, nome e cognome
+; The person's name, first and last
+MSG_W_CONTACT_PHONE_PROMPT
+Il suo numero, col prefisso del paese
+; Their phone number, with the country code
+MSG_W_NAME
+Nome
+; Name
+MSG_W_NUMBER
+Numero
+; Number
+MSG_ST_THROWN
+Lanciato: il risultato e' nella chat
+; Thrown: the result is in the chat
+MSG_ST_CONTACT_SENT
+Contatto mandato
+; Contact sent
+MSG_ST_WRITE_A_PHONE
+Scrivi il numero in cifre, prima il +
+; Write the number in digits, + first

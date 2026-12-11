@@ -471,6 +471,16 @@ int tg_gui_session_send_location(long lat_micro, long long_micro,
                                  char *emsg, unsigned long emsg_size,
                                  FILE *stream);
 int tg_gui_session_resend(unsigned long message_id, FILE *stream);
+/* 0.9 step 12, under the paperclip: a throw Telegram makes (the emoji in
+   UTF-8: dice, darts, ...) and a contact card (number, first and last
+   name Latin-1, at most TG_GUI_INPUT_NAME_MAX each) to the open chat.
+   0 = sent, 1 = refused (emsg says why), 2 = failed. */
+#define TG_GUI_INPUT_NAME_MAX 64
+int tg_gui_session_send_dice(const char *emoticon_utf8, char *emsg,
+                             unsigned long emsg_size, FILE *stream);
+int tg_gui_session_send_contact(const char *phone, const char *first,
+                                const char *last, char *emsg,
+                                unsigned long emsg_size, FILE *stream);
 int tg_gui_session_folder_count(void);
 const char *tg_gui_session_folder_title(int k);
 int tg_gui_session_folder_current(void);

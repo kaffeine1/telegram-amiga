@@ -2551,6 +2551,8 @@
 #define MSG_SET_CHAT_BACKGROUND_STR "Chat background..."
 #define MSG_SETV_NO_BACKGROUND 1509
 #define MSG_SETV_NO_BACKGROUND_STR "(none)"
+#define MSG_G_DICE 1510
+#define MSG_G_DICE_STR "Dice..."
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601
@@ -3025,6 +3027,22 @@
 #define MSG_S_ROLE_REMOVED_STR "removed"
 #define MSG_S_ROLE_REQUESTED 1836
 #define MSG_S_ROLE_REQUESTED_STR "asks to join"
+#define MSG_S_LBL_DICE_D 1837
+#define MSG_S_LBL_DICE_D_STR "[%s: %lu]"
+#define MSG_S_LBL_CONTACT_S 1838
+#define MSG_S_LBL_CONTACT_S_STR "[Contact: %s, %s]"
+#define MSG_S_DICE_NAME_DICE 1839
+#define MSG_S_DICE_NAME_DICE_STR "Dice"
+#define MSG_S_DICE_NAME_DARTS 1840
+#define MSG_S_DICE_NAME_DARTS_STR "Darts"
+#define MSG_S_DICE_NAME_BASKET 1841
+#define MSG_S_DICE_NAME_BASKET_STR "Basketball"
+#define MSG_S_DICE_NAME_FOOTBALL 1842
+#define MSG_S_DICE_NAME_FOOTBALL_STR "Football"
+#define MSG_S_DICE_NAME_BOWLING 1843
+#define MSG_S_DICE_NAME_BOWLING_STR "Bowling"
+#define MSG_S_DICE_NAME_SLOT 1844
+#define MSG_S_DICE_NAME_SLOT_STR "Slot machine"
 #define MSG_T_CODE_IN_TELEGRAM 2000
 #define MSG_T_CODE_IN_TELEGRAM_STR "Check your other Telegram apps (mobile/desktop/web) for the code."
 #define MSG_T_CODE_BY_SMS 2001
@@ -4159,8 +4177,40 @@
 #define MSG_ST_NONE_OF_THOSE_STR "None in this chat"
 #define MSG_ST_NO_CALLS 4110
 #define MSG_ST_NO_CALLS_STR "No calls"
+#define MSG_W_DICE_TITLE 4111
+#define MSG_W_DICE_TITLE_STR "Throw"
+#define MSG_W_DICE_INFO 4112
+#define MSG_W_DICE_INFO_STR "Telegram throws it: everyone sees the same"
+#define MSG_W_DICE_DICE 4113
+#define MSG_W_DICE_DICE_STR "Dice"
+#define MSG_W_DICE_DARTS 4114
+#define MSG_W_DICE_DARTS_STR "Darts"
+#define MSG_W_DICE_BASKET 4115
+#define MSG_W_DICE_BASKET_STR "Basketball"
+#define MSG_W_DICE_FOOTBALL 4116
+#define MSG_W_DICE_FOOTBALL_STR "Football"
+#define MSG_W_DICE_BOWLING 4117
+#define MSG_W_DICE_BOWLING_STR "Bowling"
+#define MSG_W_DICE_SLOT 4118
+#define MSG_W_DICE_SLOT_STR "Slot machine"
+#define MSG_W_SEND_A_CONTACT 4119
+#define MSG_W_SEND_A_CONTACT_STR "Send a contact"
+#define MSG_W_CONTACT_NAME_PROMPT 4120
+#define MSG_W_CONTACT_NAME_PROMPT_STR "The person's name, first and last"
+#define MSG_W_CONTACT_PHONE_PROMPT 4121
+#define MSG_W_CONTACT_PHONE_PROMPT_STR "Their phone number, with the country code"
+#define MSG_W_NAME 4122
+#define MSG_W_NAME_STR "Name"
+#define MSG_W_NUMBER 4123
+#define MSG_W_NUMBER_STR "Number"
+#define MSG_ST_THROWN 4124
+#define MSG_ST_THROWN_STR "Thrown: the result is in the chat"
+#define MSG_ST_CONTACT_SENT 4125
+#define MSG_ST_CONTACT_SENT_STR "Contact sent"
+#define MSG_ST_WRITE_A_PHONE 4126
+#define MSG_ST_WRITE_A_PHONE_STR "Write the number in digits, + first"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4110
+#define TG_STRINGS_ID_MAX 4126
 
 #endif

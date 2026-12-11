@@ -1350,6 +1350,10 @@ int tg_gui_context_menu_measure(const tg_gui_state *state,
    contact's row while members are being added */
 #define TG_GUI_CTX_CHAT_ADD_MEMBERS (TG_GUI_CTX_CHAT_COMMON + 11)
 #define TG_GUI_CTX_CONTACT_ADD (TG_GUI_CTX_CHAT_COMMON + 12)
+/* 0.9 step 12, under the paperclip: a throw (dice, darts, ...) and a
+   contact card */
+#define TG_GUI_CTX_DICE (TG_GUI_CTX_CHAT_COMMON + 13)
+#define TG_GUI_CTX_SEND_CONTACT (TG_GUI_CTX_CHAT_COMMON + 14)
 /* The index of the sidebar row "More results...", under the hits of a
    search inside a chat: no message has this id. */
 #define TG_GUI_MORE_HITS_INDEX 0xfffffffeUL

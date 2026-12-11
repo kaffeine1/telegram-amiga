@@ -197,6 +197,12 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   calls, newest first (messages.search over no chat with the calls
   filter): who, which call ("Missed call", "Incoming call (0:02)") and
   when; a click opens the chat there, ESC brings the chats back.
+- Dice and contacts, part of the twelfth step: the paperclip has
+  Dice... (dice, darts, basketball, football, bowling or slot machine,
+  thrown by Telegram so everyone sees the same) and Contact... (a name
+  and a number, sent as a contact card). A throw or a contact that
+  comes now reads "[Dice: 4]" and "[Contact: name, number]" instead of
+  "[Media]".
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

@@ -2192,6 +2192,33 @@ tg_mtproto_tl_status tg_mtproto_build_messages_send_media_geo(
     long long_micro,
     unsigned long random_id_hi,
     unsigned long random_id_lo);
+/* messages.sendMedia with inputMediaDice#e66fbf7b (the throw's emoji,
+   UTF-8) or inputMediaContact#f8ab7dfb (number, names UTF-8, no vCard;
+   number and first name must not be empty). 0.9 step 12. */
+tg_mtproto_tl_status tg_mtproto_build_messages_send_media_dice(
+    tg_mtproto_tl_writer *writer,
+    unsigned long peer_constructor,
+    unsigned long peer_id_hi,
+    unsigned long peer_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    int has_access_hash,
+    const char *emoticon_utf8,
+    unsigned long random_id_hi,
+    unsigned long random_id_lo);
+tg_mtproto_tl_status tg_mtproto_build_messages_send_media_contact(
+    tg_mtproto_tl_writer *writer,
+    unsigned long peer_constructor,
+    unsigned long peer_id_hi,
+    unsigned long peer_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    int has_access_hash,
+    const char *phone,
+    const char *first_utf8,
+    const char *last_utf8,
+    unsigned long random_id_hi,
+    unsigned long random_id_lo);
 /* A TL double (IEEE 754, high and low words) from millionths and back,
    in integer arithmetic. Good to the millionth for |value| < 2^20. */
 void tg_mtproto_double_from_micro(long micro, unsigned long *hi,

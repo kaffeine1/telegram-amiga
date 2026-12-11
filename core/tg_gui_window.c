@@ -18812,6 +18812,136 @@ static int tg_gui_window_location(tg_gui_state *state, tg_gui_amiga_ctx *ctx)
     return rc == 0;
 }
 
+/* 0.9 step 12, Dice...: a throw Telegram makes in the open chat (dice,
+   darts, basketball, football, bowling, slot machine), chosen from a
+   list. 1 = sent. */
+static int tg_gui_window_dice(tg_gui_state *state, tg_gui_amiga_ctx *ctx)
+{
+    static const char *const emo[6] = {
+        "\xf0\x9f\x8e\xb2", "\xf0\x9f\x8e\xaf", "\xf0\x9f\x8f\x80",
+        "\xe2\x9a\xbd", "\xf0\x9f\x8e\xb3", "\xf0\x9f\x8e\xb0"};
+    const char *labels[6];
+    char why[48];
+    char line[96];
+    int k;
+    int rc;
+
+    if (!tg_gui_session_is_open() ||
+        tg_gui_session_current_peer_index() == 0UL) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_OPEN_A_CHAT_FIRST));
+        return 0;
+    }
+    labels[0] = TG_STR(MSG_W_DICE_DICE);
+    labels[1] = TG_STR(MSG_W_DICE_DARTS);
+    labels[2] = TG_STR(MSG_W_DICE_BASKET);
+    labels[3] = TG_STR(MSG_W_DICE_FOOTBALL);
+    labels[4] = TG_STR(MSG_W_DICE_BOWLING);
+    labels[5] = TG_STR(MSG_W_DICE_SLOT);
+    k = tg_gui_window_choice_dialog(ctx, TG_STR(MSG_W_DICE_TITLE),
+                                    TG_STR(MSG_W_DICE_INFO), labels, 6, 0);
+    if (k < 0 || k >= 6) {
+        return 0;
+    }
+    rc = tg_gui_session_send_dice(emo[k], why, sizeof(why), stdout);
+    if (rc == 1) {
+        tg_locale_format(line, sizeof(line),
+                         TG_STR(MSG_ST_TELEGRAM_REFUSED_48S), why);
+        tg_gui_window_copy(state->status, sizeof(state->status), line);
+    } else {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           rc != 0 ? TG_STR(MSG_ST_COULD_NOT_SEND_IT)
+                                   : TG_STR(MSG_ST_THROWN));
+    }
+    return rc == 0;
+}
+
+/* 0.9 step 12, Contact...: a person's card (the name, then the number with
+   its country code) to the open chat. 1 = sent. */
+static int tg_gui_window_send_contact(tg_gui_state *state,
+                                      tg_gui_amiga_ctx *ctx)
+{
+    static char name[TG_GUI_INPUT_NAME_MAX * 2 + 2];
+    static char phone[24];
+    char first[TG_GUI_INPUT_NAME_MAX + 1];
+    char why[48];
+    char line[96];
+    const char *last;
+    char *sp;
+    int digits = 0;
+    int k;
+    int rc;
+
+    if (!tg_gui_session_is_open() ||
+        tg_gui_session_current_peer_index() == 0UL) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_OPEN_A_CHAT_FIRST));
+        return 0;
+    }
+    if (!tg_gui_window_text_dialog(ctx, ctx->window,
+                                   TG_STR(MSG_W_SEND_A_CONTACT),
+                                   TG_STR(MSG_W_CONTACT_NAME_PROMPT),
+                                   TG_STR(MSG_W_NAME), TG_STR(MSG_W_OK_WORD),
+                                   name, sizeof(name)) ||
+        name[0] == '\0') {
+        return 0;
+    }
+    if (!tg_gui_window_text_dialog(ctx, ctx->window,
+                                   TG_STR(MSG_W_SEND_A_CONTACT),
+                                   TG_STR(MSG_W_CONTACT_PHONE_PROMPT),
+                                   TG_STR(MSG_W_NUMBER), TG_STR(MSG_G_SEND),
+                                   phone, sizeof(phone)) ||
+        phone[0] == '\0') {
+        return 0;
+    }
+    /* "+39 333 1234567": a plus first, then digits; spaces are dropped */
+    for (k = 0, sp = phone; phone[k] != '\0'; ++k) {
+        if (phone[k] >= '0' && phone[k] <= '9') {
+            *sp++ = phone[k];
+            ++digits;
+        } else if (phone[k] == '+' && sp == phone) {
+            *sp++ = '+';
+        } else if (phone[k] != ' ' && phone[k] != '-') {
+            digits = -100;
+        }
+    }
+    *sp = '\0';
+    if (digits < 5) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_WRITE_A_PHONE));
+        return 0;
+    }
+    /* the first word is the first name, the rest the last name */
+    sp = name;
+    while (*sp == ' ') {
+        ++sp;
+    }
+    for (k = 0; sp[k] != '\0' && sp[k] != ' ' && k < TG_GUI_INPUT_NAME_MAX;
+         ++k) {
+        first[k] = sp[k];
+    }
+    first[k] = '\0';
+    last = sp + k;
+    while (*last == ' ') {
+        ++last;
+    }
+    if (first[0] == '\0' || strlen(last) > TG_GUI_INPUT_NAME_MAX) {
+        return 0;
+    }
+    rc = tg_gui_session_send_contact(phone, first, last, why, sizeof(why),
+                                     stdout);
+    if (rc == 1) {
+        tg_locale_format(line, sizeof(line),
+                         TG_STR(MSG_ST_TELEGRAM_REFUSED_48S), why);
+        tg_gui_window_copy(state->status, sizeof(state->status), line);
+    } else {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           rc != 0 ? TG_STR(MSG_ST_COULD_NOT_SEND_IT)
+                                   : TG_STR(MSG_ST_CONTACT_SENT));
+    }
+    return rc == 0;
+}
+
 /* Send this sticker / Send this GIF: the received one goes again from
    this account, a copy without "Forwarded from". 1 = sent. */
 static int tg_gui_window_resend(tg_gui_state *state,
@@ -27294,6 +27424,14 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                     } else if (it == TG_GUI_CTX_LOCATION) {
                         tg_gui_window_paint(state, &backend);
                         if (tg_gui_window_location(state, &ctx)) {
+                            session_dirty = 1;
+                        }
+                    } else if (it == TG_GUI_CTX_DICE ||
+                               it == TG_GUI_CTX_SEND_CONTACT) {
+                        tg_gui_window_paint(state, &backend);
+                        if (it == TG_GUI_CTX_DICE
+                                ? tg_gui_window_dice(state, &ctx)
+                                : tg_gui_window_send_contact(state, &ctx)) {
                             session_dirty = 1;
                         }
                     } else if (it == TG_GUI_CTX_RESEND && m != 0 &&

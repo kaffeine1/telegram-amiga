@@ -2709,6 +2709,8 @@ MSG_SET_CHAT_BACKGROUND (1508//)
 Chat background...
 MSG_SETV_NO_BACKGROUND (1509//)
 (none)
+MSG_G_DICE (1510//)
+Dice...
 ; --- what the session says (1600-1999) -------------------------------------
 MSG_S_LBL_PHOTO (1600//)
 [Photo]
@@ -3185,6 +3187,22 @@ MSG_S_ROLE_REMOVED (1835//)
 removed
 MSG_S_ROLE_REQUESTED (1836//)
 asks to join
+MSG_S_LBL_DICE_D (1837//)
+[%s: %lu]
+MSG_S_LBL_CONTACT_S (1838//)
+[Contact: %s, %s]
+MSG_S_DICE_NAME_DICE (1839//)
+Dice
+MSG_S_DICE_NAME_DARTS (1840//)
+Darts
+MSG_S_DICE_NAME_BASKET (1841//)
+Basketball
+MSG_S_DICE_NAME_FOOTBALL (1842//)
+Football
+MSG_S_DICE_NAME_BOWLING (1843//)
+Bowling
+MSG_S_DICE_NAME_SLOT (1844//)
+Slot machine
 ; --- the text client (2000-3999) -------------------------------------------
 MSG_T_CODE_IN_TELEGRAM (2000//)
 Check your other Telegram apps (mobile/desktop/web) for the code.
@@ -4350,3 +4368,35 @@ MSG_ST_NONE_OF_THOSE (4109//)
 None in this chat
 MSG_ST_NO_CALLS (4110//)
 No calls
+MSG_W_DICE_TITLE (4111//)
+Throw
+MSG_W_DICE_INFO (4112//)
+Telegram throws it: everyone sees the same
+MSG_W_DICE_DICE (4113//)
+Dice
+MSG_W_DICE_DARTS (4114//)
+Darts
+MSG_W_DICE_BASKET (4115//)
+Basketball
+MSG_W_DICE_FOOTBALL (4116//)
+Football
+MSG_W_DICE_BOWLING (4117//)
+Bowling
+MSG_W_DICE_SLOT (4118//)
+Slot machine
+MSG_W_SEND_A_CONTACT (4119//)
+Send a contact
+MSG_W_CONTACT_NAME_PROMPT (4120//)
+The person's name, first and last
+MSG_W_CONTACT_PHONE_PROMPT (4121//)
+Their phone number, with the country code
+MSG_W_NAME (4122//)
+Name
+MSG_W_NUMBER (4123//)
+Number
+MSG_ST_THROWN (4124//)
+Thrown: the result is in the chat
+MSG_ST_CONTACT_SENT (4125//)
+Contact sent
+MSG_ST_WRITE_A_PHONE (4126//)
+Write the number in digits, + first

@@ -34998,6 +34998,10 @@ static int tg_media_list_fetch(const tg_media_conn *c, int gifs,
 
 /* The k-th of the list (geo 0), or the place (geo 1), to the chat c names.
    0 = sent, 1 = Telegram refused (emsg says why), 2 = failed. */
+/* 0.9 step 12: what tg_media_send sends with geo 2 (a throw: its emoji)
+   and geo 3 (a contact: number, first and last name), UTF-8 */
+static const char *tg_media_send_text[3];
+
 static int tg_media_send(const tg_media_conn *c, int k, int geo,
                          long lat_micro, long long_micro, char *emsg,
                          unsigned long emsg_size, FILE *stream)
@@ -35032,7 +35036,18 @@ static int tg_media_send(const tg_media_conn *c, int k, int geo,
     }
     tg_mtproto_saved_session_random(rnd, sizeof(rnd));
     tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
-    if ((geo ? tg_mtproto_build_messages_send_media_geo(
+    if ((geo == 2 ? tg_mtproto_build_messages_send_media_dice(
+                        &writer, pc, ph, pl, ahh, ahl, hah,
+                        tg_media_send_text[0],
+                        tg_mtproto_read_u32_le(rnd + 4U),
+                        tg_mtproto_read_u32_le(rnd))
+         : geo == 3 ? tg_mtproto_build_messages_send_media_contact(
+                        &writer, pc, ph, pl, ahh, ahl, hah,
+                        tg_media_send_text[0], tg_media_send_text[1],
+                        tg_media_send_text[2],
+                        tg_mtproto_read_u32_le(rnd + 4U),
+                        tg_mtproto_read_u32_le(rnd))
+         : geo ? tg_mtproto_build_messages_send_media_geo(
                    &writer, pc, ph, pl, ahh, ahl, hah, lat_micro,
                    long_micro, tg_mtproto_read_u32_le(rnd + 4U),
                    tg_mtproto_read_u32_le(rnd))
@@ -35047,7 +35062,9 @@ static int tg_media_send(const tg_media_conn *c, int k, int geo,
     rc = tg_mtproto_send_saved_query_on_context(
         c->host, c->port, c->api_id, c->auth_file, c->dc_id_text, c->context,
         query, writer.length, &result, quiet,
-        geo ? "mtproto sendMedia(geo)" : "mtproto sendMedia(document)",
+        geo == 2 ? "mtproto sendMedia(dice)"
+        : geo == 3 ? "mtproto sendMedia(contact)"
+        : geo ? "mtproto sendMedia(geo)" : "mtproto sendMedia(document)",
         200U) != 0 ? 2 : 0;
     if (rc == 0 &&
         result.result_constructor == TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
@@ -35172,6 +35189,61 @@ int tg_gui_session_send_location(long lat_micro, long long_micro,
     tg_gui_media_conn(&c);
     return tg_media_send(&c, -1, 1, lat_micro, long_micro, emsg, emsg_size,
                          stream);
+}
+
+/* 0.9 step 12: a throw (its emoji, UTF-8) or a contact (number, names
+   Latin-1 as typed) to the open chat */
+int tg_gui_session_send_dice(const char *emoticon_utf8, char *emsg,
+                             unsigned long emsg_size, FILE *stream)
+{
+    tg_media_conn c;
+    int rc;
+
+    if (!tg_gui_session_state.open || emoticon_utf8 == 0 ||
+        tg_gui_session_state.current_peer_index[0] == '\0') {
+        return 2;
+    }
+    tg_gui_media_conn(&c);
+    tg_media_send_text[0] = emoticon_utf8;
+    rc = tg_media_send(&c, -1, 2, 0L, 0L, emsg, emsg_size, stream);
+    tg_media_send_text[0] = 0;
+    return rc;
+}
+
+int tg_gui_session_send_contact(const char *phone, const char *first,
+                                const char *last, char *emsg,
+                                unsigned long emsg_size, FILE *stream)
+{
+    static char first_u8[TG_GUI_INPUT_NAME_MAX * 2 + 4];
+    static char last_u8[TG_GUI_INPUT_NAME_MAX * 2 + 4];
+    tg_media_conn c;
+    int rc;
+
+    if (!tg_gui_session_state.open || phone == 0 || first == 0 ||
+        tg_gui_session_state.current_peer_index[0] == '\0' ||
+        strlen(first) > TG_GUI_INPUT_NAME_MAX ||
+        (last != 0 && strlen(last) > TG_GUI_INPUT_NAME_MAX)) {
+        return 2;
+    }
+#if TG_MTPROTO_DISPLAY_LATIN1
+    if (!tg_mtproto_latin1_to_utf8(first, first_u8, sizeof(first_u8)) ||
+        !tg_mtproto_latin1_to_utf8(last != 0 ? last : "", last_u8,
+                                   sizeof(last_u8))) {
+        return 2;
+    }
+#else
+    strcpy(first_u8, first);
+    strcpy(last_u8, last != 0 ? last : "");
+#endif
+    tg_gui_media_conn(&c);
+    tg_media_send_text[0] = phone;
+    tg_media_send_text[1] = first_u8;
+    tg_media_send_text[2] = last_u8;
+    rc = tg_media_send(&c, -1, 3, 0L, 0L, emsg, emsg_size, stream);
+    tg_media_send_text[0] = 0;
+    tg_media_send_text[1] = 0;
+    tg_media_send_text[2] = 0;
+    return rc;
 }
 
 int tg_gui_session_resend(unsigned long message_id, FILE *stream)

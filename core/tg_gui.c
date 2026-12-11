@@ -8697,6 +8697,11 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
         ids[n++] = TG_GUI_CTX_GIF;
         labels[n] = TG_STR(MSG_G_LOCATION);
         ids[n++] = TG_GUI_CTX_LOCATION;
+        /* a throw Telegram makes, and a person's number */
+        labels[n] = TG_STR(MSG_G_DICE);
+        ids[n++] = TG_GUI_CTX_DICE;
+        labels[n] = TG_STR(MSG_G_CONTACT);
+        ids[n++] = TG_GUI_CTX_SEND_CONTACT;
         /* the composer's text at a time, and what waits for its time */
         labels[n] = TG_STR(MSG_G_SEND_LATER);
         ids[n++] = TG_GUI_CTX_SEND_LATER;
@@ -13124,7 +13129,7 @@ static int tg_gui_notify_menu_self_test(void)
         tg_gui_attach_menu_open(state, 200, 300, 18);
         n = tg_gui_context_items(state, labels, ids);
         top = 300 - (n * (18 + 4) + 4) - 2;
-        if (!state->ctx_visible || !state->ctx_attach || n != 8 ||
+        if (!state->ctx_visible || !state->ctx_attach || n != 10 ||
             ids[0] != TG_GUI_CTX_SENDPHOTO ||
             strcmp(labels[0], TG_STR(MSG_G_PHOTO)) != 0 ||
             ids[1] != TG_GUI_CTX_SENDFILE ||
@@ -13137,10 +13142,14 @@ static int tg_gui_notify_menu_self_test(void)
             strcmp(labels[4], TG_STR(MSG_G_GIF)) != 0 ||
             ids[5] != TG_GUI_CTX_LOCATION ||
             strcmp(labels[5], TG_STR(MSG_G_LOCATION)) != 0 ||
-            ids[6] != TG_GUI_CTX_SEND_LATER ||
-            strcmp(labels[6], TG_STR(MSG_G_SEND_LATER)) != 0 ||
-            ids[7] != TG_GUI_CTX_SCHEDULED ||
-            strcmp(labels[7], TG_STR(MSG_G_SCHEDULED)) != 0 ||
+            ids[6] != TG_GUI_CTX_DICE ||
+            strcmp(labels[6], TG_STR(MSG_G_DICE)) != 0 ||
+            ids[7] != TG_GUI_CTX_SEND_CONTACT ||
+            strcmp(labels[7], TG_STR(MSG_G_CONTACT)) != 0 ||
+            ids[8] != TG_GUI_CTX_SEND_LATER ||
+            strcmp(labels[8], TG_STR(MSG_G_SEND_LATER)) != 0 ||
+            ids[9] != TG_GUI_CTX_SCHEDULED ||
+            strcmp(labels[9], TG_STR(MSG_G_SCHEDULED)) != 0 ||
             state->ctx_y != top ||
             tg_gui_context_menu_hit(state, 480, 320, 18, 200, 300) != -1 ||
             tg_gui_context_menu_hit(state, 480, 320, 18, 204, 298) != -1 ||
@@ -13157,11 +13166,11 @@ static int tg_gui_notify_menu_self_test(void)
         tg_gui_attach_menu_open(state, 200, 300, 18);
         n = tg_gui_context_items(state, labels, ids);
         top = 300 - (n * (18 + 4) + 4) - 2;
-        if (n != 7 || ids[0] != TG_GUI_CTX_SENDPHOTO ||
+        if (n != 9 || ids[0] != TG_GUI_CTX_SENDPHOTO ||
             ids[1] != TG_GUI_CTX_SENDFILE ||
             ids[2] != TG_GUI_CTX_STICKER ||
-            ids[5] != TG_GUI_CTX_SEND_LATER ||
-            ids[6] != TG_GUI_CTX_SCHEDULED ||
+            ids[5] != TG_GUI_CTX_DICE || ids[7] != TG_GUI_CTX_SEND_LATER ||
+            ids[8] != TG_GUI_CTX_SCHEDULED ||
             tg_gui_context_menu_hit(state, 480, 320, 18, 204, 296) !=
                 TG_GUI_CTX_SCHEDULED ||
             tg_gui_context_menu_hit(state, 480, 320, 18, 204, top + 1) !=
@@ -13175,7 +13184,7 @@ static int tg_gui_notify_menu_self_test(void)
         tg_gui_attach_menu_open(state, 200, 300, 18);
         n = tg_gui_context_items(state, labels, ids);
         state->chats[0].index = kept_index;
-        if (n != 8 || ids[2] != TG_GUI_CTX_POLL_NEW) {
+        if (n != 10 || ids[2] != TG_GUI_CTX_POLL_NEW) {
             puts("gui self-test: the paperclip has no poll in Saved Messages");
             return 2;
         }

@@ -8896,6 +8896,85 @@ tg_mtproto_tl_status tg_mtproto_build_messages_send_media_geo(
     return status;
 }
 
+/* 0.9 step 12: messages.sendMedia with inputMediaDice#e66fbf7b (the
+   emoji of the throw, UTF-8: Telegram throws it) or inputMediaContact
+   #f8ab7dfb (number, first and last name UTF-8, no vCard). */
+tg_mtproto_tl_status tg_mtproto_build_messages_send_media_dice(
+    tg_mtproto_tl_writer *writer,
+    unsigned long peer_constructor,
+    unsigned long peer_id_hi,
+    unsigned long peer_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    int has_access_hash,
+    const char *emoticon_utf8,
+    unsigned long random_id_hi,
+    unsigned long random_id_lo)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || emoticon_utf8 == 0 || emoticon_utf8[0] == '\0') {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_write_send_media_head(writer, peer_constructor, peer_id_hi,
+                                      peer_id_lo, access_hash_hi,
+                                      access_hash_lo, has_access_hash);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0xe66fbf7bUL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_string(writer, emoticon_utf8);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_send_media_tail(writer, random_id_hi, random_id_lo);
+    }
+    return status;
+}
+
+tg_mtproto_tl_status tg_mtproto_build_messages_send_media_contact(
+    tg_mtproto_tl_writer *writer,
+    unsigned long peer_constructor,
+    unsigned long peer_id_hi,
+    unsigned long peer_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    int has_access_hash,
+    const char *phone,
+    const char *first_utf8,
+    const char *last_utf8,
+    unsigned long random_id_hi,
+    unsigned long random_id_lo)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || phone == 0 || phone[0] == '\0' || first_utf8 == 0 ||
+        first_utf8[0] == '\0') {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_write_send_media_head(writer, peer_constructor, peer_id_hi,
+                                      peer_id_lo, access_hash_hi,
+                                      access_hash_lo, has_access_hash);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0xf8ab7dfbUL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_string(writer, phone);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_string(writer, first_utf8);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_string(writer, last_utf8 != 0 ? last_utf8 : "");
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_string(writer, ""); /* vcard */
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_send_media_tail(writer, random_id_hi, random_id_lo);
+    }
+    return status;
+}
+
 /* A draft's styles, the reader at their vector: the text takes the same
    marks a message's does. A draft cut short stays plain: its styles would
    be half there. */
@@ -12188,6 +12267,32 @@ int tg_mtproto_poll_mark_closed(unsigned long id_hi, unsigned long id_lo)
 }
 #endif /* !TG_NO_GUI: a poll made here */
 
+/* The throw's name from its emoji (UTF-8), as the paperclip offers them;
+   an emoji Telegram adds later is shown as it is. */
+static const char *tg_dice_name(const char *emo)
+{
+    static const struct {
+        const char *emo;
+        long id;
+        const char *en;
+    } names[6] = {
+        { "\xf0\x9f\x8e\xb2", MSG_S_DICE_NAME_DICE, MSG_S_DICE_NAME_DICE_STR },
+        { "\xf0\x9f\x8e\xaf", MSG_S_DICE_NAME_DARTS, MSG_S_DICE_NAME_DARTS_STR },
+        { "\xf0\x9f\x8f\x80", MSG_S_DICE_NAME_BASKET, MSG_S_DICE_NAME_BASKET_STR },
+        { "\xe2\x9a\xbd", MSG_S_DICE_NAME_FOOTBALL, MSG_S_DICE_NAME_FOOTBALL_STR },
+        { "\xf0\x9f\x8e\xb3", MSG_S_DICE_NAME_BOWLING, MSG_S_DICE_NAME_BOWLING_STR },
+        { "\xf0\x9f\x8e\xb0", MSG_S_DICE_NAME_SLOT, MSG_S_DICE_NAME_SLOT_STR }
+    };
+    int k;
+
+    for (k = 0; k < 6; ++k) {
+        if (strncmp(emo, names[k].emo, strlen(names[k].emo)) == 0) {
+            return tg_locale_utf8(tg_str(names[k].id, names[k].en));
+        }
+    }
+    return emo;
+}
+
 /* A short bracketed placeholder for a media-only message (no caption), so the
    transcript shows "[Photo]" instead of an empty bubble. The client does not
    download media -- this is awareness only. Constructor ids verified against the
@@ -13078,6 +13183,55 @@ static tg_mtproto_tl_status tg_read_common_message_text(
                             (mflags & 4UL) == 0UL ||
                             tg_mtproto_tl_read_u32(reader, &ttl) ==
                                 TG_MTPROTO_TL_OK;
+                    }
+                } else if (media_ctor == 0x3f7ee58bUL) {
+                    /* messageMediaDice: value:int emoticon:string, as
+                       "[Dice: 4]" (0.9 step 12; "[Media]" before) */
+                    unsigned long value;
+                    char emo[16];
+
+                    if (tg_mtproto_tl_read_u32(reader, &value) ==
+                            TG_MTPROTO_TL_OK &&
+                        tg_read_string_copy(reader, emo, sizeof(emo)) ==
+                            TG_MTPROTO_TL_OK) {
+                        if (!out->has_text) {
+                            tg_locale_format(out->text, sizeof(out->text),
+                                             TG_STR_U8(MSG_S_LBL_DICE_D),
+                                             tg_dice_name(emo),
+                                             value % 1000UL);
+                            out->has_text = out->text[0] != '\0';
+                        }
+                        media_whole = 1;
+                    }
+                } else if (media_ctor == 0x70322949UL) {
+                    /* messageMediaContact: phone_number first_name
+                       last_name vcard user_id, as "[Contact: Ada
+                       Lovelace, +39...]" */
+                    char phone[32];
+                    char first[64];
+                    char last[64];
+                    char name[132];
+                    unsigned long uh;
+                    unsigned long ul;
+
+                    if (tg_read_string_copy(reader, phone, sizeof(phone)) ==
+                            TG_MTPROTO_TL_OK &&
+                        tg_read_string_copy(reader, first, sizeof(first)) ==
+                            TG_MTPROTO_TL_OK &&
+                        tg_read_string_copy(reader, last, sizeof(last)) ==
+                            TG_MTPROTO_TL_OK &&
+                        tg_skip_string(reader) == TG_MTPROTO_TL_OK &&
+                        tg_mtproto_tl_read_u64(reader, &uh, &ul) ==
+                            TG_MTPROTO_TL_OK) {
+                        if (!out->has_text) {
+                            sprintf(name, "%.63s%s%.63s", first,
+                                    last[0] != '\0' ? " " : "", last);
+                            tg_locale_format(out->text, sizeof(out->text),
+                                             TG_STR_U8(MSG_S_LBL_CONTACT_S),
+                                             name, phone);
+                            out->has_text = out->text[0] != '\0';
+                        }
+                        media_whole = 1;
                     }
                 } else if (media_ctor == 0x56e0d474UL) {
                     /* messageMediaGeo: geoPoint#b2a2f663 flags long lat
@@ -20122,6 +20276,49 @@ static void tg_late_test_message(tg_mtproto_tl_writer *w, unsigned long id,
     }
 }
 
+/* 0.9 step 12: a throw of the dice and a contact that come, read as
+   "[Dice: 4]" and "[Contact: Ada Lovelace, +3912]", and the message after
+   them still read. */
+static int tg_dice_contact_self_test(void)
+{
+    static unsigned char rpc[512];
+    static tg_mtproto_message_text_list list;
+    tg_mtproto_tl_writer w;
+
+    tg_mtproto_tl_writer_init(&w, rpc, sizeof(rpc));
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 3UL);
+    tg_late_test_message(&w, 1003UL, 512UL, "", 0UL, 0, 0UL, 0UL, 0UL);
+    (void)tg_mtproto_tl_write_u32(&w, 0x3f7ee58bUL);
+    (void)tg_mtproto_tl_write_u32(&w, 4UL);
+    (void)tg_write_string(&w, "\xf0\x9f\x8e\xb2");
+    tg_late_test_message(&w, 1002UL, 512UL, "", 0UL, 0, 0UL, 0UL, 0UL);
+    (void)tg_mtproto_tl_write_u32(&w, 0x70322949UL);
+    (void)tg_write_string(&w, "+3912");
+    (void)tg_write_string(&w, "Ada");
+    (void)tg_write_string(&w, "Lovelace");
+    (void)tg_write_string(&w, "");
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 77UL);
+    tg_late_test_message(&w, 1001UL, 0UL, "after", 0UL, 0, 0UL, 0UL, 0UL);
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 0UL);
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 0UL);
+    if (tg_mtproto_parse_message_text_list(TG_MESSAGES_MESSAGES_CONSTRUCTOR,
+                                           rpc, w.length, &list) !=
+            TG_MTPROTO_TL_OK ||
+        list.count != 3UL ||
+        strcmp(list.messages[0].text, "[Dice: 4]") != 0 ||
+        strcmp(list.messages[1].text, "[Contact: Ada Lovelace, +3912]") !=
+            0 ||
+        strcmp(list.messages[2].text, "after") != 0) {
+        printf("login self-test: a throw or a contact reads wrong (%lu)\n",
+               list.count);
+        return 2;
+    }
+    return 0;
+}
+
 /* Styles that stand after a media or a keyboard: found and put on the
    caption, never on what the media added after it, never taken from the
    message that follows, never when they do not fit the caption. */
@@ -21355,7 +21552,8 @@ static int tg_entity_marker_self_test(void)
         }
     }
     if (tg_message_cut_self_test() != 0 ||
-        tg_late_entities_self_test() != 0 || tg_album_id_self_test() != 0) {
+        tg_late_entities_self_test() != 0 || tg_album_id_self_test() != 0 ||
+        tg_dice_contact_self_test() != 0) {
         return 2;
     }
     return tg_service_message_self_test();
@@ -21990,6 +22188,34 @@ static int tg_media_send_self_test(void)
                    1, 90000001L, 0L, 1UL, 2UL) != TG_MTPROTO_TL_OK;
     if (!ok) {
         puts("login self-test: the place's sendMedia is wrong");
+        return 1;
+    }
+    /* 0.9 step 12: a throw of the dice and a contact, after the same head */
+    tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+    ok = tg_mtproto_build_messages_send_media_dice(
+             &w, TG_MTPROTO_PEER_USER_CONSTRUCTOR, 0UL, 42UL, 0UL, 7UL, 1,
+             "\xf0\x9f\x8e\xb2", 1UL, 2UL) == TG_MTPROTO_TL_OK &&
+         w.length >= 24UL && buf[w.length - 24UL] == 0x7bU &&
+         buf[w.length - 21UL] == 0xe6U && buf[w.length - 20UL] == 4U &&
+         buf[w.length - 19UL] == 0xf0U && buf[w.length - 16UL] == 0xb2U &&
+         buf[w.length - 12UL] == 0U && buf[w.length - 8UL] == 2U &&
+         buf[w.length - 4UL] == 1U;
+    tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+    ok = ok &&
+         tg_mtproto_build_messages_send_media_contact(
+             &w, TG_MTPROTO_PEER_USER_CONSTRUCTOR, 0UL, 42UL, 0UL, 7UL, 1,
+             "+3912", "Ada", "Lovelace", 1UL, 2UL) == TG_MTPROTO_TL_OK &&
+         w.length >= 44UL && buf[w.length - 44UL] == 0xfbU &&
+         buf[w.length - 41UL] == 0xf8U && buf[w.length - 40UL] == 5U &&
+         buf[w.length - 39UL] == '+' && buf[w.length - 32UL] == 3U &&
+         buf[w.length - 31UL] == 'A' && buf[w.length - 28UL] == 8U &&
+         buf[w.length - 27UL] == 'L' && buf[w.length - 16UL] == 0U &&
+         buf[w.length - 12UL] == 0U &&
+         tg_mtproto_build_messages_send_media_contact(
+             &w, TG_MTPROTO_PEER_USER_CONSTRUCTOR, 0UL, 42UL, 0UL, 7UL, 1,
+             "", "Ada", "", 1UL, 2UL) != TG_MTPROTO_TL_OK;
+    if (!ok) {
+        puts("login self-test: the dice's or the contact's sendMedia is wrong");
         return 1;
     }
     /* favourite stickers then recent ones: a pack, three documents (one
