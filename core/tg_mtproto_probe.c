@@ -1858,14 +1858,18 @@ static int tg_mtproto_parse_ulong_arg(const char *text, unsigned long *out)
     return 0;
 }
 
-/* Links closed so far: pushes that came meanwhile are lost, and the GUI
-   tick asks an open channel what it missed. */
+/* Times the GUI session's own link was closed: pushes that came meanwhile
+   are lost, and the tick asks an open channel what it missed. The links to
+   other data centres (downloads) do not count: they carry no updates. */
 static unsigned long tg_mtproto_context_closes = 0UL;
+static const tg_mtproto_auth_context *tg_mtproto_watched_context = 0;
 
 static void tg_mtproto_close_auth_context(tg_mtproto_auth_context *context)
 {
     if (context != 0 && context->connection_open) {
-        ++tg_mtproto_context_closes;
+        if (context == tg_mtproto_watched_context) {
+            ++tg_mtproto_context_closes;
+        }
 #ifdef TG_MTPROTO_DIAG
         fprintf(stderr, "notify-diag ctx-real-close\n");
 #endif
@@ -31688,6 +31692,7 @@ int tg_gui_session_open(const char *api_file, const char *auth_file,
         return 2;
     }
     memset(&tg_gui_session_state, 0, sizeof(tg_gui_session_state));
+    tg_mtproto_watched_context = &tg_gui_session_state.context;
     tg_gui_session_open_why[0] = '\0';
     tg_gui_photo_inline_enabled = state->inline_photos ? 1 : 0;
     /* Derive the production endpoint from the saved session's DC. */
@@ -56497,6 +56502,7 @@ int tg_gui_session_tick(FILE *stream)
         tried = 1;
         /* A link closed since the last look lost the pushes that came
            meanwhile: an open channel is asked what it did. */
+        tg_mtproto_watched_context = &tg_gui_session_state.context;
         if (tg_mtproto_context_closes != tg_gui_chan_closes_seen) {
             tg_gui_chan_closes_seen = tg_mtproto_context_closes;
             if (tg_gui_chan_pts != 0UL) {
