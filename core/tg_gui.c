@@ -10400,6 +10400,148 @@ int tg_gui_skin_parse(const char *text, unsigned char *rgb)
     return got;
 }
 
+/* --- keys of one's own (0.9 step 12) ----------------------------------- */
+
+char tg_gui_keymap_key(int c)
+{
+    if (c >= 'a' && c <= 'z') {
+        c -= 'a' - 'A';
+    }
+    return (c > 0x20 && c < 0x7f) ? (char)c : (char)0;
+}
+
+static int tg_gui_keymap_find(const tg_gui_keymap *map, long id)
+{
+    int i;
+
+    for (i = 0; i < map->count; ++i) {
+        if (map->id[i] == id) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void tg_gui_keymap_set(tg_gui_keymap *map, long id, int key)
+{
+    int at;
+
+    if (map == 0 || id <= 0L) {
+        return;
+    }
+    at = tg_gui_keymap_find(map, id);
+    if (key < 0) {
+        if (at >= 0) {
+            --map->count;
+            map->id[at] = map->id[map->count];
+            map->key[at] = map->key[map->count];
+        }
+        return;
+    }
+    if (at < 0) {
+        if (map->count >= TG_GUI_KEYMAP_MAX) {
+            return;
+        }
+        at = map->count++;
+        map->id[at] = id;
+    }
+    map->key[at] = key == 0 ? (char)0 : tg_gui_keymap_key(key);
+}
+
+int tg_gui_keymap_parse(const char *text, tg_gui_keymap *map)
+{
+    const char *p = text;
+
+    if (map == 0) {
+        return 0;
+    }
+    map->count = 0;
+    while (p != 0 && *p != '\0') {
+        long id = 0L;
+        int key = -1;
+
+        while (*p == ' ' || *p == '\t') {
+            ++p;
+        }
+        if (*p >= '0' && *p <= '9') {
+            while (*p >= '0' && *p <= '9') {
+                id = id * 10L + (long)(*p++ - '0');
+            }
+            if (*p != ' ' && *p != '\t') {
+                id = 0L; /* "9x": no space, no entry */
+            }
+            while (*p == ' ' || *p == '\t') {
+                ++p;
+            }
+            if (*p == '-' && (p[1] == '\n' || p[1] == '\r' ||
+                              p[1] == '\0' || p[1] == ' ')) {
+                key = 0;
+            } else if (tg_gui_keymap_key((unsigned char)*p) != 0) {
+                key = (unsigned char)*p;
+            }
+            if (key >= 0 && id > 0L && id < 1000L) {
+                tg_gui_keymap_set(map, id, key);
+            }
+        }
+        while (*p != '\0' && *p != '\n') {
+            ++p;
+        }
+        if (*p == '\n') {
+            ++p;
+        }
+    }
+    return map->count;
+}
+
+int tg_gui_keymap_format(const tg_gui_keymap *map, char *out,
+                         unsigned long size)
+{
+    unsigned long len;
+    int i;
+
+    if (out == 0 || size < 80UL) {
+        return -1;
+    }
+    strcpy(out, "# Amigram menu keys: an item's number and its Amiga key, - for none\n");
+    len = (unsigned long)strlen(out);
+    for (i = 0; map != 0 && i < map->count; ++i) {
+        if (len + 16UL >= size) {
+            return -1;
+        }
+        sprintf(out + len, "%ld %c\n", map->id[i],
+                map->key[i] != 0 ? map->key[i] : '-');
+        len += (unsigned long)strlen(out + len);
+    }
+    return 0;
+}
+
+void tg_gui_keymap_resolve(const tg_gui_keymap *map, const long *ids,
+                           const char *defaults, int n, char *out)
+{
+    int i;
+    int j;
+    int at;
+
+    for (i = 0; i < n; ++i) {
+        at = map != 0 ? tg_gui_keymap_find(map, ids[i]) : -1;
+        out[i] = at >= 0 ? map->key[at] : (char)0;
+    }
+    for (i = 0; i < n; ++i) {
+        int taken = 0;
+
+        if ((map != 0 && tg_gui_keymap_find(map, ids[i]) >= 0) ||
+            defaults[i] == 0) {
+            continue;
+        }
+        for (j = 0; j < n && !taken; ++j) {
+            taken = j != i && out[j] != 0 &&
+                    out[j] == tg_gui_keymap_key((unsigned char)defaults[i]);
+        }
+        out[i] = taken ? (char)0
+                       : tg_gui_keymap_key((unsigned char)defaults[i]);
+    }
+}
+
 /* --- the settings panel -------------------------------------------------- */
 
 typedef struct tg_gui_settings_line {
@@ -10435,6 +10577,7 @@ static const tg_gui_settings_line tg_gui_settings_table[] = {
     {MSG_SET_SKIN, MSG_SET_SKIN_STR, TG_GUI_SET_SKIN},
     {MSG_SET_FONT, MSG_SET_FONT_STR, TG_GUI_SET_FONT},
     {MSG_SET_CHAT_BACKGROUND, MSG_SET_CHAT_BACKGROUND_STR, TG_GUI_SET_BACKDROP},
+    {MSG_SET_MENU_KEYS, MSG_SET_MENU_KEYS_STR, TG_GUI_SET_KEYS},
     {MSG_SET_WINDOW_AND_FILES, MSG_SET_WINDOW_AND_FILES_STR, 0},
     {MSG_SET_USE_OWN_SCREEN, MSG_SET_USE_OWN_SCREEN_STR, TG_GUI_SET_OWN_SCREEN},
     {MSG_SET_DOWNLOAD_DRAWER, MSG_SET_DOWNLOAD_DRAWER_STR, TG_GUI_SET_DOWNLOAD},
@@ -10489,6 +10632,7 @@ int tg_gui_settings_kind(int id)
     case TG_GUI_SET_LANGUAGE:
     case TG_GUI_SET_FONT:
     case TG_GUI_SET_BACKDROP:
+    case TG_GUI_SET_KEYS:
         return TG_GUI_SET_KIND_ACTION;
     case 0:
         return TG_GUI_SET_KIND_HEADING;
@@ -10603,6 +10747,14 @@ void tg_gui_settings_value(const tg_gui_state *state, int id, char *out,
         text = state->backdrop[0] != '\0'
                    ? tg_gui_settings_leaf(state->backdrop)
                    : TG_STR(MSG_SETV_NO_BACKGROUND);
+        break;
+    case TG_GUI_SET_KEYS:
+        if (state->menu_keys > 0) {
+            tg_locale_format(out, out_size, TG_STR(MSG_SETV_KEYS_CHANGED),
+                             state->menu_keys);
+            return;
+        }
+        text = TG_STR(MSG_SETV_KEYS_STANDARD);
         break;
     case TG_GUI_SET_LANGUAGE:
         /* the catalog in use: Amigram speaks it from start to quit */
@@ -14382,6 +14534,42 @@ static int tg_gui_rec_backdrop(tg_gui_backend *backend, tg_gui_rect area)
     return 1;
 }
 
+static int tg_gui_keymap_self_test(void)
+{
+    static const long ids[4] = { 1L, 2L, 3L, 4L };
+    static const char defaults[4] = { 'I', 'T', 0, 'q' };
+    tg_gui_keymap map;
+    char out[4];
+    char text[256];
+    int ok;
+
+    /* As they came: nothing chosen, nothing changes. */
+    ok = tg_gui_keymap_parse("", &map) == 0;
+    tg_gui_keymap_resolve(&map, ids, defaults, 4, out);
+    ok = ok && out[0] == 'I' && out[1] == 'T' && out[2] == 0 &&
+         out[3] == 'Q';
+    /* The third takes T: the second loses it; the fourth has none. */
+    ok = ok && tg_gui_keymap_parse("# a comment\n3 t\n4 -\n9x\n7 \n",
+                                   &map) == 2;
+    tg_gui_keymap_resolve(&map, ids, defaults, 4, out);
+    ok = ok && out[0] == 'I' && out[1] == 0 && out[2] == 'T' && out[3] == 0;
+    /* Written and read back the same; "*" gives the first its own back. */
+    tg_gui_keymap_set(&map, 1L, 'k');
+    tg_gui_keymap_set(&map, 4L, -1);
+    ok = ok && tg_gui_keymap_format(&map, text, sizeof(text)) == 0 &&
+         strstr(text, "\n1 K\n") != 0 &&
+         tg_gui_keymap_parse(text, &map) == 2;
+    tg_gui_keymap_resolve(&map, ids, defaults, 4, out);
+    ok = ok && out[0] == 'K' && out[1] == 0 && out[2] == 'T' &&
+         out[3] == 'Q' && tg_gui_keymap_key(' ') == 0 &&
+         tg_gui_keymap_key('.') == '.';
+    if (!ok) {
+        puts("gui self-test: menu keys of one's own wrong");
+        return 2;
+    }
+    return 0;
+}
+
 int tg_gui_self_test(void)
 {
     static tg_gui_state state; /* over half a megabyte on a 64-bit build: not on the stack */
@@ -14390,6 +14578,7 @@ int tg_gui_self_test(void)
     int ok;
 
     if (tg_gui_rgb_pixels_self_test() != 0 ||
+        tg_gui_keymap_self_test() != 0 ||
         tg_gui_logo_self_test() != 0 ||
         tg_gui_markup_self_test() != 0 ||
         tg_gui_plain_text_self_test() != 0 ||
@@ -16185,7 +16374,15 @@ int tg_gui_self_test(void)
         tg_gui_settings_value(&state, TG_GUI_SET_BACKDROP, value,
                               sizeof(value));
         ok_set = ok_set && strcmp(value, TG_STR(MSG_SETV_NO_BACKGROUND)) == 0;
-        ok_set = ok_set && lines == 36 && switches == 15 &&
+        state.menu_keys = 3;
+        tg_gui_settings_value(&state, TG_GUI_SET_KEYS, value, sizeof(value));
+        ok_set = ok_set && strcmp(value, "3 changed") == 0;
+        state.menu_keys = 0;
+        tg_gui_settings_value(&state, TG_GUI_SET_KEYS, value, sizeof(value));
+        ok_set = ok_set && strcmp(value, TG_STR(MSG_SETV_KEYS_STANDARD)) == 0 &&
+                 tg_gui_settings_kind(TG_GUI_SET_KEYS) ==
+                     TG_GUI_SET_KIND_ACTION;
+        ok_set = ok_set && lines == 37 && switches == 15 &&
                  tg_gui_settings_line_id(0) == 0 &&
                  tg_gui_settings_kind(TG_GUI_SET_NOTIFY) ==
                      TG_GUI_SET_KIND_CHOICE &&

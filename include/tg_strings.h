@@ -2553,6 +2553,12 @@
 #define MSG_SETV_NO_BACKGROUND_STR "(none)"
 #define MSG_G_DICE 1510
 #define MSG_G_DICE_STR "Dice..."
+#define MSG_SET_MENU_KEYS 1511
+#define MSG_SET_MENU_KEYS_STR "Menu keys..."
+#define MSG_SETV_KEYS_STANDARD 1512
+#define MSG_SETV_KEYS_STANDARD_STR "Standard"
+#define MSG_SETV_KEYS_CHANGED 1513
+#define MSG_SETV_KEYS_CHANGED_STR "%d changed"
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601
@@ -4231,8 +4237,26 @@
 #define MSG_W_BOT_MENU_INFO_STR "Pick one to send it to the bot:"
 #define MSG_ST_BOT_NO_COMMANDS 4137
 #define MSG_ST_BOT_NO_COMMANDS_STR "This bot lists no commands"
+#define MSG_RQ_MENU_KEYS 4138
+#define MSG_RQ_MENU_KEYS_STR "Menu keys"
+#define MSG_W_KEYS_WHICH_MENU 4139
+#define MSG_W_KEYS_WHICH_MENU_STR "Which menu has the item?"
+#define MSG_W_KEYS_WHICH_ITEM 4140
+#define MSG_W_KEYS_WHICH_ITEM_STR "Which item? Its Amiga key is beside it."
+#define MSG_W_KEYS_ASK 4141
+#define MSG_W_KEYS_ASK_STR "The Amiga key for \"%s\": a letter, a digit or a sign. Empty for none, * for the one it came with."
+#define MSG_W_KEYS_FIELD 4142
+#define MSG_W_KEYS_FIELD_STR "Key"
+#define MSG_ST_KEYS_SAVED 4143
+#define MSG_ST_KEYS_SAVED_STR "Menu keys saved"
+#define MSG_ST_KEYS_NOT_SAVED 4144
+#define MSG_ST_KEYS_NOT_SAVED_STR "Could not save the menu keys"
+#define MSG_ST_KEYS_NOT_A_KEY 4145
+#define MSG_ST_KEYS_NOT_A_KEY_STR "Not a key: a letter, a digit or a sign"
+#define MSG_ST_KEYS_TAKEN 4146
+#define MSG_ST_KEYS_TAKEN_STR "\"%s\" gave up Amiga+%s"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4137
+#define TG_STRINGS_ID_MAX 4146
 
 #endif

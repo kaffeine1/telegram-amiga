@@ -810,6 +810,9 @@ Chats
   edits and deletions it missed.
 - The small arrow beside a channel's post forwards it: click it and
   pick the chat.
+- Settings > Menu keys... gives a menu item the Amiga key you like:
+  pick the menu, the item, then type a letter, a digit or a sign
+  (empty for none, * for the one it came with).
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1363,6 +1366,9 @@ Chat
   riceve anche le modifiche e le cancellazioni perse.
 - La piccola freccia accanto a un post di un canale lo inoltra:
   cliccala e scegli la chat.
+- Impostazioni > Tasti dei menu... da' a una voce il tasto Amiga che
+  vuoi: scegli il menu, la voce, poi scrivi una lettera, una cifra o un
+  segno (vuoto per nessuno, * per quello di partenza).
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.

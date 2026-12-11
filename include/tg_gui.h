@@ -862,6 +862,7 @@ typedef struct tg_gui_state {
     char font_name[40];
     int font_size;
     char backdrop[TG_NOTIFY_SOUND_MAX]; /* the picture's path, "" = none */
+    int menu_keys; /* menu items whose Amiga key is not the one they came with */
     /* The settings panel, drawn over the chat while it is open: the line
        the keyboard is on, how far the lines are scrolled when they do not
        all fit, and two values only the window knows (it sets them when it
@@ -1429,6 +1430,7 @@ int tg_gui_attachment_is_photo(const char *path);
 #define TG_GUI_SET_SKIN 28        /* choice: the built-in skins, then files */
 #define TG_GUI_SET_FONT 29        /* action: the window's font, or the screen's */
 #define TG_GUI_SET_BACKDROP 30    /* action: a picture behind the messages */
+#define TG_GUI_SET_KEYS 31        /* action: the menus' Amiga keys */
 #define TG_GUI_SET_KIND_HEADING 0
 #define TG_GUI_SET_KIND_SWITCH 1
 #define TG_GUI_SET_KIND_CHOICE 2
@@ -1450,6 +1452,28 @@ int tg_gui_settings_lines(void);
 int tg_gui_settings_line_id(int line);
 const char *tg_gui_settings_line_label(int line);
 int tg_gui_settings_kind(int id);
+
+/* 0.9 step 12: keys of one's own. A menu item's Amiga key chosen in
+   Settings, kept by the item's number in data/telegram-keys.txt ("id key"
+   a line, "-" for none). key 0 = no key. */
+#define TG_GUI_KEYMAP_MAX 48
+typedef struct tg_gui_keymap {
+    int count;
+    long id[TG_GUI_KEYMAP_MAX];
+    char key[TG_GUI_KEYMAP_MAX];
+} tg_gui_keymap;
+/* A key as it may be given: a printable sign, letters upper case; 0 when
+   it is none of those. */
+char tg_gui_keymap_key(int c);
+int tg_gui_keymap_parse(const char *text, tg_gui_keymap *map);
+/* key 0 = none, -1 = the one the item came with (the entry goes). */
+void tg_gui_keymap_set(tg_gui_keymap *map, long id, int key);
+int tg_gui_keymap_format(const tg_gui_keymap *map, char *out,
+                         unsigned long size);
+/* The keys n menu items get: the chosen ones first, then those they came
+   with, where no chosen key took it already. */
+void tg_gui_keymap_resolve(const tg_gui_keymap *map, const long *ids,
+                           const char *defaults, int n, char *out);
 /* What the line shows at its right: "[x]", "< Full >", a file's name. */
 void tg_gui_settings_value(const tg_gui_state *state, int id, char *out,
                            unsigned long out_size);

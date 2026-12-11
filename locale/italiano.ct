@@ -3927,6 +3927,15 @@ MSG_SETV_NO_BACKGROUND
 MSG_G_DICE
 Dadi...
 ; Dice...
+MSG_SET_MENU_KEYS
+Tasti dei menu...
+; Menu keys...
+MSG_SETV_KEYS_STANDARD
+Standard
+; Standard
+MSG_SETV_KEYS_CHANGED
+%d cambiati
+; %d changed
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -6357,3 +6366,30 @@ Scegline uno da mandare al bot:
 MSG_ST_BOT_NO_COMMANDS
 Questo bot non elenca comandi
 ; This bot lists no commands
+MSG_RQ_MENU_KEYS
+Tasti dei menu
+; Menu keys
+MSG_W_KEYS_WHICH_MENU
+In quale menu sta la voce?
+; Which menu has the item?
+MSG_W_KEYS_WHICH_ITEM
+Quale voce? Accanto c'è il suo tasto Amiga.
+; Which item? Its Amiga key is beside it.
+MSG_W_KEYS_ASK
+Il tasto Amiga per \"%s\": una lettera, una cifra o un segno. Vuoto per nessuno, * per quello di partenza.
+; The Amiga key for "%s": a letter, a digit or a sign. Empty for none, * for the one it came with.
+MSG_W_KEYS_FIELD
+Tasto
+; Key
+MSG_ST_KEYS_SAVED
+Tasti dei menu salvati
+; Menu keys saved
+MSG_ST_KEYS_NOT_SAVED
+Non riesco a salvare i tasti dei menu
+; Could not save the menu keys
+MSG_ST_KEYS_NOT_A_KEY
+Non è un tasto: lettera, cifra o segno
+; Not a key: a letter, a digit or a sign
+MSG_ST_KEYS_TAKEN
+\"%s\" ha lasciato Amiga+%s
+; "%s" gave up Amiga+%s

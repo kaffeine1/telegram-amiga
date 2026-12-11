@@ -236,6 +236,11 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 - A share button on channel posts, part of the twelfth step: beside the
   foot of a channel's post, where there is room, a small arrow picks the
   chat to forward the post to, as Forward to... does.
+- Menu keys of one's own, part of the twelfth step: Settings > Menu keys...
+  picks a menu, one of its items and the Amiga key it gets, or none, or
+  the one it came with again (*). An item that had that key gives it up.
+  The keys stay in data/telegram-keys.txt; the window opens again with
+  them.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

@@ -2711,6 +2711,12 @@ MSG_SETV_NO_BACKGROUND (1509//)
 (none)
 MSG_G_DICE (1510//)
 Dice...
+MSG_SET_MENU_KEYS (1511//)
+Menu keys...
+MSG_SETV_KEYS_STANDARD (1512//)
+Standard
+MSG_SETV_KEYS_CHANGED (1513//)
+%d changed
 ; --- what the session says (1600-1999) -------------------------------------
 MSG_S_LBL_PHOTO (1600//)
 [Photo]
@@ -4422,3 +4428,21 @@ MSG_W_BOT_MENU_INFO (4136//)
 Pick one to send it to the bot:
 MSG_ST_BOT_NO_COMMANDS (4137//)
 This bot lists no commands
+MSG_RQ_MENU_KEYS (4138//)
+Menu keys
+MSG_W_KEYS_WHICH_MENU (4139//)
+Which menu has the item?
+MSG_W_KEYS_WHICH_ITEM (4140//)
+Which item? Its Amiga key is beside it.
+MSG_W_KEYS_ASK (4141//)
+The Amiga key for \"%s\": a letter, a digit or a sign. Empty for none, * for the one it came with.
+MSG_W_KEYS_FIELD (4142//)
+Key
+MSG_ST_KEYS_SAVED (4143//)
+Menu keys saved
+MSG_ST_KEYS_NOT_SAVED (4144//)
+Could not save the menu keys
+MSG_ST_KEYS_NOT_A_KEY (4145//)
+Not a key: a letter, a digit or a sign
+MSG_ST_KEYS_TAKEN (4146//)
+\"%s\" gave up Amiga+%s

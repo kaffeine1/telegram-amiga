@@ -1559,6 +1559,7 @@ static int tg_gui_amiga_afa_text_compat(void)
 #define TG_MENU_CALLS 62       /* 0.9 step 12: the account's calls */
 #define TG_MENU_GO_TO_DATE 63  /* 0.9 step 12: the calendar */
 #define TG_MENU_SAVED_FROM 64  /* 0.9 step 12: Saved Messages by origin */
+#define TG_MENU_KEYS 65        /* 0.9 step 12: the settings' Menu keys line */
 
 /* Dark-theme palette: one RGB triplet per pen role and per avatar tint. The
    backend resolves the renderer's pen indices to obtained pens here; a future
@@ -9418,6 +9419,78 @@ static void tg_gui_window_localize_menu(void)
     }
 }
 
+/* 0.9 step 12, keys of one's own: data/telegram-keys.txt gives menu items
+   (by their TG_MENU_ number) an Amiga key of one's choosing, or none. The
+   table above keeps the keys they came with, read once; a chosen key takes
+   its letter from any item that came with it. */
+#define TG_GUI_KEYS_FILE "data/telegram-keys.txt"
+#define TG_GUI_NEWMENU_COUNT \
+    ((int)(sizeof(tg_gui_newmenu) / sizeof(tg_gui_newmenu[0])))
+static char tg_gui_menu_key_default[TG_GUI_NEWMENU_COUNT];
+static char tg_gui_menu_key_text[TG_GUI_NEWMENU_COUNT][2];
+static int tg_gui_menu_keys_read = 0;
+
+static long tg_gui_menu_item_id(const struct NewMenu *nm)
+{
+    return nm->nm_Type == NM_ITEM && nm->nm_Label != 0 &&
+                   nm->nm_Label != NM_BARLABEL
+               ? (long)(unsigned long)nm->nm_UserData
+               : 0L;
+}
+
+static void tg_gui_window_load_keys(tg_gui_keymap *map)
+{
+    char text[1024];
+    size_t n = 0;
+    FILE *f = fopen(TG_GUI_KEYS_FILE, "r");
+
+    if (f != 0) {
+        n = fread(text, 1, sizeof(text) - 1U, f);
+        fclose(f);
+    }
+    text[n] = '\0';
+    (void)tg_gui_keymap_parse(text, map);
+}
+
+/* The keys into the table, before the strip is made: how many items have
+   another key than the one they came with. */
+static int tg_gui_window_apply_keys(const tg_gui_keymap *map)
+{
+    long ids[TG_GUI_NEWMENU_COUNT];
+    char keys[TG_GUI_NEWMENU_COUNT];
+    int changed = 0;
+    int i;
+
+    if (!tg_gui_menu_keys_read) {
+        tg_gui_menu_keys_read = 1;
+        for (i = 0; i < TG_GUI_NEWMENU_COUNT; ++i) {
+            tg_gui_menu_key_default[i] =
+                tg_gui_newmenu[i].nm_CommKey != 0
+                    ? tg_gui_keymap_key(
+                          (unsigned char)tg_gui_newmenu[i].nm_CommKey[0])
+                    : (char)0;
+        }
+    }
+    for (i = 0; i < TG_GUI_NEWMENU_COUNT; ++i) {
+        ids[i] = tg_gui_menu_item_id(&tg_gui_newmenu[i]);
+    }
+    tg_gui_keymap_resolve(map, ids, tg_gui_menu_key_default,
+                          TG_GUI_NEWMENU_COUNT, keys);
+    for (i = 0; i < TG_GUI_NEWMENU_COUNT; ++i) {
+        if (ids[i] == 0L) {
+            continue;
+        }
+        tg_gui_menu_key_text[i][0] = keys[i];
+        tg_gui_menu_key_text[i][1] = '\0';
+        tg_gui_newmenu[i].nm_CommKey =
+            keys[i] != 0 ? (STRPTR)tg_gui_menu_key_text[i] : 0;
+        if (keys[i] != tg_gui_menu_key_default[i]) {
+            ++changed;
+        }
+    }
+    return changed;
+}
+
 static struct MenuItem *tg_gui_menu_find_userdata(struct Menu *menu, APTR data)
 {
     struct Menu *m;
@@ -11255,6 +11328,163 @@ static int tg_gui_window_pick_file(tg_gui_state *state, struct Window *win,
     CloseLibrary(AslBase);
     AslBase = 0;
     return selected;
+}
+
+static int tg_gui_window_choice_dialog(tg_gui_amiga_ctx *ctx,
+                                       const char *title, const char *info,
+                                       const char *const *labels, int count,
+                                       int current);
+
+/* 0.9 step 12, the settings' Menu keys line: a menu, one of its items,
+   then its key, again until a choice is cancelled. Saved at each change;
+   1 = something changed and the strip has to be made again. */
+static int tg_gui_window_pick_keys(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
+                                   tg_gui_backend *backend)
+{
+    static char rows[16][96];
+    static int last_menu = 0;
+    const char *labels[16];
+    const char *menus[8];
+    int menu_at[8];
+    int item_at[16];
+    tg_gui_keymap map;
+    char text[1024];
+    char info[256];
+    char typed[8];
+    int menus_n = 0;
+    int changed = 0;
+    int i;
+
+    tg_gui_window_load_keys(&map);
+    for (i = 0; i < TG_GUI_NEWMENU_COUNT && menus_n < 8; ++i) {
+        if (tg_gui_newmenu[i].nm_Type == NM_TITLE) {
+            menus[menus_n] = (const char *)tg_gui_newmenu[i].nm_Label;
+            menu_at[menus_n++] = i;
+        }
+    }
+    for (;;) {
+        int m;
+        int k;
+        int n = 0;
+        int at;
+        int key;
+        long id;
+        unsigned long len;
+        FILE *f;
+
+        m = tg_gui_window_choice_dialog(ctx, TG_STR(MSG_RQ_MENU_KEYS),
+                                        TG_STR(MSG_W_KEYS_WHICH_MENU), menus,
+                                        menus_n, last_menu);
+        if (m < 0) {
+            break;
+        }
+        last_menu = m;
+        for (i = menu_at[m] + 1; i < TG_GUI_NEWMENU_COUNT && n < 16 &&
+                                 tg_gui_newmenu[i].nm_Type != NM_TITLE &&
+                                 tg_gui_newmenu[i].nm_Type != NM_END;
+             ++i) {
+            if (tg_gui_menu_item_id(&tg_gui_newmenu[i]) == 0L) {
+                continue;
+            }
+            if (tg_gui_newmenu[i].nm_CommKey != 0) {
+                tg_locale_format(rows[n], sizeof(rows[n]), "%s   Amiga+%s",
+                                 (const char *)tg_gui_newmenu[i].nm_Label,
+                                 (const char *)tg_gui_newmenu[i].nm_CommKey);
+            } else {
+                tg_gui_window_copy(rows[n], sizeof(rows[n]),
+                                   (const char *)tg_gui_newmenu[i].nm_Label);
+            }
+            labels[n] = rows[n];
+            item_at[n++] = i;
+        }
+        k = tg_gui_window_choice_dialog(ctx, TG_STR(MSG_RQ_MENU_KEYS),
+                                        TG_STR(MSG_W_KEYS_WHICH_ITEM), labels,
+                                        n, 0);
+        if (k < 0) {
+            continue;
+        }
+        at = item_at[k];
+        tg_gui_window_copy(typed, sizeof(typed),
+                           tg_gui_newmenu[at].nm_CommKey != 0
+                               ? (const char *)tg_gui_newmenu[at].nm_CommKey
+                               : "");
+        tg_locale_format(info, sizeof(info), TG_STR(MSG_W_KEYS_ASK),
+                         (const char *)tg_gui_newmenu[at].nm_Label);
+        if (!tg_gui_window_text_dialog(ctx, ctx->window,
+                                       TG_STR(MSG_RQ_MENU_KEYS), info,
+                                       TG_STR(MSG_W_KEYS_FIELD),
+                                       TG_STR(MSG_W_SAVE), typed,
+                                       sizeof(typed))) {
+            continue;
+        }
+        len = (unsigned long)strlen(typed);
+        while (len > 0UL && typed[len - 1UL] == ' ') {
+            typed[--len] = '\0';
+        }
+        i = 0;
+        while (typed[i] == ' ') {
+            ++i;
+        }
+        if (typed[i] == '\0') {
+            key = 0;
+        } else if (typed[i] == '*' && typed[i + 1] == '\0') {
+            key = -1;
+        } else if (typed[i + 1] == '\0' &&
+                   tg_gui_keymap_key((unsigned char)typed[i]) != 0) {
+            key = (unsigned char)tg_gui_keymap_key((unsigned char)typed[i]);
+            if (key == (unsigned char)tg_gui_menu_key_default[at]) {
+                key = -1; /* its own: nothing to keep */
+            }
+        } else {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_KEYS_NOT_A_KEY));
+            tg_gui_window_paint_status(state, backend);
+            continue;
+        }
+        id = tg_gui_menu_item_id(&tg_gui_newmenu[at]);
+        state->status[0] = '\0';
+        if (key > 0) {
+            /* An item that had the key: a chosen one gives it up for
+               good, one that came with it gets it back when it is free. */
+            for (i = 0; i < TG_GUI_NEWMENU_COUNT; ++i) {
+                if (i != at && tg_gui_newmenu[i].nm_CommKey != 0 &&
+                    tg_gui_newmenu[i].nm_CommKey[0] == (char)key) {
+                    long other = tg_gui_menu_item_id(&tg_gui_newmenu[i]);
+                    char keyname[2];
+
+                    if (tg_gui_menu_key_default[i] != (char)key) {
+                        tg_gui_keymap_set(&map, other, 0);
+                    }
+                    keyname[0] = (char)key;
+                    keyname[1] = '\0';
+                    tg_locale_format(state->status, sizeof(state->status),
+                                     TG_STR(MSG_ST_KEYS_TAKEN),
+                                     (const char *)tg_gui_newmenu[i].nm_Label,
+                                     keyname);
+                }
+            }
+        }
+        tg_gui_keymap_set(&map, id, key);
+        state->menu_keys = tg_gui_window_apply_keys(&map);
+        changed = 1;
+        (void)mkdir("data", 0777);
+        f = 0;
+        if (tg_gui_keymap_format(&map, text, sizeof(text)) == 0) {
+            f = fopen(TG_GUI_KEYS_FILE, "w");
+        }
+        if (f == 0 || fputs(text, f) < 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_KEYS_NOT_SAVED));
+        } else if (state->status[0] == '\0') {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_KEYS_SAVED));
+        }
+        if (f != 0) {
+            fclose(f);
+        }
+        tg_gui_window_paint_status(state, backend);
+    }
+    return changed;
 }
 
 /* 0.9 step 11, the settings' Font line: the font of the window's lists
@@ -23995,6 +24225,7 @@ static APTR tg_gui_window_settings_action(tg_gui_state *state, int id,
         return (APTR)(dir < 0 ? TG_MENU_SKIN_PREV : TG_MENU_SKIN_NEXT);
     case TG_GUI_SET_FONT: return (APTR)TG_MENU_FONT;
     case TG_GUI_SET_BACKDROP: return (APTR)TG_MENU_BACKDROP;
+    case TG_GUI_SET_KEYS: return (APTR)TG_MENU_KEYS;
     case TG_GUI_SET_CHARSET:
         /* automatic, then every set, round; read once, at the next start */
         at = state->charset_choice < 0 ? -1 : state->charset_choice;
@@ -24507,6 +24738,12 @@ static int tg_gui_run_window_once(tg_gui_state *state)
             lmtags[1].ti_Tag = TAG_DONE;
             lmtags[1].ti_Data = 0;
             tg_gui_window_localize_menu();
+            {
+                tg_gui_keymap keymap;
+
+                tg_gui_window_load_keys(&keymap);
+                state->menu_keys = tg_gui_window_apply_keys(&keymap);
+            }
             menu = CreateMenusA(tg_gui_newmenu, 0);
             if (menu != 0 && LayoutMenusA(menu, vi, lmtags)) {
                 /* The settings panel shows the own-screen mode too, and it
@@ -25125,23 +25362,20 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                 if (k >= 'a' && k <= 'z') {
                     k = (UWORD)(k - 32); /* fold to the menu's upper-case key */
                 }
-                switch (k) {
-                case 'C': key_menu_action = (APTR)TG_MENU_COPY; break;
-                case 'V': key_menu_action = (APTR)TG_MENU_PASTE; break;
-                case 'X': key_menu_action = (APTR)TG_MENU_CUT; break;
-                case 'R': key_menu_action = (APTR)TG_MENU_REMOVE; break;
-                case 'F': key_menu_action = (APTR)TG_MENU_SENDFILE; break;
-                case 'P': key_menu_action = (APTR)TG_MENU_SENDPHOTO; break;
-                case 'E': key_menu_action = (APTR)TG_MENU_EMOJI; break;
-                case 'I': key_menu_action = (APTR)TG_MENU_ICONIFY; break;
-                case 'Q': key_menu_action = (APTR)TG_MENU_QUIT; break;
-                case 'S': key_menu_action = (APTR)TG_MENU_FINDCHAT; break;
-                case 'G': key_menu_action = (APTR)TG_MENU_FINDALL; break;
-                case 'A': key_menu_action = (APTR)TG_MENU_ARCHIVE; break;
-                case '.': key_menu_action = (APTR)TG_MENU_FOLDER_NEXT; break;
-                case ',': key_menu_action = (APTR)TG_MENU_FOLDER_PREV; break;
-                case 'T': key_menu_action = (APTR)TG_MENU_SETTINGS; break;
-                default: break; /* unknown shortcut: swallowed, never typed */
+                /* the item that has the key now (Settings > Menu keys);
+                   a key no item has is swallowed, never typed */
+                {
+                    int mi;
+
+                    for (mi = 0; mi < TG_GUI_NEWMENU_COUNT; ++mi) {
+                        if (tg_gui_menu_item_id(&tg_gui_newmenu[mi]) != 0L &&
+                            tg_gui_newmenu[mi].nm_CommKey != 0 &&
+                            (UWORD)(unsigned char)
+                                    tg_gui_newmenu[mi].nm_CommKey[0] == k) {
+                            key_menu_action = tg_gui_newmenu[mi].nm_UserData;
+                            break;
+                        }
+                    }
                 }
                 msg_class = 0; /* consumed: keep it out of every text field */
             }
@@ -26915,6 +27149,12 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             if (tg_gui_window_pick_backdrop(state,
                                                             ctx.window)) {
                                 done = 3; /* opens again with it */
+                            } else {
+                                tg_gui_window_paint(state, &backend);
+                            }
+                        } else if (ud == (APTR)TG_MENU_KEYS) {
+                            if (tg_gui_window_pick_keys(state, &ctx, &backend)) {
+                                done = 3; /* the strip is made again */
                             } else {
                                 tg_gui_window_paint(state, &backend);
                             }
