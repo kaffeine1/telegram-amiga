@@ -1319,6 +1319,8 @@
 #define MSG_RQ_LEFT_MIDDLE_RIGHT_CANCEL_STR "Left|Middle|Right|Cancel"
 #define MSG_RQ_TOP_MIDDLE_BOTTOM_CANCEL 728
 #define MSG_RQ_TOP_MIDDLE_BOTTOM_CANCEL_STR "Top|Middle|Bottom|Cancel"
+#define MSG_RQ_CHOOSE_SCREEN_FONT_CANCEL 729
+#define MSG_RQ_CHOOSE_SCREEN_FONT_CANCEL_STR "Choose...|Screen font|Cancel"
 #define MSG_ABOUT_TITLE 800
 #define MSG_ABOUT_TITLE_STR "About Amigram"
 #define MSG_ABOUT_BODY 801
@@ -2097,6 +2099,8 @@
 #define MSG_W_A_PICTURE_OF_YOU_STR "A picture of you"
 #define MSG_W_CUT_SQUARE 1281
 #define MSG_W_CUT_SQUARE_STR "The picture is cut square. Which part to keep?"
+#define MSG_W_FONT_FOR_AMIGRAM 1282
+#define MSG_W_FONT_FOR_AMIGRAM_STR "Font for list and messages"
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301
@@ -2499,6 +2503,20 @@
 #define MSG_G_ALLOW_S_STR "Allow: %s"
 #define MSG_G_NEVER_S 1500
 #define MSG_G_NEVER_S_STR "Never: %s"
+#define MSG_SET_LOOK 1501
+#define MSG_SET_LOOK_STR "Look"
+#define MSG_SET_SKIN 1502
+#define MSG_SET_SKIN_STR "Skin"
+#define MSG_SET_FONT 1503
+#define MSG_SET_FONT_STR "Font"
+#define MSG_SETV_SKIN_DARK 1504
+#define MSG_SETV_SKIN_DARK_STR "Dark"
+#define MSG_SETV_SKIN_LIGHT 1505
+#define MSG_SETV_SKIN_LIGHT_STR "Light"
+#define MSG_SETV_SKIN_SCREEN 1506
+#define MSG_SETV_SKIN_SCREEN_STR "Screen colours"
+#define MSG_SETV_SCREEN_FONT 1507
+#define MSG_SETV_SCREEN_FONT_STR "Screen font"
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601
@@ -4087,8 +4105,12 @@
 #define MSG_ST_NO_CHANNEL_OF_YOURS_STR "No channel of yours in the list"
 #define MSG_ST_NOT_ENOUGH_MEMORY 4100
 #define MSG_ST_NOT_ENOUGH_MEMORY_STR "Not enough memory for that picture"
+#define MSG_ST_SKIN_NOT_READ_S 4101
+#define MSG_ST_SKIN_NOT_READ_S_STR "Skin not understood: %.24s"
+#define MSG_ST_FONT_NOT_OPENED 4102
+#define MSG_ST_FONT_NOT_OPENED_STR "That font could not be opened"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4100
+#define TG_STRINGS_ID_MAX 4102
 
 #endif

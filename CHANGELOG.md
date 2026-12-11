@@ -161,6 +161,17 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   sends it with photos.uploadProfilePhoto as a JPEG that Amigram writes
   itself: a baseline encoder with an integer DCT, checked against the
   decoder and against Pillow. The 68000 text client does not carry it.
+- Skins, the first part of the eleventh step: Settings has a Look
+  group whose Skin line steps through Dark (the colours Amigram always
+  had), Light, Workbench, MagicWB, Screen colours (each part of the
+  window on one of the screen's own pens) and the .skin files of the
+  Skins drawer: a colour a line ("accent = 2a6eb4") for the sixteen
+  parts of the window, the six avatar tints and the six name colours,
+  over a built-in one named by "base =". The packages carry a
+  commented Example.skin and Amber.skin. The Font line picks the font
+  of the lists and messages with the system's font requester, or the
+  screen's font again. Both are kept in data/ and the window opens
+  again to take them. The 68000 text client does not carry them.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

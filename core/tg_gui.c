@@ -10078,6 +10078,190 @@ int tg_gui_paint_sidebar_area(const tg_gui_state *state,
     return 1;
 }
 
+
+/* --- 0.9 step 11: skins ---------------------------------------------------
+   A skin is the colour of every pen role, avatar tint and sender name. Four
+   are built in; a fifth takes the screen's own pens (the window does it);
+   others are text files in the Skins drawer, one "key = rrggbb" a line,
+   '#' starting a remark, that may begin from a built-in with "base =". */
+static const char *const tg_gui_skin_keys[TG_GUI_SKIN_COLORS] = {
+    "window", "surface", "text", "text-dim", "accent", "accent-text",
+    "select", "badge", "badge-text", "read", "menu-back", "menu-text",
+    "menu-fill", "menu-filltext", "menu-frame", "link",
+    "avatar1", "avatar2", "avatar3", "avatar4", "avatar5", "avatar6",
+    "name1", "name2", "name3", "name4", "name5", "name6"};
+
+static const char *const tg_gui_skin_builtin_keys[TG_GUI_SKIN_BUILTINS] = {
+    "dark", "light", "workbench", "magicwb", "screen"};
+
+static const unsigned char
+    tg_gui_skin_tables[TG_GUI_SKIN_BUILTINS - 1][TG_GUI_SKIN_COLORS][3] = {
+    { /* dark: the colours Amigram always had */
+     {0x12, 0x14, 0x1a}, {0x26, 0x2b, 0x37}, {0xe6, 0xea, 0xf0},
+     {0x93, 0x9a, 0xa6}, {0x2a, 0x6e, 0xb4}, {0xf0, 0xf6, 0xff},
+     {0x2b, 0x52, 0x78}, {0x2d, 0x78, 0xc2}, {0xff, 0xff, 0xff},
+     {0x8f, 0xdc, 0xff}, {0xaa, 0xaa, 0xaa}, {0x00, 0x00, 0x00},
+     {0x00, 0x55, 0xaa}, {0xff, 0xff, 0xff}, {0x00, 0x00, 0x00},
+     {0x6f, 0xb8, 0xff},
+     {0x2f, 0x8f, 0x74}, {0xc0, 0x5a, 0x3c}, {0x6a, 0x5f, 0xc8},
+     {0xbf, 0x52, 0x7e}, {0xb0, 0x7a, 0x1f}, {0x2c, 0x7c, 0xb8},
+     {0x77, 0xb6, 0xa4}, {0xd6, 0x93, 0x80}, {0x9e, 0x97, 0xdb},
+     {0xd5, 0x8e, 0xab}, {0xcb, 0xa8, 0x6d}, {0x75, 0xa9, 0xd0}},
+    { /* light: white bubbles on a pale page, dark text */
+     {0xe9, 0xed, 0xf2}, {0xff, 0xff, 0xff}, {0x14, 0x18, 0x1e},
+     {0x6b, 0x74, 0x80}, {0x2f, 0x7f, 0xd0}, {0xff, 0xff, 0xff},
+     {0xc6, 0xdc, 0xf4}, {0x2f, 0x7f, 0xd0}, {0xff, 0xff, 0xff},
+     {0xd8, 0xf2, 0xff}, {0xaa, 0xaa, 0xaa}, {0x00, 0x00, 0x00},
+     {0x00, 0x55, 0xaa}, {0xff, 0xff, 0xff}, {0x00, 0x00, 0x00},
+     {0x1a, 0x62, 0xb8},
+     {0x2f, 0x8f, 0x74}, {0xc0, 0x5a, 0x3c}, {0x6a, 0x5f, 0xc8},
+     {0xbf, 0x52, 0x7e}, {0xb0, 0x7a, 0x1f}, {0x2c, 0x7c, 0xb8},
+     {0x1f, 0x6e, 0x59}, {0xa3, 0x45, 0x2a}, {0x51, 0x47, 0xb0},
+     {0xa0, 0x3c, 0x66}, {0x87, 0x5c, 0x10}, {0x1d, 0x63, 0x9a}},
+    { /* workbench: the grey, black, white and blue of Workbench 2 and 3 */
+     {0xaa, 0xaa, 0xaa}, {0xcc, 0xcc, 0xcc}, {0x00, 0x00, 0x00},
+     {0x44, 0x44, 0x44}, {0x66, 0x88, 0xbb}, {0xff, 0xff, 0xff},
+     {0x88, 0xa0, 0xcc}, {0x66, 0x88, 0xbb}, {0xff, 0xff, 0xff},
+     {0xff, 0xff, 0xff}, {0xaa, 0xaa, 0xaa}, {0x00, 0x00, 0x00},
+     {0x66, 0x88, 0xbb}, {0xff, 0xff, 0xff}, {0x00, 0x00, 0x00},
+     {0x00, 0x33, 0x99},
+     {0x2f, 0x8f, 0x74}, {0xc0, 0x5a, 0x3c}, {0x6a, 0x5f, 0xc8},
+     {0xbf, 0x52, 0x7e}, {0xb0, 0x7a, 0x1f}, {0x2c, 0x7c, 0xb8},
+     {0x1a, 0x5e, 0x4c}, {0x8a, 0x34, 0x1c}, {0x45, 0x3c, 0x99},
+     {0x8a, 0x2c, 0x55}, {0x6e, 0x4b, 0x0c}, {0x15, 0x50, 0x80}},
+    { /* magicwb: the eight colours of MagicWB */
+     {0x95, 0x95, 0x95}, {0xaf, 0xaf, 0xaf}, {0x00, 0x00, 0x00},
+     {0x3c, 0x3c, 0x3c}, {0x3b, 0x67, 0xa2}, {0xff, 0xff, 0xff},
+     {0x7b, 0x7b, 0x7b}, {0x3b, 0x67, 0xa2}, {0xff, 0xff, 0xff},
+     {0xff, 0xa9, 0x97}, {0x95, 0x95, 0x95}, {0x00, 0x00, 0x00},
+     {0x3b, 0x67, 0xa2}, {0xff, 0xff, 0xff}, {0x00, 0x00, 0x00},
+     {0x1f, 0x3f, 0x7a},
+     {0x2f, 0x8f, 0x74}, {0xaa, 0x60, 0x40}, {0x6a, 0x5f, 0xc8},
+     {0xbf, 0x52, 0x7e}, {0xaa, 0x90, 0x7c}, {0x3b, 0x67, 0xa2},
+     {0x1a, 0x5e, 0x4c}, {0x7a, 0x3a, 0x20}, {0x45, 0x3c, 0x99},
+     {0x8a, 0x2c, 0x55}, {0x5e, 0x48, 0x38}, {0x1f, 0x3f, 0x7a}}};
+
+const char *tg_gui_skin_builtin_key(int k)
+{
+    return k >= 0 && k < TG_GUI_SKIN_BUILTINS ? tg_gui_skin_builtin_keys[k]
+                                              : "";
+}
+
+int tg_gui_skin_builtin_index(const char *key)
+{
+    int k;
+
+    for (k = 0; key != 0 && k < TG_GUI_SKIN_BUILTINS; ++k) {
+        if (strcmp(key, tg_gui_skin_builtin_keys[k]) == 0) {
+            return k;
+        }
+    }
+    return -1;
+}
+
+const char *tg_gui_skin_builtin_name(int k)
+{
+    switch (k) {
+    case 0: return TG_STR(MSG_SETV_SKIN_DARK);
+    case 1: return TG_STR(MSG_SETV_SKIN_LIGHT);
+    case 2: return "Workbench";
+    case 3: return "MagicWB";
+    case 4: return TG_STR(MSG_SETV_SKIN_SCREEN);
+    default: return "";
+    }
+}
+
+int tg_gui_skin_builtin(int k, unsigned char *rgb)
+{
+    if (rgb == 0 || k < 0 || k >= TG_GUI_SKIN_BUILTINS - 1) {
+        return 0;
+    }
+    memcpy(rgb, tg_gui_skin_tables[k], (size_t)TG_GUI_SKIN_COLORS * 3U);
+    return 1;
+}
+
+static int tg_gui_skin_hex(int c)
+{
+    return c >= '0' && c <= '9'   ? c - '0'
+           : c >= 'a' && c <= 'f' ? c - 'a' + 10
+           : c >= 'A' && c <= 'F' ? c - 'A' + 10
+                                  : -1;
+}
+
+int tg_gui_skin_parse(const char *text, unsigned char *rgb)
+{
+    const char *p = text;
+    int got = 0;
+
+    if (text == 0 || rgb == 0) {
+        return -1;
+    }
+    while (*p != '\0') {
+        char key[24];
+        const char *e = p;
+        unsigned long n = 0UL;
+        int k;
+
+        while (*e != '\0' && *e != '\n') {
+            ++e;
+        }
+        while (p < e && (*p == ' ' || *p == '\t')) {
+            ++p;
+        }
+        while (p < e && *p != '=' && *p != ' ' && *p != '\t' &&
+               n + 1UL < sizeof(key)) {
+            key[n++] = (char)(*p >= 'A' && *p <= 'Z' ? *p + 32 : *p);
+            ++p;
+        }
+        key[n] = '\0';
+        while (p < e && (*p == ' ' || *p == '\t' || *p == '=')) {
+            ++p;
+        }
+        if (n > 0UL && key[0] != '#') {
+            if (strcmp(key, "base") == 0) {
+                char base[16];
+                unsigned long b = 0UL;
+
+                while (p + b < e && p[b] > ' ' && b + 1UL < sizeof(base)) {
+                    base[b] = p[b];
+                    ++b;
+                }
+                base[b] = '\0';
+                if (!tg_gui_skin_builtin(tg_gui_skin_builtin_index(base),
+                                         rgb)) {
+                    return -1;
+                }
+            } else {
+                int v[6];
+                int i;
+
+                for (k = 0; k < TG_GUI_SKIN_COLORS; ++k) {
+                    if (strcmp(key, tg_gui_skin_keys[k]) == 0) {
+                        break;
+                    }
+                }
+                if (*p == '#') {
+                    ++p;
+                }
+                for (i = 0; i < 6; ++i) {
+                    v[i] = p + i < e ? tg_gui_skin_hex((unsigned char)p[i])
+                                     : -1;
+                }
+                if (k == TG_GUI_SKIN_COLORS || v[0] < 0 || v[1] < 0 ||
+                    v[2] < 0 || v[3] < 0 || v[4] < 0 || v[5] < 0) {
+                    return -1; /* a word or a colour not understood */
+                }
+                rgb[k * 3] = (unsigned char)(v[0] * 16 + v[1]);
+                rgb[k * 3 + 1] = (unsigned char)(v[2] * 16 + v[3]);
+                rgb[k * 3 + 2] = (unsigned char)(v[4] * 16 + v[5]);
+                ++got;
+            }
+        }
+        p = *e == '\n' ? e + 1 : e;
+    }
+    return got;
+}
+
 /* --- the settings panel -------------------------------------------------- */
 
 typedef struct tg_gui_settings_line {
@@ -10109,6 +10293,9 @@ static const tg_gui_settings_line tg_gui_settings_table[] = {
     {MSG_SET_WRITING, MSG_SET_WRITING_STR, 0},
     {MSG_SET_MARKDOWN_FORMATTING, MSG_SET_MARKDOWN_FORMATTING_STR, TG_GUI_SET_MARKDOWN},
     {MSG_SET_SHOW_WHEN_I_TYPE, MSG_SET_SHOW_WHEN_I_TYPE_STR, TG_GUI_SET_TYPING},
+    {MSG_SET_LOOK, MSG_SET_LOOK_STR, 0},
+    {MSG_SET_SKIN, MSG_SET_SKIN_STR, TG_GUI_SET_SKIN},
+    {MSG_SET_FONT, MSG_SET_FONT_STR, TG_GUI_SET_FONT},
     {MSG_SET_WINDOW_AND_FILES, MSG_SET_WINDOW_AND_FILES_STR, 0},
     {MSG_SET_USE_OWN_SCREEN, MSG_SET_USE_OWN_SCREEN_STR, TG_GUI_SET_OWN_SCREEN},
     {MSG_SET_DOWNLOAD_DRAWER, MSG_SET_DOWNLOAD_DRAWER_STR, TG_GUI_SET_DOWNLOAD},
@@ -10152,6 +10339,7 @@ int tg_gui_settings_kind(int id)
     case TG_GUI_SET_DITHER:
     case TG_GUI_SET_CACHE:
     case TG_GUI_SET_CHARSET:
+    case TG_GUI_SET_SKIN:
         return TG_GUI_SET_KIND_CHOICE;
     case TG_GUI_SET_SOUND_FILE:
     case TG_GUI_SET_CHIME:
@@ -10160,6 +10348,7 @@ int tg_gui_settings_kind(int id)
     case TG_GUI_SET_PLAYER:
     case TG_GUI_SET_AREXX_NEWS:
     case TG_GUI_SET_LANGUAGE:
+    case TG_GUI_SET_FONT:
         return TG_GUI_SET_KIND_ACTION;
     case 0:
         return TG_GUI_SET_KIND_HEADING;
@@ -10287,6 +10476,39 @@ void tg_gui_settings_value(const tg_gui_state *state, int id, char *out,
                              tg_charset_name(state->charset_choice));
         }
         return;
+    case TG_GUI_SET_SKIN: {
+        /* a built-in by its name, a file of Skins/ without ".skin" */
+        int k = tg_gui_skin_builtin_index(state->skin);
+        char name[40];
+        unsigned long n;
+
+        tg_gui_copy(name, sizeof(name),
+                    k >= 0 ? tg_gui_skin_builtin_name(k)
+                    : state->skin[0] != '\0' ? state->skin
+                                             : tg_gui_skin_builtin_name(0));
+        n = (unsigned long)strlen(name);
+        if (n > 5UL && strcmp(name + n - 5UL, ".skin") == 0) {
+            name[n - 5UL] = '\0';
+        }
+        tg_locale_format(out, out_size, "< %s >", name);
+        return;
+    }
+    case TG_GUI_SET_FONT:
+        if (state->font_name[0] == '\0' || state->font_size <= 0) {
+            text = TG_STR(MSG_SETV_SCREEN_FONT);
+        } else {
+            char name[40];
+            unsigned long n;
+
+            tg_gui_copy(name, sizeof(name), state->font_name);
+            n = (unsigned long)strlen(name);
+            if (n > 5UL && strcmp(name + n - 5UL, ".font") == 0) {
+                name[n - 5UL] = '\0';
+            }
+            tg_locale_format(out, out_size, "%s %d", name, state->font_size);
+            return;
+        }
+        break;
     case TG_GUI_SET_BEEP: on = state->notify_beep; break;
     case TG_GUI_SET_INLINE: on = state->inline_photos; break;
     case TG_GUI_SET_FULLSIZE: on = state->photo_full_size; break;
@@ -15763,7 +15985,26 @@ int tg_gui_self_test(void)
             /* every line has a label, and every id shows up once */
             ok_set = ok_set && tg_gui_settings_line_label(i)[0] != '\0';
         }
-        ok_set = ok_set && lines == 32 && switches == 15 &&
+        /* 0.9 step 11: the skin by its name, a file's without ".skin";
+           the font by name and size, or the screen's */
+        tg_gui_copy(state.skin, sizeof(state.skin), "magicwb");
+        tg_gui_settings_value(&state, TG_GUI_SET_SKIN, value, sizeof(value));
+        ok_set = ok_set && strcmp(value, "< MagicWB >") == 0;
+        tg_gui_copy(state.skin, sizeof(state.skin), "Amber.skin");
+        tg_gui_settings_value(&state, TG_GUI_SET_SKIN, value, sizeof(value));
+        ok_set = ok_set && strcmp(value, "< Amber >") == 0 &&
+                 tg_gui_settings_kind(TG_GUI_SET_SKIN) ==
+                     TG_GUI_SET_KIND_CHOICE;
+        state.skin[0] = '\0';
+        tg_gui_copy(state.font_name, sizeof(state.font_name), "topaz.font");
+        state.font_size = 8;
+        tg_gui_settings_value(&state, TG_GUI_SET_FONT, value, sizeof(value));
+        ok_set = ok_set && strcmp(value, "topaz 8") == 0;
+        state.font_name[0] = '\0';
+        state.font_size = 0;
+        tg_gui_settings_value(&state, TG_GUI_SET_FONT, value, sizeof(value));
+        ok_set = ok_set && strcmp(value, TG_STR(MSG_SETV_SCREEN_FONT)) == 0;
+        ok_set = ok_set && lines == 35 && switches == 15 &&
                  tg_gui_settings_line_id(0) == 0 &&
                  tg_gui_settings_kind(TG_GUI_SET_NOTIFY) ==
                      TG_GUI_SET_KIND_CHOICE &&
@@ -16012,7 +16253,7 @@ int tg_gui_self_test(void)
            panel it is outside. */
         memset(&rec, 0, sizeof(rec));
         rec.width = 640;
-        rec.height = 600; /* tall enough for every line */
+        rec.height = 700; /* tall enough for every line */
         rec.watch_text[0] = TG_STR(MSG_SET_TITLE);
         rec.watch_text[1] = TG_STR(MSG_SET_PHOTOS_AND_EMOJI);
         rec.watch_text[2] = TG_STR(MSG_SET_BUILT_IN_CHIME);
@@ -19267,6 +19508,53 @@ int tg_gui_self_test(void)
         return 2;
     }
     tg_gui_passcode_path(0);
+
+    /* 0.9 step 11: a skin file read over a built-in: its base, a colour
+       with and without '#', remarks and spaces; a word not known or a
+       colour cut short refuses the file */
+    {
+        static unsigned char rgb[TG_GUI_SKIN_COLORS * 3];
+        static const char good[] =
+            "# my skin\n base = light\nwindow = #102030\r\n"
+            "  Accent=a0b0c0\n\nname6 = 010203";
+
+        memset(rgb, 0, sizeof(rgb));
+        if (tg_gui_skin_parse(good, rgb) != 3 || rgb[0] != 0x10U ||
+            rgb[2] != 0x30U || rgb[4 * 3] != 0xa0U ||
+            rgb[27 * 3 + 2] != 0x03U || rgb[3] != 0xffU || /* light's */
+            tg_gui_skin_parse("windw = 102030", rgb) != -1 ||
+            tg_gui_skin_parse("window = 1020", rgb) != -1 ||
+            tg_gui_skin_parse("base = nope", rgb) != -1 ||
+            tg_gui_skin_builtin_index("magicwb") != 3 ||
+            tg_gui_skin_builtin(4, rgb) || !tg_gui_skin_builtin(0, rgb) ||
+            rgb[0] != 0x12U) {
+            puts("gui self-test: skins");
+            return 2;
+        }
+        /* the skins the packages carry, when run from the sources */
+        {
+            static char text[4096];
+            static const char *const files[2] = {
+                "assets/skins/Example.skin", "assets/skins/Amber.skin"};
+            int i;
+
+            for (i = 0; i < 2; ++i) {
+                FILE *f = fopen(files[i], "r");
+                unsigned long n;
+
+                if (f == 0) {
+                    continue;
+                }
+                n = (unsigned long)fread(text, 1, sizeof(text) - 1U, f);
+                fclose(f);
+                text[n] = '\0';
+                if (tg_gui_skin_parse(text, rgb) < 10) {
+                    printf("gui self-test: %s not understood\n", files[i]);
+                    return 2;
+                }
+            }
+        }
+    }
 
     printf("gui self-test: ok (%d chats, %d msgs, %d fills, %d avatars, "
            "%d photos, %d texts, within %dx%d)\n",

@@ -2017,6 +2017,9 @@ Sinistra|Centro|Destra|Annulla
 MSG_RQ_TOP_MIDDLE_BOTTOM_CANCEL
 Sopra|Centro|Sotto|Annulla
 ; Top|Middle|Bottom|Cancel
+MSG_RQ_CHOOSE_SCREEN_FONT_CANCEL
+Scegli...|Carattere dello schermo|Annulla
+; Choose...|Screen font|Cancel
 MSG_ABOUT_TITLE
 Informazioni su Amigram
 ; About Amigram
@@ -3243,6 +3246,9 @@ Una tua immagine
 MSG_W_CUT_SQUARE
 L'immagine viene tagliata quadrata. Quale parte tenere?
 ; The picture is cut square. Which part to keep?
+MSG_W_FONT_FOR_AMIGRAM
+Carattere per elenco e messaggi
+; Font for list and messages
 MSG_G_CHOOSE_DESTINATION
 Scegli la destinazione...
 ; Choose destination...
@@ -3846,6 +3852,27 @@ Consenti: %s
 MSG_G_NEVER_S
 Mai: %s
 ; Never: %s
+MSG_SET_LOOK
+Aspetto
+; Look
+MSG_SET_SKIN
+Tema
+; Skin
+MSG_SET_FONT
+Carattere
+; Font
+MSG_SETV_SKIN_DARK
+Scuro
+; Dark
+MSG_SETV_SKIN_LIGHT
+Chiaro
+; Light
+MSG_SETV_SKIN_SCREEN
+Colori dello schermo
+; Screen colours
+MSG_SETV_SCREEN_FONT
+Carattere dello schermo
+; Screen font
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -6141,3 +6168,9 @@ Nessun tuo canale nell'elenco
 MSG_ST_NOT_ENOUGH_MEMORY
 Memoria insufficiente per quell'immagine
 ; Not enough memory for that picture
+MSG_ST_SKIN_NOT_READ_S
+Tema non capito: %.24s
+; Skin not understood: %.24s
+MSG_ST_FONT_NOT_OPENED
+Quel carattere non si apre
+; That font could not be opened

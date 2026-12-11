@@ -1,0 +1,42 @@
+# An Amigram skin: one colour a line, as rrggbb in hexadecimal.
+# Copy this file in the Skins drawer under a new name ending in .skin,
+# change the colours, then pick it in Settings > Skin.
+# A skin may start from a built-in one (dark, light, workbench, magicwb)
+# and name only the colours it changes.
+base = dark
+window = 12141a
+# the chat list, the panels and the bubbles of the others
+surface = 262b37
+text = e6eaf0
+text-dim = 939aa6
+# your own bubbles, the selection and the Send button
+accent = 2a6eb4
+accent-text = f0f6ff
+# the chat chosen in the list
+select = 2b5278
+badge = 2d78c2
+badge-text = ffffff
+# the two ticks of a message read
+read = 8fdcff
+link = 6fb8ff
+# the context menus take the screen's menu colours; these are used
+# only where the screen has none
+menu-back = aaaaaa
+menu-text = 000000
+menu-fill = 0055aa
+menu-filltext = ffffff
+menu-frame = 000000
+# the six colours of the pictures without a photo, and of the names
+# in groups
+avatar1 = 2f8f74
+avatar2 = c05a3c
+avatar3 = 6a5fc8
+avatar4 = bf527e
+avatar5 = b07a1f
+avatar6 = 2c7cb8
+name1 = 77b6a4
+name2 = d69380
+name3 = 9e97db
+name4 = d58eab
+name5 = cba86d
+name6 = 75a9d0

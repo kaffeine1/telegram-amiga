@@ -781,6 +781,10 @@ Chats
   your name. Picture... sends a new picture of you: any picture your
   datatypes read; one that is not square asks which part to keep. In
   the window only.
+- Settings > Skin changes the colours of the window: Dark, Light,
+  Workbench, MagicWB, the colours of your screen, or a skin of the
+  Skins drawer (Example.skin says how to make one). Settings > Font
+  picks the font of the lists and messages. In the window only.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1303,6 +1307,10 @@ Chat
   del tuo nome. Immagine... manda una tua nuova immagine: qualsiasi
   immagine leggano i tuoi datatype; se non e' quadrata chiede quale
   parte tenere. Solo nella finestra.
+- Impostazioni > Tema cambia i colori della finestra: Scuro, Chiaro,
+  Workbench, MagicWB, i colori del tuo schermo, o un tema del cassetto
+  Skins (Example.skin spiega come farne uno). Impostazioni > Carattere
+  sceglie il carattere di elenchi e messaggi. Solo nella finestra.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.
@@ -2419,6 +2427,12 @@ package_one() {
     if [ "$gui_icon" != "0" ]; then
         mkdir -p "$dest/sounds"
         cp "$ROOT_DIR"/assets/sounds/*.8svx "$dest/sounds/"
+    fi
+    # Skins (0.9): text files of colours, chosen in Settings > Skin; the
+    # five built-in ones need none. A commented example and one more.
+    if [ "$gui_icon" != "0" ]; then
+        mkdir -p "$dest/Skins"
+        cp "$ROOT_DIR"/assets/skins/*.skin "$dest/Skins/"
     fi
 
     # The translations (locale/<language>.ct, made into Catalogs/ by

@@ -843,6 +843,11 @@ typedef struct tg_gui_state {
     int update_check;
     int update_auto;       /* it installs by itself (still only signed) */
     int charset_choice;    /* data/telegram-charset.txt: -1 automatic */
+    /* 0.9 step 11: the skin (a built-in's key or a file of Skins/) and
+       the window's font ("" = the screen's), shown by the settings */
+    char skin[40];
+    char font_name[40];
+    int font_size;
     /* The settings panel, drawn over the chat while it is open: the line
        the keyboard is on, how far the lines are scrolled when they do not
        all fit, and two values only the window knows (it sets them when it
@@ -1395,10 +1400,25 @@ int tg_gui_attachment_is_photo(const char *path);
 #define TG_GUI_SET_UPDATE_AUTO 25 /* a newer version installs by itself */
 #define TG_GUI_SET_LANGUAGE 26    /* action: fetch the Locale language's catalog */
 #define TG_GUI_SET_CHARSET 27     /* choice: automatic or a character set */
+#define TG_GUI_SET_SKIN 28        /* choice: the built-in skins, then files */
+#define TG_GUI_SET_FONT 29        /* action: the window's font, or the screen's */
 #define TG_GUI_SET_KIND_HEADING 0
 #define TG_GUI_SET_KIND_SWITCH 1
 #define TG_GUI_SET_KIND_CHOICE 2
 #define TG_GUI_SET_KIND_ACTION 3
+/* 0.9 step 11: skins. A skin's colours, TG_GUI_SKIN_COLORS RGB triples:
+   the pen roles, then the avatar tints, then the sender names. Built-ins
+   0 dark, 1 light, 2 workbench, 3 magicwb, 4 screen (the screen's pens:
+   no table). parse reads a skin file's text over rgb: the colours it
+   names (-1 when a line is not understood). */
+#define TG_GUI_SKIN_COLORS (TG_GUI_PEN_COUNT + 2 * TG_GUI_AVATAR_COLORS)
+#define TG_GUI_SKIN_BUILTINS 5
+#define TG_GUI_SKIN_SCREEN 4
+const char *tg_gui_skin_builtin_key(int k);
+int tg_gui_skin_builtin_index(const char *key);
+const char *tg_gui_skin_builtin_name(int k);
+int tg_gui_skin_builtin(int k, unsigned char *rgb);
+int tg_gui_skin_parse(const char *text, unsigned char *rgb);
 int tg_gui_settings_lines(void);
 int tg_gui_settings_line_id(int line);
 const char *tg_gui_settings_line_label(int line);

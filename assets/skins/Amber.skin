@@ -1,0 +1,13 @@
+# Amber: the dark skin with the warm colours of an old monitor.
+base = dark
+window = 140f08
+surface = 2a2012
+text = ffcc66
+text-dim = b38a3e
+accent = 8a5a10
+accent-text = fff0d0
+select = 5a3c10
+badge = c07a10
+badge-text = 140f08
+read = ffe0a0
+link = ffb347

@@ -1392,6 +1392,8 @@ MSG_RQ_LEFT_MIDDLE_RIGHT_CANCEL (727//)
 Left|Middle|Right|Cancel
 MSG_RQ_TOP_MIDDLE_BOTTOM_CANCEL (728//)
 Top|Middle|Bottom|Cancel
+MSG_RQ_CHOOSE_SCREEN_FONT_CANCEL (729//)
+Choose...|Screen font|Cancel
 ; --- About, Support and Help (800-849) --------------------------------------
 MSG_ABOUT_TITLE (800//)
 About Amigram
@@ -2253,6 +2255,8 @@ MSG_W_A_PICTURE_OF_YOU (1280//)
 A picture of you
 MSG_W_CUT_SQUARE (1281//)
 The picture is cut square. Which part to keep?
+MSG_W_FONT_FOR_AMIGRAM (1282//)
+Font for list and messages
 ; --- painted texts (1300-1599) ---------------------------------------------
 MSG_G_CHOOSE_DESTINATION (1300//)
 Choose destination...
@@ -2657,6 +2661,20 @@ MSG_G_ALLOW_S (1499//)
 Allow: %s
 MSG_G_NEVER_S (1500//)
 Never: %s
+MSG_SET_LOOK (1501//)
+Look
+MSG_SET_SKIN (1502//)
+Skin
+MSG_SET_FONT (1503//)
+Font
+MSG_SETV_SKIN_DARK (1504//)
+Dark
+MSG_SETV_SKIN_LIGHT (1505//)
+Light
+MSG_SETV_SKIN_SCREEN (1506//)
+Screen colours
+MSG_SETV_SCREEN_FONT (1507//)
+Screen font
 ; --- what the session says (1600-1999) -------------------------------------
 MSG_S_LBL_PHOTO (1600//)
 [Photo]
@@ -4278,3 +4296,7 @@ MSG_ST_NO_CHANNEL_OF_YOURS (4099//)
 No channel of yours in the list
 MSG_ST_NOT_ENOUGH_MEMORY (4100//)
 Not enough memory for that picture
+MSG_ST_SKIN_NOT_READ_S (4101//)
+Skin not understood: %.24s
+MSG_ST_FONT_NOT_OPENED (4102//)
+That font could not be opened

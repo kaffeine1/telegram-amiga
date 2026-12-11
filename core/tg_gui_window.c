@@ -1550,6 +1550,9 @@ static int tg_gui_amiga_afa_text_compat(void)
 #define TG_MENU_NEW_CHANNEL 53
 #define TG_MENU_PRIVACY 54     /* 0.9 step 8 */
 #define TG_MENU_SECURITY 55    /* 0.9 step 9 */
+#define TG_MENU_SKIN_NEXT 56   /* 0.9 step 11: the settings' Skin line */
+#define TG_MENU_SKIN_PREV 57
+#define TG_MENU_FONT 58        /* the settings' Font line */
 
 /* Dark-theme palette: one RGB triplet per pen role and per avatar tint. The
    backend resolves the renderer's pen indices to obtained pens here; a future
@@ -1560,7 +1563,7 @@ typedef struct tg_gui_rgb {
     unsigned char b;
 } tg_gui_rgb;
 
-static const tg_gui_rgb tg_gui_dark_pens[TG_GUI_PEN_COUNT] = {
+static tg_gui_rgb tg_gui_dark_pens[TG_GUI_PEN_COUNT] = {
     {0x12, 0x14, 0x1a}, /* WINDOW */
     {0x26, 0x2b, 0x37}, /* SURFACE */
     {0xe6, 0xea, 0xf0}, /* TEXT */
@@ -1581,7 +1584,7 @@ static const tg_gui_rgb tg_gui_dark_pens[TG_GUI_PEN_COUNT] = {
     {0x6f, 0xb8, 0xff}  /* LINK - light blue, readable on the dark surface */
 };
 
-static const tg_gui_rgb tg_gui_avatar_rgb[TG_GUI_AVATAR_COLORS] = {
+static tg_gui_rgb tg_gui_avatar_rgb[TG_GUI_AVATAR_COLORS] = {
     {0x2f, 0x8f, 0x74}, /* teal */
     {0xc0, 0x5a, 0x3c}, /* coral */
     {0x6a, 0x5f, 0xc8}, /* purple */
@@ -1593,7 +1596,7 @@ static const tg_gui_rgb tg_gui_avatar_rgb[TG_GUI_AVATAR_COLORS] = {
 /* Sender names in groups: a lighter shade of each avatar tint, the way the
    desktop does it at night, so the name reads on the incoming bubble (all
    above 5:1 on SURFACE). Same order as tg_gui_avatar_rgb. */
-static const tg_gui_rgb tg_gui_name_rgb[TG_GUI_AVATAR_COLORS] = {
+static tg_gui_rgb tg_gui_name_rgb[TG_GUI_AVATAR_COLORS] = {
     {0x77, 0xb6, 0xa4}, /* teal */
     {0xd6, 0x93, 0x80}, /* coral */
     {0x9e, 0x97, 0xdb}, /* purple */
@@ -1601,6 +1604,180 @@ static const tg_gui_rgb tg_gui_name_rgb[TG_GUI_AVATAR_COLORS] = {
     {0xcb, 0xa8, 0x6d}, /* amber */
     {0x75, 0xa9, 0xd0}  /* blue */
 };
+
+/* 0.9 step 11: the tables above hold the skin in use. The window loads
+   it at each opening from data/telegram-skin.txt: a built-in's key or the
+   name of a file in the Skins drawer. The screen's skin keeps no table:
+   obtain_pens takes the screen's own pens. */
+#define TG_GUI_SKIN_FILE "data/telegram-skin.txt"
+#define TG_GUI_FONT_FILE "data/telegram-font.txt"
+#define TG_GUI_SKINS_DRAWER "Skins"
+static int tg_gui_skin_screen;
+static void tg_gui_window_copy(char *dest, unsigned long size,
+                               const char *src);
+
+static void tg_gui_skin_store(const unsigned char *rgb)
+{
+    int i;
+
+    for (i = 0; i < TG_GUI_PEN_COUNT; ++i) {
+        tg_gui_dark_pens[i].r = rgb[i * 3];
+        tg_gui_dark_pens[i].g = rgb[i * 3 + 1];
+        tg_gui_dark_pens[i].b = rgb[i * 3 + 2];
+    }
+    for (i = 0; i < TG_GUI_AVATAR_COLORS; ++i) {
+        const unsigned char *a = rgb + (TG_GUI_PEN_COUNT + i) * 3;
+        const unsigned char *n =
+            rgb + (TG_GUI_PEN_COUNT + TG_GUI_AVATAR_COLORS + i) * 3;
+
+        tg_gui_avatar_rgb[i].r = a[0];
+        tg_gui_avatar_rgb[i].g = a[1];
+        tg_gui_avatar_rgb[i].b = a[2];
+        tg_gui_name_rgb[i].r = n[0];
+        tg_gui_name_rgb[i].g = n[1];
+        tg_gui_name_rgb[i].b = n[2];
+    }
+}
+
+/* One line of a preference file of data/, without its end; "" if none. */
+static void tg_gui_pref_line(const char *path, char *out, unsigned long size)
+{
+    FILE *f = fopen(path, "r");
+    unsigned long n;
+
+    out[0] = '\0';
+    if (f == 0) {
+        return;
+    }
+    if (fgets(out, (int)size, f) == 0) {
+        out[0] = '\0';
+    }
+    fclose(f);
+    n = (unsigned long)strlen(out);
+    while (n > 0UL && (out[n - 1UL] == '\n' || out[n - 1UL] == '\r' ||
+                       out[n - 1UL] == ' ')) {
+        out[--n] = '\0';
+    }
+}
+
+/* The skin named in data/ into the tables (the dark one when none, or
+   when its file is missing or not understood: then 0, and the state's
+   status says so). Also the font named there into the state. */
+static int tg_gui_skin_load(tg_gui_state *state)
+{
+    static unsigned char rgb[TG_GUI_SKIN_COLORS * 3];
+    static char text[4096];
+    char path[80];
+    char line[64];
+    int k;
+    int ok = 1;
+
+    tg_gui_pref_line(TG_GUI_SKIN_FILE, state->skin, sizeof(state->skin));
+    tg_gui_pref_line(TG_GUI_FONT_FILE, line, sizeof(line));
+    state->font_name[0] = '\0';
+    state->font_size = 0;
+    if (line[0] != '\0') {
+        char *sp = strrchr(line, ' ');
+
+        if (sp != 0 && atoi(sp + 1) > 0 && sp - line < 39) {
+            *sp = '\0';
+            tg_gui_window_copy(state->font_name, sizeof(state->font_name),
+                               line);
+            state->font_size = atoi(sp + 1);
+        }
+    }
+    tg_gui_skin_builtin(0, rgb);
+    k = tg_gui_skin_builtin_index(state->skin);
+    tg_gui_skin_screen = k == TG_GUI_SKIN_SCREEN;
+    if (k > 0 && k < TG_GUI_SKIN_SCREEN) {
+        tg_gui_skin_builtin(k, rgb);
+    } else if (k < 0 && state->skin[0] != '\0' &&
+               strpbrk(state->skin, "/:") == 0) {
+        FILE *f;
+        unsigned long n = 0UL;
+
+        sprintf(path, "%s/%.60s", TG_GUI_SKINS_DRAWER, state->skin);
+        f = fopen(path, "r");
+        if (f != 0) {
+            n = (unsigned long)fread(text, 1, sizeof(text) - 1U, f);
+            fclose(f);
+        }
+        text[n] = '\0';
+        if (f == 0 || tg_gui_skin_parse(text, rgb) < 0) {
+            tg_gui_skin_builtin(0, rgb);
+            tg_locale_format(state->status, sizeof(state->status),
+                             TG_STR(MSG_ST_SKIN_NOT_READ_S), state->skin);
+            ok = 0;
+        }
+    }
+    tg_gui_skin_store(rgb);
+    return ok;
+}
+
+/* The skins one may choose: the built-ins, then the files of the Skins
+   drawer (the first 24). Returns how many, names into names[]. */
+#define TG_GUI_SKIN_LIST_MAX (TG_GUI_SKIN_BUILTINS + 24)
+static int tg_gui_skin_list(char names[][40])
+{
+    struct FileInfoBlock *fib;
+    BPTR lock;
+    int n;
+
+    for (n = 0; n < TG_GUI_SKIN_BUILTINS; ++n) {
+        tg_gui_window_copy(names[n], 40UL, tg_gui_skin_builtin_key(n));
+    }
+    fib = (struct FileInfoBlock *)AllocDosObject(DOS_FIB, 0);
+    lock = fib != 0 ? Lock((CONST_STRPTR)TG_GUI_SKINS_DRAWER, ACCESS_READ)
+                    : (BPTR)0;
+    if (lock != (BPTR)0) {
+        if (TG_GUI_DOS_EXAMINE(lock, fib) && fib->fib_DirEntryType >= 0) {
+            while (n < TG_GUI_SKIN_LIST_MAX &&
+                   TG_GUI_DOS_EXNEXT(lock, fib)) {
+                const char *fn = (const char *)fib->fib_FileName;
+                unsigned long len = (unsigned long)strlen(fn);
+
+                if (fib->fib_DirEntryType < 0 && len > 5UL && len < 40UL &&
+                    strcmp(fn + len - 5UL, ".skin") == 0) {
+                    tg_gui_window_copy(names[n++], 40UL, fn);
+                }
+            }
+        }
+        UnLock(lock);
+    }
+    if (fib != 0) {
+        FreeDosObject(DOS_FIB, fib);
+    }
+    return n;
+}
+
+/* The Skin line stepped on (+1) or back (-1): the next skin saved, for
+   the window to open again in it. 1 = saved. */
+static int tg_gui_skin_step(tg_gui_state *state, int dir)
+{
+    static char names[TG_GUI_SKIN_LIST_MAX][40];
+    FILE *f;
+    int n = tg_gui_skin_list(names);
+    int at = 0;
+    int k;
+
+    for (k = 0; k < n; ++k) {
+        if (strcmp(names[k], state->skin) == 0) {
+            at = k;
+        }
+    }
+    at = (at + (dir < 0 ? n - 1 : 1)) % n;
+    (void)mkdir("data", 0777);
+    f = fopen(TG_GUI_SKIN_FILE, "w");
+    if (f == 0) {
+        return 0;
+    }
+    fprintf(f, "%s\n", names[at]);
+    if (fclose(f) != 0) {
+        return 0;
+    }
+    tg_gui_window_copy(state->skin, sizeof(state->skin), names[at]);
+    return 1;
+}
 
 #define TG_GUI_PHOTO_DIRECT_OPS 24
 #define TG_GUI_POPUP_AREAS 3 /* context menu, mentions, emoji */
@@ -6833,6 +7010,35 @@ static void tg_gui_amiga_obtain_pens(tg_gui_amiga_ctx *ctx,
                                                   : (LONG)p[SHADOWPEN];
             continue;
         }
+        if (tg_gui_skin_screen && dri != 0 &&
+            (int)dri->dri_NumPens > BACKGROUNDPEN) {
+            /* 0.9 step 11, the screen's skin: each role on one of the
+               screen's own pens, its colour read back for the smoothing */
+            UWORD *p = dri->dri_Pens;
+            ULONG c[3];
+            LONG pen;
+
+            pen = i == TG_GUI_PEN_WINDOW        ? (LONG)p[BACKGROUNDPEN]
+                  : i == TG_GUI_PEN_SURFACE     ? (LONG)p[SHINEPEN]
+                  : i == TG_GUI_PEN_TEXT        ? (LONG)p[TEXTPEN]
+                  : i == TG_GUI_PEN_TEXT_DIM    ? (LONG)p[SHADOWPEN]
+                  : i == TG_GUI_PEN_ACCENT      ? (LONG)p[FILLPEN]
+                  : i == TG_GUI_PEN_ACCENT_TEXT ? (LONG)p[FILLTEXTPEN]
+                  : i == TG_GUI_PEN_SELECT      ? (LONG)p[FILLPEN]
+                  : i == TG_GUI_PEN_BADGE       ? (LONG)p[FILLPEN]
+                  : i == TG_GUI_PEN_BADGE_TEXT  ? (LONG)p[FILLTEXTPEN]
+                  : i == TG_GUI_PEN_READ        ? (LONG)p[SHINEPEN]
+                  : (int)dri->dri_NumPens > HIGHLIGHTTEXTPEN
+                      ? (LONG)p[HIGHLIGHTTEXTPEN] /* LINK */
+                      : (LONG)p[FILLPEN];
+            ctx->pens_obtained[i] = -1;
+            ctx->pens[i] = pen;
+            GetRGB32(cmap, (ULONG)pen, 1UL, c);
+            tg_gui_dark_pens[i].r = (unsigned char)(c[0] >> 24);
+            tg_gui_dark_pens[i].g = (unsigned char)(c[1] >> 24);
+            tg_gui_dark_pens[i].b = (unsigned char)(c[2] >> 24);
+            continue;
+        }
         /* Keep the raw result so release frees ONLY what was really obtained;
            the drawing value falls back to a stock pen when obtain fails, but
            that fallback must never be passed to ReleasePen. */
@@ -10742,6 +10948,75 @@ static int tg_gui_window_pick_file(tg_gui_state *state, struct Window *win,
     CloseLibrary(AslBase);
     AslBase = 0;
     return selected;
+}
+
+/* 0.9 step 11, the settings' Font line: the font of the window's lists
+   and messages, from the system's font requester, or the screen's again.
+   Saved in data/ for the window to open again in it: 1 = changed. */
+static int tg_gui_window_pick_font(tg_gui_state *state, struct Window *win)
+{
+    struct FontRequester *req;
+    struct EasyStruct es;
+    FILE *f;
+    int changed = 0;
+
+    if (state->font_name[0] != '\0') {
+        es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+        es.es_Flags = 0UL;
+        es.es_Title = (APTR)TG_STR(MSG_SET_FONT);
+        es.es_TextFormat = (APTR)TG_STR(MSG_W_FONT_FOR_AMIGRAM);
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_CHOOSE_SCREEN_FONT_CANCEL);
+        switch (tg_gui_amiga_easyreq_args(win, &es)) {
+        case 1L:
+            break;
+        case 2L:
+            remove(TG_GUI_FONT_FILE);
+            state->font_name[0] = '\0';
+            state->font_size = 0;
+            return 1;
+        default:
+            return 0;
+        }
+    }
+    AslBase = OpenLibrary((CONST_STRPTR)"asl.library", 38L);
+    if (AslBase == 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_ASL_LIBRARY_V38_NOT_FOUND));
+        return 0;
+    }
+#if defined(__amigaos4__)
+    IAsl = (struct AslIFace *)GetInterface(AslBase, "main", 1L, 0);
+    if (IAsl == 0) {
+        CloseLibrary(AslBase);
+        AslBase = 0;
+        return 0;
+    }
+#endif
+    req = (struct FontRequester *)AllocAslRequestTags(
+        ASL_FontRequest, ASLFO_Window, TG_GUI_TAG(win), ASLFO_TitleText,
+        TG_GUI_TAG(TG_STR(MSG_W_FONT_FOR_AMIGRAM)), ASLFO_MinHeight, 6UL,
+        ASLFO_MaxHeight, 48UL, TAG_DONE);
+    if (req != 0 && AslRequestTags(req, TAG_DONE) &&
+        req->fo_Attr.ta_Name != 0 && req->fo_Attr.ta_YSize > 0 &&
+        strlen((const char *)req->fo_Attr.ta_Name) < 39U) {
+        (void)mkdir("data", 0777);
+        f = fopen(TG_GUI_FONT_FILE, "w");
+        if (f != 0) {
+            fprintf(f, "%s %u\n", (const char *)req->fo_Attr.ta_Name,
+                    (unsigned int)req->fo_Attr.ta_YSize);
+            changed = fclose(f) == 0;
+        }
+    }
+    if (req != 0) {
+        FreeAslRequest(req);
+    }
+#if defined(__amigaos4__)
+    DropInterface((struct Interface *)IAsl);
+    IAsl = 0;
+#endif
+    CloseLibrary(AslBase);
+    AslBase = 0;
+    return changed;
 }
 
 /* "Download drawer...": ASL drawer requester -> where downloads land from
@@ -22647,6 +22922,9 @@ static APTR tg_gui_window_settings_action(tg_gui_state *state, int id,
     case TG_GUI_SET_PLAYER: return (APTR)TG_MENU_PLAYER;
     case TG_GUI_SET_AREXX_NEWS: return (APTR)TG_MENU_AREXX_NEWS;
     case TG_GUI_SET_LANGUAGE: return (APTR)TG_MENU_LANGUAGE;
+    case TG_GUI_SET_SKIN:
+        return (APTR)(dir < 0 ? TG_MENU_SKIN_PREV : TG_MENU_SKIN_NEXT);
+    case TG_GUI_SET_FONT: return (APTR)TG_MENU_FONT;
     case TG_GUI_SET_CHARSET:
         /* automatic, then every set, round; read once, at the next start */
         at = state->charset_choice < 0 ? -1 : state->charset_choice;
@@ -22800,6 +23078,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
     struct TagItem tags[24];
     struct ColorMap *cmap;
     struct TextFont *font;
+    struct TextFont *user_font = 0; /* 0.9 step 11: the font chosen */
     APTR vi;
     struct Menu *menu;
     unsigned long mem_before;
@@ -23063,6 +23342,44 @@ static int tg_gui_run_window_once(tg_gui_state *state)
            with the fixed-width DefaultFont (autodoc caveat) -- adopt the screen
            font so text metrics match the Workbench-window mode exactly. */
         SetFont(ctx.rport, own_scr->RastPort.Font);
+    }
+    (void)tg_gui_skin_load(state); /* 0.9 step 11: skin and font */
+    if (state->font_name[0] != '\0' && state->font_size > 0) {
+        struct TextAttr ta;
+
+        struct Library *old_base = DiskfontBase;
+#if defined(__amigaos4__)
+        struct DiskfontIFace *old_iface = IDiskfont;
+#endif
+
+        memset(&ta, 0, sizeof(ta));
+        ta.ta_Name = (STRPTR)state->font_name;
+        ta.ta_YSize = (UWORD)state->font_size;
+        /* a base of our own for this call: the pop-up keeps its own */
+        DiskfontBase = OpenLibrary((CONST_STRPTR)"diskfont.library", 36);
+#if defined(__amigaos4__)
+        IDiskfont = DiskfontBase != 0
+                        ? (struct DiskfontIFace *)GetInterface(
+                              DiskfontBase, (CONST_STRPTR)"main", 1, 0)
+                        : 0;
+        user_font = IDiskfont != 0 ? OpenDiskFont(&ta) : 0;
+        if (IDiskfont != 0) {
+            DropInterface((struct Interface *)IDiskfont);
+        }
+        IDiskfont = old_iface;
+#else
+        user_font = DiskfontBase != 0 ? OpenDiskFont(&ta) : 0;
+#endif
+        if (DiskfontBase != 0) {
+            CloseLibrary(DiskfontBase);
+        }
+        DiskfontBase = old_base;
+        if (user_font != 0) {
+            SetFont(ctx.rport, user_font);
+        } else {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_FONT_NOT_OPENED));
+        }
     }
     font = ctx.rport->Font;
     ctx.line_h = tg_gui_font_line_height(state,
@@ -25421,6 +25738,21 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             /* Re-page the dialog list on demand (start-up
                                no longer refetches). */
                             tg_gui_window_reload_list(state, &backend);
+                        } else if (ud == (APTR)TG_MENU_SKIN_NEXT ||
+                                   ud == (APTR)TG_MENU_SKIN_PREV) {
+                            /* 0.9 step 11: the window opens again in the
+                               next skin, its pens obtained anew */
+                            if (tg_gui_skin_step(
+                                    state,
+                                    ud == (APTR)TG_MENU_SKIN_PREV ? -1 : 1)) {
+                                done = 3;
+                            }
+                        } else if (ud == (APTR)TG_MENU_FONT) {
+                            if (tg_gui_window_pick_font(state, ctx.window)) {
+                                done = 3; /* opens again in that font */
+                            } else {
+                                tg_gui_window_paint(state, &backend);
+                            }
                         } else if (ud == (APTR)TG_MENU_OWNSCREEN) {
                             /* Flip own-screen mode and reopen: persist the new
                                flag now so the reopen (which reloads geometry)
@@ -28150,6 +28482,10 @@ static int tg_gui_run_window_once(tg_gui_state *state)
     tg_gui_log("window: CloseWindow");
     CloseWindow(ctx.window);
     ctx.window = 0;
+    if (user_font != 0) {
+        CloseFont(user_font);
+        user_font = 0;
+    }
     if (own_scr != 0) {
         /* Private screen, our window was the only one -> CloseScreen succeeds
            deterministically; the bounded retry is purely defensive (leak
