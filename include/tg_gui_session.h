@@ -436,6 +436,11 @@ int tg_gui_session_search_global(const char *query, FILE *stream);
    Returns how many were added, 0 = no more, -1 = Telegram could not be
    asked (the row stays), -2 = nothing to go on from (search again). */
 int tg_gui_session_search_global_more(FILE *stream);
+/* The account's calls, newest first, as the hits of that search (0.9 step
+   12): the person's name, the call ("Missed call", "Outgoing call (2:08)")
+   and its date; its next page and opening go as for the hits of words.
+   Returns the number of calls listed, or -1 when it could not run. */
+int tg_gui_session_search_calls(FILE *stream);
 
 /* Opens the chat of hit number `hit` around its message and puts the hits
    back in the sidebar. 1 = shown, 0 = the message is gone, -1 = failed,

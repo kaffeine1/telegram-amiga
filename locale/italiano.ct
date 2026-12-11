@@ -3291,6 +3291,9 @@ GIF
 MSG_W_CHOOSE
 Scegli
 ; Choose
+MSG_W_MENU_CALLS
+Chiamate
+; Calls
 MSG_G_CHOOSE_DESTINATION
 Scegli la destinazione...
 ; Choose destination...
@@ -6243,3 +6246,6 @@ Elenco: %.30s
 MSG_ST_NONE_OF_THOSE
 Nessuno in questa chat
 ; None in this chat
+MSG_ST_NO_CALLS
+Nessuna chiamata
+; No calls

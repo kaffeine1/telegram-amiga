@@ -36413,6 +36413,9 @@ static tg_mtproto_dialog_peer
    last page gave, and the chat and id of its last message. more = 0 when
    that page was not full, or when the list has no room left. */
 static char tg_gui_global_wire[TG_GUI_SEARCH_MAX * 2 + 4];
+/* 0.9 step 12: 1 = the hits are the account's calls (messages.search with
+   the calls filter), not the hits of words */
+static int tg_gui_global_calls;
 static unsigned long tg_gui_global_next_rate = 0UL;
 static tg_gui_global_hit tg_gui_global_last;
 static int tg_gui_global_more = 0;
@@ -36612,7 +36615,14 @@ static int tg_gui_search_global_page(int more, FILE *stream)
     static const char label[] = "gui messages.searchGlobal";
 
     tg_mtproto_tl_writer_init(&writer, qbuf, sizeof(qbuf));
-    if (more) {
+    if (tg_gui_global_calls) {
+        /* the calls: the next page is older than the last one listed */
+        if (tg_mtproto_build_messages_search_calls(
+                &writer, more ? tg_gui_global_last.message_id : 0UL,
+                (unsigned long)TG_GUI_GLOBAL_PAGE) != TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+    } else if (more) {
         const tg_mtproto_peer_cache_entry *e = tg_gui_global_entry(
             tg_gui_global_last.peer_constructor,
             tg_gui_global_last.peer_id_hi, tg_gui_global_last.peer_id_lo);
@@ -36692,7 +36702,8 @@ static int tg_gui_search_global_page(int more, FILE *stream)
         const tg_mtproto_peer_cache_entry *e;
         tg_gui_global_hit *hit;
 
-        if (m->id == 0UL || m->service_action != 0UL ||
+        if (m->id == 0UL ||
+            (m->service_action != 0UL) != (tg_gui_global_calls != 0) ||
             tg_hidden_msgs_skip(d->peer_constructor, d->id_hi, d->id_lo,
                                 m->id)) {
             continue;
@@ -36761,7 +36772,14 @@ static int tg_gui_search_global_page(int more, FILE *stream)
             who = tg_mtproto_cache_user_name(&tg_gui_search_results,
                                              m->from_id_hi, m->from_id_lo);
         }
-        tg_gui_global_line(line, sizeof(line), who, m->text);
+        if (tg_gui_global_calls) {
+            /* "Outgoing call (2:08)", "Missed call": the chat says who */
+            tg_mtproto_service_text(m, 0, tg_mtproto_message_is_own(
+                                              m, hit->peer_constructor),
+                                    0, line, sizeof(line));
+        } else {
+            tg_gui_global_line(line, sizeof(line), who, m->text);
+        }
         row.id = (unsigned long)k; /* the hit's number, not a message id */
         row.text = line;
         row.sender = e->is_self
@@ -36820,6 +36838,27 @@ int tg_gui_session_search_global(const char *query, FILE *stream)
     }
     strcpy(tg_gui_global_wire, wire);
     tg_gui_global_more = 0;
+    tg_gui_global_calls = 0;
+    return tg_gui_search_global_page(0, stream);
+#endif
+}
+
+/* Public (0.9 step 12): the account's calls as the hits of a search across
+   chats: who, which call and when; a click opens the chat there. */
+int tg_gui_session_search_calls(FILE *stream)
+{
+#if defined(TG_NO_GUI)
+    (void)stream;
+    return -1;
+#else
+    tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+
+    if (!tg_gui_session_state.open || stream == 0 || gst == 0) {
+        return -1;
+    }
+    tg_gui_global_wire[0] = '\0';
+    tg_gui_global_more = 0;
+    tg_gui_global_calls = 1;
     return tg_gui_search_global_page(0, stream);
 #endif
 }
@@ -36840,7 +36879,7 @@ int tg_gui_session_search_global_more(FILE *stream)
 
     if (!tg_gui_session_state.open || stream == 0 || gst == 0 ||
         !tg_gui_global_more || tg_gui_global_hit_count <= 0 ||
-        tg_gui_global_wire[0] == '\0') {
+        (tg_gui_global_wire[0] == '\0' && !tg_gui_global_calls)) {
         return -2;
     }
     got = tg_gui_search_global_page(1, stream);

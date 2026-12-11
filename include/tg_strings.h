@@ -2129,6 +2129,8 @@
 #define MSG_W_KIND_GIFS_STR "GIFs"
 #define MSG_W_CHOOSE 1295
 #define MSG_W_CHOOSE_STR "Choose"
+#define MSG_W_MENU_CALLS 1296
+#define MSG_W_MENU_CALLS_STR "Calls"
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301
@@ -4155,8 +4157,10 @@
 #define MSG_ST_LISTING_S_STR "Listing: %.30s"
 #define MSG_ST_NONE_OF_THOSE 4109
 #define MSG_ST_NONE_OF_THOSE_STR "None in this chat"
+#define MSG_ST_NO_CALLS 4110
+#define MSG_ST_NO_CALLS_STR "No calls"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4109
+#define TG_STRINGS_ID_MAX 4110
 
 #endif

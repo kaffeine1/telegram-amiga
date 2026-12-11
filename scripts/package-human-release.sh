@@ -793,7 +793,7 @@ Chats
 - Edit > Media of the chat... lists the photos, videos, files, links,
   voice messages, music or GIFs of the open chat, and Edit > Pinned
   messages its pinned messages: a click shows the chat there, ESC
-  brings the chats back.
+  brings the chats back. Chats > Calls lists your calls the same way.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1328,7 +1328,8 @@ Chat
 - Modifica > Media della chat... elenca foto, video, file, link,
   messaggi vocali, musica o GIF della chat aperta, e Modifica >
   Messaggi fissati i suoi messaggi fissati: un clic mostra la chat in
-  quel punto, ESC riporta le chat.
+  quel punto, ESC riporta le chat. Chat > Chiamate elenca allo stesso
+  modo le tue chiamate.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.

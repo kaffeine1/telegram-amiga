@@ -2505,6 +2505,13 @@ tg_mtproto_tl_status tg_mtproto_build_messages_search_peer_topic(
     unsigned long limit,
     unsigned long topic_id);
 
+/* The account's calls, newest first (messages.search over no chat with the
+   calls filter), below offset_id when it is not 0. */
+tg_mtproto_tl_status tg_mtproto_build_messages_search_calls(
+    tg_mtproto_tl_writer *writer,
+    unsigned long offset_id,
+    unsigned long limit);
+
 /* messages.searchGlobal: the same text search across every chat of the
    account, first page, newest first. query_utf8 must be non-empty. */
 tg_mtproto_tl_status tg_mtproto_build_messages_search_global(

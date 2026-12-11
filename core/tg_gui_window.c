@@ -1556,6 +1556,7 @@ static int tg_gui_amiga_afa_text_compat(void)
 #define TG_MENU_BACKDROP 59    /* the settings' Chat background line */
 #define TG_MENU_MEDIA 60       /* 0.9 step 12: a chat's messages by kind */
 #define TG_MENU_PINNED_LIST 61
+#define TG_MENU_CALLS 62       /* 0.9 step 12: the account's calls */
 
 /* Dark-theme palette: one RGB triplet per pen role and per avatar tint. The
    backend resolves the renderer's pen indices to obtained pens here; a future
@@ -9296,6 +9297,8 @@ static struct NewMenu tg_gui_newmenu[] = {
       (APTR)TG_MENU_FOLDER_PREV },
     { NM_ITEM,  (STRPTR)"Contacts...", 0, 0, 0,
       (APTR)TG_MENU_CONTACTS },
+    { NM_ITEM,  (STRPTR)"Calls", 0, 0, 0,
+      (APTR)TG_MENU_CALLS },
     { NM_ITEM,  (STRPTR)"New group...", 0, 0, 0,
       (APTR)TG_MENU_NEW_GROUP },
     { NM_ITEM,  (STRPTR)"New channel...", 0, 0, 0,
@@ -9349,6 +9352,7 @@ static void tg_gui_window_localize_menu(void)
         { MSG_MENU_FOLDER_NEXT_STR, MSG_MENU_FOLDER_NEXT },
         { MSG_MENU_FOLDER_PREV_STR, MSG_MENU_FOLDER_PREV },
         { MSG_MENU_CONTACTS_STR, MSG_MENU_CONTACTS },
+        { MSG_W_MENU_CALLS_STR, MSG_W_MENU_CALLS },
         { MSG_MENU_NEW_GROUP_STR, MSG_MENU_NEW_GROUP },
         { MSG_MENU_NEW_CHANNEL_STR, MSG_MENU_NEW_CHANNEL },
         { MSG_MENU_TOPIC_NEW_STR, MSG_MENU_TOPIC_NEW },
@@ -20113,7 +20117,20 @@ static void tg_gui_window_media_search(tg_gui_state *state,
     char line[64];
     int n;
 
-    if (!tg_gui_session_is_open() || state->selected_chat < 0 ||
+    if (kind == 9) {
+        /* the calls are the account's, not the open chat's */
+        if (!tg_gui_session_is_open()) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_NOT_CONNECTED_NO_SEARCH_YET));
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        if (state->in_search || state->in_filter) {
+            state->in_search = 0;
+            state->in_filter = 0;
+            tg_gui_session_refresh_chats();
+        }
+    } else if (!tg_gui_session_is_open() || state->selected_chat < 0 ||
         state->in_search) {
         tg_gui_window_copy(state->status, sizeof(state->status),
                            TG_STR(MSG_ST_OPEN_A_CHAT_FIRST));
@@ -20129,6 +20146,8 @@ static void tg_gui_window_media_search(tg_gui_state *state,
     labels[6] = TG_STR(MSG_W_KIND_GIFS);
     if (kind == 7) {
         name = TG_STR(MSG_W_MENU_PINNED_LIST);
+    } else if (kind == 9) {
+        name = TG_STR(MSG_W_MENU_CALLS);
     } else {
         int k = tg_gui_window_choice_dialog(ctx, TG_STR(MSG_W_MEDIA_TITLE),
                                             TG_STR(MSG_W_MEDIA_INFO), labels,
@@ -20143,14 +20162,17 @@ static void tg_gui_window_media_search(tg_gui_state *state,
     }
     state->composing = 0;
     tg_gui_window_copy(state->status, sizeof(state->status),
-                       TG_STR(MSG_ST_SEARCHING_THIS_CHAT));
+                       kind == 9 ? TG_STR(MSG_ST_SEARCHING_ALL_CHATS)
+                                 : TG_STR(MSG_ST_SEARCHING_THIS_CHAT));
     tg_gui_window_paint(state, backend);
-    n = tg_gui_session_search_messages_kind(kind, stdout);
+    n = kind == 9 ? tg_gui_session_search_calls(stdout)
+                  : tg_gui_session_search_messages_kind(kind, stdout);
     if (n > 0) {
         /* the rows are hits: the search box shows what they are, and ESC
-           ends them as it ends a search */
+           ends them as it ends a search; a call opens as a hit across
+           chats does */
         state->msg_search_active = 1;
-        state->msg_search_global = 0;
+        state->msg_search_global = kind == 9 ? 1 : 0;
         state->search_active = 1;
         tg_gui_window_copy(state->search_query, sizeof(state->search_query),
                            name);
@@ -20168,7 +20190,8 @@ static void tg_gui_window_media_search(tg_gui_state *state,
         state->chat_scroll_to_sel = 1;
         tg_gui_window_copy(state->status, sizeof(state->status),
                            n < 0 ? TG_STR(MSG_ST_SEARCH_FAILED_NETWORK)
-                                 : TG_STR(MSG_ST_NONE_OF_THOSE));
+                           : kind == 9 ? TG_STR(MSG_ST_NO_CALLS)
+                                       : TG_STR(MSG_ST_NONE_OF_THOSE));
     }
     tg_gui_window_paint(state, backend);
 }
@@ -26188,10 +26211,13 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                 done = 3;
                             }
                         } else if (ud == (APTR)TG_MENU_MEDIA ||
-                                   ud == (APTR)TG_MENU_PINNED_LIST) {
+                                   ud == (APTR)TG_MENU_PINNED_LIST ||
+                                   ud == (APTR)TG_MENU_CALLS) {
                             tg_gui_window_media_search(
                                 state, &ctx, &backend,
-                                ud == (APTR)TG_MENU_PINNED_LIST ? 7 : 0);
+                                ud == (APTR)TG_MENU_PINNED_LIST ? 7
+                                : ud == (APTR)TG_MENU_CALLS     ? 9
+                                                                : 0);
                         } else if (ud == (APTR)TG_MENU_BACKDROP) {
                             if (tg_gui_window_pick_backdrop(state,
                                                             ctx.window)) {

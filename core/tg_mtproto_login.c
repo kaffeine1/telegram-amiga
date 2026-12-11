@@ -2673,6 +2673,50 @@ static tg_mtproto_tl_status tg_build_messages_search(
     return status;
 }
 
+/* 0.9 step 12: the account's calls, newest first, as Telegram lists them
+   (messages.search#29ee847a over inputPeerEmpty#7f3b18ea, no words,
+   inputMessagesFilterPhoneCalls#80c99768 with no flags: missed and not);
+   below offset_id when it is set. */
+tg_mtproto_tl_status tg_mtproto_build_messages_search_calls(
+    tg_mtproto_tl_writer *writer,
+    unsigned long offset_id,
+    unsigned long limit)
+{
+    tg_mtproto_tl_status status;
+    int k;
+
+    if (writer == 0 || limit == 0UL) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, TG_MESSAGES_SEARCH_CONSTRUCTOR);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0UL); /* flags */
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer,
+                                         TG_INPUT_PEER_EMPTY_CONSTRUCTOR);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_bytes(writer,
+                                           (const unsigned char *)"", 0UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0x80c99768UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0UL); /* the filter's flags */
+    }
+    /* min_date, max_date, offset_id, add_offset, limit, max_id, min_id. */
+    for (k = 0; k < 7 && status == TG_MTPROTO_TL_OK; ++k) {
+        status = tg_mtproto_tl_write_u32(
+            writer, k == 2 ? offset_id : (k == 4 ? limit : 0UL));
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, 0UL, 0UL); /* hash */
+    }
+    return status;
+}
+
 /* messages.searchGlobal#4bc6589a flags:# broadcasts_only:flags.1?true
    groups_only:flags.2?true users_only:flags.3?true folder_id:flags.0?int
    q:string filter:MessagesFilter min_date:int max_date:int offset_rate:int
@@ -24962,6 +25006,17 @@ int tg_mtproto_login_self_test(void)
         tg_mtproto_build_messages_search_kind(
             &writer, TG_PEER_CHAT_CONSTRUCTOR, 0x01020304UL, 0x05060708UL,
             0UL, 0UL, 0, "", 9, 0UL, 20UL, 0UL) == TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    /* The calls, below message 300, 20 at a time: no peer (7f3b18ea), no
+       words, the calls filter 80c99768 and its flags -> 60 bytes */
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_messages_search_calls(&writer, 300UL, 20UL) !=
+            TG_MTPROTO_TL_OK ||
+        writer.length != 60UL || query[8] != 0xeaU || query[11] != 0x7fU ||
+        query[12] != 0x00U || query[16] != 0x68U || query[19] != 0x80U ||
+        query[20] != 0x00U || query[32] != 0x2cU || query[33] != 0x01U ||
+        query[40] != 20U) {
         return 2;
     }
     /* The files of the same group named "WebP": the words (4 bytes and
