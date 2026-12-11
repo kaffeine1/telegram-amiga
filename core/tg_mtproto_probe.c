@@ -25566,6 +25566,7 @@ static int tg_gui_who_read_self_test(void);
 static int tg_gui_topic_change_self_test(void);
 #endif
 static int tg_gui_session_server_time_self_test(void);
+static int tg_gui_avatar_refresh_self_test(void);
 static int tg_later_self_test(void);
 
 #if !defined(TG_NO_SELFTEST)
@@ -27115,7 +27116,8 @@ int tg_mtproto_probe_self_test(void)
         tg_mtproto_chat_slash_hint_self_test() != 0 ||
         tg_chat_notify_flags_self_test() != 0 ||
         tg_chat_notify_sender_self_test() != 0 ||
-        tg_gui_session_server_time_self_test() != 0) {
+        tg_gui_session_server_time_self_test() != 0 ||
+        tg_gui_avatar_refresh_self_test() != 0) {
         return 2;
     }
     /* 0.0.95: a pushed message's preview is cut to its buffer on a character
@@ -43413,14 +43415,303 @@ int tg_gui_session_poll_create(const char *question,
 /* Avatar v2 (safe scope): ONE bounded download of the OPEN chat's small
    profile photo, at open_chat time only -- never from the live tick, and never
    on MorphOS (same discipline as the member fetch). Cached as a flat
-   tgav<peerid>.jpg next to the binary; re-fetched at most once per peer per
-   session (freshness) and skipped when the photo lives on another DC (the v3
+   tgav<peerid>.jpg next to the binary, with tgav<peerid>.pid holding the
+   photo id it came from; fetched at most once per peer and photo per
+   session (a picture changed on another device gets its one try when its
+   new id arrives) and skipped when the photo lives on another DC (the v3
    export/import path is deliberately out of scope). All failures are silent:
    the renderer keeps the stripped thumb / initials. */
 #define TG_GUI_AVFETCH_MAX 64
 static unsigned long tg_gui_avfetch_hi[TG_GUI_AVFETCH_MAX];
 static unsigned long tg_gui_avfetch_lo[TG_GUI_AVFETCH_MAX];
+/* the photo each mark is for: the one tried, or the one on disk */
+static unsigned long tg_gui_avfetch_ph[TG_GUI_AVFETCH_MAX];
+static unsigned long tg_gui_avfetch_pl[TG_GUI_AVFETCH_MAX];
 static int tg_gui_avfetch_n = 0;
+/* the peers whose new photo had its extra try this session: one each, so
+   two answers that disagreed on a photo could never fetch it in a loop */
+#define TG_GUI_AVRENEW_MAX 16
+static unsigned long tg_gui_avrenew_hi[TG_GUI_AVRENEW_MAX];
+static unsigned long tg_gui_avrenew_lo[TG_GUI_AVRENEW_MAX];
+static int tg_gui_avrenew_n = 0;
+
+static void tg_gui_avfetch_mark(unsigned long id_hi, unsigned long id_lo,
+                                unsigned long photo_hi,
+                                unsigned long photo_lo)
+{
+    if (tg_gui_avfetch_n < TG_GUI_AVFETCH_MAX) {
+        tg_gui_avfetch_hi[tg_gui_avfetch_n] = id_hi;
+        tg_gui_avfetch_lo[tg_gui_avfetch_n] = id_lo;
+        tg_gui_avfetch_ph[tg_gui_avfetch_n] = photo_hi;
+        tg_gui_avfetch_pl[tg_gui_avfetch_n] = photo_lo;
+        ++tg_gui_avfetch_n;
+    }
+}
+
+static void tg_gui_avfetch_unmark(unsigned long id_hi, unsigned long id_lo)
+{
+    int i;
+
+    for (i = 0; i < tg_gui_avfetch_n; ++i) {
+        if (tg_gui_avfetch_hi[i] == id_hi && tg_gui_avfetch_lo[i] == id_lo) {
+            --tg_gui_avfetch_n;
+            tg_gui_avfetch_hi[i] = tg_gui_avfetch_hi[tg_gui_avfetch_n];
+            tg_gui_avfetch_lo[i] = tg_gui_avfetch_lo[tg_gui_avfetch_n];
+            tg_gui_avfetch_ph[i] = tg_gui_avfetch_ph[tg_gui_avfetch_n];
+            tg_gui_avfetch_pl[i] = tg_gui_avfetch_pl[tg_gui_avfetch_n];
+            --i;
+        }
+    }
+}
+
+/* 1 = the peer was tried, or found on disk, this session, for the photo
+   it has now. A mark for another photo (the picture changed on another
+   device, and a list or an update brought its new id) is dropped, so the
+   new picture gets its one try too (once per peer in a session; a mark
+   made before any id was known is only waiting for one). Memory only: no
+   file is opened. */
+static int tg_gui_avfetch_tried(unsigned long id_hi, unsigned long id_lo)
+{
+    unsigned long photo_hi;
+    unsigned long photo_lo;
+    unsigned long dc;
+    int i;
+    int k;
+
+    for (i = 0; i < tg_gui_avfetch_n; ++i) {
+        if (tg_gui_avfetch_hi[i] != id_hi || tg_gui_avfetch_lo[i] != id_lo) {
+            continue;
+        }
+        if (!tg_mtproto_avatar_meta_lookup(id_hi, id_lo, &photo_hi,
+                                           &photo_lo, &dc) ||
+            (photo_hi == 0UL && photo_lo == 0UL) ||
+            (photo_hi == tg_gui_avfetch_ph[i] &&
+             photo_lo == tg_gui_avfetch_pl[i])) {
+            return 1; /* the photo it was tried for, or nothing newer */
+        }
+        if (tg_gui_avfetch_ph[i] != 0UL || tg_gui_avfetch_pl[i] != 0UL) {
+            for (k = 0; k < tg_gui_avrenew_n; ++k) {
+                if (tg_gui_avrenew_hi[k] == id_hi &&
+                    tg_gui_avrenew_lo[k] == id_lo) {
+                    return 1; /* its new photo had its try already */
+                }
+            }
+            if (tg_gui_avrenew_n >= TG_GUI_AVRENEW_MAX) {
+                return 1; /* enough this session: the next run sees it */
+            }
+            tg_gui_avrenew_hi[tg_gui_avrenew_n] = id_hi;
+            tg_gui_avrenew_lo[tg_gui_avrenew_n] = id_lo;
+            ++tg_gui_avrenew_n;
+        }
+        tg_gui_avfetch_unmark(id_hi, id_lo);
+        return 0;
+    }
+    return 0;
+}
+
+/* avatars/tgav<peer>.pid: the photo id the JPEG beside it was made from,
+   as 16 hex digits, so a picture changed on another device is noticed and
+   fetched again. */
+static void tg_gui_avatar_pid_name(char *name, unsigned long id_hi,
+                                   unsigned long id_lo)
+{
+    sprintf(name, "avatars/tgav%08lx%08lx.pid", id_hi & 0xFFFFFFFFUL,
+            id_lo & 0xFFFFFFFFUL);
+}
+
+static int tg_gui_avatar_pid_parse(const char *text, unsigned long *photo_hi,
+                                   unsigned long *photo_lo)
+{
+    unsigned long v[2];
+    int i;
+    int k;
+
+    for (k = 0; k < 2; ++k) {
+        v[k] = 0UL;
+        for (i = 0; i < 8; ++i) {
+            char c = text[k * 8 + i];
+            unsigned long d;
+
+            if (c >= '0' && c <= '9') {
+                d = (unsigned long)(c - '0');
+            } else if (c >= 'a' && c <= 'f') {
+                d = (unsigned long)(c - 'a' + 10);
+            } else {
+                return 0;
+            }
+            v[k] = (v[k] << 4) | d;
+        }
+    }
+    *photo_hi = v[0];
+    *photo_lo = v[1];
+    return 1;
+}
+
+static int tg_gui_avatar_pid_read(unsigned long id_hi, unsigned long id_lo,
+                                  unsigned long *photo_hi,
+                                  unsigned long *photo_lo)
+{
+    char name[48];
+    char text[16];
+    FILE *f;
+    int ok;
+
+    tg_gui_avatar_pid_name(name, id_hi, id_lo);
+    f = fopen(name, "rb");
+    if (f == 0) {
+        return 0;
+    }
+    ok = fread(text, 1, sizeof(text), f) == sizeof(text) &&
+         tg_gui_avatar_pid_parse(text, photo_hi, photo_lo);
+    fclose(f);
+    return ok;
+}
+
+static void tg_gui_avatar_pid_write(unsigned long id_hi, unsigned long id_lo,
+                                    unsigned long photo_hi,
+                                    unsigned long photo_lo)
+{
+    char name[48];
+    char text[20];
+    FILE *f;
+    int failed;
+
+    tg_gui_avatar_pid_name(name, id_hi, id_lo);
+    sprintf(text, "%08lx%08lx", photo_hi & 0xFFFFFFFFUL,
+            photo_lo & 0xFFFFFFFFUL);
+    f = tg_file_fopen_replace(name, "wb");
+    if (f == 0) {
+        return; /* no id kept: the next run fetches it once more */
+    }
+    failed = fwrite(text, 1, 16U, f) != 16U;
+    if (fclose(f) != 0) {
+        failed = 1;
+    }
+    if (failed) {
+        (void)remove(name);
+    }
+}
+
+/* The peer's avatar files out of avatars/: the JPEG, the window's
+   processed copy and the photo id. */
+static void tg_gui_avatar_drop_files(unsigned long id_hi, unsigned long id_lo)
+{
+    char name[48];
+
+    sprintf(name, "avatars/tgav%08lx%08lx.jpg", id_hi, id_lo);
+    (void)remove(name);
+    sprintf(name, "avatars/tgav%08lx%08lx.rgb", id_hi, id_lo);
+    (void)remove(name);
+    tg_gui_avatar_pid_name(name, id_hi, id_lo);
+    (void)remove(name);
+}
+
+/* 1 = the JPEG on disk is not the peer's picture now. Nothing to compare
+   with (no photo id captured yet, or none at all) keeps it; a JPEG without
+   its id (kept by a version before the ids) is fetched once more. */
+static int tg_gui_avatar_outdated(int have_file_id, unsigned long file_hi,
+                                  unsigned long file_lo, int have_now,
+                                  unsigned long now_hi, unsigned long now_lo)
+{
+    if (!have_now || (now_hi == 0UL && now_lo == 0UL)) {
+        return 0;
+    }
+    if (!have_file_id) {
+        return 1;
+    }
+    return file_hi != now_hi || file_lo != now_lo;
+}
+
+#if !defined(TG_NO_SELFTEST)
+/* A picture changed on another device: the JPEG's kept id against the
+   captured one, the id file's text, and the session's marks, which let a
+   new photo have its one try and keep every other peer to one. */
+static int tg_gui_avatar_refresh_self_test(void)
+{
+    static const struct {
+        int have_file;
+        unsigned long file_lo;
+        int have_now;
+        unsigned long now_lo;
+        int want;
+    } cases[] = {
+        { 1, 5UL, 1, 5UL, 0 }, /* the same photo: kept */
+        { 1, 5UL, 1, 6UL, 1 }, /* changed: fetched again */
+        { 0, 0UL, 1, 6UL, 1 }, /* no id kept (older version): once more */
+        { 1, 5UL, 0, 0UL, 0 }, /* nothing captured yet: kept */
+        { 0, 0UL, 0, 0UL, 0 },
+        { 1, 5UL, 1, 0UL, 0 }  /* no photo id to compare with: kept */
+    };
+    static const unsigned char thumb_a[4] = { 1U, 2U, 3U, 4U };
+    static const unsigned char thumb_b[4] = { 1U, 2U, 3U, 5U };
+    const unsigned long peer_lo = 0x7A0000A1UL;
+    unsigned long hi;
+    unsigned long lo;
+    unsigned long i;
+    int saved_n = tg_gui_avfetch_n;
+    int saved_renew = tg_gui_avrenew_n;
+    int ok = 1;
+
+    for (i = 0UL; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        if (tg_gui_avatar_outdated(cases[i].have_file, 0UL, cases[i].file_lo,
+                                   cases[i].have_now, 0UL,
+                                   cases[i].now_lo) != cases[i].want) {
+            ok = 0;
+        }
+    }
+    if (tg_gui_avatar_outdated(1, 1UL, 5UL, 1, 2UL, 5UL) != 1) {
+        ok = 0; /* the high half counts too */
+    }
+    if (!tg_gui_avatar_pid_parse("0123abcd89ef4567", &hi, &lo) ||
+        hi != 0x0123ABCDUL || lo != 0x89EF4567UL ||
+        tg_gui_avatar_pid_parse("0123abcd89ef456", &hi, &lo) ||
+        tg_gui_avatar_pid_parse("0123ABCD89EF4567", &hi, &lo)) {
+        ok = 0; /* only what pid_write writes; a short or odd file is none */
+    }
+    /* the marks: tried for the photo it has, a new photo frees it once */
+    tg_mtproto_avatar_offer(0UL, peer_lo, thumb_a, 4UL, 0UL, 5UL, 2UL);
+    tg_gui_avfetch_mark(0UL, peer_lo, 0UL, 5UL);
+    if (!tg_gui_avfetch_tried(0UL, peer_lo)) {
+        ok = 0;
+    }
+    tg_mtproto_avatar_offer(0UL, peer_lo, thumb_b, 4UL, 0UL, 6UL, 2UL);
+    if (tg_gui_avfetch_tried(0UL, peer_lo) ||
+        tg_gui_avfetch_n != saved_n) {
+        ok = 0; /* the stale mark must be gone, not just skipped */
+    }
+    tg_gui_avfetch_mark(0UL, peer_lo, 0UL, 6UL);
+    if (!tg_gui_avfetch_tried(0UL, peer_lo)) {
+        ok = 0; /* the new photo had its try: not again */
+    }
+    tg_mtproto_avatar_forget(0UL, peer_lo);
+    if (!tg_gui_avfetch_tried(0UL, peer_lo)) {
+        ok = 0; /* no id captured: the mark holds */
+    }
+    tg_gui_avfetch_unmark(0UL, peer_lo);
+    tg_gui_avfetch_mark(0UL, peer_lo, 0UL, 0UL); /* a JPEG without its id */
+    tg_mtproto_avatar_offer(0UL, peer_lo, thumb_a, 4UL, 0UL, 7UL, 2UL);
+    if (tg_gui_avfetch_tried(0UL, peer_lo)) {
+        ok = 0; /* the id arriving later frees it for the comparison */
+    }
+    tg_gui_avfetch_mark(0UL, peer_lo, 0UL, 7UL);
+    tg_mtproto_avatar_offer(0UL, peer_lo, thumb_b, 4UL, 0UL, 8UL, 2UL);
+    if (!tg_gui_avfetch_tried(0UL, peer_lo) ||
+        tg_gui_avrenew_n != saved_renew + 1) {
+        ok = 0; /* a second new photo in one session: held for the next */
+    }
+    tg_gui_avfetch_unmark(0UL, peer_lo);
+    tg_mtproto_avatar_forget(0UL, peer_lo);
+    tg_gui_avrenew_n = saved_renew;
+    if (tg_gui_avfetch_n != saved_n) {
+        ok = 0;
+    }
+    if (!ok) {
+        puts("probe self-test: avatar refresh after a new photo wrong");
+        return 2;
+    }
+    return 0;
+}
+#endif
 
 #if !defined(TG_NO_GUI)
 /* 0.9: the picture of a group changed from here. Its avatar is forgotten
@@ -43429,21 +43720,8 @@ static int tg_gui_avfetch_n = 0;
    walk take the new one rather than the cached old one. */
 static void tg_gui_chat_avatar_renew(unsigned long id_hi, unsigned long id_lo)
 {
-    char name[48];
-    int i;
-
-    sprintf(name, "avatars/tgav%08lx%08lx.jpg", id_hi, id_lo);
-    (void)remove(name);
-    sprintf(name, "avatars/tgav%08lx%08lx.rgb", id_hi, id_lo);
-    (void)remove(name);
-    for (i = 0; i < tg_gui_avfetch_n; ++i) {
-        if (tg_gui_avfetch_hi[i] == id_hi && tg_gui_avfetch_lo[i] == id_lo) {
-            tg_gui_avfetch_hi[i] = tg_gui_avfetch_hi[tg_gui_avfetch_n - 1];
-            tg_gui_avfetch_lo[i] = tg_gui_avfetch_lo[tg_gui_avfetch_n - 1];
-            --tg_gui_avfetch_n;
-            --i;
-        }
-    }
+    tg_gui_avatar_drop_files(id_hi, id_lo);
+    tg_gui_avfetch_unmark(id_hi, id_lo);
     tg_mtproto_avatar_forget(id_hi, id_lo);
     tg_gui_window_avatar_invalidate(id_hi, id_lo);
 }
@@ -50276,7 +50554,7 @@ static int tg_gui_session_fetch_avatar(const char *peer_index_text,
     unsigned long ahh;
     unsigned long ahl;
     int hah;
-    int i;
+    int have_meta;
     unsigned char query[96];
     tg_mtproto_tl_writer writer;
     tg_mtproto_rpc_result result;
@@ -50291,14 +50569,16 @@ static int tg_gui_session_fetch_avatar(const char *peer_index_text,
         !tg_gui_session_avatars_on || (id_hi == 0UL && id_lo == 0UL)) {
         return 0; /* avatars off: no download, no first contact */
     }
-    for (i = 0; i < tg_gui_avfetch_n; ++i) {
-        if (tg_gui_avfetch_hi[i] == id_hi && tg_gui_avfetch_lo[i] == id_lo) {
-            return 0; /* already tried this session */
-        }
+    if (tg_gui_avfetch_tried(id_hi, id_lo)) {
+        return 0; /* already tried this session, for this photo */
     }
-    /* A cached photo on disk is good enough: re-downloading on every chat
-       open was a needless RPC on a slow link and made opening feel sluggish.
-       Refresh path: delete the avatars/ drawer (or the one file). */
+    have_meta = tg_mtproto_avatar_meta_lookup(id_hi, id_lo, &photo_hi,
+                                              &photo_lo, &dc);
+    /* A cached photo on disk is good enough while it is the peer's photo
+       now: re-downloading on every chat open was a needless RPC on a slow
+       link and made opening feel sluggish. The photo id kept beside it
+       tells a picture changed on another device: then it goes, and the new
+       one is fetched below. */
     {
         char cached[48];
         FILE *probe;
@@ -50306,17 +50586,24 @@ static int tg_gui_session_fetch_avatar(const char *peer_index_text,
         sprintf(cached, "avatars/tgav%08lx%08lx.jpg", id_hi, id_lo);
         probe = fopen(cached, "rb");
         if (probe != 0) {
+            unsigned long file_hi = 0UL;
+            unsigned long file_lo = 0UL;
+            int have_file_id;
+
             fclose(probe);
-            if (tg_gui_avfetch_n < TG_GUI_AVFETCH_MAX) {
-                tg_gui_avfetch_hi[tg_gui_avfetch_n] = id_hi;
-                tg_gui_avfetch_lo[tg_gui_avfetch_n] = id_lo;
-                ++tg_gui_avfetch_n;
+            have_file_id = tg_gui_avatar_pid_read(id_hi, id_lo, &file_hi,
+                                                  &file_lo);
+            if (!tg_gui_avatar_outdated(have_file_id, file_hi, file_lo,
+                                        have_meta, photo_hi, photo_lo)) {
+                tg_gui_avfetch_mark(id_hi, id_lo, file_hi, file_lo);
+                return 0;
             }
-            return 0;
+            tg_gui_log("avatar: picture changed, fetched again");
+            tg_gui_avatar_drop_files(id_hi, id_lo);
+            tg_gui_window_avatar_invalidate(id_hi, id_lo);
         }
     }
-    if (!tg_mtproto_avatar_meta_lookup(id_hi, id_lo, &photo_hi, &photo_lo,
-                                       &dc)) {
+    if (!have_meta) {
         return 0; /* no capture yet (peer straight from the file cache) */
     }
     if (photo_hi == 0UL && photo_lo == 0UL) {
@@ -50351,12 +50638,9 @@ static int tg_gui_session_fetch_avatar(const char *peer_index_text,
             return 0; /* unmarked: the window's call fetches it */
         }
     }
-    /* Mark BEFORE the attempt: any failure must not retry this session. */
-    if (tg_gui_avfetch_n < TG_GUI_AVFETCH_MAX) {
-        tg_gui_avfetch_hi[tg_gui_avfetch_n] = id_hi;
-        tg_gui_avfetch_lo[tg_gui_avfetch_n] = id_lo;
-        ++tg_gui_avfetch_n;
-    }
+    /* Mark BEFORE the attempt: any failure must not retry this session
+       (for this photo). */
+    tg_gui_avfetch_mark(id_hi, id_lo, photo_hi, photo_lo);
     if (tg_mtproto_load_peer_cache_peer(
             tg_gui_session_state.peer_cache_file,
             peer_index_text, &pc, &ph, &pl, &ahh,
@@ -50421,6 +50705,7 @@ static int tg_gui_session_fetch_avatar(const char *peer_index_text,
         if (f != 0) {
             if (fwrite(bytes, 1, bytes_len, f) == bytes_len) {
                 fclose(f);
+                tg_gui_avatar_pid_write(id_hi, id_lo, photo_hi, photo_lo);
                 tg_gui_window_avatar_invalidate(id_hi, id_lo);
             } else {
                 fclose(f);
@@ -50493,19 +50778,12 @@ int tg_gui_session_prefetch_list_avatar(int quick, FILE *stream)
         unsigned long photo_lo;
         unsigned long dc;
         char index_text[24];
-        int k;
 
         if (c->index == TG_GUI_SAVED_PEER_INDEX ||
             (c->peer_id_hi == 0UL && c->peer_id_lo == 0UL)) {
             continue;
         }
-        for (k = 0; k < tg_gui_avfetch_n; ++k) {
-            if (tg_gui_avfetch_hi[k] == c->peer_id_hi &&
-                tg_gui_avfetch_lo[k] == c->peer_id_lo) {
-                break;
-            }
-        }
-        if (k < tg_gui_avfetch_n) {
+        if (tg_gui_avfetch_tried(c->peer_id_hi, c->peer_id_lo)) {
             continue; /* tried, or found on disk, this session */
         }
         /* A photo on another datacenter when the file channel already

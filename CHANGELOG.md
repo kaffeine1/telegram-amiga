@@ -99,6 +99,14 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   looks, spaced out as before, try it again: the online status, read
   marks, mutes, the pinned bar, "is typing" and the update notice wait
   until one finds it.
+- A contact's or group's picture changed on another device now shows in
+  Amigram too. An avatar downloaded once was kept forever, and only
+  emptying avatars/ by hand brought the new one. Each avatar now keeps
+  beside it, in avatars/tgav<id>.pid, the photo id it was made from;
+  when the chat list or an answer brings a different id for that peer,
+  the old files go and the new picture is fetched, with the same one
+  try per session as any avatar. Avatars kept by an older version have
+  no id yet and are fetched once more as their row or chat comes up.
 
 ## [0.8] - 2026-12-08
 
