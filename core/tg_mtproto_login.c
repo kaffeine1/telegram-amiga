@@ -1020,6 +1020,96 @@ tg_mtproto_tl_status tg_mtproto_build_updates_get_difference(
     return status;
 }
 
+/*
+ * updates.getChannelDifference#3173d78 flags:# force:flags.0?true
+ * channel:InputChannel filter:ChannelMessagesFilter pts:int limit:int, with
+ * inputChannel#f35aec28 channel_id:long access_hash:long and
+ * channelMessagesFilterEmpty#94d42ee7 (layer 214). What a channel did after
+ * pts: its new messages and the rest (edits, deletions), `limit` at most.
+ */
+tg_mtproto_tl_status tg_mtproto_build_updates_get_channel_difference(
+    tg_mtproto_tl_writer *writer,
+    unsigned long channel_id_hi,
+    unsigned long channel_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    unsigned long pts,
+    unsigned long limit)
+{
+    tg_mtproto_tl_status status;
+
+    status = tg_mtproto_tl_write_u32(writer, 0x03173d78UL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0xf35aec28UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, channel_id_hi, channel_id_lo);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, access_hash_hi,
+                                         access_hash_lo);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0x94d42ee7UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, pts);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, limit);
+    }
+    return status;
+}
+
+/* The head of an updates.ChannelDifference: channelDifferenceEmpty#3e11affb
+   and channelDifference#2064674e give final and the new pts (both start
+   flags:# pts:int); channelDifferenceTooLong#a4bcc6fe has no pts of its
+   own (it is in its dialog): *pts is 0 then, and the answer is
+   TG_MTPROTO_CHANNEL_DIFF_TOO_LONG. The rest of the body is not read. */
+int tg_mtproto_parse_channel_difference_head(unsigned long constructor,
+                                             const unsigned char *body,
+                                             unsigned long body_length,
+                                             int *final_out,
+                                             unsigned long *pts_out)
+{
+    tg_mtproto_tl_reader reader;
+    unsigned long flags;
+    unsigned long pts = 0UL;
+
+    if (final_out != 0) {
+        *final_out = 1;
+    }
+    if (pts_out != 0) {
+        *pts_out = 0UL;
+    }
+    if (body == 0) {
+        return TG_MTPROTO_CHANNEL_DIFF_BAD;
+    }
+    tg_mtproto_tl_reader_init(&reader, body, body_length);
+    if (tg_mtproto_tl_read_u32(&reader, &flags) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_CHANNEL_DIFF_BAD;
+    }
+    if (final_out != 0) {
+        *final_out = (flags & 1UL) ? 1 : 0;
+    }
+    if (constructor == 0xa4bcc6feUL) {
+        return TG_MTPROTO_CHANNEL_DIFF_TOO_LONG;
+    }
+    if ((constructor != 0x3e11affbUL && constructor != 0x2064674eUL) ||
+        tg_mtproto_tl_read_u32(&reader, &pts) != TG_MTPROTO_TL_OK ||
+        pts == 0UL) {
+        return TG_MTPROTO_CHANNEL_DIFF_BAD;
+    }
+    if (pts_out != 0) {
+        *pts_out = pts;
+    }
+    return constructor == 0x3e11affbUL ? TG_MTPROTO_CHANNEL_DIFF_EMPTY
+                                       : TG_MTPROTO_CHANNEL_DIFF_SOME;
+}
+
 /* Parses updates.state#a56c2a3e pts qts date seq unread_count from an
    rpc-result body (constructor already consumed by the result parser). */
 tg_mtproto_tl_status tg_mtproto_parse_updates_state(
@@ -20564,6 +20654,60 @@ static int tg_saved_origin_self_test(void)
 }
 
 /* 0.9 step 12: a bot's commands read from its full user. */
+/* 0.9 step 12: a channel caught up after a gap. The query on the wire,
+   byte for byte, and the three answers' heads. */
+static int tg_channel_difference_self_test(void)
+{
+    static const unsigned char empty_body[] = {
+        0x01, 0x00, 0x00, 0x00, 0x39, 0x30, 0x00, 0x00
+    };
+    static const unsigned char some_body[] = {
+        0x02, 0x00, 0x00, 0x00, 0x3a, 0x30, 0x00, 0x00, 0x1e, 0x00, 0x00, 0x00
+    };
+    static const unsigned char long_body[] = { 0x00, 0x00, 0x00, 0x00 };
+    unsigned char q[64];
+    tg_mtproto_tl_writer w;
+    unsigned long pts;
+    int fin;
+
+    tg_mtproto_tl_writer_init(&w, q, sizeof(q));
+    if (tg_mtproto_build_updates_get_channel_difference(
+            &w, 0x11223344UL, 0x55667788UL, 0x99aabbccUL, 0xddeeff00UL,
+            0x3039UL, 20UL) != TG_MTPROTO_TL_OK ||
+        w.length != 40UL ||
+        tg_read_u32_le(q) != 0x03173d78UL ||
+        tg_read_u32_le(q + 4) != 0UL ||
+        tg_read_u32_le(q + 8) != 0xf35aec28UL ||
+        tg_read_u32_le(q + 12) != 0x55667788UL ||
+        tg_read_u32_le(q + 16) != 0x11223344UL ||
+        tg_read_u32_le(q + 20) != 0xddeeff00UL ||
+        tg_read_u32_le(q + 28) != 0x94d42ee7UL ||
+        tg_read_u32_le(q + 32) != 0x3039UL ||
+        tg_read_u32_le(q + 36) != 20UL) {
+        puts("login self-test: getChannelDifference query wrong");
+        return 2;
+    }
+    if (tg_mtproto_parse_channel_difference_head(
+            0x3e11affbUL, empty_body, sizeof(empty_body), &fin, &pts) !=
+            TG_MTPROTO_CHANNEL_DIFF_EMPTY ||
+        !fin || pts != 0x3039UL ||
+        tg_mtproto_parse_channel_difference_head(
+            0x2064674eUL, some_body, sizeof(some_body), &fin, &pts) !=
+            TG_MTPROTO_CHANNEL_DIFF_SOME ||
+        fin || pts != 0x303aUL ||
+        tg_mtproto_parse_channel_difference_head(
+            0xa4bcc6feUL, long_body, sizeof(long_body), &fin, &pts) !=
+            TG_MTPROTO_CHANNEL_DIFF_TOO_LONG ||
+        pts != 0UL ||
+        tg_mtproto_parse_channel_difference_head(
+            0x2064674eUL, long_body, sizeof(long_body), &fin, &pts) !=
+            TG_MTPROTO_CHANNEL_DIFF_BAD) {
+        puts("login self-test: a channel difference read wrong");
+        return 2;
+    }
+    return 0;
+}
+
 static int tg_bot_commands_self_test(void)
 {
 #if !defined(TG_NO_GUI)
@@ -21885,7 +22029,8 @@ static int tg_entity_marker_self_test(void)
         tg_late_entities_self_test() != 0 || tg_album_id_self_test() != 0 ||
         tg_dice_contact_self_test() != 0 ||
         tg_saved_origin_self_test() != 0 ||
-        tg_bot_commands_self_test() != 0) {
+        tg_bot_commands_self_test() != 0 ||
+        tg_channel_difference_self_test() != 0) {
         return 2;
     }
     return tg_service_message_self_test();

@@ -224,6 +224,15 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   "/" stands after the paperclip; a click lists the commands the bot
   gives (from its full user), and the one picked is sent to it at once,
   while the composer keeps what was being written.
+- A chat caught up after a gap, part of the twelfth step: when more new
+  messages came than the regular look asks for (a busy chat, a link that
+  was down), they are no longer shown under the old ones with a hole in
+  between: the hole is filled in order, a page at a time. An open
+  channel or supergroup whose link was down asks Telegram what it did
+  meanwhile (getChannelDifference), so edits and deletions lost with the
+  link still arrive; when too much was missed its newest page is read
+  again, at once if the chat is at the bottom, with the down arrow if
+  older messages are being read.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

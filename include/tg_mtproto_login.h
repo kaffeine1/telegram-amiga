@@ -2925,6 +2925,27 @@ tg_mtproto_tl_status tg_mtproto_build_updates_get_difference(
     unsigned long qts,
     unsigned long pts_total_limit);
 
+/* updates.getChannelDifference: a channel caught up after a gap. */
+tg_mtproto_tl_status tg_mtproto_build_updates_get_channel_difference(
+    tg_mtproto_tl_writer *writer,
+    unsigned long channel_id_hi,
+    unsigned long channel_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    unsigned long pts,
+    unsigned long limit);
+
+#define TG_MTPROTO_CHANNEL_DIFF_BAD 0
+#define TG_MTPROTO_CHANNEL_DIFF_EMPTY 1
+#define TG_MTPROTO_CHANNEL_DIFF_SOME 2
+#define TG_MTPROTO_CHANNEL_DIFF_TOO_LONG 3
+
+int tg_mtproto_parse_channel_difference_head(unsigned long constructor,
+                                             const unsigned char *body,
+                                             unsigned long body_length,
+                                             int *final_out,
+                                             unsigned long *pts_out);
+
 tg_mtproto_tl_status tg_mtproto_parse_updates_state(
     unsigned long constructor,
     const unsigned char *body,

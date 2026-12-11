@@ -955,6 +955,25 @@ static tg_mtproto_peer_cache_entry tg_mtproto_history_saved_from;
 /* getHistory add_offset: negative centres the page on offset_id (the jump
    to a search hit); 0 everywhere else. */
 static long tg_mtproto_history_add_offset_override = 0L;
+/* 0.9 step 12, a chat caught up after a gap. Set by the GUI tick around
+   its look for new messages: a full page of nothing but new messages says
+   more came than the look asks for, and printed under the old ones it
+   would hide the rest. The history then prints nothing and answers
+   TG_HIST_GAP, and the tick fills the hole in order from the last message
+   it had. */
+static int tg_hist_gap_guard = 0;
+#define TG_HIST_GAP 5
+/* The pts of the last messages.channelMessages answer, 0 after any other:
+   where a channel's getChannelDifference starts. */
+static unsigned long tg_hist_result_pts = 0UL;
+/* The open channel's pts (0 = not known) and whether a look at it failed
+   since: the next one first asks what the channel did meanwhile, for the
+   edits and deletions whose pushes were lost with the link. */
+static unsigned long tg_gui_chan_pts = 0UL;
+static int tg_gui_chan_catchup = 0;
+static unsigned long tg_gui_chan_closes_seen = 0UL;
+static int tg_gui_chan_tries = 0; /* catch-ups that did not get through */
+static int tg_gui_chan_stale = 0; /* too much missed: read the page again */
 /* The forum topic the history reads (0 = the whole chat): getReplies on
    it instead of getHistory, and a search inside it. Set while a topic is
    open, by the window's session or the text client. */
@@ -1839,9 +1858,14 @@ static int tg_mtproto_parse_ulong_arg(const char *text, unsigned long *out)
     return 0;
 }
 
+/* Links closed so far: pushes that came meanwhile are lost, and the GUI
+   tick asks an open channel what it missed. */
+static unsigned long tg_mtproto_context_closes = 0UL;
+
 static void tg_mtproto_close_auth_context(tg_mtproto_auth_context *context)
 {
     if (context != 0 && context->connection_open) {
+        ++tg_mtproto_context_closes;
 #ifdef TG_MTPROTO_DIAG
         fprintf(stderr, "notify-diag ctx-real-close\n");
 #endif
@@ -18973,6 +18997,11 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
         }
     }
     tg_gui_last_hist_limit = limit;
+    tg_hist_result_pts =
+        (result.result_constructor == 0xc776ba4eUL &&
+         result.result_body_length >= 8UL)
+            ? tg_mtproto_read_u32_le(result.result_body + 4)
+            : 0UL;
     if (tg_shared_message_texts_busy) {
         tg_mtproto_close_quiet_stream(quiet, stream);
         return 2;
@@ -19072,6 +19101,21 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
             fprintf(stream, "history refreshed\n");
         }
         return 0;
+    }
+    if (tg_hist_gap_guard && only_new && last_seen_message_id != 0 &&
+        *last_seen_message_id != 0UL && texts.page_count >= limit) {
+        unsigned long oldest = texts.messages[0].id;
+
+        for (k = 1UL; k < texts.count; ++k) {
+            if (texts.messages[k].id < oldest) {
+                oldest = texts.messages[k].id;
+            }
+        }
+        if (oldest > *last_seen_message_id) {
+            tg_shared_message_texts_busy = 0;
+            tg_gui_log("hist: more new messages than the page");
+            return TG_HIST_GAP;
+        }
     }
     i = texts.count;
     {
@@ -32614,6 +32658,7 @@ int tg_gui_session_open_chat(unsigned long peer_index, FILE *stream)
     /* Route the resolved rows into the GUI transcript (in + out), then restore
        the console default. */
     tg_chat_message_driver_override = &tg_gui_session_state.driver;
+    tg_hist_result_pts = 0UL;
     {
         int pass;
 
@@ -32650,6 +32695,13 @@ int tg_gui_session_open_chat(unsigned long peer_index, FILE *stream)
             printed = 0UL;
         }
     }
+    /* A channel's pts as its page gives it: where a catch-up starts. */
+    tg_gui_chan_pts = tg_gui_session_state.open_peer_constructor ==
+                              TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR
+                          ? tg_hist_result_pts
+                          : 0UL;
+    tg_gui_chan_catchup = 0;
+    tg_gui_chan_closes_seen = tg_mtproto_context_closes;
     if (tg_gui_forum && !tg_gui_thread &&
         tg_gui_topic == TG_MTPROTO_TOPIC_GENERAL &&
         printed == 0UL && tg_gui_session_state.gui_driver.state != 0 &&
@@ -56227,6 +56279,163 @@ unsigned long tg_gui_session_link_failures(void)
     return tg_gui_session_link_failed;
 }
 
+/* 0.9 step 12: more new messages than the tick's look asks for (a busy
+   chat, a link that was down). The hole after the last message the
+   transcript has is filled in order, a page at a time, as Telegram gives
+   the messages that follow one (the newer half of a page asked around
+   it). A few pages per tick: the next look finds the rest. */
+static unsigned long tg_gui_session_fill_gap(FILE *quiet)
+{
+    unsigned long total = 0UL;
+    unsigned long half;
+    const char *limit;
+    int page;
+
+#if defined(__MORPHOS__) || defined(__MORPHOS)
+    limit = "12";
+#elif defined(__m68k__)
+    limit = "20";
+#else
+    limit = "30";
+#endif
+    half = ((unsigned long)atoi(limit) + 1UL) / 2UL;
+    for (page = 0; page < 4; ++page) {
+        unsigned long printed = 0UL;
+        unsigned long from = tg_gui_session_state.last_seen_message_id;
+        int rc;
+
+        tg_mtproto_history_offset_id_override = from;
+        tg_mtproto_history_add_offset_override = -(long)half;
+        tg_chat_message_driver_override = &tg_gui_session_state.driver;
+        rc = tg_mtproto_auth_print_history_text_peer_on_context(
+            tg_gui_session_state.host, tg_gui_session_state.port,
+            tg_gui_session_state.api_id, tg_gui_session_state.auth_file,
+            tg_gui_session_state.dc_id_text, &tg_gui_session_state.context,
+            tg_gui_session_state.peer_cache_file,
+            tg_gui_session_state.current_peer_index, limit, quiet,
+            &tg_gui_session_state.last_seen_message_id, &printed, 1, 1, 0,
+            tg_gui_session_state.current_peer_label,
+            tg_gui_session_state.own_label);
+        tg_chat_message_driver_override = 0;
+        tg_mtproto_history_offset_id_override = 0UL;
+        tg_mtproto_history_add_offset_override = 0L;
+        total += printed;
+        /* Caught up when the page brings nothing newer. A short page is
+           no sign of it: deleted messages leave holes in the ids, and
+           hidden ones are not printed. */
+        if (rc != 0 || tg_gui_session_state.last_seen_message_id <= from) {
+            break;
+        }
+    }
+    {
+        char line[64];
+
+        sprintf(line, "gap: %lu filled in %d page(s)", total, page + 1);
+        tg_gui_log(line);
+    }
+    return total;
+}
+
+/* 0.9 step 12: an open channel caught up after its link was down. Pushes
+   lost meanwhile carried its edits and deletions; getChannelDifference from
+   the pts known before says what the channel did since, and the updates in
+   it go the way pushes go. Its new messages are left to the look that
+   follows (the history, which knows how to show them). A gap too long to
+   follow (Telegram says so, or the answer does not fit) leaves the newest
+   page to be read again, as Telegram asks; the pts is learnt again then. */
+static void tg_gui_session_channel_catchup(FILE *quiet)
+{
+    static const char label[] = "mtproto updates.getChannelDifference";
+    unsigned char query[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long peer_constructor;
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long hash_hi;
+    unsigned long hash_lo;
+    unsigned long pts;
+    int has_hash;
+    int round;
+    int final;
+    int head;
+
+    if (tg_mtproto_load_peer_cache_peer(
+            tg_gui_session_state.peer_cache_file,
+            tg_gui_session_state.current_peer_index, &peer_constructor,
+            &id_hi, &id_lo, &hash_hi, &hash_lo, &has_hash, quiet,
+            label) != 0 ||
+        peer_constructor != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR ||
+        !has_hash) {
+        tg_gui_chan_pts = 0UL;
+        tg_gui_chan_catchup = 0;
+        return;
+    }
+    if (++tg_gui_chan_tries > 3) {
+        /* The link keeps failing it: the page read again instead. */
+        tg_gui_chan_stale = 1;
+        tg_gui_chan_pts = 0UL;
+        tg_gui_chan_catchup = 0;
+        return;
+    }
+    for (round = 0; round < 3; ++round) {
+        tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+        if (tg_mtproto_build_updates_get_channel_difference(
+                &writer, id_hi, id_lo, hash_hi, hash_lo, tg_gui_chan_pts,
+#if defined(__MORPHOS__) || defined(__MORPHOS) || defined(__m68k__)
+                10UL
+#else
+                30UL
+#endif
+                ) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_send_saved_query_on_context(
+                tg_gui_session_state.host, tg_gui_session_state.port,
+                tg_gui_session_state.api_id, tg_gui_session_state.auth_file,
+                tg_gui_session_state.dc_id_text,
+                &tg_gui_session_state.context, query, writer.length,
+                &result, quiet, label, 600U) != 0) {
+            return; /* the link again: tried at the next tick */
+        }
+        if (result.result_constructor == TG_MTPROTO_RPC_ERROR_CONSTRUCTOR ||
+            tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0) {
+            if (result.result_constructor ==
+                TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
+                (void)tg_mtproto_print_rpc_error(label, &result, quiet);
+            }
+            tg_gui_log("channel: no difference, the page read again");
+            tg_gui_chan_stale = 1;
+            tg_gui_chan_pts = 0UL;
+            break;
+        }
+        head = tg_mtproto_parse_channel_difference_head(
+            result.result_constructor, result.result_body,
+            result.result_body_length, &final, &pts);
+        if (head == TG_MTPROTO_CHANNEL_DIFF_SOME) {
+            tg_chat_edit_scan_updates(result.result_body,
+                                      result.result_body_length, 0UL);
+        }
+        {
+            char line[80];
+
+            sprintf(line, "channel: difference %d from pts %lu to %lu%s",
+                    head, tg_gui_chan_pts, pts, final ? "" : " (more)");
+            tg_gui_log(line);
+        }
+        if (head == TG_MTPROTO_CHANNEL_DIFF_BAD ||
+            head == TG_MTPROTO_CHANNEL_DIFF_TOO_LONG) {
+            tg_gui_chan_stale = 1;
+            tg_gui_chan_pts = 0UL;
+            break;
+        }
+        tg_gui_chan_pts = pts;
+        if (final) {
+            break;
+        }
+    }
+    tg_gui_chan_catchup = 0;
+    tg_gui_chan_tries = 0;
+}
+
 int tg_gui_session_tick(FILE *stream)
 {
     FILE *quiet;
@@ -56280,10 +56489,46 @@ int tg_gui_session_tick(FILE *stream)
         !(tg_gui_forum && tg_gui_topic == 0UL)) {
         unsigned long printed;
 
+        int is_channel = tg_gui_session_state.open_peer_constructor ==
+                         TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+        int look;
+
         printed = 0UL;
         tried = 1;
+        /* A link closed since the last look lost the pushes that came
+           meanwhile: an open channel is asked what it did. */
+        if (tg_mtproto_context_closes != tg_gui_chan_closes_seen) {
+            tg_gui_chan_closes_seen = tg_mtproto_context_closes;
+            if (tg_gui_chan_pts != 0UL) {
+                tg_gui_chan_catchup = 1;
+            }
+        }
+        if (is_channel && tg_gui_chan_catchup && tg_gui_chan_pts != 0UL) {
+            tg_gui_session_channel_catchup(quiet);
+        }
+        if (tg_gui_chan_stale) {
+            tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+
+            tg_gui_chan_stale = 0;
+            if (gst != 0 && gst->transcript_scroll == 0 &&
+                tg_gui_session_current_peer_index() != 0UL) {
+                /* At the bottom: the newest page read again, as the
+                   down arrow does; open_chat learns the pts again. */
+                tg_gui_log("channel: newest page read again");
+                (void)tg_gui_session_open_chat(
+                    tg_gui_session_current_peer_index(), stream);
+                tg_gui_session_changes |= TG_GUI_SESSION_CHANGE_FULL;
+                dirty = 1;
+            } else if (gst != 0) {
+                /* Reading older messages: the bottom is stale, and the
+                   down arrow reads it again. */
+                gst->newest_dropped = 1;
+            }
+        }
         tg_chat_message_driver_override = &tg_gui_session_state.driver;
-        (void)tg_mtproto_auth_print_history_text_peer_on_context(
+        tg_hist_gap_guard = 1;
+        tg_hist_result_pts = 0UL;
+        look = tg_mtproto_auth_print_history_text_peer_on_context(
             tg_gui_session_state.host, tg_gui_session_state.port,
             tg_gui_session_state.api_id, tg_gui_session_state.auth_file,
             tg_gui_session_state.dc_id_text, &tg_gui_session_state.context,
@@ -56292,7 +56537,20 @@ int tg_gui_session_tick(FILE *stream)
             &tg_gui_session_state.last_seen_message_id, &printed, 1, 1, 0,
             tg_gui_session_state.current_peer_label,
             tg_gui_session_state.own_label);
+        tg_hist_gap_guard = 0;
         tg_chat_message_driver_override = 0;
+        if (is_channel) {
+            if (look == 0 || look == TG_HIST_GAP) {
+                if (!tg_gui_chan_catchup && tg_hist_result_pts != 0UL) {
+                    tg_gui_chan_pts = tg_hist_result_pts;
+                }
+            } else if (tg_gui_chan_pts != 0UL) {
+                tg_gui_chan_catchup = 1;
+            }
+        }
+        if (look == TG_HIST_GAP) {
+            printed = tg_gui_session_fill_gap(quiet);
+        }
         if (printed > 0UL) {
             dirty = 1;
             tg_gui_session_changes |= TG_GUI_SESSION_CHANGE_FULL;
