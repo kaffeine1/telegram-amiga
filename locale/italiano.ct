@@ -2008,6 +2008,15 @@ Codice d'accesso
 MSG_RQ_PASSCODE_BUTTONS
 Cambia...|Togli|Annulla
 ; Change...|Take away|Cancel
+MSG_RQ_CHANGE_PICTURE_CLOSE
+Cambia...|Immagine...|Chiudi
+; Change...|Picture...|Close
+MSG_RQ_LEFT_MIDDLE_RIGHT_CANCEL
+Sinistra|Centro|Destra|Annulla
+; Left|Middle|Right|Cancel
+MSG_RQ_TOP_MIDDLE_BOTTOM_CANCEL
+Sopra|Centro|Sotto|Annulla
+; Top|Middle|Bottom|Cancel
 MSG_ABOUT_TITLE
 Informazioni su Amigram
 ; About Amigram
@@ -3158,6 +3167,82 @@ Codice sbagliato. Riprova:
 MSG_W_UNLOCK_OPEN
 Apri
 ; Open
+MSG_W_PROFILE_MORE_S_S_S
+Nome utente: %s\n\
+Compleanno: %s\n\
+Canale personale: %s
+MSG_W_PROFILE_NONE
+nessuno
+; none
+MSG_W_PROFILE_UNREAD
+non letto
+; not read
+MSG_W_PROFILE_OTHER_CHANNEL
+un canale fuori dall'elenco
+; a channel not in the list
+MSG_W_WHAT_TO_CHANGE
+Cosa cambiare nel profilo:
+; What to change in your profile:
+MSG_W_PF_NAME
+Nome
+; Name
+MSG_W_PF_BIO
+Biografia
+; Bio
+MSG_W_PF_USERNAME
+Nome utente
+; Username
+MSG_W_PF_BIRTHDAY
+Compleanno
+; Birthday
+MSG_W_PF_CHANNEL
+Canale personale
+; Personal channel
+MSG_W_PF_COLOR
+Colore del nome
+; Name colour
+MSG_W_USERNAME_INFO
+Gli altri ti trovano come @nome: da 5 a 32 lettere, cifre o _. Vuoto lo toglie.
+; Others find you as @name: 5 to 32 letters, digits or _. Empty takes it away.
+MSG_W_BIRTHDAY_INFO
+Giorno/mese, o giorno/mese/anno (es. 9/4/1987). Vuoto lo toglie.
+; Day/month, or day/month/year (e.g. 9/4/1987). Empty takes it away.
+MSG_W_BIRTHDAY_FIELD
+Data
+; Date
+MSG_W_CHANNEL_INFO
+Il canale mostrato sul tuo profilo: uno tuo, pubblico.
+; The channel shown on your profile: one of yours, public.
+MSG_W_COLOR_INFO
+Il colore del tuo nome nei gruppi e nelle risposte:
+; The colour of your name in groups and replies:
+MSG_W_COL_RED
+Rosso
+; Red
+MSG_W_COL_ORANGE
+Arancione
+; Orange
+MSG_W_COL_VIOLET
+Viola
+; Violet
+MSG_W_COL_GREEN
+Verde
+; Green
+MSG_W_COL_CYAN
+Azzurro
+; Cyan
+MSG_W_COL_BLUE
+Blu
+; Blue
+MSG_W_COL_PINK
+Rosa
+; Pink
+MSG_W_A_PICTURE_OF_YOU
+Una tua immagine
+; A picture of you
+MSG_W_CUT_SQUARE
+L'immagine viene tagliata quadrata. Quale parte tenere?
+; The picture is cut square. Which part to keep?
 MSG_G_CHOOSE_DESTINATION
 Scegli la destinazione...
 ; Choose destination...
@@ -6023,3 +6108,36 @@ I due codici sono diversi: niente cambiato.
 MSG_ST_PASSCODE_NOT_SAVED
 Non riesco a scrivere il file del codice.
 ; Could not write data/telegram-passcode.txt.
+MSG_ST_PREPARING_THE_PICTURE
+Preparo l'immagine...
+; Preparing the picture...
+MSG_ST_NO_DATATYPE_READS_IT
+Nessun datatype legge quell'immagine
+; No datatype could read that picture
+MSG_ST_USERNAME_TAKEN
+Quel nome utente è già preso
+; That username is taken
+MSG_ST_USERNAME_INVALID
+Nome utente non valido
+; Not a valid username
+MSG_ST_USERNAME_CHANGED
+Nome utente cambiato
+; Username changed
+MSG_ST_BIRTHDAY_CHANGED
+Compleanno cambiato
+; Birthday changed
+MSG_ST_BIRTHDAY_INVALID
+Data non valida
+; Not a valid date
+MSG_ST_CHANNEL_CHANGED
+Canale personale cambiato
+; Personal channel changed
+MSG_ST_COLOR_CHANGED
+Colore del nome cambiato
+; Name colour changed
+MSG_ST_NO_CHANNEL_OF_YOURS
+Nessun tuo canale nell'elenco
+; No channel of yours in the list
+MSG_ST_NOT_ENOUGH_MEMORY
+Memoria insufficiente per quell'immagine
+; Not enough memory for that picture

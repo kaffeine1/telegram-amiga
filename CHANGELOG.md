@@ -147,6 +147,20 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   the window. data/telegram-passcode.txt keeps a salt and a slow
   SHA-256 hash, never the passcode; it locks the window and encrypts
   nothing. The 68000 text client does not carry it.
+- Profile, the tenth step: My profile... shows the username, the
+  birthday and the personal channel beside the names and the bio,
+  read from the same users.getFullUser (the walk through userFull
+  stops before a wallpaper, stories or the business fields, and then
+  says "not read"). Change... picks what to change: the names and bio
+  as before, the username (account.updateUsername), the birthday
+  (account.updateBirthday, the year optional), the personal channel
+  among the channels of the list (account.updatePersonalChannel) or the
+  colour of the name (account.updateColor). Picture... reads a picture
+  of any format the datatypes know, asks which part to keep when it is
+  not square, makes it 640 pixels a side at most (512 on a 68k) and
+  sends it with photos.uploadProfilePhoto as a JPEG that Amigram writes
+  itself: a baseline encoder with an integer DCT, checked against the
+  decoder and against Pillow. The 68000 text client does not carry it.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

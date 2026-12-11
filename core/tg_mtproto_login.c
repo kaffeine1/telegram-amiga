@@ -16874,6 +16874,347 @@ tg_mtproto_tl_status tg_mtproto_build_confirm_password_email(
     return st;
 }
 
+/* --- 0.9 step 10: one's own profile ----------------------------------- */
+
+/* peerSettings: all optional fields */
+static tg_mtproto_tl_status tg_skip_peer_settings(tg_mtproto_tl_reader *r)
+{
+    unsigned long ctor;
+    unsigned long f;
+    unsigned long v;
+    unsigned long hi;
+    unsigned long lo;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
+        ctor != 0xf47741f7UL ||
+        tg_mtproto_tl_read_u32(r, &f) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (((f & (1UL << 6)) != 0UL &&
+         tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) ||
+        ((f & (1UL << 9)) != 0UL &&
+         (tg_skip_string(r) != TG_MTPROTO_TL_OK ||
+          tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK)) ||
+        ((f & (1UL << 13)) != 0UL &&
+         (tg_mtproto_tl_read_u64(r, &hi, &lo) != TG_MTPROTO_TL_OK ||
+          tg_skip_string(r) != TG_MTPROTO_TL_OK)) ||
+        ((f & (1UL << 14)) != 0UL &&
+         tg_mtproto_tl_read_u64(r, &hi, &lo) != TG_MTPROTO_TL_OK) ||
+        ((f & (1UL << 15)) != 0UL && tg_skip_string(r) != TG_MTPROTO_TL_OK) ||
+        ((f & (1UL << 16)) != 0UL && tg_skip_string(r) != TG_MTPROTO_TL_OK) ||
+        ((f & (1UL << 17)) != 0UL &&
+         tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) ||
+        ((f & (1UL << 18)) != 0UL &&
+         tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK)) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+/* Photo: photoEmpty or photo with its sizes */
+static tg_mtproto_tl_status tg_skip_photo_object(tg_mtproto_tl_reader *r)
+{
+    unsigned long ctor;
+    unsigned long f;
+    unsigned long n;
+    unsigned long i;
+    unsigned long v;
+    unsigned long hi;
+    unsigned long lo;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (ctor == 0x2331b22dUL) {
+        return tg_mtproto_tl_read_u64(r, &hi, &lo);
+    }
+    if (ctor != 0xfb197a65UL ||
+        tg_mtproto_tl_read_u32(r, &f) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u64(r, &hi, &lo) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u64(r, &hi, &lo) != TG_MTPROTO_TL_OK ||
+        tg_skip_bytes_field(r) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
+        ctor != TG_VECTOR_CONSTRUCTOR ||
+        tg_mtproto_tl_read_u32(r, &n) != TG_MTPROTO_TL_OK || n > 64UL) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    for (i = 0UL; i < n; ++i) {
+        if (tg_skip_photo_size(r) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+    }
+    if ((f & 2UL) != 0UL) {
+        if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
+            ctor != TG_VECTOR_CONSTRUCTOR ||
+            tg_mtproto_tl_read_u32(r, &n) != TG_MTPROTO_TL_OK || n > 16UL) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        for (i = 0UL; i < n; ++i) {
+            if (tg_skip_video_size(r) != TG_MTPROTO_TL_OK) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+        }
+    }
+    return tg_mtproto_tl_read_u32(r, &v); /* dc_id */
+}
+
+/* peerNotifySettings */
+static tg_mtproto_tl_status tg_skip_notify_settings(tg_mtproto_tl_reader *r)
+{
+    unsigned long ctor;
+    unsigned long f;
+    unsigned long v;
+    int bit;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
+        ctor != 0x99622c0cUL ||
+        tg_mtproto_tl_read_u32(r, &f) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    for (bit = 0; bit <= 10; ++bit) {
+        tg_mtproto_tl_status st = TG_MTPROTO_TL_OK;
+
+        if ((f & (1UL << bit)) == 0UL) {
+            continue;
+        }
+        if (bit == 0 || bit == 1 || bit == 6 || bit == 7) {
+            st = tg_skip_bool(r);
+        } else if (bit == 2) {
+            st = tg_mtproto_tl_read_u32(r, &v);
+        } else {
+            st = tg_skip_notification_sound(r);
+        }
+        if (st != TG_MTPROTO_TL_OK) {
+            return st;
+        }
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+int tg_mtproto_parse_own_more(unsigned long constructor,
+                              const unsigned char *body, unsigned long length,
+                              tg_mtproto_profile_more *out)
+{
+    const tg_mtproto_user_summary *user;
+    tg_mtproto_tl_reader r;
+    unsigned long flags = 0UL;
+    unsigned long flags2;
+    unsigned long v;
+    unsigned long hi;
+    unsigned long lo;
+    unsigned long ctor;
+    unsigned long bf;
+    unsigned long rights;
+
+    if (out == 0) {
+        return -1;
+    }
+    memset(out, 0, sizeof(*out));
+    user = constructor == 0x3b6d152eUL
+               ? tg_user_full_user(body, length, &r, &flags)
+               : 0;
+    if (user == 0) {
+        return -1;
+    }
+    tg_peer_cache_copy_text(out->username, sizeof(out->username),
+                            user->username);
+    /* userFull again from its start: flags, flags2, id, then the walk */
+    tg_mtproto_tl_reader_init(&r, body, length);
+    if (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(&r, &flags) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(&r, &flags2) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u64(&r, &hi, &lo) != TG_MTPROTO_TL_OK ||
+        ((flags & 2UL) != 0UL && tg_skip_string(&r) != TG_MTPROTO_TL_OK) ||
+        tg_skip_peer_settings(&r) != TG_MTPROTO_TL_OK ||
+        ((flags & (1UL << 21)) != 0UL &&
+         tg_skip_photo_object(&r) != TG_MTPROTO_TL_OK) ||
+        ((flags & (1UL << 2)) != 0UL &&
+         tg_skip_photo_object(&r) != TG_MTPROTO_TL_OK) ||
+        ((flags & (1UL << 22)) != 0UL &&
+         tg_skip_photo_object(&r) != TG_MTPROTO_TL_OK) ||
+        tg_skip_notify_settings(&r) != TG_MTPROTO_TL_OK ||
+        ((flags & (1UL << 3)) != 0UL && tg_skip_bot_info(&r) !=
+                                            TG_MTPROTO_TL_OK) ||
+        ((flags & (1UL << 6)) != 0UL &&
+         tg_mtproto_tl_read_u32(&r, &v) != TG_MTPROTO_TL_OK) ||
+        tg_mtproto_tl_read_u32(&r, &v) != TG_MTPROTO_TL_OK || /* common */
+        ((flags & (1UL << 11)) != 0UL &&
+         tg_mtproto_tl_read_u32(&r, &v) != TG_MTPROTO_TL_OK) ||
+        ((flags & (1UL << 14)) != 0UL &&
+         tg_mtproto_tl_read_u32(&r, &v) != TG_MTPROTO_TL_OK)) {
+        return 1; /* names and username only */
+    }
+    if ((flags & (1UL << 15)) != 0UL) {
+        /* theme: an emoticon is stepped over, a gift's theme is not */
+        if (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK ||
+            ctor != 0xc3dffc04UL || tg_skip_string(&r) != TG_MTPROTO_TL_OK) {
+            return 1;
+        }
+    }
+    if (((flags & (1UL << 16)) != 0UL &&
+         tg_skip_string(&r) != TG_MTPROTO_TL_OK) ||
+        ((flags & (1UL << 17)) != 0UL &&
+         tg_skip_admin_rights(&r, &rights) != TG_MTPROTO_TL_OK) ||
+        ((flags & (1UL << 18)) != 0UL &&
+         tg_skip_admin_rights(&r, &rights) != TG_MTPROTO_TL_OK) ||
+        (flags & ((1UL << 24) | (1UL << 25))) != 0UL ||
+        (flags2 & 0x1fUL) != 0UL) {
+        return 1; /* a wallpaper, stories or the business fields first */
+    }
+    out->birthday_known = 1;
+    out->channel_known = 1;
+    if ((flags2 & (1UL << 5)) != 0UL) {
+        unsigned long d;
+        unsigned long m;
+        unsigned long y = 0UL;
+
+        if (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK ||
+            ctor != 0x6c8e1e06UL ||
+            tg_mtproto_tl_read_u32(&r, &bf) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(&r, &d) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(&r, &m) != TG_MTPROTO_TL_OK ||
+            ((bf & 1UL) != 0UL &&
+             tg_mtproto_tl_read_u32(&r, &y) != TG_MTPROTO_TL_OK)) {
+            out->birthday_known = out->channel_known = 0;
+            return 1;
+        }
+        out->day = (int)d;
+        out->month = (int)m;
+        out->year = (int)y;
+    }
+    if ((flags2 & (1UL << 6)) != 0UL &&
+        (tg_mtproto_tl_read_u64(&r, &out->channel_hi, &out->channel_lo) !=
+             TG_MTPROTO_TL_OK ||
+         tg_mtproto_tl_read_u32(&r, &out->channel_message) !=
+             TG_MTPROTO_TL_OK)) {
+        out->channel_known = 0;
+    }
+    return 1;
+}
+
+tg_mtproto_tl_status tg_mtproto_build_update_username(
+    tg_mtproto_tl_writer *writer, const char *username)
+{
+    tg_mtproto_tl_status st;
+
+    if (writer == 0 || username == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    st = tg_mtproto_tl_write_u32(writer, 0x3e0bdd7cUL);
+    if (st == TG_MTPROTO_TL_OK) {
+        st = tg_write_string(writer, username);
+    }
+    return st;
+}
+
+tg_mtproto_tl_status tg_mtproto_build_update_birthday(
+    tg_mtproto_tl_writer *writer, int day, int month, int year)
+{
+    tg_mtproto_tl_status st;
+
+    if (writer == 0 || (day != 0 && (day < 1 || day > 31 || month < 1 ||
+                                     month > 12 || year < 0))) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    st = tg_mtproto_tl_write_u32(writer, 0xcc6e0c11UL);
+    if (st == TG_MTPROTO_TL_OK) {
+        st = tg_mtproto_tl_write_u32(writer, day != 0 ? 1UL : 0UL);
+    }
+    if (st == TG_MTPROTO_TL_OK && day != 0) {
+        st = tg_mtproto_tl_write_u32(writer, 0x6c8e1e06UL);
+        if (st == TG_MTPROTO_TL_OK) {
+            st = tg_mtproto_tl_write_u32(writer, year != 0 ? 1UL : 0UL);
+        }
+        if (st == TG_MTPROTO_TL_OK) {
+            st = tg_mtproto_tl_write_u32(writer, (unsigned long)day);
+        }
+        if (st == TG_MTPROTO_TL_OK) {
+            st = tg_mtproto_tl_write_u32(writer, (unsigned long)month);
+        }
+        if (st == TG_MTPROTO_TL_OK && year != 0) {
+            st = tg_mtproto_tl_write_u32(writer, (unsigned long)year);
+        }
+    }
+    return st;
+}
+
+tg_mtproto_tl_status tg_mtproto_build_update_personal_channel(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo)
+{
+    tg_mtproto_tl_status st;
+
+    if (writer == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    st = tg_mtproto_tl_write_u32(writer, 0xd94305e0UL);
+    if (st == TG_MTPROTO_TL_OK && id_hi == 0UL && id_lo == 0UL) {
+        return tg_mtproto_tl_write_u32(writer, 0xee8c1e86UL);
+    }
+    if (st == TG_MTPROTO_TL_OK) {
+        st = tg_mtproto_tl_write_u32(writer, 0xf35aec28UL);
+    }
+    if (st == TG_MTPROTO_TL_OK) {
+        st = tg_mtproto_tl_write_u64(writer, id_hi, id_lo);
+    }
+    if (st == TG_MTPROTO_TL_OK) {
+        st = tg_mtproto_tl_write_u64(writer, hash_hi, hash_lo);
+    }
+    return st;
+}
+
+tg_mtproto_tl_status tg_mtproto_build_update_color(
+    tg_mtproto_tl_writer *writer, unsigned long color)
+{
+    tg_mtproto_tl_status st;
+
+    if (writer == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    st = tg_mtproto_tl_write_u32(writer, 0x7cefa15dUL);
+    if (st == TG_MTPROTO_TL_OK) {
+        st = tg_mtproto_tl_write_u32(writer, 4UL); /* color:flags.2 */
+    }
+    if (st == TG_MTPROTO_TL_OK) {
+        st = tg_mtproto_tl_write_u32(writer, color);
+    }
+    return st;
+}
+
+tg_mtproto_tl_status tg_mtproto_build_upload_profile_photo(
+    tg_mtproto_tl_writer *writer, unsigned long file_id_hi,
+    unsigned long file_id_lo, unsigned long file_parts,
+    const char *file_name)
+{
+    tg_mtproto_tl_status st;
+
+    if (writer == 0 || file_parts == 0UL || file_name == 0 ||
+        file_name[0] == '\0') {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    st = tg_mtproto_tl_write_u32(writer, 0x0388a3b5UL);
+    if (st == TG_MTPROTO_TL_OK) {
+        st = tg_mtproto_tl_write_u32(writer, 1UL); /* file:flags.0 */
+    }
+    if (st == TG_MTPROTO_TL_OK) {
+        st = tg_mtproto_tl_write_u32(writer, 0xf52ff27fUL); /* inputFile */
+    }
+    if (st == TG_MTPROTO_TL_OK) {
+        st = tg_mtproto_tl_write_u64(writer, file_id_hi, file_id_lo);
+    }
+    if (st == TG_MTPROTO_TL_OK) {
+        st = tg_mtproto_tl_write_u32(writer, file_parts);
+    }
+    if (st == TG_MTPROTO_TL_OK) {
+        st = tg_write_string(writer, file_name);
+    }
+    if (st == TG_MTPROTO_TL_OK) {
+        st = tg_write_string(writer, ""); /* md5: optional */
+    }
+    return st;
+}
+
 /* The description in messages.chatFull#e5d7d19c full_chat:ChatFull ...:
    channelFull#e4e0b29d flags:# flags2:# id:long about:string ... or
    chatFull#2633421b flags:# id:long about:string ... `body` starts at
@@ -22593,6 +22934,127 @@ static int tg_members_self_test(void)
                      TG_MTPROTO_TL_OK &&
                  w.length == 20UL && tg_read_u32_le(buf + 12) == 2UL &&
                  buf[16] == 3U && buf[18] == '@';
+        }
+        /* step 10, one's own profile: the five requests' bytes, and a
+           userFull walked to its birthday and personal channel (round 0),
+           without a year (1), or stopped by a business field (2) */
+        {
+            static tg_mtproto_profile_more more;
+            int round;
+
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok &&
+                 tg_mtproto_build_update_birthday(&w, 9, 4, 0) ==
+                     TG_MTPROTO_TL_OK &&
+                 w.length == 24UL && tg_read_u32_le(buf) == 0xcc6e0c11UL &&
+                 tg_read_u32_le(buf + 4) == 1UL &&
+                 tg_read_u32_le(buf + 8) == 0x6c8e1e06UL &&
+                 tg_read_u32_le(buf + 12) == 0UL && buf[16] == 9U &&
+                 buf[20] == 4U;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok &&
+                 tg_mtproto_build_update_birthday(&w, 0, 0, 0) ==
+                     TG_MTPROTO_TL_OK &&
+                 w.length == 8UL && tg_read_u32_le(buf + 4) == 0UL &&
+                 tg_mtproto_build_update_birthday(&w, 32, 1, 0) !=
+                     TG_MTPROTO_TL_OK;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok &&
+                 tg_mtproto_build_update_personal_channel(&w, 0UL, 0UL, 0UL,
+                                                          0UL) ==
+                     TG_MTPROTO_TL_OK &&
+                 w.length == 8UL && tg_read_u32_le(buf + 4) == 0xee8c1e86UL;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok &&
+                 tg_mtproto_build_update_personal_channel(&w, 0UL, 55UL, 0UL,
+                                                          66UL) ==
+                     TG_MTPROTO_TL_OK &&
+                 w.length == 24UL && tg_read_u32_le(buf + 4) == 0xf35aec28UL &&
+                 buf[8] == 55U && buf[16] == 66U;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok &&
+                 tg_mtproto_build_update_color(&w, 5UL) == TG_MTPROTO_TL_OK &&
+                 w.length == 12UL && tg_read_u32_le(buf) == 0x7cefa15dUL &&
+                 tg_read_u32_le(buf + 4) == 4UL && buf[8] == 5U;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok &&
+                 tg_mtproto_build_update_username(&w, "ada_1987") ==
+                     TG_MTPROTO_TL_OK &&
+                 w.length == 16UL && tg_read_u32_le(buf) == 0x3e0bdd7cUL &&
+                 buf[4] == 8U && buf[5] == 'a';
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok &&
+                 tg_mtproto_build_upload_profile_photo(&w, 0UL, 9UL, 3UL,
+                                                       "p.jpg") ==
+                     TG_MTPROTO_TL_OK &&
+                 w.length == 36UL && tg_read_u32_le(buf) == 0x0388a3b5UL &&
+                 tg_read_u32_le(buf + 8) == 0xf52ff27fUL && buf[12] == 9U &&
+                 buf[20] == 3U && buf[24] == 5U && buf[25] == 'p' &&
+                 tg_mtproto_build_upload_profile_photo(&w, 0UL, 9UL, 0UL,
+                                                       "p.jpg") !=
+                     TG_MTPROTO_TL_OK;
+            for (round = 0; ok && round < 3; ++round) {
+                tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+                ok = tg_mtproto_tl_write_u32(&w, 0xc577b5adUL) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, 0UL) == TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(
+                         &w, (1UL << 5) | (1UL << 6) |
+                                 (round == 2 ? 1UL : 0UL)) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u64(&w, 0UL, 77UL) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, 0xf47741f7UL) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, 0UL) == TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, 0x99622c0cUL) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, 4UL) == TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, 0UL) == TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, 3UL) == TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, 0x6c8e1e06UL) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, round == 1 ? 0UL : 1UL) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, 9UL) == TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, 4UL) == TG_MTPROTO_TL_OK &&
+                     (round == 1 ||
+                      tg_mtproto_tl_write_u32(&w, 1987UL) ==
+                          TG_MTPROTO_TL_OK) &&
+                     tg_mtproto_tl_write_u64(&w, 0UL, 555UL) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, 12UL) == TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, 0UL) == TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, 1UL) == TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, TG_USER_CONSTRUCTOR) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, 2UL | 8UL) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&w, 0UL) == TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u64(&w, 0UL, 77UL) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_write_string(&w, "Ada") == TG_MTPROTO_TL_OK &&
+                     tg_write_string(&w, "ada_1987") == TG_MTPROTO_TL_OK &&
+                     tg_mtproto_parse_own_more(0x3b6d152eUL, buf, w.length,
+                                               &more) == 1 &&
+                     strcmp(more.username, "ada_1987") == 0;
+                if (ok && round < 2) {
+                    ok = more.birthday_known && more.day == 9 &&
+                         more.month == 4 &&
+                         more.year == (round == 0 ? 1987 : 0) &&
+                         more.channel_known && more.channel_lo == 555UL &&
+                         more.channel_message == 12UL;
+                } else if (ok) {
+                    ok = !more.birthday_known && !more.channel_known &&
+                         more.day == 0;
+                }
+            }
+            ok = ok && tg_mtproto_parse_own_more(0x11111111UL, buf, w.length,
+                                                 &more) == -1;
         }
         /* the picture before: the history asked, the old one set again */
         tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));

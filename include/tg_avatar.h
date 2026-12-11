@@ -172,6 +172,14 @@ int tg_avatar_decode_stripped(const unsigned char *stripped,
                               unsigned long stripped_len,
                               unsigned char *dst_rgb, int dw, int dh);
 
+/* 0.9 step 10 (windowed builds): a baseline JPEG of rgb (w*h*3) written
+   to path, quality 1..100; 0 = written. The square of a picture (where:
+   0 its start, 1 the middle, 2 the end), `side` pixels at most; 0 = cut,
+   *out malloc'd. */
+int tg_jpeg_write_file(const char *path, const unsigned char *rgb, int w,
+                       int h, int quality);
+int tg_image_square_cut(const unsigned char *rgb, int w, int h, int where,
+                        int side, unsigned char **out, int *out_side);
 int tg_avatar_self_test(void);
 
 #endif

@@ -1173,6 +1173,469 @@ int tg_avatar_decode_stripped(const unsigned char *stripped,
     return tg_avatar_decode_jpeg(jpeg, jpeg_len, dst_rgb, dw, dh);
 }
 
+#if !defined(TG_NO_GUI)
+/* --- 0.9 step 10: a picture of one's own, cut square and written as a
+   baseline JPEG ------------------------------------------------------------
+   The profile picture is chosen from disk, read through the datatypes,
+   cut to a square (its start, middle or end) and made smaller; what goes
+   to Telegram is a JPEG written here: 4:4:4, the tables of the JPEG
+   standard's annex K, an integer DCT (the slow-but-exact one of the
+   Independent JPEG Group's library, rewritten), so that a 68k without an
+   FPU does it in seconds and a 512-pixel picture is some 50 KB, not the
+   three quarters of a megabyte an uncompressed PNG would be. */
+
+static const unsigned char tg_jpeg_zigzag[64] = {
+    0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5,
+    12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
+    35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51,
+    58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63};
+
+static const unsigned char tg_jpeg_q_luma[64] = {
+    16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55,
+    14, 13, 16, 24, 40, 57, 69, 56, 14, 17, 22, 29, 51, 87, 80, 62,
+    18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113, 92,
+    49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99};
+
+static const unsigned char tg_jpeg_q_chroma[64] = {
+    17, 18, 24, 47, 99, 99, 99, 99, 18, 21, 26, 66, 99, 99, 99, 99,
+    24, 26, 56, 99, 99, 99, 99, 99, 47, 66, 99, 99, 99, 99, 99, 99,
+    99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
+    99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99};
+
+/* code counts for the lengths 1..16, then the symbols in code order */
+static const unsigned char tg_jpeg_dc_luma_bits[16] = {
+    0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0};
+static const unsigned char tg_jpeg_dc_chroma_bits[16] = {
+    0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0};
+static const unsigned char tg_jpeg_dc_vals[12] = {
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+static const unsigned char tg_jpeg_ac_luma_bits[16] = {
+    0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 0x7d};
+static const unsigned char tg_jpeg_ac_luma_vals[162] = {
+    0x01, 0x02, 0x03, 0x00, 0x04, 0x11, 0x05, 0x12, 0x21, 0x31, 0x41, 0x06,
+    0x13, 0x51, 0x61, 0x07, 0x22, 0x71, 0x14, 0x32, 0x81, 0x91, 0xa1, 0x08,
+    0x23, 0x42, 0xb1, 0xc1, 0x15, 0x52, 0xd1, 0xf0, 0x24, 0x33, 0x62, 0x72,
+    0x82, 0x09, 0x0a, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x25, 0x26, 0x27, 0x28,
+    0x29, 0x2a, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x43, 0x44, 0x45,
+    0x46, 0x47, 0x48, 0x49, 0x4a, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59,
+    0x5a, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6a, 0x73, 0x74, 0x75,
+    0x76, 0x77, 0x78, 0x79, 0x7a, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89,
+    0x8a, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9a, 0xa2, 0xa3,
+    0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6,
+    0xb7, 0xb8, 0xb9, 0xba, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9,
+    0xca, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda, 0xe1, 0xe2,
+    0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xf1, 0xf2, 0xf3, 0xf4,
+    0xf5, 0xf6, 0xf7, 0xf8, 0xf9, 0xfa};
+static const unsigned char tg_jpeg_ac_chroma_bits[16] = {
+    0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 0x77};
+static const unsigned char tg_jpeg_ac_chroma_vals[162] = {
+    0x00, 0x01, 0x02, 0x03, 0x11, 0x04, 0x05, 0x21, 0x31, 0x06, 0x12, 0x41,
+    0x51, 0x07, 0x61, 0x71, 0x13, 0x22, 0x32, 0x81, 0x08, 0x14, 0x42, 0x91,
+    0xa1, 0xb1, 0xc1, 0x09, 0x23, 0x33, 0x52, 0xf0, 0x15, 0x62, 0x72, 0xd1,
+    0x0a, 0x16, 0x24, 0x34, 0xe1, 0x25, 0xf1, 0x17, 0x18, 0x19, 0x1a, 0x26,
+    0x27, 0x28, 0x29, 0x2a, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x43, 0x44,
+    0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58,
+    0x59, 0x5a, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6a, 0x73, 0x74,
+    0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87,
+    0x88, 0x89, 0x8a, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9a,
+    0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xb2, 0xb3, 0xb4,
+    0xb5, 0xb6, 0xb7, 0xb8, 0xb9, 0xba, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7,
+    0xc8, 0xc9, 0xca, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda,
+    0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xf2, 0xf3, 0xf4,
+    0xf5, 0xf6, 0xf7, 0xf8, 0xf9, 0xfa};
+
+typedef struct tg_jpeg_huff {
+    unsigned short code[256];
+    unsigned char size[256]; /* 0: no code for this symbol */
+} tg_jpeg_huff;
+
+typedef struct tg_jpeg_out {
+    FILE *f;
+    unsigned long acc;
+    int nbits;
+    int failed;
+} tg_jpeg_out;
+
+/* The codes of a table, as the standard's annex C makes them from the
+   counts. 0 = a valid table (no code of all ones, the counts and the
+   symbols agree). */
+static int tg_jpeg_huff_build(const unsigned char *bits,
+                              const unsigned char *vals, unsigned long nvals,
+                              tg_jpeg_huff *h)
+{
+    unsigned long code = 0UL;
+    unsigned long k = 0UL;
+    int len;
+    int i;
+
+    memset(h, 0, sizeof(*h));
+    for (len = 1; len <= 16; ++len) {
+        for (i = 0; i < (int)bits[len - 1]; ++i) {
+            if (k >= nvals || h->size[vals[k]] != 0U ||
+                code + 1UL >= (1UL << len) + (len == 16 ? 0UL : 1UL)) {
+                return 1;
+            }
+            h->code[vals[k]] = (unsigned short)code;
+            h->size[vals[k]] = (unsigned char)len;
+            ++code;
+            ++k;
+        }
+        code <<= 1;
+    }
+    return k == nvals ? 0 : 1;
+}
+
+static void tg_jpeg_put_byte(tg_jpeg_out *o, int b)
+{
+    if (putc(b, o->f) == EOF) {
+        o->failed = 1;
+    }
+}
+
+static void tg_jpeg_bits(tg_jpeg_out *o, unsigned long value, int n)
+{
+    if (n <= 0) {
+        return;
+    }
+    o->acc = (o->acc << n) | (value & ((1UL << n) - 1UL));
+    o->nbits += n;
+    while (o->nbits >= 8) {
+        int b = (int)((o->acc >> (o->nbits - 8)) & 0xffUL);
+
+        tg_jpeg_put_byte(o, b);
+        if (b == 0xff) {
+            tg_jpeg_put_byte(o, 0); /* stuffed */
+        }
+        o->nbits -= 8;
+    }
+    o->acc &= (1UL << o->nbits) - 1UL;
+}
+
+static int tg_jpeg_magnitude(long v)
+{
+    int n = 0;
+
+    if (v < 0) {
+        v = -v;
+    }
+    while (v != 0) {
+        ++n;
+        v >>= 1;
+    }
+    return n;
+}
+
+#define TG_JPEG_CB 13
+#define TG_JPEG_PB 2
+#define TG_JPEG_DESCALE(x, n) (((x) + (1L << ((n) - 1))) >> (n))
+
+/* The forward DCT of a block of samples centred on 0, in place; the
+   result is eight times the transform, as in the library it follows. */
+static void tg_jpeg_fdct(long *d)
+{
+    long t0, t1, t2, t3, t4, t5, t6, t7, t10, t11, t12, t13;
+    long z1, z2, z3, z4, z5;
+    long *p;
+    int i;
+
+    for (p = d, i = 0; i < 8; ++i, p += 8) {
+        t0 = p[0] + p[7]; t7 = p[0] - p[7];
+        t1 = p[1] + p[6]; t6 = p[1] - p[6];
+        t2 = p[2] + p[5]; t5 = p[2] - p[5];
+        t3 = p[3] + p[4]; t4 = p[3] - p[4];
+        t10 = t0 + t3; t13 = t0 - t3;
+        t11 = t1 + t2; t12 = t1 - t2;
+        p[0] = (t10 + t11) * (1L << TG_JPEG_PB);
+        p[4] = (t10 - t11) * (1L << TG_JPEG_PB);
+        z1 = (t12 + t13) * 4433L;
+        p[2] = TG_JPEG_DESCALE(z1 + t13 * 6270L, TG_JPEG_CB - TG_JPEG_PB);
+        p[6] = TG_JPEG_DESCALE(z1 - t12 * 15137L, TG_JPEG_CB - TG_JPEG_PB);
+        z1 = t4 + t7; z2 = t5 + t6; z3 = t4 + t6; z4 = t5 + t7;
+        z5 = (z3 + z4) * 9633L;
+        t4 *= 2446L; t5 *= 16819L; t6 *= 25172L; t7 *= 12299L;
+        z1 *= -7373L; z2 *= -20995L; z3 *= -16069L; z4 *= -3196L;
+        z3 += z5; z4 += z5;
+        p[7] = TG_JPEG_DESCALE(t4 + z1 + z3, TG_JPEG_CB - TG_JPEG_PB);
+        p[5] = TG_JPEG_DESCALE(t5 + z2 + z4, TG_JPEG_CB - TG_JPEG_PB);
+        p[3] = TG_JPEG_DESCALE(t6 + z2 + z3, TG_JPEG_CB - TG_JPEG_PB);
+        p[1] = TG_JPEG_DESCALE(t7 + z1 + z4, TG_JPEG_CB - TG_JPEG_PB);
+    }
+    for (p = d, i = 0; i < 8; ++i, ++p) {
+        t0 = p[0] + p[56]; t7 = p[0] - p[56];
+        t1 = p[8] + p[48]; t6 = p[8] - p[48];
+        t2 = p[16] + p[40]; t5 = p[16] - p[40];
+        t3 = p[24] + p[32]; t4 = p[24] - p[32];
+        t10 = t0 + t3; t13 = t0 - t3;
+        t11 = t1 + t2; t12 = t1 - t2;
+        p[0] = TG_JPEG_DESCALE(t10 + t11, TG_JPEG_PB);
+        p[32] = TG_JPEG_DESCALE(t10 - t11, TG_JPEG_PB);
+        z1 = (t12 + t13) * 4433L;
+        p[16] = TG_JPEG_DESCALE(z1 + t13 * 6270L, TG_JPEG_CB + TG_JPEG_PB);
+        p[48] = TG_JPEG_DESCALE(z1 - t12 * 15137L, TG_JPEG_CB + TG_JPEG_PB);
+        z1 = t4 + t7; z2 = t5 + t6; z3 = t4 + t6; z4 = t5 + t7;
+        z5 = (z3 + z4) * 9633L;
+        t4 *= 2446L; t5 *= 16819L; t6 *= 25172L; t7 *= 12299L;
+        z1 *= -7373L; z2 *= -20995L; z3 *= -16069L; z4 *= -3196L;
+        z3 += z5; z4 += z5;
+        p[56] = TG_JPEG_DESCALE(t4 + z1 + z3, TG_JPEG_CB + TG_JPEG_PB);
+        p[40] = TG_JPEG_DESCALE(t5 + z2 + z4, TG_JPEG_CB + TG_JPEG_PB);
+        p[24] = TG_JPEG_DESCALE(t6 + z2 + z3, TG_JPEG_CB + TG_JPEG_PB);
+        p[8] = TG_JPEG_DESCALE(t7 + z1 + z4, TG_JPEG_CB + TG_JPEG_PB);
+    }
+}
+
+static void tg_jpeg_block(tg_jpeg_out *o, long *d, const unsigned short *q,
+                          const tg_jpeg_huff *dc, const tg_jpeg_huff *ac,
+                          long *prev)
+{
+    long v[64];
+    long diff;
+    int k;
+    int run = 0;
+    int n;
+
+    tg_jpeg_fdct(d);
+    for (k = 0; k < 64; ++k) {
+        long c = d[tg_jpeg_zigzag[k]];
+        long div = (long)q[k] * 8L;
+
+        v[k] = c < 0 ? -((-c + div / 2) / div) : (c + div / 2) / div;
+        if (k > 0 && v[k] > 1023) {
+            v[k] = 1023;
+        } else if (k > 0 && v[k] < -1023) {
+            v[k] = -1023;
+        }
+    }
+    diff = v[0] - *prev;
+    *prev = v[0];
+    n = tg_jpeg_magnitude(diff);
+    tg_jpeg_bits(o, dc->code[n], dc->size[n]);
+    tg_jpeg_bits(o, (unsigned long)(diff < 0 ? diff - 1 : diff), n);
+    for (k = 1; k < 64; ++k) {
+        if (v[k] == 0) {
+            ++run;
+            continue;
+        }
+        while (run > 15) {
+            tg_jpeg_bits(o, ac->code[0xf0], ac->size[0xf0]);
+            run -= 16;
+        }
+        n = tg_jpeg_magnitude(v[k]);
+        tg_jpeg_bits(o, ac->code[(run << 4) | n], ac->size[(run << 4) | n]);
+        tg_jpeg_bits(o, (unsigned long)(v[k] < 0 ? v[k] - 1 : v[k]), n);
+        run = 0;
+    }
+    if (run > 0) {
+        tg_jpeg_bits(o, ac->code[0], ac->size[0]);
+    }
+}
+
+static void tg_jpeg_marker(tg_jpeg_out *o, int marker, unsigned long len)
+{
+    tg_jpeg_put_byte(o, 0xff);
+    tg_jpeg_put_byte(o, marker);
+    tg_jpeg_put_byte(o, (int)((len >> 8) & 0xffUL));
+    tg_jpeg_put_byte(o, (int)(len & 0xffUL));
+}
+
+static void tg_jpeg_dht(tg_jpeg_out *o, int id, const unsigned char *bits,
+                        const unsigned char *vals, unsigned long nvals)
+{
+    unsigned long k;
+
+    tg_jpeg_put_byte(o, id);
+    for (k = 0UL; k < 16UL; ++k) {
+        tg_jpeg_put_byte(o, bits[k]);
+    }
+    for (k = 0UL; k < nvals; ++k) {
+        tg_jpeg_put_byte(o, vals[k]);
+    }
+}
+
+/* The four tables built, for the writer and for the self-test. */
+static int tg_jpeg_tables(tg_jpeg_huff *h)
+{
+    return tg_jpeg_huff_build(tg_jpeg_dc_luma_bits, tg_jpeg_dc_vals, 12UL,
+                              &h[0]) |
+           tg_jpeg_huff_build(tg_jpeg_ac_luma_bits, tg_jpeg_ac_luma_vals,
+                              162UL, &h[1]) |
+           tg_jpeg_huff_build(tg_jpeg_dc_chroma_bits, tg_jpeg_dc_vals, 12UL,
+                              &h[2]) |
+           tg_jpeg_huff_build(tg_jpeg_ac_chroma_bits, tg_jpeg_ac_chroma_vals,
+                              162UL, &h[3]);
+}
+
+int tg_jpeg_write_file(const char *path, const unsigned char *rgb, int w,
+                       int h, int quality)
+{
+    static tg_jpeg_huff huff[4];
+    unsigned short ql[64];
+    unsigned short qc[64];
+    tg_jpeg_out o;
+    long prev[3] = {0L, 0L, 0L};
+    long blk[3][64];
+    long scale;
+    int bx;
+    int by;
+    int k;
+
+    if (path == 0 || rgb == 0 || w <= 0 || h <= 0 || w > 65535 ||
+        h > 65535 || tg_jpeg_tables(huff) != 0) {
+        return 1;
+    }
+    if (quality < 1) {
+        quality = 1;
+    } else if (quality > 100) {
+        quality = 100;
+    }
+    scale = quality < 50 ? 5000L / quality : 200L - 2L * quality;
+    for (k = 0; k < 64; ++k) { /* both in zigzag order, as in the file */
+        long a = ((long)tg_jpeg_q_luma[tg_jpeg_zigzag[k]] * scale + 50L) /
+                 100L;
+        long b = ((long)tg_jpeg_q_chroma[tg_jpeg_zigzag[k]] * scale + 50L) /
+                 100L;
+
+        ql[k] = (unsigned short)(a < 1L ? 1L : a > 255L ? 255L : a);
+        qc[k] = (unsigned short)(b < 1L ? 1L : b > 255L ? 255L : b);
+    }
+    memset(&o, 0, sizeof(o));
+    o.f = fopen(path, "wb");
+    if (o.f == 0) {
+        return 1;
+    }
+    tg_jpeg_put_byte(&o, 0xff);
+    tg_jpeg_put_byte(&o, 0xd8);
+    tg_jpeg_marker(&o, 0xe0, 16UL); /* JFIF 1.1, no density */
+    {
+        static const unsigned char jfif[12] = {'J', 'F', 'I', 'F', 0, 1, 1,
+                                               0, 0, 1, 0, 1};
+
+        for (k = 0; k < 12; ++k) {
+            tg_jpeg_put_byte(&o, jfif[k]);
+        }
+        tg_jpeg_put_byte(&o, 0);
+        tg_jpeg_put_byte(&o, 0);
+    }
+    tg_jpeg_marker(&o, 0xdb, 132UL);
+    tg_jpeg_put_byte(&o, 0);
+    for (k = 0; k < 64; ++k) {
+        tg_jpeg_put_byte(&o, ql[k]);
+    }
+    tg_jpeg_put_byte(&o, 1);
+    for (k = 0; k < 64; ++k) {
+        tg_jpeg_put_byte(&o, qc[k]);
+    }
+    tg_jpeg_marker(&o, 0xc0, 17UL);
+    tg_jpeg_put_byte(&o, 8);
+    tg_jpeg_put_byte(&o, (h >> 8) & 0xff);
+    tg_jpeg_put_byte(&o, h & 0xff);
+    tg_jpeg_put_byte(&o, (w >> 8) & 0xff);
+    tg_jpeg_put_byte(&o, w & 0xff);
+    tg_jpeg_put_byte(&o, 3);
+    for (k = 1; k <= 3; ++k) {
+        tg_jpeg_put_byte(&o, k);
+        tg_jpeg_put_byte(&o, 0x11);
+        tg_jpeg_put_byte(&o, k == 1 ? 0 : 1);
+    }
+    tg_jpeg_marker(&o, 0xc4, 2UL + 4UL * 17UL + 12UL * 2UL + 162UL * 2UL);
+    tg_jpeg_dht(&o, 0x00, tg_jpeg_dc_luma_bits, tg_jpeg_dc_vals, 12UL);
+    tg_jpeg_dht(&o, 0x10, tg_jpeg_ac_luma_bits, tg_jpeg_ac_luma_vals, 162UL);
+    tg_jpeg_dht(&o, 0x01, tg_jpeg_dc_chroma_bits, tg_jpeg_dc_vals, 12UL);
+    tg_jpeg_dht(&o, 0x11, tg_jpeg_ac_chroma_bits, tg_jpeg_ac_chroma_vals,
+                162UL);
+    tg_jpeg_marker(&o, 0xda, 12UL);
+    tg_jpeg_put_byte(&o, 3);
+    for (k = 1; k <= 3; ++k) {
+        tg_jpeg_put_byte(&o, k);
+        tg_jpeg_put_byte(&o, k == 1 ? 0x00 : 0x11);
+    }
+    tg_jpeg_put_byte(&o, 0);
+    tg_jpeg_put_byte(&o, 63);
+    tg_jpeg_put_byte(&o, 0);
+    for (by = 0; by < h && !o.failed; by += 8) {
+        for (bx = 0; bx < w; bx += 8) {
+            int y;
+            int x;
+
+            for (y = 0; y < 8; ++y) {
+                int sy = by + y < h ? by + y : h - 1; /* edges repeated */
+
+                for (x = 0; x < 8; ++x) {
+                    int sx = bx + x < w ? bx + x : w - 1;
+                    const unsigned char *px =
+                        rgb + ((unsigned long)sy * (unsigned long)w +
+                               (unsigned long)sx) * 3UL;
+                    long r = px[0];
+                    long g = px[1];
+                    long b = px[2];
+
+                    blk[0][y * 8 + x] =
+                        ((77L * r + 150L * g + 29L * b + 128L) >> 8) - 128L;
+                    blk[1][y * 8 + x] =
+                        ((-43L * r - 85L * g + 128L * b + 32896L) >> 8) -
+                        128L;
+                    blk[2][y * 8 + x] =
+                        ((128L * r - 107L * g - 21L * b + 32896L) >> 8) -
+                        128L;
+                }
+            }
+            tg_jpeg_block(&o, blk[0], ql, &huff[0], &huff[1], &prev[0]);
+            tg_jpeg_block(&o, blk[1], qc, &huff[2], &huff[3], &prev[1]);
+            tg_jpeg_block(&o, blk[2], qc, &huff[2], &huff[3], &prev[2]);
+        }
+    }
+    if (o.nbits > 0) {
+        tg_jpeg_bits(&o, 0x7fUL, 8 - o.nbits); /* padded with ones */
+    }
+    tg_jpeg_put_byte(&o, 0xff);
+    tg_jpeg_put_byte(&o, 0xd9);
+    if (fclose(o.f) != 0) {
+        o.failed = 1;
+    }
+    if (o.failed) {
+        remove(path);
+        return 1;
+    }
+    return 0;
+}
+
+/* The square of a picture: its start (top or left), middle or end,
+   made `side` pixels a side at most (never larger than it was). The
+   result in *out (malloc'd, side*side*3) and its side in *out_side. */
+int tg_image_square_cut(const unsigned char *rgb, int w, int h, int where,
+                        int side, unsigned char **out, int *out_side)
+{
+    int edge;
+    int off;
+    const unsigned char *from;
+
+    if (rgb == 0 || w <= 0 || h <= 0 || side <= 0 || out == 0 ||
+        out_side == 0) {
+        return 1;
+    }
+    edge = w < h ? w : h;
+    off = where == 0 ? 0 : where == 2 ? (w > h ? w - edge : h - edge)
+                                      : (w > h ? w - edge : h - edge) / 2;
+    from = w > h ? rgb + (unsigned long)off * 3UL
+                 : rgb + (unsigned long)off * (unsigned long)w * 3UL;
+    if (side > edge) {
+        side = edge;
+    }
+    *out = (unsigned char *)malloc((size_t)side * (size_t)side * 3U);
+    if (*out == 0) {
+        return 1;
+    }
+    if (tg_image_scale_rgb_bilinear_stride(from, edge, edge, w, *out, side,
+                                           side) != 0) {
+        free(*out);
+        *out = 0;
+        return 1;
+    }
+    *out_side = side;
+    return 0;
+}
+#endif /* !TG_NO_GUI */
+
 #if !defined(TG_NO_SELFTEST)
 static unsigned long tg_avatar_self_test_hash(const unsigned char *data,
                                                unsigned long size)
@@ -1624,6 +2087,100 @@ int tg_avatar_self_test(void)
         }
     }
 
+#if !defined(TG_NO_GUI)
+    /* step 10: the JPEG writer. The AC tables hold each of the 162
+       symbols once; a picture written and read back by the decoder is
+       the picture (within what quality 90 loses); the square cut takes
+       the side asked for from the end asked for. */
+    {
+        static tg_jpeg_huff tables[4];
+        static unsigned char pic[64 * 64 * 3];
+        static unsigned char back[64 * 64 * 3];
+        static unsigned char file[16384];
+        unsigned char *cut = 0;
+        unsigned long got;
+        unsigned long err = 0UL;
+        unsigned long worst = 0UL;
+        int side = 0;
+        int x;
+        int y;
+        int sym;
+        FILE *f;
+
+        if (tg_jpeg_tables(tables) != 0) {
+            puts("avatar self-test: jpeg tables");
+            return 1;
+        }
+        for (sym = 0; sym < 256; ++sym) {
+            int want = sym == 0 || sym == 0xf0 ||
+                       ((sym & 15) >= 1 && (sym & 15) <= 10);
+
+            if ((tables[1].size[sym] != 0U) != want ||
+                (tables[3].size[sym] != 0U) != want) {
+                puts("avatar self-test: jpeg ac symbols");
+                return 1;
+            }
+        }
+        for (y = 0; y < 64; ++y) {
+            for (x = 0; x < 64; ++x) {
+                unsigned char *p = pic + (y * 64 + x) * 3;
+
+                p[0] = (unsigned char)(x * 4);
+                p[1] = (unsigned char)(y * 4);
+                p[2] = (unsigned char)(x < 32 ? 200 : 40);
+            }
+        }
+        if (tg_jpeg_write_file("amigram-jpeg-test.tmp", pic, 64, 64, 90) !=
+            0) {
+            puts("avatar self-test: jpeg write");
+            return 1;
+        }
+        f = fopen("amigram-jpeg-test.tmp", "rb");
+        got = f != 0 ? (unsigned long)fread(file, 1, sizeof(file), f) : 0UL;
+        if (f != 0) {
+            fclose(f);
+        }
+        remove("amigram-jpeg-test.tmp");
+        if (got < 600UL || got >= sizeof(file) || file[0] != 0xffU ||
+            file[1] != 0xd8U || file[got - 2] != 0xffU ||
+            file[got - 1] != 0xd9U ||
+            tg_avatar_decode_jpeg(file, got, back, 64, 64) != 0) {
+            puts("avatar self-test: jpeg read back");
+            return 1;
+        }
+        for (x = 0; x < 64 * 64 * 3; ++x) {
+            unsigned long d = pic[x] > back[x]
+                                  ? (unsigned long)(pic[x] - back[x])
+                                  : (unsigned long)(back[x] - pic[x]);
+
+            err += d;
+            if (d > worst) {
+                worst = d;
+            }
+        }
+        if (err / (64UL * 64UL * 3UL) > 3UL || worst > 48UL) {
+            printf("avatar self-test: jpeg error %lu worst %lu\n",
+                   err / (64UL * 64UL * 3UL), worst);
+            return 1;
+        }
+        /* 64 wide, 32 high: the end's square starts at x 32 */
+        if (tg_image_square_cut(pic, 64, 32, 2, 16, &cut, &side) != 0 ||
+            side != 16 || cut == 0 || cut[0] < 120U || cut[2] != 40U) {
+            free(cut);
+            puts("avatar self-test: square cut");
+            return 1;
+        }
+        free(cut);
+        cut = 0;
+        if (tg_image_square_cut(pic, 64, 32, 0, 99, &cut, &side) != 0 ||
+            side != 32 || cut[0] != 0U || cut[2] != 200U) {
+            free(cut);
+            puts("avatar self-test: square cut start");
+            return 1;
+        }
+        free(cut);
+    }
+#endif
     puts("avatar self-test: ok (template 623 bytes, patch h/w, FFD9 tail)");
     return 0;
 }

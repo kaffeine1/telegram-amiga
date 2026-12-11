@@ -14218,21 +14218,144 @@ static void tg_gui_window_key_press(tg_gui_state *state, struct Window *win,
     tg_gui_window_paint(state, backend);
 }
 
-/* My profile...: one's own names and bio as Telegram has them, and a
-   way to change either; what Telegram says goes on the status line. */
+static int tg_gui_window_choice_dialog(tg_gui_amiga_ctx *ctx,
+                                       const char *title, const char *info,
+                                       const char *const *labels, int count,
+                                       int current);
+
+/* A refusal of a profile change on the status line: Telegram's reason
+   as it gave it. */
+static void tg_gui_window_profile_refused(tg_gui_state *state, int rc,
+                                          const char *why)
+{
+    if (rc == 1 && why != 0 && why[0] != '\0') {
+        tg_locale_format(state->status, sizeof(state->status),
+                         TG_STR(MSG_ST_TELEGRAM_REFUSED_48S), why);
+    } else {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+    }
+}
+
+/* Picture... of My profile: a picture from disk, read through the
+   datatypes, cut square at the part chosen, made 640 pixels a side at
+   most (512 on a 68k) and sent as a JPEG written in data/. */
+static void tg_gui_window_profile_picture(tg_gui_state *state,
+                                          tg_gui_amiga_ctx *ctx,
+                                          tg_gui_backend *backend)
+{
+    static char path[TG_NOTIFY_SOUND_MAX];
+    static const char out_path[] = "data/telegram-profile.jpg";
+    struct EasyStruct es;
+    unsigned char *rgb = 0;
+    unsigned char *cut = 0;
+    LONG r;
+    int w = 0;
+    int h = 0;
+    int side = 0;
+    int where = 1;
+    int rc;
+
+    if (!tg_gui_window_pick_file(state, ctx->window,
+                                 TG_STR(MSG_W_A_PICTURE_OF_YOU), path,
+                                 sizeof(path))) {
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_PREPARING_THE_PICTURE));
+    tg_gui_window_paint(state, backend);
+    rc = tg_image_dt_decode_rgb(path, 0xffffffUL, &rgb, &w, &h);
+    if (rc != 0 || rgb == 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           rc == TG_IMAGE_DT_NO_MEMORY
+                               ? TG_STR(MSG_ST_NOT_ENOUGH_MEMORY)
+                               : TG_STR(MSG_ST_NO_DATATYPE_READS_IT));
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    if (w != h) {
+        es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+        es.es_Flags = 0UL;
+        es.es_Title = (APTR)TG_STR(MSG_RQ_MY_PROFILE);
+        es.es_TextFormat = (APTR)TG_STR(MSG_W_CUT_SQUARE);
+        es.es_GadgetFormat =
+            (APTR)(w > h ? TG_STR(MSG_RQ_LEFT_MIDDLE_RIGHT_CANCEL)
+                         : TG_STR(MSG_RQ_TOP_MIDDLE_BOTTOM_CANCEL));
+        r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+        if (r == 0L) {
+            free(rgb);
+            tg_gui_window_copy(state->status, sizeof(state->status), "");
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        where = (int)r - 1;
+    }
+#if defined(__m68k__)
+    rc = tg_image_square_cut(rgb, w, h, where, 512, &cut, &side);
+#else
+    rc = tg_image_square_cut(rgb, w, h, where, 640, &cut, &side);
+#endif
+    free(rgb);
+    if (rc != 0 || tg_jpeg_write_file(out_path, cut, side, side, 87) != 0) {
+        free(cut);
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_NOT_ENOUGH_MEMORY));
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    free(cut);
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_SENDING_THE_PICTURE));
+    tg_gui_window_paint(state, backend);
+    rc = tg_gui_session_profile_photo(out_path, stdout);
+    remove(out_path);
+    if (rc == 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_PICTURE_CHANGED));
+    } else if (rc == 7) {
+        tg_locale_format(state->status, sizeof(state->status),
+                         TG_STR(MSG_ST_NOT_A_PICTURE_S),
+                         tg_gui_session_last_transfer_error());
+    } else {
+        const char *e = tg_gui_session_last_transfer_error();
+
+        tg_gui_window_profile_refused(state, e != 0 && e[0] != '\0' ? 1 : 2,
+                                      e);
+    }
+    tg_gui_window_paint(state, backend);
+}
+
+/* My profile...: one's own names, bio, username, birthday and personal
+   channel as Telegram has them; Change... picks one of them (or the
+   colour of the name) to change, Picture... sends a new picture. What
+   Telegram says goes on the status line. */
 static void tg_gui_window_profile(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
                                   tg_gui_backend *backend)
 {
     static char first[96];
     static char last[96];
     static char about[256];
-    static char body[640];
+    static char body[960];
+    static char more[320];
     static char shown_about[300];
     static char shown_first[200];
     static char shown_last[200];
+    static char user[48];
+    static char shown_user[96];
+    static char birthday[24];
+    static char channel[TG_GUI_NAME_MAX];
+    static char shown_channel[TG_GUI_NAME_MAX * 2];
+    static char field[64];
+    static char why[64];
+    static unsigned long chan_index[15];
+    const char *labels[16];
+    const struct tg_mtproto_profile_more *pm;
     struct EasyStruct es;
     LONG r;
     int rc;
+    int k;
+    int n;
 
     if (state->mode != TG_GUI_MODE_CHAT || !tg_gui_session_is_open()) {
         return;
@@ -14247,22 +14370,82 @@ static void tg_gui_window_profile(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
         tg_gui_window_paint(state, backend);
         return;
     }
+    pm = tg_gui_session_profile_more();
     tg_gui_window_copy(state->status, sizeof(state->status), "");
     tg_gui_window_paint(state, backend);
+    if (pm->username[0] != '\0') {
+        sprintf(user, "@%.38s", pm->username);
+    } else {
+        tg_gui_window_copy(user, sizeof(user), TG_STR(MSG_W_PROFILE_NONE));
+    }
+    if (!pm->birthday_known) {
+        tg_gui_window_copy(birthday, sizeof(birthday),
+                           TG_STR(MSG_W_PROFILE_UNREAD));
+    } else if (pm->day == 0) {
+        tg_gui_window_copy(birthday, sizeof(birthday),
+                           TG_STR(MSG_W_PROFILE_NONE));
+    } else if (pm->year != 0) {
+        sprintf(birthday, "%d/%d/%d", pm->day, pm->month, pm->year);
+    } else {
+        sprintf(birthday, "%d/%d", pm->day, pm->month);
+    }
+    if (!pm->channel_known) {
+        tg_gui_window_copy(channel, sizeof(channel),
+                           TG_STR(MSG_W_PROFILE_UNREAD));
+    } else if (pm->channel_hi == 0UL && pm->channel_lo == 0UL) {
+        tg_gui_window_copy(channel, sizeof(channel),
+                           TG_STR(MSG_W_PROFILE_NONE));
+    } else {
+        tg_gui_window_copy(channel, sizeof(channel),
+                           TG_STR(MSG_W_PROFILE_OTHER_CHANNEL));
+        for (k = 0; k < state->chat_count; ++k) {
+            if (state->chats[k].peer_id_hi == pm->channel_hi &&
+                state->chats[k].peer_id_lo == pm->channel_lo) {
+                tg_gui_window_copy(channel, sizeof(channel),
+                                   state->chats[k].name);
+                break;
+            }
+        }
+    }
     /* every text through the helper: a '%' in a name too is doubled */
     tg_gui_requester_text(shown_first, sizeof(shown_first), first, 1);
     tg_gui_requester_text(shown_last, sizeof(shown_last), last, 1);
     tg_gui_requester_text(shown_about, sizeof(shown_about), about, 4);
+    tg_gui_requester_text(shown_user, sizeof(shown_user), user, 1);
+    tg_gui_requester_text(shown_channel, sizeof(shown_channel), channel, 1);
     tg_locale_format(body, sizeof(body), TG_STR(MSG_W_PROFILE_NAME_S_S_BIO_S),
                      shown_first, shown_last, shown_about);
+    tg_locale_format(more, sizeof(more), TG_STR(MSG_W_PROFILE_MORE_S_S_S),
+                     shown_user, birthday, shown_channel);
+    if (strlen(body) + strlen(more) + 2U < sizeof(body)) {
+        strcat(body, "\n");
+        strcat(body, more);
+    }
     es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
     es.es_Flags = 0UL;
     /* APTR: the fields are STRPTR on some systems, UBYTE * on others. */
     es.es_Title = (APTR)TG_STR(MSG_RQ_MY_PROFILE);
     es.es_TextFormat = (APTR)body;
-    es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_NAME_BIO_CLOSE);
+    es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_CHANGE_PICTURE_CLOSE);
     r = tg_gui_amiga_easyreq_args(ctx->window, &es);
-    if (r == 1L) {
+    if (r == 2L) {
+        tg_gui_window_profile_picture(state, ctx, backend);
+        return;
+    }
+    if (r != 1L) {
+        return;
+    }
+    labels[0] = TG_STR(MSG_W_PF_NAME);
+    labels[1] = TG_STR(MSG_W_PF_BIO);
+    labels[2] = TG_STR(MSG_W_PF_USERNAME);
+    labels[3] = TG_STR(MSG_W_PF_BIRTHDAY);
+    labels[4] = TG_STR(MSG_W_PF_CHANNEL);
+    labels[5] = TG_STR(MSG_W_PF_COLOR);
+    k = tg_gui_window_choice_dialog(ctx, TG_STR(MSG_RQ_MY_PROFILE),
+                                    TG_STR(MSG_W_WHAT_TO_CHANGE), labels, 6,
+                                    -1);
+    why[0] = '\0';
+    if (k == 0) {
         if (!tg_gui_window_text_dialog(ctx, ctx->window,
                                        TG_STR(MSG_RQ_MY_PROFILE),
                                        TG_STR(MSG_W_YOUR_NAME_AS_OTHERS_SEE),
@@ -14279,7 +14462,10 @@ static void tg_gui_window_profile(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
             return;
         }
         rc = tg_gui_session_set_profile(first, last, 0, stdout);
-    } else if (r == 2L) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           rc == 0 ? TG_STR(MSG_ST_PROFILE_CHANGED)
+                                   : TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+    } else if (k == 1) {
         if (!tg_gui_window_text_dialog(ctx, ctx->window,
                                        TG_STR(MSG_RQ_MY_PROFILE),
                                        TG_STR(MSG_W_A_FEW_WORDS_ABOUT_YOU),
@@ -14289,13 +14475,140 @@ static void tg_gui_window_profile(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
             return;
         }
         rc = tg_gui_session_set_profile(0, 0, about, stdout);
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           rc == 0 ? TG_STR(MSG_ST_PROFILE_CHANGED)
+                           : rc == 3 ? TG_STR(MSG_ST_THE_BIO_IS_TOO_LONG)
+                                     : TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+    } else if (k == 2) {
+        tg_gui_window_copy(field, sizeof(field), pm->username);
+        if (!tg_gui_window_text_dialog(ctx, ctx->window,
+                                       TG_STR(MSG_RQ_MY_PROFILE),
+                                       TG_STR(MSG_W_USERNAME_INFO),
+                                       TG_STR(MSG_W_PF_USERNAME),
+                                       TG_STR(MSG_W_CHANGE), field, 33UL)) {
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        rc = tg_gui_session_profile_change(TG_GUI_PROFILE_USERNAME, 0UL, 0, 0,
+                                           field[0] == '@' ? field + 1
+                                                           : field,
+                                           why, sizeof(why), stdout);
+        if (rc == 0 || strcmp(why, "USERNAME_NOT_MODIFIED") == 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_USERNAME_CHANGED));
+        } else if (strcmp(why, "USERNAME_OCCUPIED") == 0 ||
+                   strcmp(why, "USERNAME_PURCHASE_AVAILABLE") == 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_USERNAME_TAKEN));
+        } else if (strcmp(why, "USERNAME_INVALID") == 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_USERNAME_INVALID));
+        } else {
+            tg_gui_window_profile_refused(state, rc, why);
+        }
+    } else if (k == 3) {
+        int d = 0;
+        int m = 0;
+        int y = 0;
+
+        tg_gui_window_copy(field, sizeof(field),
+                           pm->birthday_known && pm->day != 0 ? birthday
+                                                              : "");
+        if (!tg_gui_window_text_dialog(ctx, ctx->window,
+                                       TG_STR(MSG_RQ_MY_PROFILE),
+                                       TG_STR(MSG_W_BIRTHDAY_INFO),
+                                       TG_STR(MSG_W_BIRTHDAY_FIELD),
+                                       TG_STR(MSG_W_CHANGE), field, 16UL)) {
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        n = field[0] == '\0' ? 0 : sscanf(field, "%d/%d/%d", &d, &m, &y);
+        if (field[0] != '\0' &&
+            (n < 2 || d < 1 || d > 31 || m < 1 || m > 12 ||
+             (n == 3 && (y < 1900 || y > 2100)))) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_BIRTHDAY_INVALID));
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        rc = tg_gui_session_profile_change(
+            TG_GUI_PROFILE_BIRTHDAY, (unsigned long)d, m, n == 3 ? y : 0, 0,
+            why, sizeof(why), stdout);
+        if (rc == 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_BIRTHDAY_CHANGED));
+        } else if (strcmp(why, "BIRTHDAY_INVALID") == 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_BIRTHDAY_INVALID));
+        } else {
+            tg_gui_window_profile_refused(state, rc, why);
+        }
+    } else if (k == 4) {
+        /* the channels of the list this account may change */
+        labels[0] = TG_STR(MSG_W_PROFILE_NONE);
+        n = 0;
+        for (k = 0; k < state->chat_count && n < 15; ++k) {
+            int ce = state->chats[k].index != 0UL
+                         ? tg_gui_session_chat_can_edit(
+                               state->chats[k].index, 0, 0UL)
+                         : 0;
+
+            if (ce == 2 || ce == 4) { /* a channel, or one never asked */
+                chan_index[n] = state->chats[k].index;
+                labels[n + 1] = state->chats[k].name;
+                ++n;
+            }
+        }
+        if (n == 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_NO_CHANNEL_OF_YOURS));
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        k = tg_gui_window_choice_dialog(ctx, TG_STR(MSG_RQ_MY_PROFILE),
+                                        TG_STR(MSG_W_CHANNEL_INFO), labels,
+                                        n + 1, -1);
+        if (k < 0) {
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        rc = tg_gui_session_profile_change(
+            TG_GUI_PROFILE_CHANNEL, k == 0 ? 0UL : chan_index[k - 1], 0, 0,
+            0, why, sizeof(why), stdout);
+        if (rc == 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_CHANNEL_CHANGED));
+        } else {
+            tg_gui_window_profile_refused(state, rc, why);
+        }
+    } else if (k == 5) {
+        labels[0] = TG_STR(MSG_W_COL_RED);
+        labels[1] = TG_STR(MSG_W_COL_ORANGE);
+        labels[2] = TG_STR(MSG_W_COL_VIOLET);
+        labels[3] = TG_STR(MSG_W_COL_GREEN);
+        labels[4] = TG_STR(MSG_W_COL_CYAN);
+        labels[5] = TG_STR(MSG_W_COL_BLUE);
+        labels[6] = TG_STR(MSG_W_COL_PINK);
+        k = tg_gui_window_choice_dialog(ctx, TG_STR(MSG_RQ_MY_PROFILE),
+                                        TG_STR(MSG_W_COLOR_INFO), labels, 7,
+                                        -1);
+        if (k < 0) {
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        rc = tg_gui_session_profile_change(TG_GUI_PROFILE_COLOR,
+                                           (unsigned long)k, 0, 0, 0, why,
+                                           sizeof(why), stdout);
+        if (rc == 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_COLOR_CHANGED));
+        } else {
+            tg_gui_window_profile_refused(state, rc, why);
+        }
     } else {
+        tg_gui_window_paint(state, backend);
         return;
     }
-    tg_gui_window_copy(state->status, sizeof(state->status),
-                       rc == 0 ? TG_STR(MSG_ST_PROFILE_CHANGED)
-                       : rc == 3 ? TG_STR(MSG_ST_THE_BIO_IS_TOO_LONG)
-                                 : TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
     tg_gui_window_paint(state, backend);
 }
 

@@ -776,6 +776,11 @@ Chats
   starts, before it shows any chat. It locks the window only: it does
   not encrypt your files. Forgotten, delete data/telegram-passcode.txt.
   In the window only.
+- Amigram > My profile... shows your names, bio, username, birthday
+  and personal channel. Change... changes one of them, or the colour of
+  your name. Picture... sends a new picture of you: any picture your
+  datatypes read; one that is not square asks which part to keep. In
+  the window only.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1293,6 +1298,11 @@ Chat
   ad Amigram un tuo codice a ogni avvio, prima di mostrare le chat.
   Blocca solo la finestra: non cifra i tuoi file. Se lo dimentichi,
   cancella data/telegram-passcode.txt. Solo nella finestra.
+- Amigram > Il mio profilo... mostra nomi, biografia, nome utente,
+  compleanno e canale personale. Cambia... ne cambia uno, o il colore
+  del tuo nome. Immagine... manda una tua nuova immagine: qualsiasi
+  immagine leggano i tuoi datatype; se non e' quadrata chiede quale
+  parte tenere. Solo nella finestra.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.

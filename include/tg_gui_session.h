@@ -1100,6 +1100,17 @@ int tg_gui_session_chat_edit(unsigned long peer_index, int what,
                              unsigned long why_size, FILE *stream);
 int tg_gui_session_chat_photo(unsigned long peer_index, const char *path,
                               FILE *stream);
+/* 0.9 step 10: one's own profile beyond names and bio (read with
+   tg_gui_session_profile), one field changed, a new picture. */
+const struct tg_mtproto_profile_more *tg_gui_session_profile_more(void);
+#define TG_GUI_PROFILE_USERNAME 1
+#define TG_GUI_PROFILE_BIRTHDAY 2
+#define TG_GUI_PROFILE_CHANNEL 3
+#define TG_GUI_PROFILE_COLOR 4
+int tg_gui_session_profile_change(int what, unsigned long a, int b, int c,
+                                  const char *text, char *why,
+                                  unsigned long why_size, FILE *stream);
+int tg_gui_session_profile_photo(const char *path, FILE *stream);
 /* 0.9: the role of the k-th row of a members list (owner, admin,
    restricted, removed), Latin-1; "" for a plain member or another list. */
 const char *tg_gui_session_search_role(int k);

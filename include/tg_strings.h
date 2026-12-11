@@ -1313,6 +1313,12 @@
 #define MSG_RQ_PASSCODE_STR "Passcode"
 #define MSG_RQ_PASSCODE_BUTTONS 725
 #define MSG_RQ_PASSCODE_BUTTONS_STR "Change...|Take away|Cancel"
+#define MSG_RQ_CHANGE_PICTURE_CLOSE 726
+#define MSG_RQ_CHANGE_PICTURE_CLOSE_STR "Change...|Picture...|Close"
+#define MSG_RQ_LEFT_MIDDLE_RIGHT_CANCEL 727
+#define MSG_RQ_LEFT_MIDDLE_RIGHT_CANCEL_STR "Left|Middle|Right|Cancel"
+#define MSG_RQ_TOP_MIDDLE_BOTTOM_CANCEL 728
+#define MSG_RQ_TOP_MIDDLE_BOTTOM_CANCEL_STR "Top|Middle|Bottom|Cancel"
 #define MSG_ABOUT_TITLE 800
 #define MSG_ABOUT_TITLE_STR "About Amigram"
 #define MSG_ABOUT_BODY 801
@@ -2041,6 +2047,56 @@
 #define MSG_W_UNLOCK_WRONG_STR "Wrong passcode. Try again:"
 #define MSG_W_UNLOCK_OPEN 1256
 #define MSG_W_UNLOCK_OPEN_STR "Open"
+#define MSG_W_PROFILE_MORE_S_S_S 1257
+#define MSG_W_PROFILE_MORE_S_S_S_STR "Username: %s\nBirthday: %s\nPersonal channel: %s"
+#define MSG_W_PROFILE_NONE 1258
+#define MSG_W_PROFILE_NONE_STR "none"
+#define MSG_W_PROFILE_UNREAD 1259
+#define MSG_W_PROFILE_UNREAD_STR "not read"
+#define MSG_W_PROFILE_OTHER_CHANNEL 1260
+#define MSG_W_PROFILE_OTHER_CHANNEL_STR "a channel not in the list"
+#define MSG_W_WHAT_TO_CHANGE 1261
+#define MSG_W_WHAT_TO_CHANGE_STR "What to change in your profile:"
+#define MSG_W_PF_NAME 1262
+#define MSG_W_PF_NAME_STR "Name"
+#define MSG_W_PF_BIO 1263
+#define MSG_W_PF_BIO_STR "Bio"
+#define MSG_W_PF_USERNAME 1264
+#define MSG_W_PF_USERNAME_STR "Username"
+#define MSG_W_PF_BIRTHDAY 1265
+#define MSG_W_PF_BIRTHDAY_STR "Birthday"
+#define MSG_W_PF_CHANNEL 1266
+#define MSG_W_PF_CHANNEL_STR "Personal channel"
+#define MSG_W_PF_COLOR 1267
+#define MSG_W_PF_COLOR_STR "Name colour"
+#define MSG_W_USERNAME_INFO 1268
+#define MSG_W_USERNAME_INFO_STR "Others find you as @name: 5 to 32 letters, digits or _. Empty takes it away."
+#define MSG_W_BIRTHDAY_INFO 1269
+#define MSG_W_BIRTHDAY_INFO_STR "Day/month, or day/month/year (e.g. 9/4/1987). Empty takes it away."
+#define MSG_W_BIRTHDAY_FIELD 1270
+#define MSG_W_BIRTHDAY_FIELD_STR "Date"
+#define MSG_W_CHANNEL_INFO 1271
+#define MSG_W_CHANNEL_INFO_STR "The channel shown on your profile: one of yours, public."
+#define MSG_W_COLOR_INFO 1272
+#define MSG_W_COLOR_INFO_STR "The colour of your name in groups and replies:"
+#define MSG_W_COL_RED 1273
+#define MSG_W_COL_RED_STR "Red"
+#define MSG_W_COL_ORANGE 1274
+#define MSG_W_COL_ORANGE_STR "Orange"
+#define MSG_W_COL_VIOLET 1275
+#define MSG_W_COL_VIOLET_STR "Violet"
+#define MSG_W_COL_GREEN 1276
+#define MSG_W_COL_GREEN_STR "Green"
+#define MSG_W_COL_CYAN 1277
+#define MSG_W_COL_CYAN_STR "Cyan"
+#define MSG_W_COL_BLUE 1278
+#define MSG_W_COL_BLUE_STR "Blue"
+#define MSG_W_COL_PINK 1279
+#define MSG_W_COL_PINK_STR "Pink"
+#define MSG_W_A_PICTURE_OF_YOU 1280
+#define MSG_W_A_PICTURE_OF_YOU_STR "A picture of you"
+#define MSG_W_CUT_SQUARE 1281
+#define MSG_W_CUT_SQUARE_STR "The picture is cut square. Which part to keep?"
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301
@@ -4009,8 +4065,30 @@
 #define MSG_ST_PASSCODE_MISMATCH_STR "The two passcodes differ: nothing changed."
 #define MSG_ST_PASSCODE_NOT_SAVED 4089
 #define MSG_ST_PASSCODE_NOT_SAVED_STR "Could not write data/telegram-passcode.txt."
+#define MSG_ST_PREPARING_THE_PICTURE 4090
+#define MSG_ST_PREPARING_THE_PICTURE_STR "Preparing the picture..."
+#define MSG_ST_NO_DATATYPE_READS_IT 4091
+#define MSG_ST_NO_DATATYPE_READS_IT_STR "No datatype could read that picture"
+#define MSG_ST_USERNAME_TAKEN 4092
+#define MSG_ST_USERNAME_TAKEN_STR "That username is taken"
+#define MSG_ST_USERNAME_INVALID 4093
+#define MSG_ST_USERNAME_INVALID_STR "Not a valid username"
+#define MSG_ST_USERNAME_CHANGED 4094
+#define MSG_ST_USERNAME_CHANGED_STR "Username changed"
+#define MSG_ST_BIRTHDAY_CHANGED 4095
+#define MSG_ST_BIRTHDAY_CHANGED_STR "Birthday changed"
+#define MSG_ST_BIRTHDAY_INVALID 4096
+#define MSG_ST_BIRTHDAY_INVALID_STR "Not a valid date"
+#define MSG_ST_CHANNEL_CHANGED 4097
+#define MSG_ST_CHANNEL_CHANGED_STR "Personal channel changed"
+#define MSG_ST_COLOR_CHANGED 4098
+#define MSG_ST_COLOR_CHANGED_STR "Name colour changed"
+#define MSG_ST_NO_CHANNEL_OF_YOURS 4099
+#define MSG_ST_NO_CHANNEL_OF_YOURS_STR "No channel of yours in the list"
+#define MSG_ST_NOT_ENOUGH_MEMORY 4100
+#define MSG_ST_NOT_ENOUGH_MEMORY_STR "Not enough memory for that picture"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4089
+#define TG_STRINGS_ID_MAX 4100
 
 #endif

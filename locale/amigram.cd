@@ -1386,6 +1386,12 @@ MSG_RQ_PASSCODE (724//)
 Passcode
 MSG_RQ_PASSCODE_BUTTONS (725//)
 Change...|Take away|Cancel
+MSG_RQ_CHANGE_PICTURE_CLOSE (726//)
+Change...|Picture...|Close
+MSG_RQ_LEFT_MIDDLE_RIGHT_CANCEL (727//)
+Left|Middle|Right|Cancel
+MSG_RQ_TOP_MIDDLE_BOTTOM_CANCEL (728//)
+Top|Middle|Bottom|Cancel
 ; --- About, Support and Help (800-849) --------------------------------------
 MSG_ABOUT_TITLE (800//)
 About Amigram
@@ -2195,6 +2201,58 @@ MSG_W_UNLOCK_WRONG (1255//)
 Wrong passcode. Try again:
 MSG_W_UNLOCK_OPEN (1256//)
 Open
+MSG_W_PROFILE_MORE_S_S_S (1257//)
+Username: %s\n\
+Birthday: %s\n\
+Personal channel: %s
+MSG_W_PROFILE_NONE (1258//)
+none
+MSG_W_PROFILE_UNREAD (1259//)
+not read
+MSG_W_PROFILE_OTHER_CHANNEL (1260//)
+a channel not in the list
+MSG_W_WHAT_TO_CHANGE (1261//)
+What to change in your profile:
+MSG_W_PF_NAME (1262//)
+Name
+MSG_W_PF_BIO (1263//)
+Bio
+MSG_W_PF_USERNAME (1264//)
+Username
+MSG_W_PF_BIRTHDAY (1265//)
+Birthday
+MSG_W_PF_CHANNEL (1266//)
+Personal channel
+MSG_W_PF_COLOR (1267//)
+Name colour
+MSG_W_USERNAME_INFO (1268//)
+Others find you as @name: 5 to 32 letters, digits or _. Empty takes it away.
+MSG_W_BIRTHDAY_INFO (1269//)
+Day/month, or day/month/year (e.g. 9/4/1987). Empty takes it away.
+MSG_W_BIRTHDAY_FIELD (1270//)
+Date
+MSG_W_CHANNEL_INFO (1271//)
+The channel shown on your profile: one of yours, public.
+MSG_W_COLOR_INFO (1272//)
+The colour of your name in groups and replies:
+MSG_W_COL_RED (1273//)
+Red
+MSG_W_COL_ORANGE (1274//)
+Orange
+MSG_W_COL_VIOLET (1275//)
+Violet
+MSG_W_COL_GREEN (1276//)
+Green
+MSG_W_COL_CYAN (1277//)
+Cyan
+MSG_W_COL_BLUE (1278//)
+Blue
+MSG_W_COL_PINK (1279//)
+Pink
+MSG_W_A_PICTURE_OF_YOU (1280//)
+A picture of you
+MSG_W_CUT_SQUARE (1281//)
+The picture is cut square. Which part to keep?
 ; --- painted texts (1300-1599) ---------------------------------------------
 MSG_G_CHOOSE_DESTINATION (1300//)
 Choose destination...
@@ -4198,3 +4256,25 @@ MSG_ST_PASSCODE_MISMATCH (4088//)
 The two passcodes differ: nothing changed.
 MSG_ST_PASSCODE_NOT_SAVED (4089//)
 Could not write data/telegram-passcode.txt.
+MSG_ST_PREPARING_THE_PICTURE (4090//)
+Preparing the picture...
+MSG_ST_NO_DATATYPE_READS_IT (4091//)
+No datatype could read that picture
+MSG_ST_USERNAME_TAKEN (4092//)
+That username is taken
+MSG_ST_USERNAME_INVALID (4093//)
+Not a valid username
+MSG_ST_USERNAME_CHANGED (4094//)
+Username changed
+MSG_ST_BIRTHDAY_CHANGED (4095//)
+Birthday changed
+MSG_ST_BIRTHDAY_INVALID (4096//)
+Not a valid date
+MSG_ST_CHANNEL_CHANGED (4097//)
+Personal channel changed
+MSG_ST_COLOR_CHANGED (4098//)
+Name colour changed
+MSG_ST_NO_CHANNEL_OF_YOURS (4099//)
+No channel of yours in the list
+MSG_ST_NOT_ENOUGH_MEMORY (4100//)
+Not enough memory for that picture

@@ -1486,6 +1486,41 @@ tg_mtproto_tl_status tg_mtproto_build_update_password(
 tg_mtproto_tl_status tg_mtproto_build_confirm_password_email(
     tg_mtproto_tl_writer *writer, const char *code);
 
+/* 0.9 step 10: one's own profile. What users.getFullUser(self) says
+   beyond names and bio: the username, the birthday and the personal
+   channel. The walk through userFull stops at a field too involved to
+   step over (stories, a wallpaper, the business fields): then the
+   birthday and the channel stay unknown. */
+typedef struct tg_mtproto_profile_more {
+    char username[40];
+    int birthday_known;          /* the walk reached the birthday */
+    int day, month, year;        /* day 0: none; year 0: not given */
+    int channel_known;
+    unsigned long channel_hi, channel_lo; /* 0: none */
+    unsigned long channel_message;
+} tg_mtproto_profile_more;
+/* 1 = read (birthday_known says how far), -1 = not a userFull. */
+int tg_mtproto_parse_own_more(unsigned long constructor,
+                              const unsigned char *body, unsigned long length,
+                              tg_mtproto_profile_more *out);
+tg_mtproto_tl_status tg_mtproto_build_update_username(
+    tg_mtproto_tl_writer *writer, const char *username);
+/* day 0 takes the birthday away; year 0 leaves the year out */
+tg_mtproto_tl_status tg_mtproto_build_update_birthday(
+    tg_mtproto_tl_writer *writer, int day, int month, int year);
+/* id 0 and hash 0: no personal channel */
+tg_mtproto_tl_status tg_mtproto_build_update_personal_channel(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo);
+/* the colour of the name (0..6 the basic ones) */
+tg_mtproto_tl_status tg_mtproto_build_update_color(
+    tg_mtproto_tl_writer *writer, unsigned long color);
+/* photos.uploadProfilePhoto with an uploaded file */
+tg_mtproto_tl_status tg_mtproto_build_upload_profile_photo(
+    tg_mtproto_tl_writer *writer, unsigned long file_id_hi,
+    unsigned long file_id_lo, unsigned long file_parts,
+    const char *file_name);
+
 /* 1 when anything was read; id is the chat's. */
 int tg_mtproto_parse_chat_settings(const unsigned char *body,
                                    unsigned long body_length,

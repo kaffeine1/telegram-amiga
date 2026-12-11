@@ -14898,6 +14898,9 @@ static int tg_profile_soft_fail = 0;
 
 /* Reads the names and the bio (UTF-8). 0 = read, 2 = failed
    (tg_profile_soft_fail: the connection is to be opened again). */
+#if !defined(TG_NO_GUI)
+static tg_mtproto_profile_more tg_profile_more_last; /* 0.9 step 10 */
+#endif
 static int tg_mtproto_profile_fetch_on_context(
     const char *host, const char *port, const char *api_id,
     const char *auth_file, const char *dc_id_text,
@@ -14937,6 +14940,12 @@ static int tg_mtproto_profile_fetch_on_context(
                                       about_size)) {
         return 2;
     }
+#if !defined(TG_NO_GUI)
+    (void)tg_mtproto_parse_own_more(result.result_constructor,
+                                    result.result_body,
+                                    result.result_body_length,
+                                    &tg_profile_more_last);
+#endif
     return 0;
 }
 
@@ -38854,6 +38863,14 @@ int tg_gui_session_set_profile(const char *first, const char *last,
     tg_gui_log(rc == 0 ? "profile: changed" : "profile: not changed");
     return rc;
 }
+
+/* Public, 0.9 step 10: what the last read of the profile learnt beyond
+   names and bio (username, birthday, personal channel). */
+const struct tg_mtproto_profile_more *tg_gui_session_profile_more(void)
+{
+    return &tg_profile_more_last;
+}
+
 #endif /* !TG_NO_GUI */
 
 /* Public: the account's contacts in the online picker's place, by name,
@@ -46044,6 +46061,7 @@ typedef struct tg_gui_ul_state {
     int album; /* the photo is kept for an album: uploadMedia, no sendMedia */
     int doc_album; /* ...a file, for an album of files */
     int chat_photo; /* 0.9: a group's new picture, editPhoto, no message */
+    int profile_photo; /* 0.9: one's own picture, uploadProfilePhoto */
     int batch; /* one of several picked together: the batch's chat */
     int part_retry;
     /* the link failed (the window dropped or a part went unanswered) and
@@ -46901,15 +46919,16 @@ static int tg_mtproto_upload_begin(const tg_mtproto_file_ctx *fc,
 
     TG_XFER_RESET();
 
+    /* 5 = one's own profile picture: no chat */
     if (fc == 0 || stream == 0 || path == 0 || path[0] == '\0' ||
-        fc->peer_index == 0 || fc->peer_index[0] == '\0' ||
-        tg_gui_ul.active) {
+        fc->peer_index == 0 ||
+        (fc->peer_index[0] == '\0' && as_photo != 5) || tg_gui_ul.active) {
         return 1;
     }
 #if !defined(TG_NO_GUI)
     /* 2 = a photo for the batch's album, 3 = a file of the batch sent
        alone, 4 = a file for the batch's album of files */
-    if (as_photo >= 2 &&
+    if (as_photo >= 2 && as_photo <= 4 &&
         (!tg_gui_batch.open ||
          ((as_photo == 2 || as_photo == 4) &&
           tg_gui_batch.count >= TG_MTPROTO_ALBUM_MAX))) {
@@ -46917,10 +46936,12 @@ static int tg_mtproto_upload_begin(const tg_mtproto_file_ctx *fc,
     }
 #endif
     memset(&tg_gui_ul, 0, sizeof(tg_gui_ul));
-    tg_gui_ul.requested_photo = as_photo == 1 || as_photo == 2;
+    tg_gui_ul.requested_photo = as_photo == 1 || as_photo == 2 ||
+                                as_photo == 5;
     tg_gui_ul.album = as_photo == 2 || as_photo == 4;
     tg_gui_ul.doc_album = as_photo == 4;
-    tg_gui_ul.batch = as_photo >= 2;
+    tg_gui_ul.batch = as_photo >= 2 && as_photo <= 4;
+    tg_gui_ul.profile_photo = as_photo == 5;
     tg_gui_ul.fc = *fc;
     for (n = 0UL; fc->peer_index[n] != '\0' &&
                   n + 1UL < sizeof(tg_gui_ul.peer_index_copy); ++n) {
@@ -47005,7 +47026,8 @@ static int tg_mtproto_upload_begin(const tg_mtproto_file_ctx *fc,
         tg_gui_ul.hah = tg_gui_batch.hah;
     } else
 #endif
-    if (tg_mtproto_load_peer_cache_peer(
+    if (!tg_gui_ul.profile_photo &&
+        tg_mtproto_load_peer_cache_peer(
             tg_gui_ul.fc.peer_cache_file,
             tg_gui_ul.fc.peer_index, &tg_gui_ul.pc, &tg_gui_ul.ph,
             &tg_gui_ul.pl, &tg_gui_ul.ahh,
@@ -47217,6 +47239,28 @@ static int tg_mtproto_upload_step(void)
         rand_hi = tg_mtproto_read_u32_le(rnd + 4U);
         tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
 #if !defined(TG_NO_GUI)
+        if (tg_gui_ul.profile_photo) {
+            /* the parts become this account's own picture */
+            if (tg_mtproto_build_upload_profile_photo(
+                    &writer, tg_gui_ul.file_id_hi, tg_gui_ul.file_id_lo,
+                    tg_gui_ul.parts, tg_gui_ul.name) != TG_MTPROTO_TL_OK) {
+                return 0; /* rc 1 */
+            }
+            memset(&result, 0, sizeof(result));
+            if (tg_mtproto_send_saved_query_on_context(
+                    tg_gui_ul.fc.host, tg_gui_ul.fc.port,
+                    tg_gui_ul.fc.api_id, tg_gui_ul.fc.auth_file,
+                    tg_gui_ul.fc.dc_id_text, tg_gui_ul.fc.context,
+                    query, writer.length, &result, tg_gui_ul.quiet,
+                    "mtproto photos.uploadProfilePhoto", 600U) != 0 ||
+                result.result_constructor ==
+                    TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
+                tg_mtproto_keep_rpc_error(&result); /* why, for the window */
+                return 0; /* rc 1 */
+            }
+            tg_gui_ul.rc = 0;
+            return 0;
+        }
         if (tg_gui_ul.chat_photo) {
             /* the parts become the group's or channel's picture */
             if (tg_mtproto_build_chat_edit_photo(
@@ -49383,6 +49427,97 @@ int tg_gui_session_chat_photo(unsigned long peer_index, const char *path,
     if (rc == 0) {
         tg_gui_session_reload_chats();
     }
+    return rc;
+}
+
+/* Public, 0.9 step 10: one field of the profile changed. what:
+   TG_GUI_PROFILE_USERNAME (text, "" takes it away), _BIRTHDAY (a day, b
+   month, c year or 0; a 0 takes it away), _CHANNEL (a = the channel's
+   cache index, 0 none), _COLOR (a = 0..6). 0 = done, 1 = refused (why
+   holds Telegram's reason), 2 = failed. */
+int tg_gui_session_profile_change(int what, unsigned long a, int b, int c,
+                                  const char *text, char *why,
+                                  unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[128];
+    char index_text[24];
+    unsigned long pc = 0UL, ph = 0UL, pl = 0UL, ahh = 0UL, ahl = 0UL;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_status st = TG_MTPROTO_TL_INVALID_ARGUMENT;
+    unsigned long prev_timeout;
+    FILE *quiet;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (what == TG_GUI_PROFILE_CHANNEL && a != 0UL &&
+        (tg_gui_chat_edit_peer(a, index_text, &pc, &ph, &pl, &ahh, &ahl,
+                               quiet) != 0 ||
+         pc != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR)) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (what == TG_GUI_PROFILE_USERNAME && text != 0) {
+        st = tg_mtproto_build_update_username(&writer, text);
+    } else if (what == TG_GUI_PROFILE_BIRTHDAY) {
+        st = tg_mtproto_build_update_birthday(&writer, (int)a, b, c);
+    } else if (what == TG_GUI_PROFILE_CHANNEL) {
+        st = tg_mtproto_build_update_personal_channel(&writer, ph, pl, ahh,
+                                                      ahl);
+    } else if (what == TG_GUI_PROFILE_COLOR && a <= 6UL) {
+        st = tg_mtproto_build_update_color(&writer, a);
+    }
+    if (st != TG_MTPROTO_TL_OK) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return 2;
+    }
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result,
+                                     "mtproto profile change", why, why_size,
+                                     quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0 ? "profile: field changed"
+                       : "profile: field not changed");
+    return rc;
+}
+
+/* Public, 0.9 step 10: a JPEG on disk becomes this account's picture
+   (photos.uploadProfilePhoto). Blocking, as the group's picture is.
+   0 = done, 2 = too big, 3 = unreadable, 7 = not a picture, 1 = failed
+   (the reason via tg_gui_session_last_transfer_error). */
+int tg_gui_session_profile_photo(const char *path, FILE *stream)
+{
+    tg_mtproto_file_ctx fc;
+    int rc;
+
+    if (!tg_gui_session_state.open || stream == 0 || path == 0 ||
+        tg_gui_ul.active) {
+        return 1;
+    }
+    tg_gui_session_file_ctx(&fc);
+    fc.peer_index = "";
+    rc = tg_mtproto_upload_begin(&fc, 0, path, stream, 5);
+    if (rc != 0) {
+        return rc;
+    }
+    if (!tg_gui_ul.as_photo) {
+        tg_mtproto_upload_cancel();
+        (void)tg_mtproto_upload_end();
+        return 2;
+    }
+    while (tg_mtproto_upload_step()) {
+    }
+    rc = tg_mtproto_upload_end();
+    tg_gui_log(rc == 0 ? "profile photo: done" : "profile photo: failed");
     return rc;
 }
 #endif
