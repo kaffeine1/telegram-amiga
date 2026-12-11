@@ -19253,6 +19253,21 @@ int tg_gui_self_test(void)
         }
     }
 
+    /* 0.9 step 9: the passcode kept as a salted hash, checked, taken
+       away (in a file of its own, never the drawer's) */
+    tg_gui_passcode_path("amigram-passcode-test.tmp");
+    if (tg_gui_passcode_set("Kick 1.3") != 0 ||
+        !tg_gui_passcode_is_set() || !tg_gui_passcode_check("Kick 1.3") ||
+        tg_gui_passcode_check("Kick 1.2") || tg_gui_passcode_check("") ||
+        tg_gui_passcode_set(0) != 0 || tg_gui_passcode_is_set() ||
+        tg_gui_passcode_check("Kick 1.3")) {
+        tg_gui_passcode_set(0);
+        tg_gui_passcode_path(0);
+        puts("gui self-test: the passcode");
+        return 2;
+    }
+    tg_gui_passcode_path(0);
+
     printf("gui self-test: ok (%d chats, %d msgs, %d fills, %d avatars, "
            "%d photos, %d texts, within %dx%d)\n",
            state.chat_count, state.message_count, record.fills, record.avatars,

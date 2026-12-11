@@ -768,6 +768,14 @@ Chats
   exceptions clears them. Blocked... lists whom you blocked and
   unblocks one; Websites... lists the sites you logged in to with
   Telegram and logs you out of one or all. In the window only.
+- Amigram > Security... shows whether your account has a two-step
+  password (asked when you log in on a new device), its hint and
+  recovery email. Password... sets one, changes it, adds a recovery
+  email or takes it away; making the key takes a while on a 68k.
+  Passcode... makes Amigram ask for a code of yours each time it
+  starts, before it shows any chat. It locks the window only: it does
+  not encrypt your files. Forgotten, delete data/telegram-passcode.txt.
+  In the window only.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1277,6 +1285,14 @@ Chat
   azzera. Bloccati... elenca chi hai bloccato e ne sblocca uno; Siti...
   elenca i siti in cui sei entrato con Telegram e ti scollega da uno o
   da tutti. Solo nella finestra.
+- Amigram > Sicurezza... mostra se il tuo account ha una password in
+  due passaggi (chiesta quando entri da un nuovo dispositivo), il suo
+  suggerimento e l'email di recupero. Password... la imposta, la
+  cambia, aggiunge un'email di recupero o la toglie; su un 68k il
+  calcolo della chiave richiede un po'. Codice d'accesso... fa chiedere
+  ad Amigram un tuo codice a ogni avvio, prima di mostrare le chat.
+  Blocca solo la finestra: non cifra i tuoi file. Se lo dimentichi,
+  cancella data/telegram-passcode.txt. Solo nella finestra.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.

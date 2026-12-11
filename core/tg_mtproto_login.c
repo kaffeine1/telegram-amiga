@@ -16672,6 +16672,208 @@ int tg_mtproto_parse_web_authorizations(unsigned long constructor,
     return n;
 }
 
+/* --- 0.9 step 9: the two-step password -------------------------------- */
+
+#define TG_PASSWORD_KDF_UNKNOWN 0xd45ab096UL
+#define TG_SECURE_KDF_UNKNOWN 0x004a8537UL
+#define TG_SECURE_KDF_PBKDF2 0xbbf2dda0UL
+#define TG_SECURE_KDF_SHA512 0x86471d92UL
+
+/* One PasswordKdfAlgo: 1 = the SRP one (its fields read into the out
+   pointers, which may be 0 to skip them), 0 = passwordKdfAlgoUnknown,
+   -1 = one of a newer layer. */
+static int tg_read_password_algo(tg_mtproto_tl_reader *r, unsigned char *s1,
+                                 unsigned long *s1_len, unsigned char *s2,
+                                 unsigned long *s2_len, unsigned long *g,
+                                 unsigned char *p, unsigned long *p_len)
+{
+    static unsigned char skip[TG_MTPROTO_PASSWORD_BYTES_MAX];
+    unsigned long ctor;
+    unsigned long n;
+    unsigned long gg;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    if (ctor == TG_PASSWORD_KDF_UNKNOWN) {
+        return 0;
+    }
+    if (ctor != TG_PASSWORD_KDF_ALGO_SRP_CONSTRUCTOR ||
+        tg_read_bytes_copy(r, s1 != 0 ? s1 : skip, sizeof(skip),
+                           s1_len != 0 ? s1_len : &n) != TG_MTPROTO_TL_OK ||
+        tg_read_bytes_copy(r, s2 != 0 ? s2 : skip, sizeof(skip),
+                           s2_len != 0 ? s2_len : &n) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(r, g != 0 ? g : &gg) != TG_MTPROTO_TL_OK ||
+        tg_read_bytes_copy(r, p != 0 ? p : skip, sizeof(skip),
+                           p_len != 0 ? p_len : &n) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    return 1;
+}
+
+int tg_mtproto_parse_password_more(unsigned long constructor,
+                                   const unsigned char *body,
+                                   unsigned long length,
+                                   tg_mtproto_password_more *out)
+{
+    static unsigned char skip[TG_MTPROTO_PASSWORD_BYTES_MAX];
+    tg_mtproto_tl_reader r;
+    unsigned long flags;
+    unsigned long ctor;
+    unsigned long n;
+    unsigned long hi;
+    unsigned long lo;
+    const unsigned char *bytes;
+    int algo;
+
+    if (body == 0 || out == 0 || constructor != TG_ACCOUNT_PASSWORD_CONSTRUCTOR) {
+        return -1;
+    }
+    memset(out, 0, sizeof(*out));
+    tg_mtproto_tl_reader_init(&r, body, length);
+    if (tg_mtproto_tl_read_u32(&r, &flags) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    out->has_recovery = (flags & 1UL) != 0UL;
+    out->has_password = (flags & 4UL) != 0UL;
+    if (out->has_password) {
+        algo = tg_read_password_algo(&r, 0, 0, 0, 0, 0, 0, 0);
+        if (algo < 0) {
+            return -1; /* the fields after it cannot be found */
+        }
+        out->current_known = algo == 1;
+        if (tg_mtproto_tl_read_bytes(&r, &bytes, &n) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u64(&r, &hi, &lo) != TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+    }
+    if ((flags & 8UL) != 0UL &&
+        tg_read_string_copy(&r, out->hint, sizeof(out->hint)) !=
+            TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    if ((flags & 16UL) != 0UL &&
+        tg_read_string_copy(&r, out->email_pattern,
+                            sizeof(out->email_pattern)) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    algo = tg_read_password_algo(&r, out->new_salt1, &out->new_salt1_length,
+                                 out->new_salt2, &out->new_salt2_length,
+                                 &out->new_g, out->new_p, &out->new_p_length);
+    if (algo < 0) {
+        return -1;
+    }
+    if (algo == 0) {
+        out->new_p_length = 0UL;
+    }
+    if (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    if (ctor == TG_SECURE_KDF_PBKDF2 || ctor == TG_SECURE_KDF_SHA512) {
+        if (tg_read_bytes_copy(&r, skip, sizeof(skip), &n) !=
+            TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+    } else if (ctor != TG_SECURE_KDF_UNKNOWN) {
+        return -1;
+    }
+    if (tg_mtproto_tl_read_bytes(&r, &bytes, &n) != TG_MTPROTO_TL_OK) {
+        return -1; /* secure_random */
+    }
+    if ((flags & 32UL) != 0UL &&
+        tg_mtproto_tl_read_u32(&r, &out->pending_reset_date) !=
+            TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    return 1;
+}
+
+tg_mtproto_tl_status tg_mtproto_build_update_password(
+    tg_mtproto_tl_writer *writer, unsigned long srp_id_hi,
+    unsigned long srp_id_lo, const unsigned char *srp_a,
+    unsigned long srp_a_length, const unsigned char *m1,
+    const tg_mtproto_password_summary *algo, const unsigned char *v,
+    unsigned long v_length, const char *hint, const char *email)
+{
+    tg_mtproto_tl_status st;
+
+    if (writer == 0 || (algo != 0 && (v == 0 || v_length == 0UL))) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    st = tg_mtproto_tl_write_u32(writer, 0xa59b102fUL);
+    if (st == TG_MTPROTO_TL_OK) {
+        st = srp_a != 0 ? tg_mtproto_build_input_check_password_srp(
+                              writer, srp_id_hi, srp_id_lo, srp_a,
+                              srp_a_length, m1)
+                        : tg_mtproto_build_input_check_password_empty(writer);
+    }
+    if (st == TG_MTPROTO_TL_OK) {
+        st = tg_mtproto_tl_write_u32(writer, 0xc23727c9UL);
+    }
+    if (st == TG_MTPROTO_TL_OK) {
+        /* no algorithm and an email: only the recovery address changes */
+        st = tg_mtproto_tl_write_u32(writer, algo == 0 && email != 0 ? 2UL
+                                             : email != 0          ? 3UL
+                                                                   : 1UL);
+    }
+    if (st == TG_MTPROTO_TL_OK && algo == 0 && email != 0) {
+        /* nothing more before the email */
+    } else if (st == TG_MTPROTO_TL_OK && algo == 0) {
+        /* taken away: no algorithm, an empty hash and hint */
+        st = tg_mtproto_tl_write_u32(writer, TG_PASSWORD_KDF_UNKNOWN);
+        if (st == TG_MTPROTO_TL_OK) {
+            st = tg_mtproto_tl_write_bytes(writer, (const unsigned char *)"",
+                                           0UL);
+        }
+        if (st == TG_MTPROTO_TL_OK) {
+            st = tg_write_string(writer, "");
+        }
+    } else if (st == TG_MTPROTO_TL_OK) {
+        st = tg_mtproto_tl_write_u32(writer,
+                                     TG_PASSWORD_KDF_ALGO_SRP_CONSTRUCTOR);
+        if (st == TG_MTPROTO_TL_OK) {
+            st = tg_mtproto_tl_write_bytes(writer, algo->current_salt1,
+                                           algo->current_salt1_length);
+        }
+        if (st == TG_MTPROTO_TL_OK) {
+            st = tg_mtproto_tl_write_bytes(writer, algo->current_salt2,
+                                           algo->current_salt2_length);
+        }
+        if (st == TG_MTPROTO_TL_OK) {
+            st = tg_mtproto_tl_write_u32(writer, algo->current_g);
+        }
+        if (st == TG_MTPROTO_TL_OK) {
+            st = tg_mtproto_tl_write_bytes(writer, algo->current_p,
+                                           algo->current_p_length);
+        }
+        if (st == TG_MTPROTO_TL_OK) {
+            st = tg_mtproto_tl_write_bytes(writer, v, v_length);
+        }
+        if (st == TG_MTPROTO_TL_OK) {
+            st = tg_write_string(writer, hint != 0 ? hint : "");
+        }
+    }
+    if (st == TG_MTPROTO_TL_OK && email != 0) {
+        st = tg_write_string(writer, email);
+    }
+    return st;
+}
+
+tg_mtproto_tl_status tg_mtproto_build_confirm_password_email(
+    tg_mtproto_tl_writer *writer, const char *code)
+{
+    tg_mtproto_tl_status st;
+
+    if (writer == 0 || code == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    st = tg_mtproto_tl_write_u32(writer, 0x8fdf1920UL);
+    if (st == TG_MTPROTO_TL_OK) {
+        st = tg_write_string(writer, code);
+    }
+    return st;
+}
+
 /* The description in messages.chatFull#e5d7d19c full_chat:ChatFull ...:
    channelFull#e4e0b29d flags:# flags2:# id:long about:string ... or
    chatFull#2633421b flags:# id:long about:string ... `body` starts at
@@ -22329,6 +22531,68 @@ static int tg_members_self_test(void)
                  strcmp(ws[0].platform, "Linux") == 0 &&
                  ws[0].date_active == 200UL &&
                  strcmp(ws[0].region, "Italy") == 0;
+        }
+        /* 0.9 step 9: account.password read whole (hint, the new
+           password's algorithm past the current one's challenge),
+           updatePasswordSettings to take it away and to set one */
+        {
+            static tg_mtproto_password_more pm;
+            static tg_mtproto_password_summary al;
+            static unsigned char v[256];
+
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            W32(4UL | 8UL);
+            W32(0x3a912d4aUL); WSTR("ab"); WSTR("cd"); W32(3UL); WSTR("pppp");
+            WSTR("BBBB"); W64(0UL, 77UL);
+            WSTR("kick");
+            W32(0x3a912d4aUL); WSTR("s1"); WSTR("s2"); W32(3UL); WSTR("PPPP");
+            W32(0xbbf2dda0UL); WSTR("x");
+            WSTR("12345678");
+            ok = ok &&
+                 tg_mtproto_parse_password_more(0x957b50fbUL, buf, w.length,
+                                                &pm) == 1 &&
+                 pm.has_password && pm.current_known &&
+                 strcmp(pm.hint, "kick") == 0 && pm.new_salt1_length == 2UL &&
+                 pm.new_salt1[1] == '1' && pm.new_g == 3UL &&
+                 pm.new_p_length == 4UL && pm.new_p[0] == 'P';
+            buf[4] = 0x99U; /* a current algorithm of a newer layer */
+            ok = ok && tg_mtproto_parse_password_more(0x957b50fbUL, buf,
+                                                      w.length, &pm) == -1;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok &&
+                 tg_mtproto_build_update_password(&w, 0UL, 0UL, 0, 0UL, 0, 0,
+                                                  0, 0UL, 0, 0) ==
+                     TG_MTPROTO_TL_OK &&
+                 w.length == 28UL && tg_read_u32_le(buf) == 0xa59b102fUL &&
+                 tg_read_u32_le(buf + 4) == 0x9880f658UL &&
+                 tg_read_u32_le(buf + 12) == 1UL &&
+                 tg_read_u32_le(buf + 16) == 0xd45ab096UL;
+            memset(&al, 0, sizeof(al));
+            memcpy(al.current_salt1, "abc", 3U);
+            al.current_salt1_length = 3UL;
+            memcpy(al.current_salt2, "de", 2U);
+            al.current_salt2_length = 2UL;
+            al.current_g = 3UL;
+            memcpy(al.current_p, "PPPP", 4U);
+            al.current_p_length = 4UL;
+            v[255] = 9U;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok &&
+                 tg_mtproto_build_update_password(&w, 0UL, 0UL, 0, 0UL, 0,
+                                                  &al, v, 256UL, "h",
+                                                  "a@b") == TG_MTPROTO_TL_OK &&
+                 w.length == 308UL && tg_read_u32_le(buf + 12) == 3UL &&
+                 tg_read_u32_le(buf + 16) == 0x3a912d4aUL &&
+                 tg_read_u32_le(buf + 28) == 3UL &&
+                 buf[40] == 254U && buf[299] == 9U && buf[300] == 1U &&
+                 buf[306] == '@';
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok &&
+                 tg_mtproto_build_update_password(&w, 0UL, 0UL, 0, 0UL, 0, 0,
+                                                  0, 0UL, 0, "a@b") ==
+                     TG_MTPROTO_TL_OK &&
+                 w.length == 20UL && tg_read_u32_le(buf + 12) == 2UL &&
+                 buf[16] == 3U && buf[18] == '@';
         }
         /* the picture before: the history asked, the old one set again */
         tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));

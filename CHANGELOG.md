@@ -132,6 +132,21 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   deleted. Blocked... lists contacts.getBlocked with Unblock... for the
   first sixteen; Websites... lists account.getWebAuthorizations with
   Log out... and Log out all. The 68000 text client does not carry it.
+- Security, the ninth step: Security... in the Amigram menu shows the
+  two-step password as account.getPassword has it (on or off, the
+  hint, a recovery email set or waiting for its code, a reset asked
+  for) and the passcode. Password... sets one, changes it, sets only a
+  recovery email or takes it away with account.updatePasswordSettings:
+  the current password proved with SRP against a fresh challenge after
+  the slow derivation, the new one sent as v = g^x with the server's
+  salt1 lengthened by 32 random bytes, passwords and hint as UTF-8; an
+  EMAIL_UNCONFIRMED answer asks at once for the mailed code
+  (account.confirmPasswordEmail). Passcode... sets the passcode Amigram
+  asks for at start, in a box that shows stars: the chats are not read
+  in, nor the connection made, until it is typed, and giving up closes
+  the window. data/telegram-passcode.txt keeps a salt and a slow
+  SHA-256 hash, never the passcode; it locks the window and encrypts
+  nothing. The 68000 text client does not carry it.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

@@ -42,6 +42,8 @@ telegram-peers*.txt
 /data/telegram-pins.txt
 /data/telegram-last.txt
 /data/telegram-archived.txt
+/data/telegram-passcode.txt
+amigram-passcode-test.tmp
 *.api
 *.token
 *.token.txt

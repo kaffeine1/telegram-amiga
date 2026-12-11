@@ -1055,6 +1055,29 @@ int tg_gui_session_unblock(int k, char *why, unsigned long why_size,
 int tg_gui_session_websites(int what, int k, char *why,
                             unsigned long why_size, FILE *stream);
 const struct tg_mtproto_web_site *tg_gui_session_website(int k);
+
+/* 0.9 step 9: the two-step password. read: 0 read, -1 no answer, -2
+   refused. change: 0 done, 1 the current password wrong, 2 done but the
+   recovery email waits for its code, 3 an algorithm this version does
+   not know, -1, -2 as above. confirm: 0 confirmed, 1 a wrong code. */
+struct tg_mtproto_password_more;
+int tg_gui_session_password_read(char *why, unsigned long why_size,
+                                 FILE *stream);
+const struct tg_mtproto_password_more *tg_gui_session_password(void);
+int tg_gui_session_password_change(const char *current, const char *fresh,
+                                   const char *hint, const char *email,
+                                   char *why, unsigned long why_size,
+                                   FILE *stream);
+int tg_gui_session_password_confirm(const char *code, char *why,
+                                    unsigned long why_size, FILE *stream);
+
+/* 0.9 step 9: the passcode asked for at start (a lock, not encryption):
+   data/telegram-passcode.txt keeps a salt and a slow hash of it. set: 0
+   done (code 0 or "" takes it away), -1 not written. check: 1 right. */
+void tg_gui_passcode_path(const char *path);
+int tg_gui_passcode_is_set(void);
+int tg_gui_passcode_check(const char *code);
+int tg_gui_passcode_set(const char *code);
 const struct tg_mtproto_admin_event *tg_gui_session_admin_event(int k);
 int tg_gui_session_admin_log_partial(unsigned long *stop_hi,
                                      unsigned long *stop_lo);

@@ -41258,6 +41258,447 @@ const tg_mtproto_web_site *tg_gui_session_website(int k)
     return k >= 0 && k < tg_gui_websites_n ? &tg_gui_websites[k] : 0;
 }
 
+
+/* --- 0.9 step 9: the two-step password -------------------------------- */
+
+static tg_mtproto_password_more tg_gui_pw_more;
+static int tg_gui_pw_known;
+
+/* account.getPassword: what the window shows kept in tg_gui_pw_more, the
+   login summary (salts, challenge) in sum when asked. 0 = read, -1 = no
+   answer, -2 = refused. */
+static int tg_gui_pw_fetch(tg_mtproto_password_summary *sum, char *why,
+                           unsigned long why_size, FILE *quiet)
+{
+    static unsigned char query[16];
+    static const char label[] = "gui getPassword";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_account_get_password(&writer) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    if (rc != 0) {
+        return rc == 1 ? -2 : -1;
+    }
+    if (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+        tg_mtproto_parse_password_more(result.result_constructor,
+                                       result.result_body,
+                                       result.result_body_length,
+                                       &tg_gui_pw_more) != 1) {
+        tg_gui_pw_known = 0;
+        return -1;
+    }
+    tg_gui_pw_known = 1;
+    if (sum != 0 && tg_mtproto_parse_account_password_summary(
+                        result.result_constructor, result.result_body,
+                        result.result_body_length, sum) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    return 0;
+}
+
+/* Public: the password's state read from Telegram. 0 = read, -1 = no
+   answer, -2 = refused. */
+int tg_gui_session_password_read(char *why, unsigned long why_size,
+                                 FILE *stream)
+{
+    unsigned long prev_timeout;
+    FILE *quiet;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    tg_gui_pw_known = 0;
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_pw_fetch(0, why, why_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc;
+}
+
+/* Public: the password's state as read last, 0 if it was not. */
+const tg_mtproto_password_more *tg_gui_session_password(void)
+{
+    return tg_gui_pw_known ? &tg_gui_pw_more : 0;
+}
+
+/* A private SRP exponent: 256 random bits at the low end, the top one
+   set, as the login makes it. 1 = made. */
+static int tg_gui_pw_random_a(unsigned char a[TG_MTPROTO_SRP_VALUE_LENGTH])
+{
+    memset(a, 0, TG_MTPROTO_SRP_VALUE_LENGTH);
+    if (!tg_mtproto_secure_random(a + TG_MTPROTO_SRP_VALUE_LENGTH -
+                                      TG_MTPROTO_SRP_PRIVATE_EXPONENT_BYTES,
+                                  TG_MTPROTO_SRP_PRIVATE_EXPONENT_BYTES)) {
+        return 0;
+    }
+    a[TG_MTPROTO_SRP_VALUE_LENGTH - TG_MTPROTO_SRP_PRIVATE_EXPONENT_BYTES] |=
+        0x80U;
+    return 1;
+}
+
+/* Public: the two-step password set (no current one: current 0), changed
+   (current and fresh) or taken away (fresh 0 and no email), with its
+   hint and, when email is not empty, a recovery address (fresh 0 with an
+   email: only the address changes). Passwords and hint come as the
+   window types them and go to Telegram as UTF-8, as the apps send them.
+   The key derivation is slow on a 68k: the status line should say so
+   first. 0 = done, 1 = the current password is wrong, 2 = done but the
+   email waits for the code mailed to it, 3 = an algorithm this version
+   does not know, -1 = no answer, -2 = refused (the reason in why). */
+int tg_gui_session_password_change(const char *current, const char *fresh,
+                                   const char *hint, const char *email,
+                                   char *why, unsigned long why_size,
+                                   FILE *stream)
+{
+    static tg_mtproto_password_summary sum;
+    static tg_mtproto_password_summary algo;
+    static tg_mtproto_srp_prepared cur;
+    static tg_mtproto_srp_prepared nxt;
+    static tg_mtproto_srp_proof proof;
+    static unsigned char random_a[TG_MTPROTO_SRP_VALUE_LENGTH];
+    static unsigned char query[1600];
+    static char u_cur[320];
+    static char u_new[320];
+    static char u_hint[200];
+    static const char label[] = "gui updatePasswordSettings";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    FILE *quiet;
+    int had;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 ||
+        (fresh != 0 && fresh[0] == '\0')) {
+        return -1;
+    }
+    if (email != 0 && email[0] == '\0') {
+        email = 0;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(20UL);
+    memset(&cur, 0, sizeof(cur));
+    memset(&nxt, 0, sizeof(nxt));
+    rc = tg_gui_pw_fetch(&sum, why, why_size, quiet);
+    had = rc == 0 && sum.has_password;
+    if (rc == 0 && had) {
+        /* the slow part for the current password first, then a fresh
+           challenge: the first one may be gone by then */
+        if (!tg_gui_pw_more.current_known || !sum.has_current_algo) {
+            rc = 3;
+        } else if (current == 0 || current[0] == '\0') {
+            rc = 1;
+        } else {
+            tg_gui_to_utf8(current, u_cur, sizeof(u_cur));
+            if (!tg_gui_pw_random_a(random_a) ||
+                tg_mtproto_srp_prepare(&sum, (const unsigned char *)u_cur,
+                                       (unsigned long)strlen(u_cur), random_a,
+                                       &cur) != TG_MTPROTO_TL_OK) {
+                rc = -1;
+            }
+        }
+    }
+    if (rc == 0 && fresh != 0) {
+        /* the new password's v = g^x, with salt1 lengthened by 32 random
+           bytes of ours, as the API asks */
+        if (tg_gui_pw_more.new_p_length == 0UL ||
+            tg_gui_pw_more.new_salt1_length + 32UL >
+                TG_MTPROTO_PASSWORD_BYTES_MAX) {
+            rc = 3;
+        } else {
+            memset(&algo, 0, sizeof(algo));
+            algo.has_password = 1;
+            algo.has_current_algo = 1;
+            algo.current_algo_constructor = 0x3a912d4aUL;
+            memcpy(algo.current_salt1, tg_gui_pw_more.new_salt1,
+                   tg_gui_pw_more.new_salt1_length);
+            algo.current_salt1_length = tg_gui_pw_more.new_salt1_length + 32UL;
+            memcpy(algo.current_salt2, tg_gui_pw_more.new_salt2,
+                   tg_gui_pw_more.new_salt2_length);
+            algo.current_salt2_length = tg_gui_pw_more.new_salt2_length;
+            algo.current_g = tg_gui_pw_more.new_g;
+            memcpy(algo.current_p, tg_gui_pw_more.new_p,
+                   tg_gui_pw_more.new_p_length);
+            algo.current_p_length = tg_gui_pw_more.new_p_length;
+            tg_gui_to_utf8(fresh, u_new, sizeof(u_new));
+            if (!tg_mtproto_secure_random(algo.current_salt1 +
+                                              tg_gui_pw_more.new_salt1_length,
+                                          32UL) ||
+                !tg_gui_pw_random_a(random_a) ||
+                tg_mtproto_srp_prepare(&algo, (const unsigned char *)u_new,
+                                       (unsigned long)strlen(u_new), random_a,
+                                       &nxt) != TG_MTPROTO_TL_OK) {
+                rc = -1;
+            }
+        }
+    }
+    if (rc == 0 && had) {
+        rc = tg_gui_pw_fetch(&sum, why, why_size, quiet);
+        if (rc == 0 && (!tg_mtproto_srp_same_password(&cur, &sum) ||
+                        tg_mtproto_srp_finish(&cur, &sum, &proof) !=
+                            TG_MTPROTO_TL_OK)) {
+            rc = -1; /* the password changed meanwhile, or a bad challenge */
+        }
+    }
+    if (rc == 0) {
+        tg_gui_to_utf8(hint != 0 ? hint : "", u_hint, sizeof(u_hint));
+        tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+        if (tg_mtproto_build_update_password(
+                &writer, sum.srp_id_hi, sum.srp_id_lo, had ? proof.a : 0,
+                proof.a_length, proof.m1, fresh != 0 ? &algo : 0, nxt.v,
+                TG_MTPROTO_SRP_VALUE_LENGTH, u_hint, email) !=
+            TG_MTPROTO_TL_OK) {
+            rc = -1;
+        }
+    }
+    if (rc == 0) {
+        rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                         why, why_size, quiet);
+        if (rc == 1) {
+            if (why != 0 && strncmp(why, "PASSWORD_HASH_INVALID", 21U) == 0) {
+                rc = 1;
+            } else if (why != 0 &&
+                       strncmp(why, "EMAIL_UNCONFIRMED", 17U) == 0) {
+                rc = 2;
+            } else {
+                rc = -2;
+            }
+        } else if (rc != 0) {
+            rc = -1;
+        }
+    }
+    tg_mtproto_secure_zero(&cur, sizeof(cur));
+    tg_mtproto_secure_zero(&nxt, sizeof(nxt));
+    tg_mtproto_secure_zero(&proof, sizeof(proof));
+    tg_mtproto_secure_zero(random_a, sizeof(random_a));
+    tg_mtproto_secure_zero(u_cur, sizeof(u_cur));
+    tg_mtproto_secure_zero(u_new, sizeof(u_new));
+    tg_mtproto_secure_zero(query, sizeof(query));
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc;
+}
+
+/* Public: the code mailed to a new recovery address. 0 = confirmed, 1 =
+   a wrong or expired code, -1 = no answer, -2 = refused. */
+int tg_gui_session_password_confirm(const char *code, char *why,
+                                    unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[64];
+    static const char label[] = "gui confirmPasswordEmail";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    FILE *quiet;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 || code == 0 ||
+        code[0] == '\0' || strlen(code) > 32U) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_confirm_password_email(&writer, code) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc == 1) {
+        return why != 0 && (strncmp(why, "CODE_INVALID", 12U) == 0 ||
+                            strncmp(why, "EMAIL_HASH_EXPIRED", 18U) == 0)
+                   ? 1
+                   : -2;
+    }
+    return rc == 0 ? 0 : -1;
+}
+
+
+/* --- 0.9 step 9: the passcode Amigram asks for at start --------------- */
+
+/* A lock, not encryption: the file keeps a salt and a slow hash of the
+   passcode, never the passcode, and the session files stay as they are
+   (the manual says so). */
+#define TG_GUI_PASSCODE_ROUNDS 1000
+#define TG_GUI_PASSCODE_MAX 64
+
+static const char *tg_gui_passcode_file = "data/telegram-passcode.txt";
+
+/* Public: the file used (a self-test points it elsewhere). */
+void tg_gui_passcode_path(const char *path)
+{
+    tg_gui_passcode_file = path != 0 ? path : "data/telegram-passcode.txt";
+}
+
+static void tg_gui_passcode_hash(const unsigned char salt[16],
+                                 const char *code, unsigned char out[32])
+{
+    unsigned char buf[32 + 16 + TG_GUI_PASSCODE_MAX];
+    unsigned long n = (unsigned long)strlen(code);
+    int i;
+
+    if (n > TG_GUI_PASSCODE_MAX) {
+        n = TG_GUI_PASSCODE_MAX;
+    }
+    memcpy(buf, salt, 16U);
+    memcpy(buf + 16, code, (size_t)n);
+    tg_mtproto_sha256(buf, 16UL + n, out);
+    for (i = 1; i < TG_GUI_PASSCODE_ROUNDS; ++i) {
+        memcpy(buf, out, 32U);
+        memcpy(buf + 32, salt, 16U);
+        memcpy(buf + 48, code, (size_t)n);
+        tg_mtproto_sha256(buf, 48UL + n, out);
+    }
+    tg_mtproto_secure_zero(buf, sizeof(buf));
+}
+
+static int tg_gui_passcode_nibble(char c)
+{
+    if (c >= '0' && c <= '9') {
+        return c - '0';
+    }
+    if (c >= 'a' && c <= 'f') {
+        return c - 'a' + 10;
+    }
+    return -1;
+}
+
+static int tg_gui_passcode_unhex(const char *s, unsigned char *out,
+                                 unsigned long n)
+{
+    unsigned long i;
+    int hi;
+    int lo;
+
+    for (i = 0UL; i < n; ++i) {
+        hi = tg_gui_passcode_nibble(s[i * 2UL]);
+        lo = hi < 0 ? -1 : tg_gui_passcode_nibble(s[i * 2UL + 1UL]);
+        if (lo < 0) {
+            return 0;
+        }
+        out[i] = (unsigned char)((hi << 4) | lo);
+    }
+    return 1;
+}
+
+/* The salt and hash from the file. 1 = read. */
+static int tg_gui_passcode_load(unsigned char salt[16], unsigned char hash[32])
+{
+    char line[160];
+    char *s;
+    FILE *f = fopen(tg_gui_passcode_file, "r");
+
+    if (f == 0) {
+        return 0;
+    }
+    line[0] = '\0';
+    s = fgets(line, sizeof(line), f);
+    fclose(f);
+    if (s == 0 || strncmp(line, "amigram-passcode 1 ", 19U) != 0 ||
+        strlen(line) < 19U + 32U + 1U + 64U || line[19 + 32] != ' ' ||
+        !tg_gui_passcode_unhex(line + 19, salt, 16UL) ||
+        !tg_gui_passcode_unhex(line + 19 + 33, hash, 32UL)) {
+        return 0;
+    }
+    return 1;
+}
+
+/* Public: 1 when a passcode is set. */
+int tg_gui_passcode_is_set(void)
+{
+    unsigned char salt[16];
+    unsigned char hash[32];
+
+    return tg_gui_passcode_load(salt, hash);
+}
+
+/* Public: 1 = code is the passcode, 0 = it is not (or none is set). */
+int tg_gui_passcode_check(const char *code)
+{
+    unsigned char salt[16];
+    unsigned char want[32];
+    unsigned char got[32];
+    unsigned char diff = 0U;
+    int i;
+
+    if (code == 0 || !tg_gui_passcode_load(salt, want)) {
+        return 0;
+    }
+    tg_gui_passcode_hash(salt, code, got);
+    for (i = 0; i < 32; ++i) {
+        diff |= (unsigned char)(got[i] ^ want[i]);
+    }
+    tg_mtproto_secure_zero(got, sizeof(got));
+    return diff == 0U;
+}
+
+/* Public: the passcode set to code, or taken away (code 0 or empty).
+   0 = done, -1 = the file could not be written. */
+int tg_gui_passcode_set(const char *code)
+{
+    static const char digits[] = "0123456789abcdef";
+    unsigned char salt[16];
+    unsigned char hash[32];
+    char line[160];
+    char *p;
+    FILE *f;
+    int i;
+
+    if (code == 0 || code[0] == '\0') {
+        (void)remove(tg_gui_passcode_file);
+        return tg_gui_passcode_is_set() ? -1 : 0;
+    }
+    if (!tg_mtproto_secure_random(salt, sizeof(salt))) {
+        return -1;
+    }
+    tg_gui_passcode_hash(salt, code, hash);
+    strcpy(line, "amigram-passcode 1 ");
+    p = line + strlen(line);
+    for (i = 0; i < 16; ++i) {
+        *p++ = digits[salt[i] >> 4];
+        *p++ = digits[salt[i] & 15U];
+    }
+    *p++ = ' ';
+    for (i = 0; i < 32; ++i) {
+        *p++ = digits[hash[i] >> 4];
+        *p++ = digits[hash[i] & 15U];
+    }
+    *p++ = '\n';
+    *p = '\0';
+    f = tg_file_fopen_replace(tg_gui_passcode_file, "w");
+    if (f == 0) {
+        return -1;
+    }
+    i = fputs(line, f) >= 0;
+    if (fclose(f) != 0) {
+        i = 0;
+    }
+    return i ? 0 : -1;
+}
+
 #endif /* !TG_NO_GUI */
 
 int tg_gui_session_search_count(void)

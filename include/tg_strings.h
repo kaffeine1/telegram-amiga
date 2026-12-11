@@ -1297,6 +1297,22 @@
 #define MSG_RQ_WEBSITES_BUTTONS_STR "Log out...|Log out all|Close"
 #define MSG_RQ_LOG_OUT_ALL_CANCEL 717
 #define MSG_RQ_LOG_OUT_ALL_CANCEL_STR "Log out all|Cancel"
+#define MSG_RQ_SECURITY 718
+#define MSG_RQ_SECURITY_STR "Security"
+#define MSG_RQ_SECURITY_BUTTONS 719
+#define MSG_RQ_SECURITY_BUTTONS_STR "Password...|Passcode...|Close"
+#define MSG_RQ_PASSWORD 720
+#define MSG_RQ_PASSWORD_STR "Two-step verification"
+#define MSG_RQ_SET_CANCEL 721
+#define MSG_RQ_SET_CANCEL_STR "Set...|Cancel"
+#define MSG_RQ_2FA_BUTTONS 722
+#define MSG_RQ_2FA_BUTTONS_STR "Change...|Recovery email...|Take away...|Cancel"
+#define MSG_RQ_TAKE_AWAY_CANCEL 723
+#define MSG_RQ_TAKE_AWAY_CANCEL_STR "Take away|Cancel"
+#define MSG_RQ_PASSCODE 724
+#define MSG_RQ_PASSCODE_STR "Passcode"
+#define MSG_RQ_PASSCODE_BUTTONS 725
+#define MSG_RQ_PASSCODE_BUTTONS_STR "Change...|Take away|Cancel"
 #define MSG_ABOUT_TITLE 800
 #define MSG_ABOUT_TITLE_STR "About Amigram"
 #define MSG_ABOUT_BODY 801
@@ -1953,6 +1969,78 @@
 #define MSG_W_WEBSITE_WHICH_STR "Log out of which:"
 #define MSG_W_WEBSITES_ALL_Q 1220
 #define MSG_W_WEBSITES_ALL_Q_STR "Log out of every website? They will ask you to log in again."
+#define MSG_W_MENU_SECURITY 1221
+#define MSG_W_MENU_SECURITY_STR "Security..."
+#define MSG_W_2FA_ON 1222
+#define MSG_W_2FA_ON_STR "Two-step verification: on"
+#define MSG_W_2FA_OFF 1223
+#define MSG_W_2FA_OFF_STR "Two-step verification: off"
+#define MSG_W_2FA_UNREAD 1224
+#define MSG_W_2FA_UNREAD_STR "Two-step verification: not read"
+#define MSG_W_2FA_HINT_S 1225
+#define MSG_W_2FA_HINT_S_STR "Hint: %s"
+#define MSG_W_2FA_RECOVERY_YES 1226
+#define MSG_W_2FA_RECOVERY_YES_STR "Recovery email: set"
+#define MSG_W_2FA_RECOVERY_NO 1227
+#define MSG_W_2FA_RECOVERY_NO_STR "Recovery email: none"
+#define MSG_W_2FA_EMAIL_WAITS_S 1228
+#define MSG_W_2FA_EMAIL_WAITS_S_STR "A new recovery email waits for its code: %s"
+#define MSG_W_2FA_RESET 1229
+#define MSG_W_2FA_RESET_STR "A reset of the password was asked for."
+#define MSG_W_PASSCODE_ON 1230
+#define MSG_W_PASSCODE_ON_STR "Passcode at start: on"
+#define MSG_W_PASSCODE_OFF 1231
+#define MSG_W_PASSCODE_OFF_STR "Passcode at start: off"
+#define MSG_W_PASSCODE_NOTE 1232
+#define MSG_W_PASSCODE_NOTE_STR "The passcode locks this window; it does not encrypt your files."
+#define MSG_W_2FA_ASK_SET 1233
+#define MSG_W_2FA_ASK_SET_STR "Set a password Telegram asks for when you log in on a new device?"
+#define MSG_W_2FA_ASK_CHANGE 1234
+#define MSG_W_2FA_ASK_CHANGE_STR "What to do with the password:"
+#define MSG_W_2FA_CURRENT 1235
+#define MSG_W_2FA_CURRENT_STR "Your current password:"
+#define MSG_W_2FA_NEW 1236
+#define MSG_W_2FA_NEW_STR "The new password:"
+#define MSG_W_2FA_REPEAT 1237
+#define MSG_W_2FA_REPEAT_STR "The same password again:"
+#define MSG_W_2FA_HINT_ASK 1238
+#define MSG_W_2FA_HINT_ASK_STR "A hint, shown when it is asked for (may be empty):"
+#define MSG_W_2FA_EMAIL_ASK 1239
+#define MSG_W_2FA_EMAIL_ASK_STR "A recovery email, to get back in if you forget it (may be empty):"
+#define MSG_W_2FA_EMAIL_ONLY 1240
+#define MSG_W_2FA_EMAIL_ONLY_STR "The recovery email:"
+#define MSG_W_2FA_EMAIL_CODE 1241
+#define MSG_W_2FA_EMAIL_CODE_STR "Telegram mailed a code to that address: type it here."
+#define MSG_W_2FA_TAKE_AWAY_Q 1242
+#define MSG_W_2FA_TAKE_AWAY_Q_STR "Take the password away? Logging in will then need only the code."
+#define MSG_W_FIELD_PASSWORD 1243
+#define MSG_W_FIELD_PASSWORD_STR "Password:"
+#define MSG_W_FIELD_HINT 1244
+#define MSG_W_FIELD_HINT_STR "Hint:"
+#define MSG_W_FIELD_EMAIL 1245
+#define MSG_W_FIELD_EMAIL_STR "Email:"
+#define MSG_W_FIELD_CODE 1246
+#define MSG_W_FIELD_CODE_STR "Code:"
+#define MSG_W_FIELD_PASSCODE 1247
+#define MSG_W_FIELD_PASSCODE_STR "Passcode:"
+#define MSG_W_OK_WORD 1248
+#define MSG_W_OK_WORD_STR "OK"
+#define MSG_W_PASSCODE_ASK_SET 1249
+#define MSG_W_PASSCODE_ASK_SET_STR "Ask for a passcode each time Amigram starts?"
+#define MSG_W_PASSCODE_ASK_CHANGE 1250
+#define MSG_W_PASSCODE_ASK_CHANGE_STR "The passcode Amigram asks for at start:"
+#define MSG_W_PASSCODE_CURRENT 1251
+#define MSG_W_PASSCODE_CURRENT_STR "The current passcode:"
+#define MSG_W_PASSCODE_NEW 1252
+#define MSG_W_PASSCODE_NEW_STR "The new passcode:"
+#define MSG_W_PASSCODE_REPEAT 1253
+#define MSG_W_PASSCODE_REPEAT_STR "The same passcode again:"
+#define MSG_W_UNLOCK_INFO 1254
+#define MSG_W_UNLOCK_INFO_STR "Amigram is locked. Type the passcode:"
+#define MSG_W_UNLOCK_WRONG 1255
+#define MSG_W_UNLOCK_WRONG_STR "Wrong passcode. Try again:"
+#define MSG_W_UNLOCK_OPEN 1256
+#define MSG_W_UNLOCK_OPEN_STR "Open"
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301
@@ -3891,8 +3979,38 @@
 #define MSG_ST_WEBSITE_ENDED_STR "Logged out of the website."
 #define MSG_ST_WEBSITES_ENDED 4074
 #define MSG_ST_WEBSITES_ENDED_STR "Logged out of every website."
+#define MSG_ST_2FA_DERIVING 4075
+#define MSG_ST_2FA_DERIVING_STR "Making the key: on a 68k this takes long"
+#define MSG_ST_2FA_MISMATCH 4076
+#define MSG_ST_2FA_MISMATCH_STR "The two passwords differ: nothing changed."
+#define MSG_ST_2FA_WRONG 4077
+#define MSG_ST_2FA_WRONG_STR "Wrong password: nothing changed."
+#define MSG_ST_2FA_SET 4078
+#define MSG_ST_2FA_SET_STR "Password set."
+#define MSG_ST_2FA_CHANGED 4079
+#define MSG_ST_2FA_CHANGED_STR "Password changed."
+#define MSG_ST_2FA_REMOVED 4080
+#define MSG_ST_2FA_REMOVED_STR "Password taken away."
+#define MSG_ST_2FA_EMAIL_SET 4081
+#define MSG_ST_2FA_EMAIL_SET_STR "Recovery email set."
+#define MSG_ST_2FA_EMAIL_LATER 4082
+#define MSG_ST_2FA_EMAIL_LATER_STR "The email waits for its code; see Security."
+#define MSG_ST_2FA_CODE_WRONG 4083
+#define MSG_ST_2FA_CODE_WRONG_STR "Wrong or expired code."
+#define MSG_ST_2FA_UNKNOWN 4084
+#define MSG_ST_2FA_UNKNOWN_STR "Telegram uses a newer method: update Amigram."
+#define MSG_ST_PASSCODE_SET 4085
+#define MSG_ST_PASSCODE_SET_STR "Passcode set: Amigram asks for it at start."
+#define MSG_ST_PASSCODE_REMOVED 4086
+#define MSG_ST_PASSCODE_REMOVED_STR "Passcode taken away."
+#define MSG_ST_PASSCODE_WRONG 4087
+#define MSG_ST_PASSCODE_WRONG_STR "Wrong passcode: nothing changed."
+#define MSG_ST_PASSCODE_MISMATCH 4088
+#define MSG_ST_PASSCODE_MISMATCH_STR "The two passcodes differ: nothing changed."
+#define MSG_ST_PASSCODE_NOT_SAVED 4089
+#define MSG_ST_PASSCODE_NOT_SAVED_STR "Could not write data/telegram-passcode.txt."
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4074
+#define TG_STRINGS_ID_MAX 4089
 
 #endif

@@ -1984,6 +1984,30 @@ Scollega...|Scollega tutti|Chiudi
 MSG_RQ_LOG_OUT_ALL_CANCEL
 Scollega tutti|Annulla
 ; Log out all|Cancel
+MSG_RQ_SECURITY
+Sicurezza
+; Security
+MSG_RQ_SECURITY_BUTTONS
+Password...|Codice d'accesso...|Chiudi
+; Password...|Passcode...|Close
+MSG_RQ_PASSWORD
+Verifica in due passaggi
+; Two-step verification
+MSG_RQ_SET_CANCEL
+Imposta...|Annulla
+; Set...|Cancel
+MSG_RQ_2FA_BUTTONS
+Cambia...|Email di recupero...|Togli...|Annulla
+; Change...|Recovery email...|Take away...|Cancel
+MSG_RQ_TAKE_AWAY_CANCEL
+Togli|Annulla
+; Take away|Cancel
+MSG_RQ_PASSCODE
+Codice d'accesso
+; Passcode
+MSG_RQ_PASSCODE_BUTTONS
+Cambia...|Togli|Annulla
+; Change...|Take away|Cancel
 MSG_ABOUT_TITLE
 Informazioni su Amigram
 ; About Amigram
@@ -3026,6 +3050,114 @@ Da quale scollegarti:
 MSG_W_WEBSITES_ALL_Q
 Scollegarti da tutti i siti? Ti chiederanno di entrare di nuovo.
 ; Log out of every website? They will ask you to log in again.
+MSG_W_MENU_SECURITY
+Sicurezza...
+; Security...
+MSG_W_2FA_ON
+Verifica in due passaggi: attiva
+; Two-step verification: on
+MSG_W_2FA_OFF
+Verifica in due passaggi: spenta
+; Two-step verification: off
+MSG_W_2FA_UNREAD
+Verifica in due passaggi: non letta
+; Two-step verification: not read
+MSG_W_2FA_HINT_S
+Suggerimento: %s
+; Hint: %s
+MSG_W_2FA_RECOVERY_YES
+Email di recupero: impostata
+; Recovery email: set
+MSG_W_2FA_RECOVERY_NO
+Email di recupero: nessuna
+; Recovery email: none
+MSG_W_2FA_EMAIL_WAITS_S
+Una nuova email di recupero aspetta il codice: %s
+; A new recovery email waits for its code: %s
+MSG_W_2FA_RESET
+È stato chiesto un azzeramento della password.
+; A reset of the password was asked for.
+MSG_W_PASSCODE_ON
+Codice d'accesso all'avvio: attivo
+; Passcode at start: on
+MSG_W_PASSCODE_OFF
+Codice d'accesso all'avvio: spento
+; Passcode at start: off
+MSG_W_PASSCODE_NOTE
+Il codice blocca questa finestra; non cifra i tuoi file.
+; The passcode locks this window; it does not encrypt your files.
+MSG_W_2FA_ASK_SET
+Impostare una password che Telegram chiede quando entri da un nuovo dispositivo?
+; Set a password Telegram asks for when you log in on a new device?
+MSG_W_2FA_ASK_CHANGE
+Cosa fare con la password:
+; What to do with the password:
+MSG_W_2FA_CURRENT
+La password attuale:
+; Your current password:
+MSG_W_2FA_NEW
+La nuova password:
+; The new password:
+MSG_W_2FA_REPEAT
+La stessa password di nuovo:
+; The same password again:
+MSG_W_2FA_HINT_ASK
+Un suggerimento, mostrato quando viene chiesta (anche vuoto):
+; A hint, shown when it is asked for (may be empty):
+MSG_W_2FA_EMAIL_ASK
+Un'email di recupero, per rientrare se la dimentichi (anche vuota):
+; A recovery email, to get back in if you forget it (may be empty):
+MSG_W_2FA_EMAIL_ONLY
+L'email di recupero:
+; The recovery email:
+MSG_W_2FA_EMAIL_CODE
+Telegram ha mandato un codice a quell'indirizzo: scrivilo qui.
+; Telegram mailed a code to that address: type it here.
+MSG_W_2FA_TAKE_AWAY_Q
+Togliere la password? Per entrare basterà il codice.
+; Take the password away? Logging in will then need only the code.
+MSG_W_FIELD_PASSWORD
+Password:
+; Password:
+MSG_W_FIELD_HINT
+Suggerimento:
+; Hint:
+MSG_W_FIELD_EMAIL
+Email:
+; Email:
+MSG_W_FIELD_CODE
+Codice:
+; Code:
+MSG_W_FIELD_PASSCODE
+Codice:
+; Passcode:
+MSG_W_OK_WORD
+OK
+; OK
+MSG_W_PASSCODE_ASK_SET
+Chiedere un codice ogni volta che Amigram parte?
+; Ask for a passcode each time Amigram starts?
+MSG_W_PASSCODE_ASK_CHANGE
+Il codice che Amigram chiede all'avvio:
+; The passcode Amigram asks for at start:
+MSG_W_PASSCODE_CURRENT
+Il codice attuale:
+; The current passcode:
+MSG_W_PASSCODE_NEW
+Il nuovo codice:
+; The new passcode:
+MSG_W_PASSCODE_REPEAT
+Lo stesso codice di nuovo:
+; The same passcode again:
+MSG_W_UNLOCK_INFO
+Amigram è bloccato. Scrivi il codice:
+; Amigram is locked. Type the passcode:
+MSG_W_UNLOCK_WRONG
+Codice sbagliato. Riprova:
+; Wrong passcode. Try again:
+MSG_W_UNLOCK_OPEN
+Apri
+; Open
 MSG_G_CHOOSE_DESTINATION
 Scegli la destinazione...
 ; Choose destination...
@@ -5846,3 +5978,48 @@ Scollegato dal sito.
 MSG_ST_WEBSITES_ENDED
 Scollegato da tutti i siti.
 ; Logged out of every website.
+MSG_ST_2FA_DERIVING
+Calcolo la chiave: su un 68k ci vuole molto
+; Making the key: on a 68k this takes long
+MSG_ST_2FA_MISMATCH
+Le due password sono diverse: niente cambiato.
+; The two passwords differ: nothing changed.
+MSG_ST_2FA_WRONG
+Password sbagliata: niente cambiato.
+; Wrong password: nothing changed.
+MSG_ST_2FA_SET
+Password impostata.
+; Password set.
+MSG_ST_2FA_CHANGED
+Password cambiata.
+; Password changed.
+MSG_ST_2FA_REMOVED
+Password tolta.
+; Password taken away.
+MSG_ST_2FA_EMAIL_SET
+Email di recupero impostata.
+; Recovery email set.
+MSG_ST_2FA_EMAIL_LATER
+L'email aspetta il codice; vedi Sicurezza.
+; The email waits for its code; see Security.
+MSG_ST_2FA_CODE_WRONG
+Codice sbagliato o scaduto.
+; Wrong or expired code.
+MSG_ST_2FA_UNKNOWN
+Telegram usa un metodo nuovo: aggiorna Amigram.
+; Telegram uses a newer method: update Amigram.
+MSG_ST_PASSCODE_SET
+Codice impostato: Amigram lo chiede all'avvio.
+; Passcode set: Amigram asks for it at start.
+MSG_ST_PASSCODE_REMOVED
+Codice tolto.
+; Passcode taken away.
+MSG_ST_PASSCODE_WRONG
+Codice sbagliato: niente cambiato.
+; Wrong passcode: nothing changed.
+MSG_ST_PASSCODE_MISMATCH
+I due codici sono diversi: niente cambiato.
+; The two passcodes differ: nothing changed.
+MSG_ST_PASSCODE_NOT_SAVED
+Non riesco a scrivere il file del codice.
+; Could not write data/telegram-passcode.txt.

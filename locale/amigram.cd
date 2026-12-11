@@ -1370,6 +1370,22 @@ MSG_RQ_WEBSITES_BUTTONS (716//)
 Log out...|Log out all|Close
 MSG_RQ_LOG_OUT_ALL_CANCEL (717//)
 Log out all|Cancel
+MSG_RQ_SECURITY (718//)
+Security
+MSG_RQ_SECURITY_BUTTONS (719//)
+Password...|Passcode...|Close
+MSG_RQ_PASSWORD (720//)
+Two-step verification
+MSG_RQ_SET_CANCEL (721//)
+Set...|Cancel
+MSG_RQ_2FA_BUTTONS (722//)
+Change...|Recovery email...|Take away...|Cancel
+MSG_RQ_TAKE_AWAY_CANCEL (723//)
+Take away|Cancel
+MSG_RQ_PASSCODE (724//)
+Passcode
+MSG_RQ_PASSCODE_BUTTONS (725//)
+Change...|Take away|Cancel
 ; --- About, Support and Help (800-849) --------------------------------------
 MSG_ABOUT_TITLE (800//)
 About Amigram
@@ -2107,6 +2123,78 @@ MSG_W_WEBSITE_WHICH (1219//)
 Log out of which:
 MSG_W_WEBSITES_ALL_Q (1220//)
 Log out of every website? They will ask you to log in again.
+MSG_W_MENU_SECURITY (1221//)
+Security...
+MSG_W_2FA_ON (1222//)
+Two-step verification: on
+MSG_W_2FA_OFF (1223//)
+Two-step verification: off
+MSG_W_2FA_UNREAD (1224//)
+Two-step verification: not read
+MSG_W_2FA_HINT_S (1225//)
+Hint: %s
+MSG_W_2FA_RECOVERY_YES (1226//)
+Recovery email: set
+MSG_W_2FA_RECOVERY_NO (1227//)
+Recovery email: none
+MSG_W_2FA_EMAIL_WAITS_S (1228//)
+A new recovery email waits for its code: %s
+MSG_W_2FA_RESET (1229//)
+A reset of the password was asked for.
+MSG_W_PASSCODE_ON (1230//)
+Passcode at start: on
+MSG_W_PASSCODE_OFF (1231//)
+Passcode at start: off
+MSG_W_PASSCODE_NOTE (1232//)
+The passcode locks this window; it does not encrypt your files.
+MSG_W_2FA_ASK_SET (1233//)
+Set a password Telegram asks for when you log in on a new device?
+MSG_W_2FA_ASK_CHANGE (1234//)
+What to do with the password:
+MSG_W_2FA_CURRENT (1235//)
+Your current password:
+MSG_W_2FA_NEW (1236//)
+The new password:
+MSG_W_2FA_REPEAT (1237//)
+The same password again:
+MSG_W_2FA_HINT_ASK (1238//)
+A hint, shown when it is asked for (may be empty):
+MSG_W_2FA_EMAIL_ASK (1239//)
+A recovery email, to get back in if you forget it (may be empty):
+MSG_W_2FA_EMAIL_ONLY (1240//)
+The recovery email:
+MSG_W_2FA_EMAIL_CODE (1241//)
+Telegram mailed a code to that address: type it here.
+MSG_W_2FA_TAKE_AWAY_Q (1242//)
+Take the password away? Logging in will then need only the code.
+MSG_W_FIELD_PASSWORD (1243//)
+Password:
+MSG_W_FIELD_HINT (1244//)
+Hint:
+MSG_W_FIELD_EMAIL (1245//)
+Email:
+MSG_W_FIELD_CODE (1246//)
+Code:
+MSG_W_FIELD_PASSCODE (1247//)
+Passcode:
+MSG_W_OK_WORD (1248//)
+OK
+MSG_W_PASSCODE_ASK_SET (1249//)
+Ask for a passcode each time Amigram starts?
+MSG_W_PASSCODE_ASK_CHANGE (1250//)
+The passcode Amigram asks for at start:
+MSG_W_PASSCODE_CURRENT (1251//)
+The current passcode:
+MSG_W_PASSCODE_NEW (1252//)
+The new passcode:
+MSG_W_PASSCODE_REPEAT (1253//)
+The same passcode again:
+MSG_W_UNLOCK_INFO (1254//)
+Amigram is locked. Type the passcode:
+MSG_W_UNLOCK_WRONG (1255//)
+Wrong passcode. Try again:
+MSG_W_UNLOCK_OPEN (1256//)
+Open
 ; --- painted texts (1300-1599) ---------------------------------------------
 MSG_G_CHOOSE_DESTINATION (1300//)
 Choose destination...
@@ -4080,3 +4168,33 @@ MSG_ST_WEBSITE_ENDED (4073//)
 Logged out of the website.
 MSG_ST_WEBSITES_ENDED (4074//)
 Logged out of every website.
+MSG_ST_2FA_DERIVING (4075//)
+Making the key: on a 68k this takes long
+MSG_ST_2FA_MISMATCH (4076//)
+The two passwords differ: nothing changed.
+MSG_ST_2FA_WRONG (4077//)
+Wrong password: nothing changed.
+MSG_ST_2FA_SET (4078//)
+Password set.
+MSG_ST_2FA_CHANGED (4079//)
+Password changed.
+MSG_ST_2FA_REMOVED (4080//)
+Password taken away.
+MSG_ST_2FA_EMAIL_SET (4081//)
+Recovery email set.
+MSG_ST_2FA_EMAIL_LATER (4082//)
+The email waits for its code; see Security.
+MSG_ST_2FA_CODE_WRONG (4083//)
+Wrong or expired code.
+MSG_ST_2FA_UNKNOWN (4084//)
+Telegram uses a newer method: update Amigram.
+MSG_ST_PASSCODE_SET (4085//)
+Passcode set: Amigram asks for it at start.
+MSG_ST_PASSCODE_REMOVED (4086//)
+Passcode taken away.
+MSG_ST_PASSCODE_WRONG (4087//)
+Wrong passcode: nothing changed.
+MSG_ST_PASSCODE_MISMATCH (4088//)
+The two passcodes differ: nothing changed.
+MSG_ST_PASSCODE_NOT_SAVED (4089//)
+Could not write data/telegram-passcode.txt.

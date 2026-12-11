@@ -4025,10 +4025,17 @@ static void tg_app_gui_title_from_selection(tg_gui_state *gui)
 static const char *tg_app_gui_api_file;
 static const char *tg_app_gui_auth_file;
 static const char *tg_app_gui_chats_file;
+static int tg_app_gui_locked; /* a passcode: the cache waits for it */
 
 static int tg_app_gui_connect(tg_gui_state *gui)
 {
     int rc;
+
+    if (tg_app_gui_locked) {
+        tg_app_gui_locked = 0;
+        (void)tg_gui_session_project_cached(tg_app_gui_chats_file, gui);
+        tg_app_gui_title_from_selection(gui);
+    }
 
     tg_gui_log("live: refresh peers start");
     tg_mtproto_gui_refresh_peer_cache(tg_app_gui_api_file,
@@ -4645,8 +4652,13 @@ int tg_app_run(int argc, char **argv)
                              TG_STR(MSG_ST_GETTING_CODE));
         } else {
             fclose(auth_probe);
-            (void)tg_gui_session_project_cached(config.gui_chats_cache_file,
-                                                gui);
+            /* 0.9 step 9: with a passcode the cached chats are read only
+               once it is typed (tg_app_gui_connect) */
+            tg_app_gui_locked = tg_gui_passcode_is_set();
+            if (!tg_app_gui_locked) {
+                (void)tg_gui_session_project_cached(
+                    config.gui_chats_cache_file, gui);
+            }
             tg_app_gui_title_from_selection(gui);
             tg_locale_format(gui->status, sizeof(gui->status), "%s",
                              TG_STR(MSG_ST_CONNECTING));
@@ -4654,7 +4666,7 @@ int tg_app_run(int argc, char **argv)
             tg_app_gui_auth_file = config.mtproto_auth_file;
             tg_app_gui_chats_file = config.gui_chats_cache_file;
             tg_gui_window_set_startup(tg_app_gui_connect);
-            if (config.gui_iconify) {
+            if (config.gui_iconify && !tg_app_gui_locked) {
                 tg_gui_window_start_iconified(1);
             }
         }

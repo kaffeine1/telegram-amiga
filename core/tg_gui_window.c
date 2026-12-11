@@ -1549,6 +1549,7 @@ static int tg_gui_amiga_afa_text_compat(void)
 #define TG_MENU_NEW_GROUP 52   /* 0.9 step 7 */
 #define TG_MENU_NEW_CHANNEL 53
 #define TG_MENU_PRIVACY 54     /* 0.9 step 8 */
+#define TG_MENU_SECURITY 55    /* 0.9 step 9 */
 
 /* Dark-theme palette: one RGB triplet per pen role and per avatar tint. The
    backend resolves the renderer's pen indices to obtained pens here; a future
@@ -8790,6 +8791,8 @@ static struct NewMenu tg_gui_newmenu[] = {
       (APTR)TG_MENU_DEVICES },
     { NM_ITEM,  (STRPTR)"Privacy...", 0, 0, 0,
       (APTR)TG_MENU_PRIVACY },
+    { NM_ITEM,  (STRPTR)"Security...", 0, 0, 0,
+      (APTR)TG_MENU_SECURITY },
     { NM_ITEM,  (STRPTR)"Log out...", 0, 0, 0,
       (APTR)TG_MENU_LOGOUT },
     { NM_ITEM,  (STRPTR)"Quit", (STRPTR)"Q", 0, 0,
@@ -8856,6 +8859,7 @@ static void tg_gui_window_localize_menu(void)
         { MSG_MENU_PROFILE_STR, MSG_MENU_PROFILE },
         { MSG_MENU_DEVICES_STR, MSG_MENU_DEVICES },
         { MSG_W_MENU_PRIVACY_STR, MSG_W_MENU_PRIVACY },
+        { MSG_W_MENU_SECURITY_STR, MSG_W_MENU_SECURITY },
         { MSG_MENU_LOGOUT_STR, MSG_MENU_LOGOUT },
         { MSG_MENU_QUIT_STR, MSG_MENU_QUIT },
         { MSG_MENU_EDIT_STR, MSG_MENU_EDIT },
@@ -9558,6 +9562,7 @@ typedef struct tg_gui_sendphoto_ui {
     const char *field;         /* "Caption:" when 0 */
     const char *btn_label[3];  /* the photo's buttons when [0] is 0 */
     int buttons;               /* 2 or 3 (3 when 0); the last is Cancel */
+    int masked;                /* a password: stars instead of letters */
 } tg_gui_sendphoto_ui;
 
 
@@ -9609,23 +9614,33 @@ static void tg_gui_sendphoto_caption_row(tg_gui_sendphoto_ui *ui)
     int box_w = ui->iw - 16;
     unsigned long start;
     int ascent;
+    static char stars[256];
+    const char *shown = ui->caption;
+    unsigned long len = ui->caption_len;
 
+    if (ui->masked) {
+        /* a password: as many stars as letters */
+        len = len < sizeof(stars) - 1U ? len : sizeof(stars) - 1U;
+        memset(stars, '*', (size_t)len);
+        stars[len] = '\0';
+        shown = stars;
+    }
     tg_gui_sendphoto_box(ui, TG_GUI_PEN_SURFACE, 8, ui->cap_y, box_w, lh + 6);
     start = 0UL;
-    while (start < ui->caption_len &&
-           tg_gui_sendphoto_text_width(ui, ui->caption + start,
-                                       ui->caption_len - start) > box_w - 14) {
+    while (start < len &&
+           tg_gui_sendphoto_text_width(ui, shown + start, len - start) >
+               box_w - 14) {
         ++start; /* keep the END visible while typing */
     }
     ascent = (rp->Font != 0) ? (int)rp->Font->tf_Baseline : lh - 2;
-    if (ui->caption_len > start) {
+    if (len > start) {
         tg_gui_sendphoto_text(ui, TG_GUI_PEN_TEXT, 12,
-                              ui->cap_y + 3 + ascent, ui->caption + start,
-                              ui->caption_len - start);
+                              ui->cap_y + 3 + ascent, shown + start,
+                              len - start);
     }
     if (ui->cursor_on) {
-        int cx = 12 + tg_gui_sendphoto_text_width(
-                          ui, ui->caption + start, ui->caption_len - start) + 1;
+        int cx = 12 + tg_gui_sendphoto_text_width(ui, shown + start,
+                                                  len - start) + 1;
 
         tg_gui_sendphoto_box(ui, TG_GUI_PEN_TEXT, cx, ui->cap_y + 3, 2, lh);
     }
@@ -16891,6 +16906,401 @@ static void tg_gui_window_websites(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
     tg_gui_window_paint(state, backend);
 }
 
+/* --- 0.9 step 9: two-step verification and the passcode --------------- */
+
+/* The text box with its letters shown as stars: passwords, the
+   passcode. 1 = ok, 0 = cancelled. The caller wipes text after use. */
+static int tg_gui_window_secret_dialog(tg_gui_amiga_ctx *main_ctx,
+                                       struct Window *parent,
+                                       const char *title, const char *info,
+                                       const char *field, const char *ok,
+                                       char *text, unsigned long text_size)
+{
+    tg_gui_sendphoto_ui ui;
+    int r;
+
+    if (main_ctx == 0 || parent == 0 || text == 0 || text_size < 2UL) {
+        return 0;
+    }
+    memset(&ui, 0, sizeof(ui));
+    ui.main_ctx = main_ctx;
+    ui.caption = text;
+    ui.caption_size = text_size;
+    text[0] = '\0';
+    ui.caption_len = 0UL;
+    ui.cursor_on = 1;
+    ui.masked = 1;
+    ui.name = "";
+    ui.info = info != 0 ? info : "";
+    ui.field = field;
+    ui.btn_label[0] = ok;
+    ui.btn_label[1] = TG_STR(MSG_W_CANCEL);
+    ui.buttons = 2;
+    r = tg_gui_window_box_dialog(&ui, main_ctx, parent, title);
+    if (!r) {
+        memset(text, 0, text_size);
+    }
+    return r;
+}
+
+#define TG_GUI_SECRET_MAX 128
+
+/* A new password or passcode typed twice. 1 = the two match (in out),
+   0 = cancelled, -1 = they differ. */
+static int tg_gui_window_secret_twice(tg_gui_amiga_ctx *ctx,
+                                      const char *title, const char *first,
+                                      const char *again, const char *field,
+                                      char *out)
+{
+    static char other[TG_GUI_SECRET_MAX];
+    int same;
+
+    if (!tg_gui_window_secret_dialog(ctx, ctx->window, title, first, field,
+                                     TG_STR(MSG_W_OK_WORD), out,
+                                     TG_GUI_SECRET_MAX) ||
+        out[0] == '\0') {
+        memset(out, 0, TG_GUI_SECRET_MAX);
+        return 0;
+    }
+    if (!tg_gui_window_secret_dialog(ctx, ctx->window, title, again, field,
+                                     TG_STR(MSG_W_OK_WORD), other,
+                                     sizeof(other))) {
+        memset(out, 0, TG_GUI_SECRET_MAX);
+        return 0;
+    }
+    same = strcmp(out, other) == 0;
+    memset(other, 0, sizeof(other));
+    if (!same) {
+        memset(out, 0, TG_GUI_SECRET_MAX);
+        return -1;
+    }
+    return 1;
+}
+
+/* Password... of Security: set one, or change it, add a recovery email,
+   take it away; the code mailed to a new email asked for at once. */
+static void tg_gui_window_password(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
+                                   tg_gui_backend *backend)
+{
+    static char current[TG_GUI_SECRET_MAX];
+    static char fresh[TG_GUI_SECRET_MAX];
+    static char hint[96];
+    static char email[96];
+    static char code[16];
+    struct EasyStruct es;
+    const tg_mtproto_password_more *pm = tg_gui_session_password();
+    const char *done_text;
+    char why[48];
+    int had;
+    int what; /* 1 set or change, 2 email only, 3 take away */
+    int rc;
+    LONG r;
+
+    if (pm == 0) {
+        return;
+    }
+    had = pm->has_password;
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    es.es_Title = (APTR)TG_STR(MSG_RQ_PASSWORD);
+    if (!had) {
+        es.es_TextFormat = (APTR)TG_STR(MSG_W_2FA_ASK_SET);
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_SET_CANCEL);
+        r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+        what = r == 1L ? 1 : 0;
+    } else {
+        es.es_TextFormat = (APTR)TG_STR(MSG_W_2FA_ASK_CHANGE);
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_2FA_BUTTONS);
+        r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+        what = r == 1L ? 1 : r == 2L ? 2 : r == 3L ? 3 : 0;
+    }
+    tg_gui_window_paint(state, backend);
+    if (what == 0) {
+        return;
+    }
+    if (what == 3) {
+        es.es_TextFormat = (APTR)TG_STR(MSG_W_2FA_TAKE_AWAY_Q);
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_TAKE_AWAY_CANCEL);
+        r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+        tg_gui_window_paint(state, backend);
+        if (r != 1L) {
+            return;
+        }
+    }
+    current[0] = '\0';
+    fresh[0] = '\0';
+    hint[0] = '\0';
+    email[0] = '\0';
+    if (had && !tg_gui_window_secret_dialog(
+                   ctx, ctx->window, TG_STR(MSG_RQ_PASSWORD),
+                   TG_STR(MSG_W_2FA_CURRENT), TG_STR(MSG_W_FIELD_PASSWORD),
+                   TG_STR(MSG_W_OK_WORD), current, sizeof(current))) {
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    if (what == 1) {
+        rc = tg_gui_window_secret_twice(
+            ctx, TG_STR(MSG_RQ_PASSWORD), TG_STR(MSG_W_2FA_NEW),
+            TG_STR(MSG_W_2FA_REPEAT), TG_STR(MSG_W_FIELD_PASSWORD), fresh);
+        if (rc <= 0) {
+            memset(current, 0, sizeof(current));
+            if (rc < 0) {
+                tg_gui_window_copy(state->status, sizeof(state->status),
+                                   TG_STR(MSG_ST_2FA_MISMATCH));
+            }
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        (void)tg_gui_window_text_dialog(
+            ctx, ctx->window, TG_STR(MSG_RQ_PASSWORD),
+            TG_STR(MSG_W_2FA_HINT_ASK), TG_STR(MSG_W_FIELD_HINT),
+            TG_STR(MSG_W_OK_WORD), hint, sizeof(hint));
+        if (!had) {
+            (void)tg_gui_window_text_dialog(
+                ctx, ctx->window, TG_STR(MSG_RQ_PASSWORD),
+                TG_STR(MSG_W_2FA_EMAIL_ASK), TG_STR(MSG_W_FIELD_EMAIL),
+                TG_STR(MSG_W_OK_WORD), email, sizeof(email));
+        }
+    } else if (what == 2) {
+        if (!tg_gui_window_text_dialog(
+                ctx, ctx->window, TG_STR(MSG_RQ_PASSWORD),
+                TG_STR(MSG_W_2FA_EMAIL_ONLY), TG_STR(MSG_W_FIELD_EMAIL),
+                TG_STR(MSG_W_OK_WORD), email, sizeof(email)) ||
+            email[0] == '\0') {
+            memset(current, 0, sizeof(current));
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_2FA_DERIVING));
+    tg_gui_window_paint(state, backend);
+    rc = tg_gui_session_password_change(had ? current : 0,
+                                        what == 1 ? fresh : 0, hint,
+                                        what == 3 ? 0 : email, why,
+                                        sizeof(why), stdout);
+    memset(current, 0, sizeof(current));
+    memset(fresh, 0, sizeof(fresh));
+    done_text = what == 3   ? TG_STR(MSG_ST_2FA_REMOVED)
+                : what == 2 ? TG_STR(MSG_ST_2FA_EMAIL_SET)
+                : had       ? TG_STR(MSG_ST_2FA_CHANGED)
+                            : TG_STR(MSG_ST_2FA_SET);
+    if (rc == 2) {
+        /* done, but the new address waits for the code mailed to it */
+        code[0] = '\0';
+        if (tg_gui_window_text_dialog(
+                ctx, ctx->window, TG_STR(MSG_RQ_PASSWORD),
+                TG_STR(MSG_W_2FA_EMAIL_CODE), TG_STR(MSG_W_FIELD_CODE),
+                TG_STR(MSG_W_OK_WORD), code, sizeof(code)) &&
+            code[0] != '\0') {
+            rc = tg_gui_session_password_confirm(code, why, sizeof(why),
+                                                 stdout);
+            if (rc == 1) {
+                tg_gui_window_copy(state->status, sizeof(state->status),
+                                   TG_STR(MSG_ST_2FA_CODE_WRONG));
+            } else if (rc != 0) {
+                tg_gui_privacy_refusal(state, rc, why);
+            } else {
+                tg_gui_window_copy(state->status, sizeof(state->status),
+                                   done_text);
+            }
+        } else {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_2FA_EMAIL_LATER));
+        }
+    } else if (rc == 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status), done_text);
+    } else if (rc == 1) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_2FA_WRONG));
+    } else if (rc == 3) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_2FA_UNKNOWN));
+    } else {
+        tg_gui_privacy_refusal(state, rc, why);
+    }
+    tg_gui_window_paint(state, backend);
+}
+
+/* Passcode... of Security: set one, or change it or take it away after
+   the current one is typed. */
+static void tg_gui_window_passcode(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
+                                   tg_gui_backend *backend)
+{
+    static char code[TG_GUI_SECRET_MAX];
+    struct EasyStruct es;
+    int rc;
+    LONG r;
+
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    es.es_Title = (APTR)TG_STR(MSG_RQ_PASSCODE);
+    if (tg_gui_passcode_is_set()) {
+        es.es_TextFormat = (APTR)TG_STR(MSG_W_PASSCODE_ASK_CHANGE);
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_PASSCODE_BUTTONS);
+        r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+        tg_gui_window_paint(state, backend);
+        if (r == 0L) {
+            return;
+        }
+        if (!tg_gui_window_secret_dialog(
+                ctx, ctx->window, TG_STR(MSG_RQ_PASSCODE),
+                TG_STR(MSG_W_PASSCODE_CURRENT), TG_STR(MSG_W_FIELD_PASSCODE),
+                TG_STR(MSG_W_OK_WORD), code, sizeof(code))) {
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        rc = tg_gui_passcode_check(code);
+        memset(code, 0, sizeof(code));
+        if (!rc) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_PASSCODE_WRONG));
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        if (r == 2L) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               tg_gui_passcode_set(0) == 0
+                                   ? TG_STR(MSG_ST_PASSCODE_REMOVED)
+                                   : TG_STR(MSG_ST_PASSCODE_NOT_SAVED));
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+    } else {
+        es.es_TextFormat = (APTR)TG_STR(MSG_W_PASSCODE_ASK_SET);
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_SET_CANCEL);
+        r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+        tg_gui_window_paint(state, backend);
+        if (r != 1L) {
+            return;
+        }
+    }
+    rc = tg_gui_window_secret_twice(ctx, TG_STR(MSG_RQ_PASSCODE),
+                                    TG_STR(MSG_W_PASSCODE_NEW),
+                                    TG_STR(MSG_W_PASSCODE_REPEAT),
+                                    TG_STR(MSG_W_FIELD_PASSCODE), code);
+    if (rc > 0) {
+        rc = tg_gui_passcode_set(code);
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           rc == 0 ? TG_STR(MSG_ST_PASSCODE_SET)
+                                   : TG_STR(MSG_ST_PASSCODE_NOT_SAVED));
+    } else if (rc < 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_PASSCODE_MISMATCH));
+    }
+    memset(code, 0, sizeof(code));
+    tg_gui_window_paint(state, backend);
+}
+
+/* Security... of the Amigram menu: the two-step password as Telegram
+   has it and the passcode, with Password... and Passcode... */
+static void tg_gui_window_security(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
+                                   tg_gui_backend *backend)
+{
+    static char body[900];
+    static char line[200];
+    static char part[120];
+    struct EasyStruct es;
+    const tg_mtproto_password_more *pm;
+    char why[48];
+    LONG r;
+
+    if (state->mode != TG_GUI_MODE_CHAT || !tg_gui_session_is_open()) {
+        return;
+    }
+    for (;;) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_READING_PRIVACY));
+        tg_gui_window_paint(state, backend);
+        (void)tg_gui_session_password_read(why, sizeof(why), stdout);
+        state->status[0] = '\0';
+        tg_gui_window_paint(state, backend);
+        pm = tg_gui_session_password();
+        if (pm == 0) {
+            tg_gui_window_copy(body, sizeof(body), TG_STR(MSG_W_2FA_UNREAD));
+        } else {
+            tg_gui_window_copy(body, sizeof(body),
+                               pm->has_password ? TG_STR(MSG_W_2FA_ON)
+                                                : TG_STR(MSG_W_2FA_OFF));
+            if (pm->has_password && pm->hint[0] != '\0') {
+                tg_gui_driver_text_from_utf8(part, sizeof(part), pm->hint);
+                tg_gui_requester_text(line, sizeof(line), part, 1);
+                tg_gui_window_append(body, sizeof(body), "\n");
+                tg_locale_format(part, sizeof(part), TG_STR(MSG_W_2FA_HINT_S),
+                                 line);
+                tg_gui_window_append(body, sizeof(body), part);
+            }
+            if (pm->has_password) {
+                tg_gui_window_append(body, sizeof(body), "\n");
+                tg_gui_window_append(body, sizeof(body),
+                                     pm->has_recovery
+                                         ? TG_STR(MSG_W_2FA_RECOVERY_YES)
+                                         : TG_STR(MSG_W_2FA_RECOVERY_NO));
+            }
+            if (pm->email_pattern[0] != '\0') {
+                tg_gui_driver_text_from_utf8(part, sizeof(part),
+                                             pm->email_pattern);
+                tg_gui_requester_text(line, sizeof(line), part, 1);
+                tg_gui_window_append(body, sizeof(body), "\n");
+                tg_locale_format(part, sizeof(part),
+                                 TG_STR(MSG_W_2FA_EMAIL_WAITS_S), line);
+                tg_gui_window_append(body, sizeof(body), part);
+            }
+            if (pm->pending_reset_date != 0UL) {
+                tg_gui_window_append(body, sizeof(body), "\n");
+                tg_gui_window_append(body, sizeof(body),
+                                     TG_STR(MSG_W_2FA_RESET));
+            }
+        }
+        tg_gui_window_append(body, sizeof(body), "\n\n");
+        tg_gui_window_append(body, sizeof(body),
+                             tg_gui_passcode_is_set()
+                                 ? TG_STR(MSG_W_PASSCODE_ON)
+                                 : TG_STR(MSG_W_PASSCODE_OFF));
+        tg_gui_window_append(body, sizeof(body), "\n");
+        tg_gui_window_append(body, sizeof(body), TG_STR(MSG_W_PASSCODE_NOTE));
+        es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+        es.es_Flags = 0UL;
+        es.es_Title = (APTR)TG_STR(MSG_RQ_SECURITY);
+        es.es_TextFormat = (APTR)body;
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_SECURITY_BUTTONS);
+        r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+        tg_gui_window_paint(state, backend);
+        if (r == 1L && pm != 0) {
+            tg_gui_window_password(state, ctx, backend);
+        } else if (r == 2L) {
+            tg_gui_window_passcode(state, ctx, backend);
+        } else {
+            return;
+        }
+    }
+}
+
+/* At start, when a passcode is set: the window stays empty until it is
+   typed. 1 = unlocked, 0 = given up (the window closes). */
+static int tg_gui_window_unlock(tg_gui_amiga_ctx *ctx)
+{
+    static char code[TG_GUI_SECRET_MAX];
+    const char *info = TG_STR(MSG_W_UNLOCK_INFO);
+    int right;
+
+    for (;;) {
+        if (!tg_gui_window_secret_dialog(ctx, ctx->window, "Amigram", info,
+                                         TG_STR(MSG_W_FIELD_PASSCODE),
+                                         TG_STR(MSG_W_UNLOCK_OPEN), code,
+                                         sizeof(code))) {
+            return 0;
+        }
+        right = tg_gui_passcode_check(code);
+        memset(code, 0, sizeof(code));
+        if (right) {
+            return 1;
+        }
+        Delay(50); /* a second for each wrong try */
+        info = TG_STR(MSG_W_UNLOCK_WRONG);
+    }
+}
+
 /* Privacy... of the Amigram menu: every key read and shown with who it
    is for and how many exceptions, and after how long an unused account
    is deleted; Change... one of them, Blocked..., Websites... */
@@ -22084,6 +22494,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
     unsigned long footprint;
     int i;
     int done;
+    int locked_out;
     struct MsgPort *timer_port = 0; /* live-reception heartbeat (timer.device) */
     tg_gui_timereq *timer_req = 0;
     int timer_ok = 0;
@@ -22541,6 +22952,23 @@ static int tg_gui_run_window_once(tg_gui_state *state)
        or a slow machine left the screen empty for minutes, which from
        Workbench looked like a program that does not start. The task runs
        once; a window reopened from its AppIcon does not connect again. */
+    /* 0.9 step 9: a passcode is asked for before anything else; given up,
+       the window closes (the chats were not read in: tg_app.c) */
+    locked_out = 0;
+    if (tg_gui_startup_task != 0 && tg_gui_passcode_is_set()) {
+        static char was[sizeof(state->status)];
+
+        /* nothing said about the connection until it may start */
+        memcpy(was, state->status, sizeof(was));
+        state->status[0] = '\0';
+        tg_gui_window_paint(state, &backend);
+        if (!tg_gui_window_unlock(&ctx)) {
+            locked_out = 1;
+            tg_gui_startup_task = 0;
+        }
+        memcpy(state->status, was, sizeof(was));
+        tg_gui_window_paint(state, &backend);
+    }
     if (tg_gui_startup_task != 0) {
         int (*task)(tg_gui_state *s) = tg_gui_startup_task;
 
@@ -22598,8 +23026,8 @@ static int tg_gui_run_window_once(tg_gui_state *state)
     last_avatar_prefetch = last_input_time;
     last_avatar_ms = 0UL;
     last_avatar_none = 0;
-    done = 0;
-    if (tg_gui_start_iconified) {
+    done = locked_out ? 1 : 0;
+    if (tg_gui_start_iconified && !locked_out) {
         /* Asked once, of the first window: the one that comes back from
            the AppIcon stays. */
         tg_gui_start_iconified = 0;
@@ -24702,6 +25130,8 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                 ud == (APTR)TG_MENU_NEW_CHANNEL);
                         } else if (ud == (APTR)TG_MENU_PRIVACY) {
                             tg_gui_window_privacy(state, &ctx, &backend);
+                        } else if (ud == (APTR)TG_MENU_SECURITY) {
+                            tg_gui_window_security(state, &ctx, &backend);
                         } else if (ud == (APTR)TG_MENU_DEVICES) {
                             tg_gui_window_devices(ctx.window, state,
                                                   &backend);

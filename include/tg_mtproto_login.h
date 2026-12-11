@@ -1446,6 +1446,46 @@ int tg_mtproto_parse_web_authorizations(unsigned long constructor,
                                         unsigned long body_length,
                                         tg_mtproto_web_site *out, int max);
 
+/* 0.9 step 9: the two-step password. What account.password says beyond
+   the login summary: the hint, a recovery email waiting for its code, a
+   reset asked for, and the algorithm a NEW password is made with. */
+typedef struct tg_mtproto_password_more {
+    int has_password;
+    int has_recovery;
+    int current_known;            /* the current algorithm is one we know */
+    unsigned long pending_reset_date;
+    char hint[96];
+    char email_pattern[64];       /* a recovery email waiting for its code */
+    unsigned long new_g;
+    unsigned char new_salt1[TG_MTPROTO_PASSWORD_BYTES_MAX];
+    unsigned long new_salt1_length;
+    unsigned char new_salt2[TG_MTPROTO_PASSWORD_BYTES_MAX];
+    unsigned long new_salt2_length;
+    unsigned char new_p[TG_MTPROTO_PASSWORD_BYTES_MAX];
+    unsigned long new_p_length;   /* 0: no algorithm we know for new ones */
+} tg_mtproto_password_more;
+
+/* account.password read whole. 1 = read, -1 = not understood. */
+int tg_mtproto_parse_password_more(unsigned long constructor,
+                                   const unsigned char *body,
+                                   unsigned long length,
+                                   tg_mtproto_password_more *out);
+/* account.updatePasswordSettings. The current password's proof (srp_a 0:
+   there is none yet, inputCheckPasswordEmpty); the new one's algorithm
+   in algo (the salt1 already lengthened by the client) and v = g^x, or
+   algo 0 to take the password away; hint; email to set a recovery
+   address (0 leaves it as it is). algo 0 with an email changes only the
+   recovery address. */
+tg_mtproto_tl_status tg_mtproto_build_update_password(
+    tg_mtproto_tl_writer *writer, unsigned long srp_id_hi,
+    unsigned long srp_id_lo, const unsigned char *srp_a,
+    unsigned long srp_a_length, const unsigned char *m1,
+    const tg_mtproto_password_summary *algo, const unsigned char *v,
+    unsigned long v_length, const char *hint, const char *email);
+/* account.confirmPasswordEmail with the code mailed to the new address. */
+tg_mtproto_tl_status tg_mtproto_build_confirm_password_email(
+    tg_mtproto_tl_writer *writer, const char *code);
+
 /* 1 when anything was read; id is the chat's. */
 int tg_mtproto_parse_chat_settings(const unsigned char *body,
                                    unsigned long body_length,
