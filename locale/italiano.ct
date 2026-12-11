@@ -1861,12 +1861,45 @@ Modifica gruppo
 MSG_RQ_EDIT_CHANNEL
 Modifica canale
 ; Edit channel
-MSG_RQ_NAME_DESCRIPTION_PICTURE_CANCEL
-Nome|Descrizione|Immagine|Annulla
-; Name|Description|Picture|Cancel
+MSG_RQ_NAME_DESC_PICTURE_SETTINGS_CANCEL
+Nome|Descrizione|Immagine|Impostazioni...|Annulla
+; Name|Description|Picture|Settings...|Cancel
 MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL
 Nuova immagine...|Quella di prima|Toglila|Annulla
 ; New picture...|The one before|Take it away|Cancel
+MSG_RQ_GROUP_SETTINGS
+Impostazioni del gruppo
+; Group settings
+MSG_RQ_CHANNEL_SETTINGS
+Impostazioni del canale
+; Channel settings
+MSG_RQ_SET_SUPERGROUP
+Link|Permessi|Modalità lenta|Reazioni|Autoeliminazione|Fatto
+; Link|Permissions|Slow mode|Reactions|Auto-delete|Done
+MSG_RQ_SET_BASIC_GROUP
+Permessi|Reazioni|Autoeliminazione|Fatto
+; Permissions|Reactions|Auto-delete|Done
+MSG_RQ_SET_CHANNEL
+Link|Reazioni|Autoeliminazione|Discussione|Firme|Fatto
+; Link|Reactions|Auto-delete|Discussion|Signatures|Done
+MSG_RQ_SLOW_MODE
+Modalità lenta
+; Slow mode
+MSG_RQ_SLOW_MODE_CHOICES
+No|10 s|30 s|1 min|5 min|15 min|1 h|Annulla
+; Off|10 s|30 s|1 min|5 min|15 min|1 h|Cancel
+MSG_RQ_AUTO_DELETE
+Autoeliminazione
+; Auto-delete
+MSG_RQ_AUTO_DELETE_CHOICES
+No|1 giorno|1 settimana|1 mese|Annulla
+; Off|1 day|1 week|1 month|Cancel
+MSG_RQ_REACTIONS
+Reazioni
+; Reactions
+MSG_RQ_REACTIONS_CHOICES
+Tutte|Alcune...|Nessuna|Annulla
+; All|Some...|None|Cancel
 MSG_ABOUT_TITLE
 Informazioni su Amigram
 ; About Amigram
@@ -2321,6 +2354,123 @@ Testo
 MSG_W_A_PICTURE_FOR_S
 Un'immagine JPEG o PNG per %s
 ; A JPEG or PNG picture for %s
+MSG_W_SETTINGS_OF_S
+Impostazioni di %s:
+; Settings of %s:
+MSG_W_SET_PUBLIC_S
+Tipo: pubblico, t.me/%s
+; Type: public, t.me/%s
+MSG_W_SET_PRIVATE
+Tipo: privato
+; Type: private
+MSG_W_SET_PERMISSIONS_D_D
+I membri possono fare %d cose su %d
+; Members may do %d of %d things
+MSG_W_SET_SLOW_S
+Modalità lenta: %s
+; Slow mode: %s
+MSG_W_SET_REACTIONS_S
+Reazioni: %s
+; Reactions: %s
+MSG_W_SET_TTL_S
+Autoeliminazione: %s
+; Auto-delete: %s
+MSG_W_SET_DISCUSSION_S
+Discussione: %s
+; Discussion: %s
+MSG_W_SET_SIGNATURES_S
+Firme: %s
+; Signatures: %s
+MSG_W_V_OFF
+no
+; off
+MSG_W_V_ON
+sì
+; on
+MSG_W_V_ON_PROFILES
+sì, con un link al profilo
+; on, with a link to the profile
+MSG_W_V_ALL
+tutte
+; all
+MSG_W_V_NONE
+nessuna
+; none
+MSG_W_V_D_CHOSEN
+%d scelte
+; %d chosen
+MSG_W_V_NOT_KNOWN
+non si sa
+; not known
+MSG_W_V_NO_GROUP
+nessun gruppo
+; no group
+MSG_W_V_LU_S
+%lu s
+; %lu s
+MSG_W_V_LU_MIN
+%lu min
+; %lu min
+MSG_W_V_LU_H
+%lu h
+; %lu h
+MSG_W_V_LU_DAYS
+%lu giorni
+; %lu days
+MSG_W_V_ONE_DAY
+1 giorno
+; 1 day
+MSG_W_V_ONE_WEEK
+1 settimana
+; 1 week
+MSG_W_V_ONE_MONTH
+1 mese
+; 1 month
+MSG_W_PUBLIC_LINK
+Link pubblico
+; Public link
+MSG_W_PUBLIC_LINK_INFO
+t.me/ e un nome da 5 a 32 lettere, cifre o _ (vuoto: privato)
+; t.me/ and a name of 5 to 32 letters, digits or _ (empty: private)
+MSG_W_PUBLIC_LINK_FIELD
+t.me/
+; t.me/
+MSG_W_PERMISSIONS
+Permessi
+; Permissions
+MSG_W_WHAT_MEMBERS_OF_S_MAY
+Cosa possono fare i membri di %s:
+; What the members of %s may do:
+MSG_W_SLOW_MODE_OF_S
+Ogni quanto può scrivere ciascun membro di %s?\n\
+Ora: %s
+MSG_W_AUTO_DELETE_OF_S
+Dopo quanto si cancellano per tutti i messaggi di %s?\n\
+Ora: %s
+MSG_W_REACTIONS_OF_S
+Quali reazioni si possono usare in %s?\n\
+Ora: %s
+MSG_W_REACTIONS_ALLOWED_IN_S
+Reazioni ammesse in %s:
+; Reactions allowed in %s:
+MSG_W_DISCUSSION
+Gruppo di discussione
+; Discussion group
+MSG_W_DISCUSSION_OF_S
+Dove vanno i commenti ai post di %s:
+; Where the comments on the posts of %s go:
+MSG_W_SIGNATURES
+Firme
+; Signatures
+MSG_W_SIGNATURES_OF_S
+I post di %s:
+; The posts of %s:
+MSG_W_SIGN_POSTS
+Firmati col nome dell'admin
+; Signed with the admin's name
+MSG_W_SIGN_PROFILES
+Con un link al profilo
+; With a link to the profile
 MSG_G_CHOOSE_DESTINATION
 Scegli la destinazione...
 ; Choose destination...
@@ -4991,3 +5141,24 @@ Rimessa l'immagine di prima
 MSG_ST_NO_PICTURE_BEFORE
 Nessuna immagine prima di questa
 ; No picture before this one
+MSG_ST_READING_THE_SETTINGS
+Leggo le impostazioni...
+; Reading the settings...
+MSG_ST_CHANGING_THE_SETTING
+Cambio l'impostazione...
+; Changing the setting...
+MSG_ST_SETTING_CHANGED
+Impostazione cambiata
+; Setting changed
+MSG_ST_LINK_TAKEN
+Quel link è occupato o non ammesso
+; That link is taken or not allowed
+MSG_ST_TOO_MANY_PUBLIC_LINKS
+Hai già troppi link pubblici
+; You already have too many public links
+MSG_ST_NO_GROUP_TO_LINK
+Nessun tuo gruppo si può collegare
+; No group of yours can be linked
+MSG_ST_PICK_ONE_REACTION
+Scegli almeno una reazione
+; Pick at least one reaction

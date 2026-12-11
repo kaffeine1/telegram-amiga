@@ -975,6 +975,31 @@ int tg_gui_session_common_run(unsigned long peer_index, char *why,
 int tg_gui_session_chat_can_edit(unsigned long peer_index, char *title,
                                  unsigned long title_size);
 int tg_gui_session_chat_edit_check(unsigned long peer_index, FILE *stream);
+/* 0.9 step 4: a group's or channel's settings, read from Telegram (0 =
+   read, -1 = no answer) and kept for tg_gui_session_chat_settings_now,
+   the title of its linked chat, the groups a channel may discuss in, and
+   one setting changed (see tg_gui_session_chat_settings_set in
+   tg_mtproto_probe.c for what value and text carry). */
+#define TG_GUI_SET_RIGHTS 1
+#define TG_GUI_SET_SLOW 2
+#define TG_GUI_SET_TTL 3
+#define TG_GUI_SET_REACTIONS 4
+#define TG_GUI_SET_USERNAME 5
+#define TG_GUI_SET_SIGNATURES 6
+#define TG_GUI_SET_DISCUSSION 7
+int tg_gui_session_chat_settings_read(unsigned long peer_index, FILE *stream);
+struct tg_mtproto_chat_settings;
+const struct tg_mtproto_chat_settings *tg_gui_session_chat_settings_now(void);
+const char *tg_gui_session_chat_linked_title(void);
+int tg_gui_session_discussion_groups(char *why, unsigned long why_size,
+                                     FILE *stream);
+const char *tg_gui_session_discussion_title(int k);
+int tg_gui_session_discussion_current(void);
+int tg_gui_session_chat_settings_set(unsigned long peer_index, int what,
+                                     unsigned long value, const char *text,
+                                     const tg_reactions_allowed *reactions,
+                                     char *why, unsigned long why_size,
+                                     FILE *stream);
 int tg_gui_session_chat_photo_before(unsigned long peer_index, char *why,
                                      unsigned long why_size, FILE *stream);
 int tg_gui_session_chat_about(unsigned long peer_index, char *about,

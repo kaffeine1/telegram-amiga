@@ -732,7 +732,11 @@ Chats
   group... (or Edit channel...): Name, Description or Picture. The name
   and the description come up to be changed; the picture is a new one
   from a file (a JPEG or PNG, 10 MiB at most), the one before (as it
-  was) or taken away. In the window only.
+  was) or taken away. Settings... shows how it is set and changes it:
+  the public link (t.me/name, empty for private), what every member
+  may do, slow mode, which reactions may be used, after how long
+  messages delete themselves, and for a channel its discussion group
+  and whether posts carry the admin's name. In the window only.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1203,7 +1207,12 @@ Chat
   Modifica gruppo... (o Modifica canale...): Nome, Descrizione o
   Immagine. Il nome e la descrizione si presentano pronti da cambiare;
   l'immagine e' una nuova da un file (JPEG o PNG, al massimo 10 MiB),
-  quella di prima (com'era) o si toglie. Solo nella finestra.
+  quella di prima (com'era) o si toglie. Impostazioni... mostra come
+  e' impostato e lo cambia: il link pubblico (t.me/nome, vuoto per
+  privato), cosa puo' fare ogni membro, la modalita' lenta, quali
+  reazioni si possono usare, dopo quanto i messaggi si cancellano da
+  soli e, per un canale, il gruppo di discussione e se i post portano
+  il nome dell'admin. Solo nella finestra.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.

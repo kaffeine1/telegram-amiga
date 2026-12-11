@@ -1265,6 +1265,77 @@ int tg_mtproto_parse_chat_photo_before(const unsigned char *body,
                                        unsigned long current_hi,
                                        unsigned long current_lo,
                                        tg_mtproto_photo_meta *out);
+/* 0.9 step 4: a group's or channel's settings. What a messages.chatFull
+   answer says of them: from the full chat (slow mode, auto-delete, the
+   discussion group, the reactions) and from the chat itself (its public
+   username, the members' default rights, signatures). */
+typedef struct tg_mtproto_chat_settings {
+    int full_known;      /* the full chat read as far as its auto-delete */
+    int chat_known;      /* the chat itself found in the answer */
+    int channel;         /* a supergroup or a channel; 0 a basic group */
+    int broadcast;       /* a channel */
+    int forum;
+    int signatures;
+    int signature_profiles;
+    int can_set_username;
+    int default_known;
+    unsigned long default_rights; /* TG_MTPROTO_BAN_* taken from members */
+    unsigned long slowmode_seconds;
+    unsigned long ttl_period;
+    int has_linked;      /* a channel's discussion group, a group's channel */
+    unsigned long linked_hi;
+    unsigned long linked_lo;
+    int reactions_known;
+    tg_reactions_allowed reactions;
+    char username[40];
+} tg_mtproto_chat_settings;
+
+/* 1 when anything was read; id is the chat's. */
+int tg_mtproto_parse_chat_settings(const unsigned char *body,
+                                   unsigned long body_length,
+                                   unsigned long id_hi, unsigned long id_lo,
+                                   tg_mtproto_chat_settings *out);
+/* messages.editChatDefaultBannedRights: what members may do by default */
+tg_mtproto_tl_status tg_mtproto_build_chat_default_rights(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, unsigned long rights);
+/* channels.toggleSlowMode: 0 (off), 10, 30, 60, 300, 900 or 3600 */
+tg_mtproto_tl_status tg_mtproto_build_chat_slow_mode(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, unsigned long seconds);
+/* messages.setHistoryTTL: auto-delete after `period` seconds, 0 = off */
+tg_mtproto_tl_status tg_mtproto_build_chat_history_ttl(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, unsigned long period);
+/* messages.setChatAvailableReactions: all (with the custom emoji when
+   allow_custom), none or the ones listed */
+tg_mtproto_tl_status tg_mtproto_build_chat_reactions(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, const tg_reactions_allowed *reactions,
+    int allow_custom);
+/* channels.checkUsername (check != 0) or channels.updateUsername; an
+   empty username makes the group or channel private */
+tg_mtproto_tl_status tg_mtproto_build_channel_username(
+    tg_mtproto_tl_writer *writer, int check, unsigned long id_hi,
+    unsigned long id_lo, unsigned long hash_hi, unsigned long hash_lo,
+    const char *username);
+/* channels.toggleSignatures: posts signed, and with the author's profile */
+tg_mtproto_tl_status tg_mtproto_build_channel_signatures(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, int sign, int profiles);
+/* channels.getGroupsForDiscussion: the groups a channel may link to */
+tg_mtproto_tl_status tg_mtproto_build_groups_for_discussion(
+    tg_mtproto_tl_writer *writer);
+/* channels.setDiscussionGroup: the channel's discussion group, or none
+   when group_hi and group_lo are 0 */
+tg_mtproto_tl_status tg_mtproto_build_set_discussion_group(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, unsigned long group_hi,
+    unsigned long group_lo, unsigned long group_hash_hi,
+    unsigned long group_hash_lo);
 tg_mtproto_tl_status tg_mtproto_parse_chat_about(const unsigned char *body,
                                                  unsigned long body_length,
                                                  char *about,

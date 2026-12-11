@@ -12403,6 +12403,28 @@ typedef struct tg_gui_check_ui {
     int btn_w[2];  /* Save, Cancel */
 } tg_gui_check_ui;
 
+/* 1 while the box is a choice: one switch on, the others off. */
+static int tg_gui_check_radio;
+
+static void tg_gui_check_row(tg_gui_check_ui *ui, int k);
+
+static void tg_gui_check_toggle(tg_gui_check_ui *ui, int k)
+{
+    int j;
+
+    if (!tg_gui_check_radio) {
+        ui->on[k] = !ui->on[k];
+        return;
+    }
+    for (j = 0; j < ui->count; ++j) {
+        if (j != k && ui->on[j]) {
+            ui->on[j] = 0;
+            tg_gui_check_row(ui, j);
+        }
+    }
+    ui->on[k] = 1;
+}
+
 static void tg_gui_check_row(tg_gui_check_ui *ui, int k)
 {
     tg_gui_sendphoto_ui *b = &ui->base;
@@ -12672,7 +12694,7 @@ static int tg_gui_window_check_dialog(tg_gui_amiga_ctx *main_ctx,
                                        IEQUALIFIER_RSHIFT)) != 0 ? -1 : 1));
                 } else if (code == 32U) {
                     if (ui.focus < ui.count) {
-                        ui.on[ui.focus] = !ui.on[ui.focus];
+                        tg_gui_check_toggle(&ui, ui.focus);
                         tg_gui_check_row(&ui, ui.focus);
                     } else {
                         result = 1;
@@ -12692,8 +12714,9 @@ static int tg_gui_window_check_dialog(tg_gui_amiga_ctx *main_ctx,
                            iy < ui.top + ui.count * ui.row_h) {
                     int k = (iy - ui.top) / ui.row_h;
 
-                    ui.on[k] = !ui.on[k];
+                    tg_gui_check_toggle(&ui, k);
                     tg_gui_check_focus(&ui, k);
+                    tg_gui_check_row(&ui, k);
                 }
             }
         }
@@ -14744,6 +14767,576 @@ static void tg_gui_chat_edit_refusal(char *said, unsigned long size,
     }
 }
 
+/* --- 0.9 step 4: a group's or channel's settings ------------------------ */
+
+/* A duration of slow mode or auto-delete, as the settings show it. */
+static void tg_gui_window_seconds_text(char *out, unsigned long size,
+                                       unsigned long s)
+{
+    if (s == 0UL) {
+        tg_gui_window_copy(out, size, TG_STR(MSG_W_V_OFF));
+    } else if (s == 86400UL) {
+        tg_gui_window_copy(out, size, TG_STR(MSG_W_V_ONE_DAY));
+    } else if (s == 604800UL) {
+        tg_gui_window_copy(out, size, TG_STR(MSG_W_V_ONE_WEEK));
+    } else if (s == 2678400UL) {
+        tg_gui_window_copy(out, size, TG_STR(MSG_W_V_ONE_MONTH));
+    } else if (s % 86400UL == 0UL) {
+        tg_locale_format(out, size, TG_STR(MSG_W_V_LU_DAYS), s / 86400UL);
+    } else if (s % 3600UL == 0UL) {
+        tg_locale_format(out, size, TG_STR(MSG_W_V_LU_H), s / 3600UL);
+    } else if (s % 60UL == 0UL) {
+        tg_locale_format(out, size, TG_STR(MSG_W_V_LU_MIN), s / 60UL);
+    } else {
+        tg_locale_format(out, size, TG_STR(MSG_W_V_LU_S), s);
+    }
+}
+
+/* The switches of a group's default permissions: the eight of
+   "Restrict...", then invite, pin, change the info and (in a forum)
+   topics. on[] from the rights taken away; their number. */
+static const unsigned long tg_gui_more_rights[4] = {
+    TG_MTPROTO_BAN_INVITE_USERS, TG_MTPROTO_BAN_PIN_MESSAGES,
+    TG_MTPROTO_BAN_CHANGE_INFO, TG_MTPROTO_BAN_MANAGE_TOPICS
+};
+
+static int tg_gui_window_permissions_on(unsigned long lost, int forum,
+                                        int *on)
+{
+    int n = forum ? 12 : 11;
+    int k;
+
+    for (k = 0; k < 8; ++k) {
+        on[k] = (lost & tg_gui_send_rights[k]) == 0UL &&
+                (lost & TG_MTPROTO_BAN_SEND_MESSAGES) == 0UL &&
+                (k == 0 || k == 7 ||
+                 (lost & TG_MTPROTO_BAN_SEND_MEDIA) == 0UL);
+    }
+    for (k = 8; k < n; ++k) {
+        on[k] = (lost & tg_gui_more_rights[k - 8]) == 0UL;
+    }
+    return n;
+}
+
+/* "Permissions": the switches, then the rights taken from every member.
+   The rights no switch shows are kept. 1 = chosen. */
+static int tg_gui_window_permissions_dialog(tg_gui_amiga_ctx *ctx,
+                                            const char *who, int forum,
+                                            unsigned long *rights)
+{
+    static const char *labels[12];
+    static int on[12];
+    static char info[200];
+    unsigned long lost = *rights;
+    unsigned long shown = TG_MTPROTO_BAN_SEND_MESSAGES |
+                          TG_MTPROTO_BAN_SEND_MEDIA;
+    unsigned long out = 0UL;
+    int n;
+    int k;
+
+    labels[0] = TG_STR(MSG_W_R_TEXT);
+    labels[1] = TG_STR(MSG_W_R_PHOTOS);
+    labels[2] = TG_STR(MSG_W_R_VIDEOS);
+    labels[3] = TG_STR(MSG_W_R_FILES);
+    labels[4] = TG_STR(MSG_W_R_VOICE);
+    labels[5] = TG_STR(MSG_W_R_STICKERS);
+    labels[6] = TG_STR(MSG_W_R_POLLS);
+    labels[7] = TG_STR(MSG_W_R_LINKS);
+    labels[8] = TG_STR(MSG_W_A_INVITE);
+    labels[9] = TG_STR(MSG_W_A_PIN);
+    labels[10] = TG_STR(MSG_W_A_INFO);
+    labels[11] = TG_STR(MSG_W_A_TOPICS);
+    n = tg_gui_window_permissions_on(lost, forum, on);
+    tg_locale_format(info, sizeof(info), TG_STR(MSG_W_WHAT_MEMBERS_OF_S_MAY),
+                     who);
+    if (!tg_gui_window_check_dialog(ctx, ctx->window,
+                                    TG_STR(MSG_W_PERMISSIONS), info, labels,
+                                    on, n)) {
+        return 0;
+    }
+    for (k = 0; k < 8; ++k) {
+        shown |= tg_gui_send_rights[k];
+        if (!on[k]) {
+            out |= tg_gui_send_rights[k];
+        }
+    }
+    if (on[1] + on[2] + on[3] + on[4] + on[5] + on[6] == 0) {
+        out |= TG_MTPROTO_BAN_SEND_MEDIA;
+        if (!on[0] && !on[7]) {
+            out |= TG_MTPROTO_BAN_SEND_MESSAGES;
+        }
+    }
+    for (k = 8; k < n; ++k) {
+        shown |= tg_gui_more_rights[k - 8];
+        if (!on[k]) {
+            out |= tg_gui_more_rights[k - 8];
+        }
+    }
+    *rights = out | (lost & ~shown);
+    return 1;
+}
+
+/* "Some...": the reactions allowed now, then the usual ones, as
+   switches; 1 = chosen, -1 = none ticked, 0 = cancelled. */
+static int tg_gui_window_reactions_dialog(tg_gui_amiga_ctx *ctx,
+                                          const char *who,
+                                          tg_reactions_allowed *ra)
+{
+#define TG_GUI_REACT_PICK_MAX 24
+    static unsigned long cps[TG_GUI_REACT_PICK_MAX];
+    static const char *labels[TG_GUI_REACT_PICK_MAX];
+    static int on[TG_GUI_REACT_PICK_MAX];
+    static char info[200];
+    int some = ra->mode == TG_REACTIONS_ALLOW_SOME;
+    int n = 0;
+    int k;
+    int i;
+
+    for (k = 0; some && k < ra->count && n < TG_GUI_REACT_PICK_MAX; ++k) {
+        cps[n] = ra->cps[k];
+        on[n++] = 1;
+    }
+    for (k = 0; k < TG_REACTION_DEFAULTS && n < TG_GUI_REACT_PICK_MAX; ++k) {
+        unsigned long cp = tg_reaction_default(k);
+
+        for (i = 0; i < n && cps[i] != cp; ++i) {
+        }
+        if (i == n) {
+            cps[n] = cp;
+            on[n++] = !some;
+        }
+    }
+    for (k = 0; k < n; ++k) {
+        labels[k] = "";
+        for (i = 0; i < TG_REACTION_DEFAULTS; ++i) {
+            if (tg_reaction_default(i) == cps[k]) {
+                labels[k] = tg_reaction_name(i);
+            }
+        }
+        for (i = 0; labels[k][0] == '\0' && i < TG_REACTION_STANDARD; ++i) {
+            if (tg_reaction_standard(i) == cps[k]) {
+                labels[k] = tg_reaction_standard_name(i);
+            }
+        }
+    }
+    tg_locale_format(info, sizeof(info),
+                     TG_STR(MSG_W_REACTIONS_ALLOWED_IN_S), who);
+    if (!tg_gui_window_check_dialog(ctx, ctx->window,
+                                    TG_STR(MSG_RQ_REACTIONS), info, labels,
+                                    on, n)) {
+        return 0;
+    }
+    ra->mode = TG_REACTIONS_ALLOW_SOME;
+    ra->count = 0;
+    for (k = 0; k < n; ++k) {
+        if (on[k]) {
+            ra->cps[ra->count++] = cps[k];
+        }
+    }
+    return ra->count > 0 ? 1 : -1;
+#undef TG_GUI_REACT_PICK_MAX
+}
+
+/* One of the choices, as switches of which only one is on: its number,
+   -1 when cancelled. */
+static int tg_gui_window_choice_dialog(tg_gui_amiga_ctx *ctx,
+                                       const char *title, const char *info,
+                                       const char *const *labels, int count,
+                                       int current)
+{
+    static int on[16];
+    int k;
+    int ok;
+
+    if (count > 16) {
+        count = 16;
+    }
+    for (k = 0; k < count; ++k) {
+        on[k] = k == current;
+    }
+    tg_gui_check_radio = 1;
+    ok = tg_gui_window_check_dialog(ctx, ctx->window, title, info, labels,
+                                    on, count);
+    tg_gui_check_radio = 0;
+    for (k = 0; ok && k < count; ++k) {
+        if (on[k]) {
+            return k;
+        }
+    }
+    return -1;
+}
+
+/* A line of the settings: "\n" and the text, kept inside the body. */
+static void tg_gui_settings_line(char *body, unsigned long size,
+                                 const char *line)
+{
+    unsigned long len = (unsigned long)strlen(body);
+
+    if (len + 2UL + (unsigned long)strlen(line) < size) {
+        body[len] = '\n';
+        strcpy(body + len + 1UL, line);
+    }
+}
+
+/* What a refused setting means on the status line. */
+static void tg_gui_settings_refusal(char *said, unsigned long size, int rc,
+                                    const char *why)
+{
+    if (rc == 3 || (rc == -2 && (strcmp(why, "USERNAME_OCCUPIED") == 0 ||
+                                 strcmp(why, "USERNAME_INVALID") == 0 ||
+                                 strcmp(why, "USERNAME_PURCHASE_AVAILABLE") ==
+                                     0))) {
+        tg_gui_window_copy(said, size, TG_STR(MSG_ST_LINK_TAKEN));
+    } else if (rc == -2 &&
+               strcmp(why, "CHANNELS_ADMIN_PUBLIC_TOO_MUCH") == 0) {
+        tg_gui_window_copy(said, size, TG_STR(MSG_ST_TOO_MANY_PUBLIC_LINKS));
+    } else {
+        tg_gui_chat_edit_refusal(said, size, rc, why);
+    }
+}
+
+/* Settings... of Edit group / Edit channel: what the group or channel is
+   set to, read from Telegram, in a requester with a button for each
+   setting; each one asks for the new value, sends it, and the requester
+   comes back with what Telegram says now, until Done. A supergroup: link,
+   permissions, slow mode, reactions, auto-delete; a basic group:
+   permissions, reactions, auto-delete; a channel: link, reactions,
+   auto-delete, discussion group, signatures. */
+static void tg_gui_window_chat_settings(tg_gui_state *state,
+                                        tg_gui_amiga_ctx *ctx,
+                                        unsigned long index, const char *who,
+                                        tg_gui_backend *backend)
+{
+    static char body[1200];
+    static char line[240];
+    static char val[96];
+    static char text[48];
+    static char info[320];
+    static const char *labels[16];
+    static tg_reactions_allowed ra;
+    static const unsigned long slow[7] = { 0UL, 10UL, 30UL, 60UL,
+                                           300UL, 900UL, 3600UL };
+    static const unsigned long ttl[4] = { 0UL, 86400UL, 604800UL,
+                                          2678400UL };
+    const struct tg_mtproto_chat_settings *s;
+    char why[48];
+    char said[sizeof(((tg_gui_state *)0)->status)];
+    struct EasyStruct es;
+    unsigned long value;
+    int reread = 1;
+    int kind = 0; /* 0 supergroup, 1 basic group, 2 channel */
+    int act;
+    int rc;
+    int k;
+    int n;
+    LONG r;
+
+    said[0] = '\0';
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    for (;;) {
+        if (reread) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_READING_THE_SETTINGS));
+            tg_gui_window_paint(state, backend);
+            if (tg_gui_session_chat_settings_read(index, stdout) != 0) {
+                tg_gui_window_copy(state->status, sizeof(state->status),
+                                   TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+                tg_gui_window_paint(state, backend);
+                return;
+            }
+            reread = 0;
+        }
+        tg_gui_window_copy(state->status, sizeof(state->status), said);
+        tg_gui_window_paint(state, backend);
+        s = tg_gui_session_chat_settings_now();
+        kind = !s->channel ? 1 : s->broadcast ? 2 : 0;
+        tg_locale_format(body, sizeof(body), TG_STR(MSG_W_SETTINGS_OF_S),
+                         who);
+        if (kind != 1) {
+            if (s->username[0] != '\0') {
+                tg_locale_format(line, sizeof(line),
+                                 TG_STR(MSG_W_SET_PUBLIC_S), s->username);
+            } else {
+                tg_gui_window_copy(line, sizeof(line),
+                                   TG_STR(MSG_W_SET_PRIVATE));
+            }
+            tg_gui_settings_line(body, sizeof(body), line);
+        }
+        if (kind != 2) {
+            static int on[12];
+            int allowed = 0;
+
+            n = tg_gui_window_permissions_on(s->default_rights, s->forum,
+                                             on);
+            for (k = 0; k < n; ++k) {
+                allowed += on[k];
+            }
+            if (s->default_known) {
+                tg_locale_format(line, sizeof(line),
+                                 TG_STR(MSG_W_SET_PERMISSIONS_D_D), allowed,
+                                 n);
+                tg_gui_settings_line(body, sizeof(body), line);
+            }
+        }
+        if (kind == 0) {
+            if (s->full_known) {
+                tg_gui_window_seconds_text(val, sizeof(val),
+                                           s->slowmode_seconds);
+            } else {
+                tg_gui_window_copy(val, sizeof(val),
+                                   TG_STR(MSG_W_V_NOT_KNOWN));
+            }
+            tg_locale_format(line, sizeof(line), TG_STR(MSG_W_SET_SLOW_S),
+                             val);
+            tg_gui_settings_line(body, sizeof(body), line);
+        }
+        if (!s->reactions_known) {
+            tg_gui_window_copy(val, sizeof(val), TG_STR(MSG_W_V_NOT_KNOWN));
+        } else if (s->reactions.mode == TG_REACTIONS_ALLOW_ALL) {
+            tg_gui_window_copy(val, sizeof(val), TG_STR(MSG_W_V_ALL));
+        } else if (s->reactions.mode == TG_REACTIONS_ALLOW_NONE) {
+            tg_gui_window_copy(val, sizeof(val), TG_STR(MSG_W_V_NONE));
+        } else {
+            tg_locale_format(val, sizeof(val), TG_STR(MSG_W_V_D_CHOSEN),
+                             s->reactions.count);
+        }
+        tg_locale_format(line, sizeof(line), TG_STR(MSG_W_SET_REACTIONS_S),
+                         val);
+        tg_gui_settings_line(body, sizeof(body), line);
+        if (s->full_known) {
+            tg_gui_window_seconds_text(val, sizeof(val), s->ttl_period);
+        } else {
+            tg_gui_window_copy(val, sizeof(val), TG_STR(MSG_W_V_NOT_KNOWN));
+        }
+        tg_locale_format(line, sizeof(line), TG_STR(MSG_W_SET_TTL_S), val);
+        tg_gui_settings_line(body, sizeof(body), line);
+        if (kind == 2) {
+            if (!s->full_known) {
+                tg_gui_window_copy(val, sizeof(val),
+                                   TG_STR(MSG_W_V_NOT_KNOWN));
+            } else if (!s->has_linked) {
+                tg_gui_window_copy(val, sizeof(val),
+                                   TG_STR(MSG_W_V_NO_GROUP));
+            } else {
+                tg_gui_requester_text(val, sizeof(val),
+                                      tg_gui_session_chat_linked_title()[0]
+                                          ? tg_gui_session_chat_linked_title()
+                                          : TG_STR(MSG_W_V_NOT_KNOWN),
+                                      1);
+            }
+            tg_locale_format(line, sizeof(line),
+                             TG_STR(MSG_W_SET_DISCUSSION_S), val);
+            tg_gui_settings_line(body, sizeof(body), line);
+            tg_locale_format(line, sizeof(line),
+                             TG_STR(MSG_W_SET_SIGNATURES_S),
+                             !s->signatures ? TG_STR(MSG_W_V_OFF)
+                             : s->signature_profiles
+                                 ? TG_STR(MSG_W_V_ON_PROFILES)
+                                 : TG_STR(MSG_W_V_ON));
+            tg_gui_settings_line(body, sizeof(body), line);
+        }
+        es.es_Title = (APTR)(kind == 2 ? TG_STR(MSG_RQ_CHANNEL_SETTINGS)
+                                       : TG_STR(MSG_RQ_GROUP_SETTINGS));
+        es.es_TextFormat = (APTR)body;
+        es.es_GadgetFormat =
+            (APTR)(kind == 0   ? TG_STR(MSG_RQ_SET_SUPERGROUP)
+                   : kind == 1 ? TG_STR(MSG_RQ_SET_BASIC_GROUP)
+                               : TG_STR(MSG_RQ_SET_CHANNEL));
+        r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+        tg_gui_window_paint(state, backend);
+        /* 1 link, 2 permissions, 3 slow mode, 4 reactions, 5 auto-delete,
+           6 discussion, 7 signatures; 0 done */
+        if (kind == 0) {
+            act = r >= 1L && r <= 5L ? (int)r : 0;
+        } else if (kind == 1) {
+            act = r >= 1L && r <= 3L ? (int)r + 1 : 0;
+            if (act == 3) {
+                act = 4;
+            } else if (act == 4) {
+                act = 5;
+            }
+        } else {
+            act = r == 1L ? 1 : r == 2L ? 4 : r == 3L ? 5 : r == 4L ? 6
+                  : r == 5L ? 7 : 0;
+        }
+        if (act == 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status), said);
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        said[0] = '\0';
+        rc = 99; /* nothing sent */
+        value = 0UL;
+        text[0] = '\0';
+        if (act == 1) {
+            const char *t;
+
+            tg_gui_window_copy(text, sizeof(text), s->username);
+            if (!tg_gui_window_text_dialog(ctx, ctx->window,
+                                           TG_STR(MSG_W_PUBLIC_LINK),
+                                           TG_STR(MSG_W_PUBLIC_LINK_INFO),
+                                           TG_STR(MSG_W_PUBLIC_LINK_FIELD),
+                                           TG_STR(MSG_W_SAVE), text, 33UL)) {
+                continue;
+            }
+            /* t.me/name, @name or the name */
+            t = text;
+            if (strncmp(t, "https://", 8) == 0) {
+                t += 8;
+            }
+            if (strncmp(t, "t.me/", 5) == 0) {
+                t += 5;
+            }
+            if (*t == '@') {
+                ++t;
+            }
+            memmove(text, t, strlen(t) + 1U);
+            if (strcmp(text, s->username) == 0) {
+                continue;
+            }
+            rc = TG_GUI_SET_USERNAME;
+        } else if (act == 2) {
+            value = s->default_rights;
+            if (!tg_gui_window_permissions_dialog(ctx, who, s->forum,
+                                                  &value) ||
+                value == s->default_rights) {
+                continue;
+            }
+            rc = TG_GUI_SET_RIGHTS;
+        } else if (act == 3 || act == 5) {
+            int is_slow = act == 3;
+            unsigned long now = is_slow ? s->slowmode_seconds : s->ttl_period;
+
+            tg_gui_window_seconds_text(val, sizeof(val), now);
+            tg_locale_format(info, sizeof(info),
+                             is_slow ? TG_STR(MSG_W_SLOW_MODE_OF_S)
+                                     : TG_STR(MSG_W_AUTO_DELETE_OF_S),
+                             who, val);
+            es.es_Title = (APTR)(is_slow ? TG_STR(MSG_RQ_SLOW_MODE)
+                                         : TG_STR(MSG_RQ_AUTO_DELETE));
+            es.es_TextFormat = (APTR)info;
+            es.es_GadgetFormat =
+                (APTR)(is_slow ? TG_STR(MSG_RQ_SLOW_MODE_CHOICES)
+                               : TG_STR(MSG_RQ_AUTO_DELETE_CHOICES));
+            r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+            tg_gui_window_paint(state, backend);
+            if (r < 1L || r > (is_slow ? 7L : 4L)) {
+                continue;
+            }
+            value = is_slow ? slow[r - 1L] : ttl[r - 1L];
+            if (value == now) {
+                continue;
+            }
+            rc = is_slow ? TG_GUI_SET_SLOW : TG_GUI_SET_TTL;
+        } else if (act == 4) {
+            if (!s->reactions_known) {
+                tg_gui_window_copy(val, sizeof(val),
+                                   TG_STR(MSG_W_V_NOT_KNOWN));
+            } else if (s->reactions.mode == TG_REACTIONS_ALLOW_ALL) {
+                tg_gui_window_copy(val, sizeof(val), TG_STR(MSG_W_V_ALL));
+            } else if (s->reactions.mode == TG_REACTIONS_ALLOW_NONE) {
+                tg_gui_window_copy(val, sizeof(val), TG_STR(MSG_W_V_NONE));
+            } else {
+                tg_locale_format(val, sizeof(val), TG_STR(MSG_W_V_D_CHOSEN),
+                                 s->reactions.count);
+            }
+            tg_locale_format(info, sizeof(info),
+                             TG_STR(MSG_W_REACTIONS_OF_S), who, val);
+            es.es_Title = (APTR)TG_STR(MSG_RQ_REACTIONS);
+            es.es_TextFormat = (APTR)info;
+            es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_REACTIONS_CHOICES);
+            r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+            tg_gui_window_paint(state, backend);
+            if (r < 1L || r > 3L) {
+                continue;
+            }
+            ra = s->reactions;
+            if (r == 1L) {
+                ra.mode = TG_REACTIONS_ALLOW_ALL;
+            } else if (r == 3L) {
+                ra.mode = TG_REACTIONS_ALLOW_NONE;
+            } else {
+                k = tg_gui_window_reactions_dialog(ctx, who, &ra);
+                if (k < 0) {
+                    tg_gui_window_copy(said, sizeof(said),
+                                       TG_STR(MSG_ST_PICK_ONE_REACTION));
+                }
+                if (k <= 0) {
+                    continue;
+                }
+            }
+            value = kind != 2; /* custom emoji, in groups */
+            rc = TG_GUI_SET_REACTIONS;
+        } else if (act == 6) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_ASKING_TELEGRAM));
+            tg_gui_window_paint(state, backend);
+            n = tg_gui_session_discussion_groups(why, sizeof(why), stdout);
+            if (n < 0) {
+                tg_gui_settings_refusal(said, sizeof(said), n, why);
+                continue;
+            }
+            if (n == 0 && !s->has_linked) {
+                tg_gui_window_copy(said, sizeof(said),
+                                   TG_STR(MSG_ST_NO_GROUP_TO_LINK));
+                continue;
+            }
+            if (n > 15) {
+                n = 15;
+            }
+            labels[0] = TG_STR(MSG_W_V_NO_GROUP);
+            for (k = 0; k < n; ++k) {
+                labels[k + 1] = tg_gui_session_discussion_title(k);
+            }
+            k = tg_gui_session_discussion_current();
+            tg_locale_format(info, sizeof(info),
+                             TG_STR(MSG_W_DISCUSSION_OF_S), who);
+            tg_gui_window_copy(state->status, sizeof(state->status), "");
+            tg_gui_window_paint(state, backend);
+            k = tg_gui_window_choice_dialog(
+                ctx, TG_STR(MSG_W_DISCUSSION), info, labels, n + 1,
+                !s->has_linked ? 0 : k >= 0 ? k + 1 : -1);
+            if (k < 0 || (k == 0 && !s->has_linked) ||
+                (k > 0 && k - 1 == tg_gui_session_discussion_current())) {
+                continue;
+            }
+            value = (unsigned long)k;
+            rc = TG_GUI_SET_DISCUSSION;
+        } else {
+            static int on[2];
+
+            labels[0] = TG_STR(MSG_W_SIGN_POSTS);
+            labels[1] = TG_STR(MSG_W_SIGN_PROFILES);
+            on[0] = s->signatures;
+            on[1] = s->signature_profiles;
+            tg_locale_format(info, sizeof(info),
+                             TG_STR(MSG_W_SIGNATURES_OF_S), who);
+            if (!tg_gui_window_check_dialog(ctx, ctx->window,
+                                            TG_STR(MSG_W_SIGNATURES), info,
+                                            labels, on, 2) ||
+                (on[0] == s->signatures &&
+                 (on[1] == s->signature_profiles || !on[0]))) {
+                continue;
+            }
+            value = (on[0] ? 1UL : 0UL) | (on[0] && on[1] ? 2UL : 0UL);
+            rc = TG_GUI_SET_SIGNATURES;
+        }
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_CHANGING_THE_SETTING));
+        tg_gui_window_paint(state, backend);
+        rc = tg_gui_session_chat_settings_set(index, rc, value, text, &ra, why,
+                                              sizeof(why), stdout);
+        if (rc == 0) {
+            tg_gui_window_copy(said, sizeof(said),
+                               TG_STR(MSG_ST_SETTING_CHANGED));
+            reread = 1;
+        } else {
+            tg_gui_settings_refusal(said, sizeof(said), rc, why);
+        }
+    }
+}
+
 /* The description as typed: Telegram takes 255 characters. */
 #define TG_GUI_CHAT_ABOUT_MAX 256
 
@@ -14803,12 +15396,16 @@ static void tg_gui_window_chat_edit(tg_gui_state *state,
                                  : TG_STR(MSG_RQ_EDIT_GROUP));
     es.es_TextFormat = (APTR)body;
     tg_locale_format(body, sizeof(body), TG_STR(MSG_W_CHANGE_WHAT_OF_S), who);
-    es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_NAME_DESCRIPTION_PICTURE_CANCEL);
+    es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_NAME_DESC_PICTURE_SETTINGS_CANCEL);
     /* the menu is closed: the window without it under the requester */
     tg_gui_window_paint(state, backend);
     r = tg_gui_amiga_easyreq_args(ctx->window, &es);
     tg_gui_window_paint(state, backend);
     said[0] = '\0';
+    if (r == 4L) {
+        tg_gui_window_chat_settings(state, ctx, index, who, backend);
+        return;
+    }
     if (r == 1L) {
         tg_gui_window_copy(text, sizeof(text), name);
         tg_gui_window_copy(before, sizeof(before), name);

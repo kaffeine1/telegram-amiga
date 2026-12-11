@@ -51,6 +51,28 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   messages.editChatPhoto in basic groups, messages.editChatAbout for
   both; the new name reaches the chat list from Telegram's answer. The
   68000 text client does not carry it.
+- A group's settings, the fourth step: Settings... in Edit group /
+  Edit channel reads the full chat (getFullChat or
+  channels.getFullChannel, walked to the end of channelFull and
+  chatFull) and the chat object, and lists the public link, how many
+  of the members' permissions are allowed, slow mode, the reactions,
+  auto-delete, and for a channel the discussion group and the
+  signatures, with a button for each. The public link is checked with
+  channels.checkUsername before channels.updateUsername; the
+  permissions are the eight switches of Restrict... plus invite, pin,
+  change the info and (in a forum) topics, sent with
+  messages.editChatDefaultBannedRights and keeping the rights no switch
+  shows; slow mode (channels.toggleSlowMode) and auto-delete
+  (messages.setHistoryTTL) are a choice of the values Telegram takes;
+  the reactions (messages.setChatAvailableReactions) are all, none, or
+  some picked by switches; the discussion group comes from
+  channels.getGroupsForDiscussion and is set with
+  channels.setDiscussionGroup; the signatures with
+  channels.toggleSignatures. The box of switches learned a mode where
+  only one is on, for the discussion group. Basic groups get
+  permissions, reactions and auto-delete (a public link would need
+  them to become supergroups first). The 68000 text client does not
+  carry it.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

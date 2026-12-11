@@ -39956,6 +39956,298 @@ int tg_gui_session_chat_photo_before(unsigned long peer_index, char *why,
     return rc == 1 ? -2 : rc != 0 ? -1 : found ? 0 : 4;
 }
 
+/* --- 0.9 step 4: a group's or channel's settings ------------------------ */
+
+static tg_mtproto_chat_settings tg_gui_chat_settings; /* the last read */
+static char tg_gui_chat_linked_title[64];             /* its linked chat */
+
+/* The groups a channel may take for its discussion, as last asked. */
+#define TG_GUI_DISCUSS_MAX 24
+static unsigned long tg_gui_discuss_id[TG_GUI_DISCUSS_MAX][4];
+static char tg_gui_discuss_title[TG_GUI_DISCUSS_MAX][48];
+static int tg_gui_discuss_n;
+
+/* Public: the settings of the group or channel at this cache index, read
+   from Telegram (getFullChat / getFullChannel). 0 = read, -1 = no answer.
+   The values stay for tg_gui_session_chat_settings_now. */
+int tg_gui_session_chat_settings_read(unsigned long peer_index, FILE *stream)
+{
+    static unsigned char query[48];
+    static const char label[] = "gui getFullChat (settings)";
+    char index_text[24];
+    unsigned long pc, ph, pl, ahh, ahl;
+    unsigned long prev_timeout;
+    unsigned long i;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    FILE *quiet;
+    int rc;
+
+    memset(&tg_gui_chat_settings, 0, sizeof(tg_gui_chat_settings));
+    tg_gui_chat_linked_title[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_gui_chat_edit_peer(peer_index, index_text, &pc, &ph, &pl, &ahh,
+                              &ahl, quiet) != 0) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_mtproto_build_get_full_chat(&writer, pc, ph, pl, ahh, ahl) ==
+                 TG_MTPROTO_TL_OK
+             ? tg_gui_session_peer_request(query, writer.length, &result,
+                                           label, 0, 0UL, quiet)
+             : 2;
+    if (rc == 0 &&
+        (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+         !tg_mtproto_parse_chat_settings(result.result_body - 4U,
+                                         result.result_body_length + 4U, ph,
+                                         pl, &tg_gui_chat_settings))) {
+        rc = 2;
+    }
+    if (rc == 0) {
+        /* the name of the linked chat, which the answer brings along */
+        tg_gui_chat_settings.channel =
+            pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+        if (tg_gui_chat_settings.has_linked) {
+            tg_mtproto_parse_message_peers(result.result_body,
+                                           result.result_body_length,
+                                           &tg_peer_work_b);
+            for (i = 0UL; i < tg_peer_work_b.count; ++i) {
+                const tg_mtproto_peer_cache_entry *e =
+                    &tg_peer_work_b.entries[i];
+
+                if (e->id_hi == tg_gui_chat_settings.linked_hi &&
+                    e->id_lo == tg_gui_chat_settings.linked_lo) {
+                    tg_mtproto_cache_text_to_display(
+                        e->title, tg_gui_chat_linked_title,
+                        sizeof(tg_gui_chat_linked_title));
+                }
+            }
+        }
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0 ? "chat settings: read" : "chat settings: not read");
+    return rc == 0 ? 0 : -1;
+}
+
+const struct tg_mtproto_chat_settings *tg_gui_session_chat_settings_now(void)
+{
+    return &tg_gui_chat_settings;
+}
+
+const char *tg_gui_session_chat_linked_title(void)
+{
+    return tg_gui_chat_linked_title;
+}
+
+/* Public: the groups the channel may take as its discussion group, from
+   Telegram. Their number, -1 = no answer, -2 = refused (why). */
+int tg_gui_session_discussion_groups(char *why, unsigned long why_size,
+                                     FILE *stream)
+{
+    static unsigned char query[16];
+    static const char label[] = "gui getGroupsForDiscussion";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long i;
+    FILE *quiet;
+    int rc;
+
+    tg_gui_discuss_n = 0;
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_mtproto_build_groups_for_discussion(&writer) == TG_MTPROTO_TL_OK
+             ? tg_gui_session_peer_request(query, writer.length, &result,
+                                           label, why, why_size, quiet)
+             : 2;
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0) {
+        rc = 2;
+    }
+    if (rc == 0) {
+        tg_mtproto_parse_message_peers(result.result_body,
+                                       result.result_body_length,
+                                       &tg_peer_work_b);
+        for (i = 0UL; i < tg_peer_work_b.count &&
+                      tg_gui_discuss_n < TG_GUI_DISCUSS_MAX;
+             ++i) {
+            const tg_mtproto_peer_cache_entry *e = &tg_peer_work_b.entries[i];
+
+            if (e->peer_constructor != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR ||
+                !e->has_access_hash ||
+                e->kind == TG_MTPROTO_PEER_KIND_BROADCAST) {
+                continue;
+            }
+            tg_gui_discuss_id[tg_gui_discuss_n][0] = e->id_hi;
+            tg_gui_discuss_id[tg_gui_discuss_n][1] = e->id_lo;
+            tg_gui_discuss_id[tg_gui_discuss_n][2] = e->access_hash_hi;
+            tg_gui_discuss_id[tg_gui_discuss_n][3] = e->access_hash_lo;
+            tg_mtproto_cache_text_to_display(
+                e->title, tg_gui_discuss_title[tg_gui_discuss_n],
+                sizeof(tg_gui_discuss_title[0]));
+            ++tg_gui_discuss_n;
+        }
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc == 0 ? tg_gui_discuss_n : rc == 1 ? -2 : -1;
+}
+
+const char *tg_gui_session_discussion_title(int k)
+{
+    return k >= 0 && k < tg_gui_discuss_n ? tg_gui_discuss_title[k] : "";
+}
+
+/* Which of those groups the channel discusses in now: its number, -1 when
+   none of them (or none at all). */
+int tg_gui_session_discussion_current(void)
+{
+    int k;
+
+    for (k = 0; k < tg_gui_discuss_n; ++k) {
+        if (tg_gui_chat_settings.has_linked &&
+            tg_gui_discuss_id[k][0] == tg_gui_chat_settings.linked_hi &&
+            tg_gui_discuss_id[k][1] == tg_gui_chat_settings.linked_lo) {
+            return k;
+        }
+    }
+    return -1;
+}
+
+/* Public: change one setting of the group or channel at this cache index
+   (TG_GUI_SET_*): value is the rights taken away, the seconds of slow mode
+   or auto-delete, for the reactions whether "all" takes custom emoji, the signatures (bit 0 signed, bit 1 with the profile)
+   or the discussion group (its number from tg_gui_session_discussion_groups
+   plus 1, 0 = none); text is the public username (Latin-1, empty =
+   private); reactions the reactions. 0 = done, 3 = the username is taken
+   or not allowed, -1 = no answer, -2 = refused (the reason in why). */
+int tg_gui_session_chat_settings_set(unsigned long peer_index, int what,
+                                     unsigned long value, const char *text,
+                                     const tg_reactions_allowed *reactions,
+                                     char *why, unsigned long why_size,
+                                     FILE *stream)
+{
+    static unsigned char query[640];
+    static const char label[] = "gui chat settings";
+    char index_text[24];
+    unsigned long pc, ph, pl, ahh, ahl;
+    unsigned long prev_timeout;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_tl_status built = TG_MTPROTO_TL_INVALID_ARGUMENT;
+    FILE *quiet;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_gui_chat_edit_peer(peer_index, index_text, &pc, &ph, &pl, &ahh,
+                              &ahl, quiet) != 0) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    switch (what) {
+    case TG_GUI_SET_RIGHTS:
+        built = tg_mtproto_build_chat_default_rights(&writer, pc, ph, pl, ahh,
+                                                     ahl, value);
+        break;
+    case TG_GUI_SET_SLOW:
+        if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+            built = tg_mtproto_build_chat_slow_mode(&writer, ph, pl, ahh, ahl,
+                                                    value);
+        }
+        break;
+    case TG_GUI_SET_TTL:
+        built = tg_mtproto_build_chat_history_ttl(&writer, pc, ph, pl, ahh,
+                                                  ahl, value);
+        break;
+    case TG_GUI_SET_REACTIONS:
+        built = tg_mtproto_build_chat_reactions(&writer, pc, ph, pl, ahh, ahl,
+                                                reactions, value != 0UL);
+        break;
+    case TG_GUI_SET_SIGNATURES:
+        if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+            built = tg_mtproto_build_channel_signatures(
+                &writer, ph, pl, ahh, ahl, (value & 1UL) != 0UL,
+                (value & 2UL) != 0UL);
+        }
+        break;
+    case TG_GUI_SET_DISCUSSION:
+        if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
+            value <= (unsigned long)tg_gui_discuss_n) {
+            built = value == 0UL
+                        ? tg_mtproto_build_set_discussion_group(
+                              &writer, ph, pl, ahh, ahl, 0UL, 0UL, 0UL, 0UL)
+                        : tg_mtproto_build_set_discussion_group(
+                              &writer, ph, pl, ahh, ahl,
+                              tg_gui_discuss_id[value - 1UL][0],
+                              tg_gui_discuss_id[value - 1UL][1],
+                              tg_gui_discuss_id[value - 1UL][2],
+                              tg_gui_discuss_id[value - 1UL][3]);
+        }
+        break;
+    case TG_GUI_SET_USERNAME:
+        if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR && text != 0) {
+            if (text[0] != '\0') {
+                /* free and allowed? false = taken; an error says why */
+                built = tg_mtproto_build_channel_username(&writer, 1, ph, pl,
+                                                          ahh, ahl, text);
+                rc = built == TG_MTPROTO_TL_OK
+                         ? tg_gui_session_peer_request(
+                               query, writer.length, &result, label, why,
+                               why_size, quiet)
+                         : 2;
+                if (rc == 0 && result.result_constructor != 0x997275b5UL) {
+                    rc = 3;
+                }
+                if (rc != 0) {
+                    tg_net_set_connect_timeout_seconds(prev_timeout);
+                    tg_mtproto_close_quiet_stream(quiet, stream);
+                    return rc == 3 ? 3 : rc == 1 ? -2 : -1;
+                }
+                tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+            }
+            built = tg_mtproto_build_channel_username(&writer, 0, ph, pl, ahh,
+                                                      ahl, text);
+        }
+        break;
+    default:
+        break;
+    }
+    rc = built == TG_MTPROTO_TL_OK
+             ? tg_gui_session_peer_request(query, writer.length, &result,
+                                           label, why, why_size, quiet)
+             : 2;
+    if (rc == 0 && (what == TG_GUI_SET_USERNAME ||
+                    what == TG_GUI_SET_DISCUSSION) &&
+        result.result_constructor == 0xbc799737UL) {
+        rc = 2; /* boolFalse */
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0 ? "chat settings: changed"
+               : rc == 1 ? "chat settings: Telegram refused"
+                         : "chat settings: not changed");
+    return rc == 0 ? 0 : rc == 1 ? -2 : -1;
+}
+
 #endif /* !TG_NO_GUI */
 
 int tg_gui_session_search_count(void)

@@ -1215,10 +1215,32 @@
 #define MSG_RQ_EDIT_GROUP_STR "Edit group"
 #define MSG_RQ_EDIT_CHANNEL 678
 #define MSG_RQ_EDIT_CHANNEL_STR "Edit channel"
-#define MSG_RQ_NAME_DESCRIPTION_PICTURE_CANCEL 679
-#define MSG_RQ_NAME_DESCRIPTION_PICTURE_CANCEL_STR "Name|Description|Picture|Cancel"
+#define MSG_RQ_NAME_DESC_PICTURE_SETTINGS_CANCEL 679
+#define MSG_RQ_NAME_DESC_PICTURE_SETTINGS_CANCEL_STR "Name|Description|Picture|Settings...|Cancel"
 #define MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL 680
 #define MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL_STR "New picture...|The one before|Take it away|Cancel"
+#define MSG_RQ_GROUP_SETTINGS 681
+#define MSG_RQ_GROUP_SETTINGS_STR "Group settings"
+#define MSG_RQ_CHANNEL_SETTINGS 682
+#define MSG_RQ_CHANNEL_SETTINGS_STR "Channel settings"
+#define MSG_RQ_SET_SUPERGROUP 683
+#define MSG_RQ_SET_SUPERGROUP_STR "Link|Permissions|Slow mode|Reactions|Auto-delete|Done"
+#define MSG_RQ_SET_BASIC_GROUP 684
+#define MSG_RQ_SET_BASIC_GROUP_STR "Permissions|Reactions|Auto-delete|Done"
+#define MSG_RQ_SET_CHANNEL 685
+#define MSG_RQ_SET_CHANNEL_STR "Link|Reactions|Auto-delete|Discussion|Signatures|Done"
+#define MSG_RQ_SLOW_MODE 686
+#define MSG_RQ_SLOW_MODE_STR "Slow mode"
+#define MSG_RQ_SLOW_MODE_CHOICES 687
+#define MSG_RQ_SLOW_MODE_CHOICES_STR "Off|10 s|30 s|1 min|5 min|15 min|1 h|Cancel"
+#define MSG_RQ_AUTO_DELETE 688
+#define MSG_RQ_AUTO_DELETE_STR "Auto-delete"
+#define MSG_RQ_AUTO_DELETE_CHOICES 689
+#define MSG_RQ_AUTO_DELETE_CHOICES_STR "Off|1 day|1 week|1 month|Cancel"
+#define MSG_RQ_REACTIONS 690
+#define MSG_RQ_REACTIONS_STR "Reactions"
+#define MSG_RQ_REACTIONS_CHOICES 691
+#define MSG_RQ_REACTIONS_CHOICES_STR "All|Some...|None|Cancel"
 #define MSG_ABOUT_TITLE 800
 #define MSG_ABOUT_TITLE_STR "About Amigram"
 #define MSG_ABOUT_BODY 801
@@ -1483,6 +1505,84 @@
 #define MSG_W_DESCRIPTION_FIELD_STR "Text"
 #define MSG_W_A_PICTURE_FOR_S 1024
 #define MSG_W_A_PICTURE_FOR_S_STR "A JPEG or PNG picture for %s"
+#define MSG_W_SETTINGS_OF_S 1025
+#define MSG_W_SETTINGS_OF_S_STR "Settings of %s:"
+#define MSG_W_SET_PUBLIC_S 1026
+#define MSG_W_SET_PUBLIC_S_STR "Type: public, t.me/%s"
+#define MSG_W_SET_PRIVATE 1027
+#define MSG_W_SET_PRIVATE_STR "Type: private"
+#define MSG_W_SET_PERMISSIONS_D_D 1028
+#define MSG_W_SET_PERMISSIONS_D_D_STR "Members may do %d of %d things"
+#define MSG_W_SET_SLOW_S 1029
+#define MSG_W_SET_SLOW_S_STR "Slow mode: %s"
+#define MSG_W_SET_REACTIONS_S 1030
+#define MSG_W_SET_REACTIONS_S_STR "Reactions: %s"
+#define MSG_W_SET_TTL_S 1031
+#define MSG_W_SET_TTL_S_STR "Auto-delete: %s"
+#define MSG_W_SET_DISCUSSION_S 1032
+#define MSG_W_SET_DISCUSSION_S_STR "Discussion: %s"
+#define MSG_W_SET_SIGNATURES_S 1033
+#define MSG_W_SET_SIGNATURES_S_STR "Signatures: %s"
+#define MSG_W_V_OFF 1034
+#define MSG_W_V_OFF_STR "off"
+#define MSG_W_V_ON 1035
+#define MSG_W_V_ON_STR "on"
+#define MSG_W_V_ON_PROFILES 1036
+#define MSG_W_V_ON_PROFILES_STR "on, with a link to the profile"
+#define MSG_W_V_ALL 1037
+#define MSG_W_V_ALL_STR "all"
+#define MSG_W_V_NONE 1038
+#define MSG_W_V_NONE_STR "none"
+#define MSG_W_V_D_CHOSEN 1039
+#define MSG_W_V_D_CHOSEN_STR "%d chosen"
+#define MSG_W_V_NOT_KNOWN 1040
+#define MSG_W_V_NOT_KNOWN_STR "not known"
+#define MSG_W_V_NO_GROUP 1041
+#define MSG_W_V_NO_GROUP_STR "no group"
+#define MSG_W_V_LU_S 1042
+#define MSG_W_V_LU_S_STR "%lu s"
+#define MSG_W_V_LU_MIN 1043
+#define MSG_W_V_LU_MIN_STR "%lu min"
+#define MSG_W_V_LU_H 1044
+#define MSG_W_V_LU_H_STR "%lu h"
+#define MSG_W_V_LU_DAYS 1045
+#define MSG_W_V_LU_DAYS_STR "%lu days"
+#define MSG_W_V_ONE_DAY 1046
+#define MSG_W_V_ONE_DAY_STR "1 day"
+#define MSG_W_V_ONE_WEEK 1047
+#define MSG_W_V_ONE_WEEK_STR "1 week"
+#define MSG_W_V_ONE_MONTH 1048
+#define MSG_W_V_ONE_MONTH_STR "1 month"
+#define MSG_W_PUBLIC_LINK 1049
+#define MSG_W_PUBLIC_LINK_STR "Public link"
+#define MSG_W_PUBLIC_LINK_INFO 1050
+#define MSG_W_PUBLIC_LINK_INFO_STR "t.me/ and a name of 5 to 32 letters, digits or _ (empty: private)"
+#define MSG_W_PUBLIC_LINK_FIELD 1051
+#define MSG_W_PUBLIC_LINK_FIELD_STR "t.me/"
+#define MSG_W_PERMISSIONS 1052
+#define MSG_W_PERMISSIONS_STR "Permissions"
+#define MSG_W_WHAT_MEMBERS_OF_S_MAY 1053
+#define MSG_W_WHAT_MEMBERS_OF_S_MAY_STR "What the members of %s may do:"
+#define MSG_W_SLOW_MODE_OF_S 1054
+#define MSG_W_SLOW_MODE_OF_S_STR "How often may each member of %s write?\nNow: %s"
+#define MSG_W_AUTO_DELETE_OF_S 1055
+#define MSG_W_AUTO_DELETE_OF_S_STR "After how long are the messages of %s deleted for everyone?\nNow: %s"
+#define MSG_W_REACTIONS_OF_S 1056
+#define MSG_W_REACTIONS_OF_S_STR "Which reactions may be used in %s?\nNow: %s"
+#define MSG_W_REACTIONS_ALLOWED_IN_S 1057
+#define MSG_W_REACTIONS_ALLOWED_IN_S_STR "Reactions allowed in %s:"
+#define MSG_W_DISCUSSION 1058
+#define MSG_W_DISCUSSION_STR "Discussion group"
+#define MSG_W_DISCUSSION_OF_S 1059
+#define MSG_W_DISCUSSION_OF_S_STR "Where the comments on the posts of %s go:"
+#define MSG_W_SIGNATURES 1060
+#define MSG_W_SIGNATURES_STR "Signatures"
+#define MSG_W_SIGNATURES_OF_S 1061
+#define MSG_W_SIGNATURES_OF_S_STR "The posts of %s:"
+#define MSG_W_SIGN_POSTS 1062
+#define MSG_W_SIGN_POSTS_STR "Signed with the admin's name"
+#define MSG_W_SIGN_PROFILES 1063
+#define MSG_W_SIGN_PROFILES_STR "With a link to the profile"
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301
@@ -3321,8 +3421,22 @@
 #define MSG_ST_PICTURE_PUT_BACK_STR "The picture before is back"
 #define MSG_ST_NO_PICTURE_BEFORE 4032
 #define MSG_ST_NO_PICTURE_BEFORE_STR "No picture before this one"
+#define MSG_ST_READING_THE_SETTINGS 4033
+#define MSG_ST_READING_THE_SETTINGS_STR "Reading the settings..."
+#define MSG_ST_CHANGING_THE_SETTING 4034
+#define MSG_ST_CHANGING_THE_SETTING_STR "Changing the setting..."
+#define MSG_ST_SETTING_CHANGED 4035
+#define MSG_ST_SETTING_CHANGED_STR "Setting changed"
+#define MSG_ST_LINK_TAKEN 4036
+#define MSG_ST_LINK_TAKEN_STR "That link is taken or not allowed"
+#define MSG_ST_TOO_MANY_PUBLIC_LINKS 4037
+#define MSG_ST_TOO_MANY_PUBLIC_LINKS_STR "You already have too many public links"
+#define MSG_ST_NO_GROUP_TO_LINK 4038
+#define MSG_ST_NO_GROUP_TO_LINK_STR "No group of yours can be linked"
+#define MSG_ST_PICK_ONE_REACTION 4039
+#define MSG_ST_PICK_ONE_REACTION_STR "Pick at least one reaction"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4032
+#define TG_STRINGS_ID_MAX 4039
 
 #endif

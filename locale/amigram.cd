@@ -1288,10 +1288,32 @@ MSG_RQ_EDIT_GROUP (677//)
 Edit group
 MSG_RQ_EDIT_CHANNEL (678//)
 Edit channel
-MSG_RQ_NAME_DESCRIPTION_PICTURE_CANCEL (679//)
-Name|Description|Picture|Cancel
+MSG_RQ_NAME_DESC_PICTURE_SETTINGS_CANCEL (679//)
+Name|Description|Picture|Settings...|Cancel
 MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL (680//)
 New picture...|The one before|Take it away|Cancel
+MSG_RQ_GROUP_SETTINGS (681//)
+Group settings
+MSG_RQ_CHANNEL_SETTINGS (682//)
+Channel settings
+MSG_RQ_SET_SUPERGROUP (683//)
+Link|Permissions|Slow mode|Reactions|Auto-delete|Done
+MSG_RQ_SET_BASIC_GROUP (684//)
+Permissions|Reactions|Auto-delete|Done
+MSG_RQ_SET_CHANNEL (685//)
+Link|Reactions|Auto-delete|Discussion|Signatures|Done
+MSG_RQ_SLOW_MODE (686//)
+Slow mode
+MSG_RQ_SLOW_MODE_CHOICES (687//)
+Off|10 s|30 s|1 min|5 min|15 min|1 h|Cancel
+MSG_RQ_AUTO_DELETE (688//)
+Auto-delete
+MSG_RQ_AUTO_DELETE_CHOICES (689//)
+Off|1 day|1 week|1 month|Cancel
+MSG_RQ_REACTIONS (690//)
+Reactions
+MSG_RQ_REACTIONS_CHOICES (691//)
+All|Some...|None|Cancel
 ; --- About, Support and Help (800-849) --------------------------------------
 MSG_ABOUT_TITLE (800//)
 About Amigram
@@ -1633,6 +1655,87 @@ MSG_W_DESCRIPTION_FIELD (1023//)
 Text
 MSG_W_A_PICTURE_FOR_S (1024//)
 A JPEG or PNG picture for %s
+MSG_W_SETTINGS_OF_S (1025//)
+Settings of %s:
+MSG_W_SET_PUBLIC_S (1026//)
+Type: public, t.me/%s
+MSG_W_SET_PRIVATE (1027//)
+Type: private
+MSG_W_SET_PERMISSIONS_D_D (1028//)
+Members may do %d of %d things
+MSG_W_SET_SLOW_S (1029//)
+Slow mode: %s
+MSG_W_SET_REACTIONS_S (1030//)
+Reactions: %s
+MSG_W_SET_TTL_S (1031//)
+Auto-delete: %s
+MSG_W_SET_DISCUSSION_S (1032//)
+Discussion: %s
+MSG_W_SET_SIGNATURES_S (1033//)
+Signatures: %s
+MSG_W_V_OFF (1034//)
+off
+MSG_W_V_ON (1035//)
+on
+MSG_W_V_ON_PROFILES (1036//)
+on, with a link to the profile
+MSG_W_V_ALL (1037//)
+all
+MSG_W_V_NONE (1038//)
+none
+MSG_W_V_D_CHOSEN (1039//)
+%d chosen
+MSG_W_V_NOT_KNOWN (1040//)
+not known
+MSG_W_V_NO_GROUP (1041//)
+no group
+MSG_W_V_LU_S (1042//)
+%lu s
+MSG_W_V_LU_MIN (1043//)
+%lu min
+MSG_W_V_LU_H (1044//)
+%lu h
+MSG_W_V_LU_DAYS (1045//)
+%lu days
+MSG_W_V_ONE_DAY (1046//)
+1 day
+MSG_W_V_ONE_WEEK (1047//)
+1 week
+MSG_W_V_ONE_MONTH (1048//)
+1 month
+MSG_W_PUBLIC_LINK (1049//)
+Public link
+MSG_W_PUBLIC_LINK_INFO (1050//)
+t.me/ and a name of 5 to 32 letters, digits or _ (empty: private)
+MSG_W_PUBLIC_LINK_FIELD (1051//)
+t.me/
+MSG_W_PERMISSIONS (1052//)
+Permissions
+MSG_W_WHAT_MEMBERS_OF_S_MAY (1053//)
+What the members of %s may do:
+MSG_W_SLOW_MODE_OF_S (1054//)
+How often may each member of %s write?\n\
+Now: %s
+MSG_W_AUTO_DELETE_OF_S (1055//)
+After how long are the messages of %s deleted for everyone?\n\
+Now: %s
+MSG_W_REACTIONS_OF_S (1056//)
+Which reactions may be used in %s?\n\
+Now: %s
+MSG_W_REACTIONS_ALLOWED_IN_S (1057//)
+Reactions allowed in %s:
+MSG_W_DISCUSSION (1058//)
+Discussion group
+MSG_W_DISCUSSION_OF_S (1059//)
+Where the comments on the posts of %s go:
+MSG_W_SIGNATURES (1060//)
+Signatures
+MSG_W_SIGNATURES_OF_S (1061//)
+The posts of %s:
+MSG_W_SIGN_POSTS (1062//)
+Signed with the admin's name
+MSG_W_SIGN_PROFILES (1063//)
+With a link to the profile
 ; --- painted texts (1300-1599) ---------------------------------------------
 MSG_G_CHOOSE_DESTINATION (1300//)
 Choose destination...
@@ -3506,3 +3609,17 @@ MSG_ST_PICTURE_PUT_BACK (4031//)
 The picture before is back
 MSG_ST_NO_PICTURE_BEFORE (4032//)
 No picture before this one
+MSG_ST_READING_THE_SETTINGS (4033//)
+Reading the settings...
+MSG_ST_CHANGING_THE_SETTING (4034//)
+Changing the setting...
+MSG_ST_SETTING_CHANGED (4035//)
+Setting changed
+MSG_ST_LINK_TAKEN (4036//)
+That link is taken or not allowed
+MSG_ST_TOO_MANY_PUBLIC_LINKS (4037//)
+You already have too many public links
+MSG_ST_NO_GROUP_TO_LINK (4038//)
+No group of yours can be linked
+MSG_ST_PICK_ONE_REACTION (4039//)
+Pick at least one reaction
