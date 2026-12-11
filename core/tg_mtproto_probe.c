@@ -25566,7 +25566,11 @@ static int tg_gui_who_read_self_test(void);
 static int tg_gui_topic_change_self_test(void);
 #endif
 static int tg_gui_session_server_time_self_test(void);
+#if !defined(TG_NO_GUI)
 static int tg_gui_avatar_refresh_self_test(void);
+#else
+#define tg_gui_avatar_refresh_self_test() 0
+#endif
 static int tg_later_self_test(void);
 
 #if !defined(TG_NO_SELFTEST)
@@ -43412,6 +43416,7 @@ int tg_gui_session_poll_create(const char *question,
 }
 #endif /* !TG_NO_GUI: polls */
 
+#if !defined(TG_NO_GUI) /* the text client never fetches an avatar */
 /* Avatar v2 (safe scope): ONE bounded download of the OPEN chat's small
    profile photo, at open_chat time only -- never from the live tick, and never
    on MorphOS (same discipline as the member fetch). Cached as a flat
@@ -43726,6 +43731,7 @@ static void tg_gui_chat_avatar_renew(unsigned long id_hi, unsigned long id_lo)
     tg_gui_window_avatar_invalidate(id_hi, id_lo);
 }
 #endif
+#endif /* !TG_NO_GUI: avatar marks */
 
 /* F9 chunk 3: download the document attached to message `msg_id` in the OPEN
    chat, on the session context, into downloads/<name>. Re-fetches the chat
@@ -45927,6 +45933,7 @@ static int tg_gui_foreign_imported; /* account authority imported this run */
 static unsigned long tg_gui_contact_pending_dc; /* 0 = nothing waiting */
 static int tg_gui_contact_running; /* the window's call: do it now */
 
+#if !defined(TG_NO_GUI) || !defined(TG_NO_SELFTEST)
 /* 1 when the file channel to `dc` would open with a key exchange: it does
    not point there already and no key for that datacenter is saved. */
 static int tg_gui_session_needs_first_contact(unsigned long dc)
@@ -45945,6 +45952,7 @@ static int tg_gui_session_needs_first_contact(unsigned long dc)
     }
     return 1;
 }
+#endif
 
 #if !defined(TG_NO_SELFTEST)
 /* 0.0.95: which avatars wait for the window. A datacenter with no saved key
@@ -50533,6 +50541,21 @@ int tg_gui_session_transfer_end(char *out_path, unsigned long out_path_size)
 }
 
 
+#if defined(TG_NO_GUI)
+/* The text client shows no avatar: nothing is fetched. */
+static int tg_gui_session_fetch_avatar(const char *peer_index_text,
+                                       unsigned long id_hi,
+                                       unsigned long id_lo,
+                                       int allow_first_contact, FILE *stream)
+{
+    (void)peer_index_text;
+    (void)id_hi;
+    (void)id_lo;
+    (void)allow_first_contact;
+    (void)stream;
+    return 0;
+}
+#else
 /* Downloads the 160 px avatar of one peer into avatars/, and returns 1 once
    it has tried (marked: never again this session), 0 when it left the peer
    for later. allow_first_contact = 0 skips a photo on a datacenter never
@@ -50716,6 +50739,7 @@ static int tg_gui_session_fetch_avatar(const char *peer_index_text,
     tg_mtproto_close_quiet_stream(quiet, stream);
     return 1;
 }
+#endif /* TG_NO_GUI: no avatar */
 
 static void tg_gui_session_fetch_open_avatar(FILE *stream)
 {
@@ -50729,6 +50753,14 @@ static void tg_gui_session_fetch_open_avatar(FILE *stream)
    screens of the sidebar. */
 #define TG_GUI_PREFETCH_ROWS 30
 
+#if defined(TG_NO_GUI)
+int tg_gui_session_prefetch_list_avatar(int quick, FILE *stream)
+{
+    (void)quick;
+    (void)stream;
+    return 0;
+}
+#else
 /* The list's walk pays the first contact with a datacenter (the key
    exchange) once in a run, and never on a 68k: about a second on a PowerPC
    or a PC, a minute on a 68020. 1 = this is that once. */
@@ -50827,6 +50859,7 @@ int tg_gui_session_prefetch_list_avatar(int quick, FILE *stream)
     }
     return 0;
 }
+#endif /* TG_NO_GUI: no avatar */
 
 int tg_gui_session_is_open(void)
 {
