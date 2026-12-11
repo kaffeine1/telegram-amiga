@@ -597,6 +597,7 @@ static void tg_gui_driver_on_message(void *ctx, const tg_chat_message_row *row)
                                           : (unsigned char)row->buttons;
     message->has_comments = row->has_comments ? 1U : 0U;
     message->comments = row->has_comments ? row->comments : 0UL;
+    message->is_post = row->is_post ? 1U : 0U;
     if (row->reply_quote != 0 && row->reply_quote[0] != '\0') {
         tg_gui_driver_copy_latin1(message->reply_text,
                                   sizeof(message->reply_text), row->reply_quote);

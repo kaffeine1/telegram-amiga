@@ -19270,6 +19270,7 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
                 row.buttons = (int)texts.messages[i].button_count;
                 row.has_comments = texts.messages[i].has_comments;
                 row.comments = texts.messages[i].comments;
+                row.is_post = (texts.messages[i].flags & (1UL << 14)) != 0UL;
                 row.has_time = (texts.messages[i].date != 0UL);
                 row.local_epoch =
                     row.has_time

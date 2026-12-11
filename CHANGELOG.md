@@ -233,6 +233,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   link still arrive; when too much was missed its newest page is read
   again, at once if the chat is at the bottom, with the down arrow if
   older messages are being read.
+- A share button on channel posts, part of the twelfth step: beside the
+  foot of a channel's post, where there is room, a small arrow picks the
+  chat to forward the post to, as Forward to... does.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

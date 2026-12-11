@@ -122,6 +122,7 @@ typedef struct tg_chat_message_row {
     unsigned long views;
     int buttons;               /* a bot's buttons, listed under the text:
                                   how many */
+    int is_post;               /* a channel's post (Message flags.14) */
     int has_comments;          /* a channel's post that takes comments... */
     unsigned long comments;    /* ...and how many it has */
     const tg_reactions *reactions;

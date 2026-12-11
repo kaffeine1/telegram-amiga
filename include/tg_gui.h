@@ -487,6 +487,8 @@ typedef struct tg_gui_message {
                                           text: its menu offers them */
     unsigned char has_comments;        /* a channel's post that takes
                                           comments: its menu opens them */
+    unsigned char is_post;             /* a channel's post: it has a
+                                          share button */
     unsigned long comments;            /* how many, said in the time row */
     unsigned long views;
     unsigned long day;   /* day of the shown time, + 1; 0 = no date */
@@ -784,6 +786,11 @@ typedef struct tg_gui_state {
     /* Where each bubble starts, x of the last paint (0 = not painted, or a
        service line): a click left of it, in its gutter, selects it. */
     int msg_left[TG_GUI_MAX_MESSAGES];
+    /* 0.9 step 12: a channel post's share button beside its bubble, top
+       left of it as last painted (share_w 0 = none for that row). */
+    int share_x[TG_GUI_MAX_MESSAGES];
+    int share_y[TG_GUI_MAX_MESSAGES];
+    unsigned char share_w[TG_GUI_MAX_MESSAGES];
     /* transcript area of the last paint (for the char-level hit test) */
     int tr_area_x;
     int tr_area_w;
@@ -1080,6 +1087,8 @@ int tg_gui_input_layout_height(const tg_gui_state *state,
 #define TG_GUI_HIT_PHOTO_BASE (-1000)
 int tg_gui_hit_test(const tg_gui_state *state, int width, int height, int lh,
                     int x, int y);
+/* 0.9 step 12: the message whose share button is at x,y, or -1. */
+int tg_gui_share_hit(const tg_gui_state *state, int x, int y);
 
 /* Persistent photo preferences. The first line is "on"/"off" after an
    explicit user toggle, or "auto" while the hardware-sensitive default has

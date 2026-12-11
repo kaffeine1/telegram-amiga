@@ -4911,6 +4911,61 @@ static void tg_gui_fill_bubble(tg_gui_backend *backend, int pen, int x,
     backend->fill_rect(backend, pen, tg_gui_make_rect(x, body_top, w, body_h));
 }
 
+/* The right edge and the bottom of the bubble painted last: where a channel
+   post's share button goes. */
+static int tg_gui_last_bubble_right = 0;
+static int tg_gui_last_bubble_bottom = 0;
+
+/* 0.9 step 12: the share glyph, an arrow leaving to the right and up,
+   12 wide (bit 11 = left column). */
+static const unsigned short tg_gui_share_rows[10] = {
+    0x010, 0x018, 0x01c, 0x1fe, 0x3ff, 0x7fe, 0xe1c, 0xc18, 0xc10, 0x800
+};
+#define TG_GUI_SHARE_W 18
+
+static void tg_gui_paint_share_button(tg_gui_backend *backend, int x, int y)
+{
+    int r;
+
+    for (r = 0; r < 10; ++r) {
+        int c = 0;
+
+        while (c < 12) {
+            int start;
+
+            if ((tg_gui_share_rows[r] & (1U << (11 - c))) == 0U) {
+                ++c;
+                continue;
+            }
+            start = c++;
+            while (c < 12 && (tg_gui_share_rows[r] & (1U << (11 - c))) != 0U) {
+                ++c;
+            }
+            backend->fill_rect(backend, TG_GUI_PEN_TEXT_DIM,
+                               tg_gui_make_rect(x + 3 + start, y + 4 + r,
+                                                c - start, 1));
+        }
+    }
+}
+
+int tg_gui_share_hit(const tg_gui_state *state, int x, int y)
+{
+    int i;
+
+    if (state == 0 || state->msg_cached <= 0) {
+        return -1;
+    }
+    for (i = 0; i < state->message_count && i < state->msg_cached; ++i) {
+        if (state->share_w[i] != 0 && x >= state->share_x[i] &&
+            x < state->share_x[i] + state->share_w[i] &&
+            y >= state->share_y[i] &&
+            y < state->share_y[i] + state->share_w[i]) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 static int tg_gui_paint_bubble(tg_gui_backend *backend,
                                const tg_gui_message *message, int area_x,
                                int area_w, int y, int lh, int top, int bottom,
@@ -4999,6 +5054,8 @@ static int tg_gui_paint_bubble(tg_gui_backend *backend,
     bubble_h = header_h + top_pad + reply_h + photo_h + photo_gap +
                (line_count * lh) + (has_status ? status_gap + status_h : 0) +
                bottom_pad;
+    tg_gui_last_bubble_right = bubble_x + bubble_w;
+    tg_gui_last_bubble_bottom = y + bubble_h;
 
     if (message->is_own) {
         fill_pen = TG_GUI_PEN_ACCENT;
@@ -6848,6 +6905,7 @@ static void tg_gui_paint_main(const tg_gui_state *state,
         ((tg_gui_state *)state)->photo_w[i] = 0;
         ((tg_gui_state *)state)->photo_h[i] = 0;
         ((tg_gui_state *)state)->msg_left[i] = 0;
+        ((tg_gui_state *)state)->share_w[i] = 0;
     }
     for (i = 0; i < state->message_count; ++i) {
         const tg_gui_message *message;
@@ -6932,6 +6990,25 @@ static void tg_gui_paint_main(const tg_gui_state *state,
                     st->photo_y[i] = photo_rect.y;
                     st->photo_w[i] = photo_rect.w;
                     st->photo_h[i] = photo_rect.h;
+                }
+                /* 0.9 step 12: a channel's post gets its share button
+                   beside the bubble's foot, where there is room for it,
+                   and not in the middle of an album. */
+                if (message->is_post && !message->is_own &&
+                    message->id != 0UL && !state->pick_mode &&
+                    !(tg_gui_message_grouped(state, i) &
+                      TG_GUI_RUN_ALBUM_NEXT)) {
+                    int sx = tg_gui_last_bubble_right + 6;
+                    int sy = tg_gui_last_bubble_bottom - TG_GUI_SHARE_W;
+
+                    if (sx + TG_GUI_SHARE_W <= area_x + area_w &&
+                        sy >= transcript_top &&
+                        sy + TG_GUI_SHARE_W <= transcript_bottom) {
+                        tg_gui_paint_share_button(backend, sx, sy);
+                        st->share_x[i] = sx;
+                        st->share_y[i] = sy;
+                        st->share_w[i] = TG_GUI_SHARE_W;
+                    }
                 }
             }
         }
@@ -17137,6 +17214,55 @@ int tg_gui_self_test(void)
         return 2;
     }
     record.width = 480;
+
+    /* 0.9 step 12: a channel's post has a share button beside its bubble,
+       found by its own hit; one's own messages and other rows have none. */
+    {
+        int in = -1;
+        int own = -1;
+        int m;
+        int ok_share;
+
+        unsigned long saved_in_id = 0UL;
+        unsigned long saved_own_id = 0UL;
+
+        for (m = 0; m < state.message_count; ++m) {
+            if (!state.messages[m].is_system) {
+                if (state.messages[m].is_own) {
+                    own = own < 0 ? m : own;
+                } else {
+                    in = in < 0 ? m : in;
+                }
+            }
+        }
+        ok_share = in >= 0 && own >= 0;
+        if (ok_share) {
+            saved_in_id = state.messages[in].id;
+            saved_own_id = state.messages[own].id;
+            state.messages[in].id = 701UL;
+            state.messages[own].id = 702UL;
+            state.messages[in].is_post = 1;
+            state.messages[own].is_post = 1;
+            tg_gui_paint(&state, &backend);
+            ok_share = state.share_w[in] != 0 && state.share_w[own] == 0 &&
+                       tg_gui_share_hit(&state, state.share_x[in] + 9,
+                                        state.share_y[in] + 9) == in &&
+                       tg_gui_share_hit(&state, state.share_x[in] - 3,
+                                        state.share_y[in] + 9) == -1 &&
+                       state.share_x[in] >= state.msg_left[in];
+            state.messages[in].is_post = 0;
+            state.messages[own].is_post = 0;
+            state.messages[in].id = saved_in_id;
+            state.messages[own].id = saved_own_id;
+            tg_gui_paint(&state, &backend);
+            ok_share = ok_share && state.share_w[in] == 0 &&
+                       tg_gui_share_hit(&state, 0, 0) == -1;
+        }
+        if (!ok_share) {
+            puts("gui self-test: a post's share button is not where it is hit");
+            return 2;
+        }
+    }
 
     /* A photo is a first-class click target. With inline media disabled the
        backend must receive no photo primitive at all, while the [Photo] label

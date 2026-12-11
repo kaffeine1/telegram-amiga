@@ -808,6 +808,8 @@ Chats
 - After the link was down, or when many messages come at once, the open
   chat catches up without holes, and a channel or group also gets the
   edits and deletions it missed.
+- The small arrow beside a channel's post forwards it: click it and
+  pick the chat.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1359,6 +1361,8 @@ Chat
 - Dopo che la rete e' caduta, o quando arrivano molti messaggi insieme,
   la chat aperta si rimette in pari senza buchi, e un canale o un gruppo
   riceve anche le modifiche e le cancellazioni perse.
+- La piccola freccia accanto a un post di un canale lo inoltra:
+  cliccala e scegli la chat.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.

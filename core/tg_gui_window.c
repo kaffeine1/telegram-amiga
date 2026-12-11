@@ -28263,6 +28263,20 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         state->drag_src = -1;
                         state->drag_active = 0;
                     }
+                } else if (msg_code == SELECTDOWN &&
+                           tg_gui_session_is_open() &&
+                           !state->ctx_visible && !state->emoji_active &&
+                           !state->pick_mode &&
+                           !state->forward_pick_active &&
+                           tg_gui_share_hit(state, hx, hy) >= 0) {
+                    /* 0.9 step 12: a channel post's share button picks
+                       where to forward it, as Forward to... does. */
+                    int si = tg_gui_share_hit(state, hx, hy);
+
+                    tg_gui_emoji_close(state);
+                    state->mention_active = 0;
+                    tg_gui_window_begin_forward_pick(state, &backend,
+                                                     state->messages[si].id);
                 } else if (msg_code == SELECTDOWN && state->mb_w > 0 &&
                            hx >= state->mb_x &&
                            hx < state->mb_x + state->mb_w &&
