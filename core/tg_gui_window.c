@@ -1557,6 +1557,7 @@ static int tg_gui_amiga_afa_text_compat(void)
 #define TG_MENU_MEDIA 60       /* 0.9 step 12: a chat's messages by kind */
 #define TG_MENU_PINNED_LIST 61
 #define TG_MENU_CALLS 62       /* 0.9 step 12: the account's calls */
+#define TG_MENU_GO_TO_DATE 63  /* 0.9 step 12: the calendar */
 
 /* Dark-theme palette: one RGB triplet per pen role and per avatar tint. The
    backend resolves the renderer's pen indices to obtained pens here; a future
@@ -9279,6 +9280,8 @@ static struct NewMenu tg_gui_newmenu[] = {
       (APTR)TG_MENU_FINDCHAT },
     { NM_ITEM,  (STRPTR)"Find in all chats...", (STRPTR)"G", 0, 0,
       (APTR)TG_MENU_FINDALL },
+    { NM_ITEM,  (STRPTR)"Go to date...", 0, 0, 0,
+      (APTR)TG_MENU_GO_TO_DATE },
     { NM_ITEM,  (STRPTR)"Media of the chat...", 0, 0, 0,
       (APTR)TG_MENU_MEDIA },
     { NM_ITEM,  (STRPTR)"Pinned messages", 0, 0, 0,
@@ -9343,6 +9346,7 @@ static void tg_gui_window_localize_menu(void)
         { MSG_MENU_PASTE_STR, MSG_MENU_PASTE },
         { MSG_MENU_FINDCHAT_STR, MSG_MENU_FINDCHAT },
         { MSG_MENU_FINDALL_STR, MSG_MENU_FINDALL },
+        { MSG_W_MENU_GO_TO_DATE_STR, MSG_W_MENU_GO_TO_DATE },
         { MSG_W_MENU_MEDIA_STR, MSG_W_MENU_MEDIA },
         { MSG_W_MENU_PINNED_LIST_STR, MSG_W_MENU_PINNED_LIST },
         { MSG_MENU_CHATS_STR, MSG_MENU_CHATS },
@@ -13346,6 +13350,341 @@ static int tg_gui_window_check_dialog(tg_gui_amiga_ctx *main_ctx,
         }
     }
     CloseWindow(ui.base.win);
+    return result;
+}
+
+/* 0.9 step 12: the calendar of Go to date. A month in a grid, Monday
+   first, the arrows of its title line for the months around it; a click
+   on a day chooses it, the cursor keys move the day (up and down a week),
+   "<" and ">" the month, Return chooses, Esc gives up. */
+typedef struct tg_gui_cal_ui {
+    tg_gui_sendphoto_ui base;
+    int year;
+    int month;
+    int day;           /* the one with the focus */
+    int today_y;
+    int today_m;
+    int today_d;
+    int cell_w;
+    int cell_h;
+    int grid_y;        /* the first week's line */
+    int head_h;        /* the title line */
+} tg_gui_cal_ui;
+
+static void tg_gui_cal_paint(tg_gui_cal_ui *ui)
+{
+    static const long months[12] = {
+        MSG_G_JANUARY, MSG_G_FEBRUARY, MSG_G_MARCH, MSG_G_APRIL, MSG_G_MAY,
+        MSG_G_JUNE, MSG_G_JULY, MSG_G_AUGUST, MSG_G_SEPTEMBER, MSG_G_OCTOBER,
+        MSG_G_NOVEMBER, MSG_G_DECEMBER
+    };
+    static const char *const months_en[12] = {
+        MSG_G_JANUARY_STR, MSG_G_FEBRUARY_STR, MSG_G_MARCH_STR,
+        MSG_G_APRIL_STR, MSG_G_MAY_STR, MSG_G_JUNE_STR, MSG_G_JULY_STR,
+        MSG_G_AUGUST_STR, MSG_G_SEPTEMBER_STR, MSG_G_OCTOBER_STR,
+        MSG_G_NOVEMBER_STR, MSG_G_DECEMBER_STR
+    };
+    tg_gui_sendphoto_ui *b = &ui->base;
+    struct RastPort *rp = b->win->RPort;
+    int lh = b->main_ctx->line_h;
+    int ascent = (rp->Font != 0) ? (int)rp->Font->tf_Baseline : lh - 2;
+    const char *wd = TG_STR(MSG_W_CAL_WEEKDAYS);
+    char title[40];
+    char num[12];
+    int first = tg_gui_month_first_weekday(ui->year, ui->month);
+    int days = tg_gui_month_days(ui->year, ui->month);
+    int k;
+    int w;
+
+    tg_gui_sendphoto_box(b, TG_GUI_PEN_WINDOW, 0, 0, b->iw, b->ih);
+    /* "<   December 2026   >" */
+    sprintf(title, "%.20s %d",
+            tg_str(months[ui->month - 1], months_en[ui->month - 1]),
+            ui->year % 10000);
+    w = tg_gui_sendphoto_text_width(b, title, (unsigned long)strlen(title));
+    tg_gui_sendphoto_text(b, TG_GUI_PEN_TEXT, (b->iw - w) / 2,
+                          6 + ascent, title, (unsigned long)strlen(title));
+    tg_gui_sendphoto_box(b, TG_GUI_PEN_SURFACE, 6, 4, ui->cell_w, lh + 4);
+    tg_gui_sendphoto_text(b, TG_GUI_PEN_TEXT,
+                          6 + (ui->cell_w -
+                               tg_gui_sendphoto_text_width(b, "<", 1UL)) / 2,
+                          6 + ascent, "<", 1UL);
+    tg_gui_sendphoto_box(b, TG_GUI_PEN_SURFACE, b->iw - 6 - ui->cell_w, 4,
+                         ui->cell_w, lh + 4);
+    tg_gui_sendphoto_text(b, TG_GUI_PEN_TEXT,
+                          b->iw - 6 - ui->cell_w +
+                              (ui->cell_w -
+                               tg_gui_sendphoto_text_width(b, ">", 1UL)) / 2,
+                          6 + ascent, ">", 1UL);
+    /* the weekdays: the catalog's seven words, a space between */
+    for (k = 0; k < 7; ++k) {
+        const char *p = wd;
+        unsigned long len = 0UL;
+        int j;
+
+        for (j = 0; j < k && *p != '\0'; ++j) {
+            while (*p != '\0' && *p != ' ') {
+                ++p;
+            }
+            while (*p == ' ') {
+                ++p;
+            }
+        }
+        while (p[len] != '\0' && p[len] != ' ') {
+            ++len;
+        }
+        w = tg_gui_sendphoto_text_width(b, p, len);
+        tg_gui_sendphoto_text(b, k >= 5 ? TG_GUI_PEN_ACCENT
+                                        : TG_GUI_PEN_TEXT_DIM,
+                              8 + k * ui->cell_w + (ui->cell_w - w) / 2,
+                              ui->head_h + 4 + ascent, p, len);
+    }
+    for (k = 1; k <= days; ++k) {
+        int at = first + k - 1;
+        int x = 8 + (at % 7) * ui->cell_w;
+        int y = ui->grid_y + (at / 7) * ui->cell_h;
+        int focus = k == ui->day;
+        int today = ui->year == ui->today_y && ui->month == ui->today_m &&
+                    k == ui->today_d;
+
+        if (focus) {
+            tg_gui_sendphoto_box(b, TG_GUI_PEN_ACCENT, x + 1, y + 1,
+                                 ui->cell_w - 2, ui->cell_h - 2);
+        }
+        sprintf(num, "%d", k);
+        w = tg_gui_sendphoto_text_width(b, num, (unsigned long)strlen(num));
+        tg_gui_sendphoto_text(b, focus   ? TG_GUI_PEN_ACCENT_TEXT
+                                 : today ? TG_GUI_PEN_ACCENT
+                                         : TG_GUI_PEN_TEXT,
+                              x + (ui->cell_w - w) / 2,
+                              y + (ui->cell_h - lh) / 2 + ascent, num,
+                              (unsigned long)strlen(num));
+        if (today) { /* today underlined */
+            tg_gui_sendphoto_box(b, focus ? TG_GUI_PEN_ACCENT_TEXT
+                                          : TG_GUI_PEN_ACCENT,
+                                 x + (ui->cell_w - w) / 2,
+                                 y + (ui->cell_h - lh) / 2 + lh, w, 2);
+        }
+    }
+}
+
+/* The month moved by `by` (one back or on), the day kept where it can be. */
+static void tg_gui_cal_month(tg_gui_cal_ui *ui, int by)
+{
+    ui->month += by;
+    if (ui->month < 1) {
+        ui->month = 12;
+        --ui->year;
+    } else if (ui->month > 12) {
+        ui->month = 1;
+        ++ui->year;
+    }
+    if (ui->day > tg_gui_month_days(ui->year, ui->month)) {
+        ui->day = tg_gui_month_days(ui->year, ui->month);
+    }
+}
+
+/* The focus moved by `by` days, into the months around when it leaves. */
+static void tg_gui_cal_step(tg_gui_cal_ui *ui, int by)
+{
+    ui->day += by;
+    while (ui->day < 1) {
+        tg_gui_cal_month(ui, -1);
+        ui->day += tg_gui_month_days(ui->year, ui->month);
+    }
+    while (ui->day > tg_gui_month_days(ui->year, ui->month)) {
+        ui->day -= tg_gui_month_days(ui->year, ui->month);
+        tg_gui_cal_month(ui, 1);
+    }
+}
+
+/* Shows the calendar over the window; 1 and the day chosen, 0 given up. */
+static int tg_gui_window_calendar(tg_gui_amiga_ctx *main_ctx,
+                                  struct Window *parent, unsigned long today,
+                                  int *year, int *month, int *day)
+{
+    tg_gui_cal_ui ui;
+    struct TagItem tags[16];
+    struct Screen *screen;
+    struct RastPort *mrp;
+    int lh;
+    int i;
+    int result = 0;
+    int done = 0;
+    int bor_w;
+    int bor_h;
+    int init_l;
+    int init_t;
+
+    if (main_ctx == 0 || parent == 0) {
+        return 0;
+    }
+    memset(&ui, 0, sizeof(ui));
+    ui.base.main_ctx = main_ctx;
+    /* today, from the day count the chat's dates use (days since 1970,
+       from 1); unknown: the first of January 2025 */
+    ui.today_y = 2025;
+    ui.today_m = 1;
+    ui.today_d = 1;
+    if (today != 0UL) {
+        unsigned long z = today - 1UL + 719468UL;
+        unsigned long era = z / 146097UL;
+        unsigned long doe = z - era * 146097UL;
+        unsigned long yoe = (doe - doe / 1460UL + doe / 36524UL -
+                             doe / 146096UL) / 365UL;
+        unsigned long doy = doe - (365UL * yoe + yoe / 4UL - yoe / 100UL);
+        unsigned long mp = (5UL * doy + 2UL) / 153UL;
+
+        ui.today_d = (int)(doy - (153UL * mp + 2UL) / 5UL + 1UL);
+        ui.today_m = (int)(mp < 10UL ? mp + 3UL : mp - 9UL);
+        ui.today_y = (int)(yoe + era * 400UL) + (ui.today_m <= 2 ? 1 : 0);
+    }
+    ui.year = ui.today_y;
+    ui.month = ui.today_m;
+    ui.day = ui.today_d;
+    lh = main_ctx->line_h;
+    mrp = main_ctx->rport != 0 ? main_ctx->rport : parent->RPort;
+    ui.cell_w = (main_ctx->bitmap_text_compat
+                     ? tg_gui_amiga_bitmap_text_width(mrp, "88", 2UL)
+                     : (int)TextLength(mrp, (STRPTR) "88", 2)) + 14;
+    if (ui.cell_w < lh + 8) {
+        ui.cell_w = lh + 8;
+    }
+    ui.cell_h = lh + 6;
+    ui.head_h = lh + 12;
+    ui.grid_y = ui.head_h + lh + 8;
+    ui.base.iw = 7 * ui.cell_w + 16;
+    ui.base.ih = ui.grid_y + 6 * ui.cell_h + 8;
+    screen = parent->WScreen;
+    bor_w = (screen != 0) ? (int)screen->WBorLeft + (int)screen->WBorRight
+                          : (int)parent->BorderLeft + (int)parent->BorderRight;
+    bor_h = (screen != 0)
+        ? (int)screen->WBorTop + (int)screen->WBorBottom +
+          ((screen->Font != 0) ? (int)screen->Font->ta_YSize + 1 : 11)
+        : (int)parent->BorderTop + (int)parent->BorderBottom;
+    init_l = (int)parent->LeftEdge +
+             (((int)parent->Width - (ui.base.iw + bor_w)) / 2);
+    init_t = (int)parent->TopEdge +
+             (((int)parent->Height - (ui.base.ih + bor_h)) / 2);
+    i = 0;
+    tags[i].ti_Tag = WA_Title;
+    tags[i++].ti_Data = TG_GUI_TAG(TG_STR(MSG_W_CAL_TITLE));
+    tags[i].ti_Tag = WA_InnerWidth;
+    tags[i++].ti_Data = (ULONG)ui.base.iw;
+    tags[i].ti_Tag = WA_InnerHeight;
+    tags[i++].ti_Data = (ULONG)ui.base.ih;
+    tags[i].ti_Tag = WA_Left;
+    tags[i++].ti_Data = (ULONG)(init_l < 0 ? 0 : init_l);
+    tags[i].ti_Tag = WA_Top;
+    tags[i++].ti_Data = (ULONG)(init_t < 0 ? 0 : init_t);
+    tags[i].ti_Tag = WA_DragBar;
+    tags[i++].ti_Data = TRUE;
+    tags[i].ti_Tag = WA_DepthGadget;
+    tags[i++].ti_Data = TRUE;
+    tags[i].ti_Tag = WA_CloseGadget;
+    tags[i++].ti_Data = TRUE;
+    tags[i].ti_Tag = WA_Activate;
+    tags[i++].ti_Data = FALSE;
+    tags[i].ti_Tag = WA_SmartRefresh;
+    tags[i++].ti_Data = TRUE;
+    tags[i].ti_Tag = WA_AutoAdjust;
+    tags[i++].ti_Data = TRUE;
+    tags[i].ti_Tag = WA_IDCMP;
+    tags[i++].ti_Data = IDCMP_CLOSEWINDOW | IDCMP_VANILLAKEY | IDCMP_RAWKEY |
+                        IDCMP_MOUSEBUTTONS | IDCMP_REFRESHWINDOW;
+    tags[i].ti_Tag = WA_CustomScreen;
+    tags[i++].ti_Data = TG_GUI_TAG(screen);
+    tags[i].ti_Tag = TAG_END;
+    tags[i++].ti_Data = 0;
+    ui.base.win = OpenWindowTagList(0, tags);
+    if (ui.base.win == 0) {
+        return 0;
+    }
+    if (main_ctx->rport != 0 && main_ctx->rport->Font != 0) {
+        SetFont(ui.base.win->RPort, main_ctx->rport->Font);
+    }
+    tg_gui_cal_paint(&ui);
+    ActivateWindow(ui.base.win);
+    while (!done) {
+        struct IntuiMessage *msg;
+
+        TG_GUI_PHASE("calendar wait");
+        Wait(1UL << ui.base.win->UserPort->mp_SigBit);
+        while ((msg = (struct IntuiMessage *)GetMsg(
+                    ui.base.win->UserPort)) != 0) {
+            ULONG cls = msg->Class;
+            UWORD code = msg->Code;
+            int ix = (int)msg->MouseX - (int)ui.base.win->BorderLeft;
+            int iy = (int)msg->MouseY - (int)ui.base.win->BorderTop;
+            int redraw = 0;
+
+            ReplyMsg((struct Message *)msg);
+            if (done) {
+                continue;
+            }
+            if (cls == IDCMP_CLOSEWINDOW) {
+                done = 1;
+            } else if (cls == IDCMP_REFRESHWINDOW) {
+                BeginRefresh(ui.base.win);
+                tg_gui_cal_paint(&ui);
+                EndRefresh(ui.base.win, TRUE);
+            } else if (cls == IDCMP_RAWKEY) {
+                if (code == 0x4fU || code == 0x4eU) { /* left, right */
+                    tg_gui_cal_step(&ui, code == 0x4fU ? -1 : 1);
+                    redraw = 1;
+                } else if (code == 0x4cU || code == 0x4dU) { /* up, down */
+                    tg_gui_cal_step(&ui, code == 0x4cU ? -7 : 7);
+                    redraw = 1;
+                }
+            } else if (cls == IDCMP_VANILLAKEY) {
+                if (code == 27U) {
+                    done = 1;
+                } else if (code == 13U || code == 32U) {
+                    result = 1;
+                    done = 1;
+                } else if (code == '<' || code == ',') {
+                    tg_gui_cal_month(&ui, -1);
+                    redraw = 1;
+                } else if (code == '>' || code == '.') {
+                    tg_gui_cal_month(&ui, 1);
+                    redraw = 1;
+                }
+            } else if (cls == IDCMP_MOUSEBUTTONS && code == SELECTDOWN) {
+                if (iy >= 4 && iy < 8 + lh) {
+                    if (ix >= 6 && ix < 6 + ui.cell_w) {
+                        tg_gui_cal_month(&ui, -1);
+                        redraw = 1;
+                    } else if (ix >= ui.base.iw - 6 - ui.cell_w &&
+                               ix < ui.base.iw - 6) {
+                        tg_gui_cal_month(&ui, 1);
+                        redraw = 1;
+                    }
+                } else if (iy >= ui.grid_y && ix >= 8 &&
+                           ix < 8 + 7 * ui.cell_w) {
+                    int at = ((iy - ui.grid_y) / ui.cell_h) * 7 +
+                             (ix - 8) / ui.cell_w;
+                    int d = at - tg_gui_month_first_weekday(ui.year,
+                                                            ui.month) + 1;
+
+                    if (d >= 1 &&
+                        d <= tg_gui_month_days(ui.year, ui.month)) {
+                        ui.day = d;
+                        result = 1;
+                        done = 1;
+                    }
+                }
+            }
+            if (redraw && !done) {
+                tg_gui_cal_paint(&ui);
+            }
+        }
+    }
+    CloseWindow(ui.base.win);
+    if (result) {
+        *year = ui.year;
+        *month = ui.month;
+        *day = ui.day;
+    }
     return result;
 }
 
@@ -26339,6 +26678,30 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                     state,
                                     ud == (APTR)TG_MENU_SKIN_PREV ? -1 : 1)) {
                                 done = 3;
+                            }
+                        } else if (ud == (APTR)TG_MENU_GO_TO_DATE) {
+                            int cy;
+                            int cm;
+                            int cd;
+
+                            if (!tg_gui_session_is_open() ||
+                                tg_gui_session_current_peer_index() == 0UL) {
+                                tg_gui_window_copy(
+                                    state->status, sizeof(state->status),
+                                    TG_STR(MSG_ST_OPEN_A_CHAT_FIRST));
+                                tg_gui_window_paint(state, &backend);
+                            } else if (tg_gui_window_calendar(
+                                           &ctx, ctx.window, state->today,
+                                           &cy, &cm, &cd)) {
+                                if (state->msg_search_active ||
+                                    state->in_search) {
+                                    tg_gui_window_end_msg_search(state);
+                                }
+                                tg_gui_window_go_to_date(
+                                    state, &backend, cy, cm, cd,
+                                    &older_exhausted, &older_cooldown);
+                            } else {
+                                tg_gui_window_paint(state, &backend);
                             }
                         } else if (ud == (APTR)TG_MENU_MEDIA ||
                                    ud == (APTR)TG_MENU_PINNED_LIST ||

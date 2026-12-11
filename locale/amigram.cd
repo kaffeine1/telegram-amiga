@@ -4400,3 +4400,9 @@ MSG_ST_CONTACT_SENT (4125//)
 Contact sent
 MSG_ST_WRITE_A_PHONE (4126//)
 Write the number in digits, + first
+MSG_W_MENU_GO_TO_DATE (4127//)
+Go to date...
+MSG_W_CAL_TITLE (4128//)
+Go to date
+MSG_W_CAL_WEEKDAYS (4129//)
+Mo Tu We Th Fr Sa Su

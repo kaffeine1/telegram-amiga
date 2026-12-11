@@ -4209,8 +4209,14 @@
 #define MSG_ST_CONTACT_SENT_STR "Contact sent"
 #define MSG_ST_WRITE_A_PHONE 4126
 #define MSG_ST_WRITE_A_PHONE_STR "Write the number in digits, + first"
+#define MSG_W_MENU_GO_TO_DATE 4127
+#define MSG_W_MENU_GO_TO_DATE_STR "Go to date..."
+#define MSG_W_CAL_TITLE 4128
+#define MSG_W_CAL_TITLE_STR "Go to date"
+#define MSG_W_CAL_WEEKDAYS 4129
+#define MSG_W_CAL_WEEKDAYS_STR "Mo Tu We Th Fr Sa Su"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4126
+#define TG_STRINGS_ID_MAX 4129
 
 #endif

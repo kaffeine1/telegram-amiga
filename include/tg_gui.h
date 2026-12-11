@@ -1353,6 +1353,10 @@ int tg_gui_context_menu_measure(const tg_gui_state *state,
 /* 0.9 step 12, under the paperclip: a throw (dice, darts, ...) and a
    contact card */
 #define TG_GUI_CTX_DICE (TG_GUI_CTX_CHAT_COMMON + 13)
+/* 0.9 step 12, the calendar of Go to date: the days of a month (1..12)
+   and the weekday of its first, 0 = Monday .. 6 = Sunday. */
+int tg_gui_month_days(int year, int month);
+int tg_gui_month_first_weekday(int year, int month);
 #define TG_GUI_CTX_SEND_CONTACT (TG_GUI_CTX_CHAT_COMMON + 14)
 /* The index of the sidebar row "More results...", under the hits of a
    search inside a chat: no message has this id. */

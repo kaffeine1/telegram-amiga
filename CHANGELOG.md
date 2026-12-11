@@ -203,6 +203,11 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   and a number, sent as a contact card). A throw or a contact that
   comes now reads "[Dice: 4]" and "[Contact: name, number]" instead of
   "[Media]".
+- A calendar for Go to date, part of the twelfth step: Edit > Go to
+  date... shows the month, Monday first, with today marked; the
+  arrows (or "<" and ">") change the month, the cursor keys the day,
+  a click or Return goes there: the chat from that day on, as a date
+  typed in Find in chat does.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

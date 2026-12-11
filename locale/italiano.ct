@@ -6324,3 +6324,12 @@ Contatto mandato
 MSG_ST_WRITE_A_PHONE
 Scrivi il numero in cifre, prima il +
 ; Write the number in digits, + first
+MSG_W_MENU_GO_TO_DATE
+Vai alla data...
+; Go to date...
+MSG_W_CAL_TITLE
+Vai alla data
+; Go to date
+MSG_W_CAL_WEEKDAYS
+Lu Ma Me Gi Ve Sa Do
+; Mo Tu We Th Fr Sa Su

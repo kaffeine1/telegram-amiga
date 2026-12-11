@@ -4501,6 +4501,36 @@ static int tg_gui_message_day_break(const tg_gui_state *state, int index)
     return 1;
 }
 
+/* 0.9 step 12: the calendar's arithmetic, Gregorian, no library time. */
+int tg_gui_month_days(int year, int month)
+{
+    static const int days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30,
+                                 31};
+
+    if (month < 1 || month > 12) {
+        return 0;
+    }
+    if (month == 2 && ((year % 4 == 0 && year % 100 != 0) ||
+                       year % 400 == 0)) {
+        return 29;
+    }
+    return days[month - 1];
+}
+
+int tg_gui_month_first_weekday(int year, int month)
+{
+    /* Sakamoto's: 0 = Sunday, turned to 0 = Monday */
+    static const int t[12] = {0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4};
+    int y = month < 3 ? year - 1 : year;
+    int w;
+
+    if (month < 1 || month > 12) {
+        return 0;
+    }
+    w = (y + y / 4 - y / 100 + y / 400 + t[month - 1] + 1) % 7;
+    return (w + 6) % 7;
+}
+
 /* "Today", "Yesterday", or the day and the month, with the year when it is
    not the current one (or when today is unknown). */
 static void tg_gui_day_label(const tg_gui_state *state, unsigned long day,
@@ -13114,6 +13144,19 @@ static int tg_gui_notify_menu_self_test(void)
         state->messages[0].id = 0UL;
         state->message_count = 0;
         state->ctx_msg = -1;
+    }
+    /* 0.9 step 12: the calendar. December 2026 starts on a Tuesday and
+       has 31 days; February has 29 in 2024 and 2000, 28 in 2100; 1 January
+       2001 was a Monday, 1 October 2023 a Sunday. */
+    if (tg_gui_month_first_weekday(2026, 12) != 1 ||
+        tg_gui_month_days(2026, 12) != 31 ||
+        tg_gui_month_days(2024, 2) != 29 || tg_gui_month_days(2000, 2) != 29 ||
+        tg_gui_month_days(2100, 2) != 28 ||
+        tg_gui_month_first_weekday(2001, 1) != 0 ||
+        tg_gui_month_first_weekday(2023, 10) != 6 ||
+        tg_gui_month_days(2026, 13) != 0) {
+        puts("gui self-test: the calendar counts the days wrong");
+        return 2;
     }
     /* The paperclip's menu: Photo and File anywhere, Poll where Telegram
        takes polls (a group, a channel, Saved Messages). It opens above

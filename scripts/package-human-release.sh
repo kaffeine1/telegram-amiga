@@ -797,6 +797,8 @@ Chats
 - The paperclip's Dice... throws dice, darts, a ball or a slot machine
   (Telegram throws, everyone sees the same result); Contact... sends a
   name and phone number as a contact card.
+- Edit > Go to date... opens a calendar: click a day (the arrows
+  change the month) and the chat is shown from that day on.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1336,6 +1338,8 @@ Chat
 - Dadi... nella graffetta lancia un dado, le freccette, una palla o la
   slot machine (lancia Telegram, tutti vedono lo stesso risultato);
   Contatto... manda un nome e un numero come scheda contatto.
+- Modifica > Vai alla data... apre un calendario: clicca un giorno (le
+  frecce cambiano mese) e la chat si mostra da quel giorno in poi.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.
