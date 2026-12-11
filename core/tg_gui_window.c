@@ -9087,7 +9087,9 @@ static const char *tg_gui_window_req_text(char *dst, size_t size,
 
 /* Every requester's texts are final text, not formats: what was printed
    into them (a name, a version, a translation) may hold a %. The copies
-   live until the next requester, which is after this one has closed. */
+   live until the next requester, which is after this one has closed; the
+   callers put the caller's own texts back afterwards, so an EasyStruct used
+   again shows what was printed into its buffer since, not the old copy. */
 static void tg_gui_amiga_req_final(struct EasyStruct *es)
 {
     static char text[4096];
@@ -9113,6 +9115,7 @@ static void tg_gui_amiga_req_final(struct EasyStruct *es)
 static LONG tg_gui_amiga_easyreq_args(struct Window *win, struct EasyStruct *es)
 {
     ULONG saved = win->IDCMPFlags;
+    struct EasyStruct own = *es; /* the caller's texts, put back after */
     LONG result;
 
     tg_gui_amiga_req_final(es);
@@ -9125,6 +9128,8 @@ static LONG tg_gui_amiga_easyreq_args(struct Window *win, struct EasyStruct *es)
     if ((saved & IDCMP_MENUVERIFY) != 0UL) {
         ModifyIDCMP(win, saved);
     }
+    es->es_TextFormat = own.es_TextFormat;
+    es->es_GadgetFormat = own.es_GadgetFormat;
     return result;
 }
 
@@ -9136,6 +9141,7 @@ static LONG tg_gui_amiga_easyreq_cancel_args(struct Window *win,
 {
     ULONG saved;
     struct Window *requester;
+    struct EasyStruct own = *es; /* the caller's texts, put back after */
     LONG result;
 
     tg_gui_amiga_req_final(es);
@@ -9182,6 +9188,8 @@ static LONG tg_gui_amiga_easyreq_cancel_args(struct Window *win,
     if ((saved & IDCMP_MENUVERIFY) != 0UL) {
         ModifyIDCMP(win, saved);
     }
+    es->es_TextFormat = own.es_TextFormat;
+    es->es_GadgetFormat = own.es_GadgetFormat;
     return result;
 }
 
@@ -12865,7 +12873,7 @@ static int tg_gui_window_qr_dialog(tg_gui_amiga_ctx *main_ctx,
     text_w = (main_ctx->bitmap_text_compat
                   ? tg_gui_amiga_bitmap_text_width(mrp, link, len)
                   : (int)TextLength(mrp, (STRPTR)link, (UWORD)len)) +
-             16;
+             32; /* 16 a side: at 16 the link touched the border on OS4 */
     ui.base.iw = ui.cells * ui.mw + 16;
     if (text_w > ui.base.iw) {
         ui.base.iw = text_w;
