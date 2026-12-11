@@ -4255,8 +4255,18 @@
 #define MSG_ST_KEYS_NOT_A_KEY_STR "Not a key: a letter, a digit or a sign"
 #define MSG_ST_KEYS_TAKEN 4146
 #define MSG_ST_KEYS_TAKEN_STR "\"%s\" gave up Amiga+%s"
+#define MSG_UPDATE_RESTART_TEXT 4147
+#define MSG_UPDATE_RESTART_TEXT_STR "Amigram %s is installed.\n\nStart Amigram again now to use it?\nThe old version is kept as Amigram.old."
+#define MSG_UPDATE_RESTART_BUTTONS 4148
+#define MSG_UPDATE_RESTART_BUTTONS_STR "Restart|Later"
+#define MSG_ST_UPDATE_RESTART_FAILED 4149
+#define MSG_ST_UPDATE_RESTART_FAILED_STR "Could not restart: start Amigram yourself"
+#define MSG_RQ_RESTART_STILL_OPEN 4150
+#define MSG_RQ_RESTART_STILL_OPEN_STR "The Amigram before this one has not closed yet.\nWait for it a little longer?"
+#define MSG_RQ_RESTART_WAIT_QUIT 4151
+#define MSG_RQ_RESTART_WAIT_QUIT_STR "Wait|Quit"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4146
+#define TG_STRINGS_ID_MAX 4151
 
 #endif

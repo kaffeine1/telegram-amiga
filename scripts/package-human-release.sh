@@ -51,12 +51,13 @@ if [ -n "$UPDATE_SHOWN" ]; then
   When one is newer than yours the status line says so, once, and About
   keeps saying it. It then offers to install it: Update fetches the new
   program from that channel, checks that its author signed it and keeps
-  your version as Amigram.old; start Amigram again to use it. Nothing
+  your version as Amigram.old; Restart starts the new one, which waits
+  for this one to close (Later: the next start uses it). Nothing
   is installed unless you choose Update, or switch on \"Install updates
   by themselves\" (off until you do): then a newer version is fetched,
   checked and installed without the question, only when its author
-  signed it, and the program offers to quit so that you start the new
-  one. Switch \"Check for updates\" off and the program never looks."
+  signed it, and the program asks the same Restart or Later, never
+  restarting on its own. Switch \"Check for updates\" off and the program never looks."
     update_manual_it="
 - \"Settings > Check for updates\": una volta al giorno il programma
   legge, su Telegram, dove vengono annunciate le versioni nuove:
@@ -64,12 +65,13 @@ if [ -n "$UPDATE_SHOWN" ]; then
   stato lo dice, una volta sola, e About continua a dirlo. Poi propone
   di installarla: Update prende il programma nuovo da quel canale,
   controlla che sia firmato dal suo autore e tiene la tua versione come
-  Amigram.old; riavvia Amigram per usarla. Non si installa niente se
+  Amigram.old; Riavvia avvia quella nuova, che aspetta che questa si
+  chiuda (Piu' tardi: la usa il prossimo avvio). Non si installa niente se
   non scegli Update, o se non accendi \"Installa da solo gli
   aggiornamenti\" (spenta finche' non la accendi): allora una versione
   piu' nuova viene presa, controllata e installata senza la domanda,
-  solo se firmata dal suo autore, e il programma propone di uscire per
-  avviare quella nuova. Spegni \"Check for updates\" e il programma non
+  solo se firmata dal suo autore, e il programma chiede lo stesso
+  Riavvia o Piu' tardi, senza mai riavviarsi da solo. Spegni \"Check for updates\" e il programma non
   guarda piu'."
 fi
 if [ -z "$CHANNEL" ]; then

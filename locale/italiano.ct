@@ -6393,3 +6393,20 @@ Non è un tasto: lettera, cifra o segno
 MSG_ST_KEYS_TAKEN
 \"%s\" ha lasciato Amiga+%s
 ; "%s" gave up Amiga+%s
+MSG_UPDATE_RESTART_TEXT
+Amigram %s è installato.\n\
+\n\
+Riavviare Amigram ora per usarlo?\n\
+La versione vecchia resta come Amigram.old.
+MSG_UPDATE_RESTART_BUTTONS
+Riavvia|Più tardi
+; Restart|Later
+MSG_ST_UPDATE_RESTART_FAILED
+Non riesco a riavviarlo: avvia tu Amigram
+; Could not restart: start Amigram yourself
+MSG_RQ_RESTART_STILL_OPEN
+L'Amigram di prima non si è ancora chiuso.\n\
+Aspettarlo ancora un po'?
+MSG_RQ_RESTART_WAIT_QUIT
+Aspetta|Esci
+; Wait|Quit

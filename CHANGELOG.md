@@ -241,6 +241,13 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   the one it came with again (*). An item that had that key gives it up.
   The keys stay in data/telegram-keys.txt; the window opens again with
   them.
+- Restart after an update, part of the twelfth step: once an update is
+  installed, by Update or by itself, the question is Restart|Later.
+  Restart starts the new Amigram (through data/telegram-restart.txt:
+  the stack, the drawer, the program), which waits until this one has
+  closed and written its files before it reads anything; a public port
+  of this one's tells it. After 30 seconds it asks whether to wait on.
+  Amigram never restarts on its own.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

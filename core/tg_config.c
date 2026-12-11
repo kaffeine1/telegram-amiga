@@ -249,6 +249,7 @@ void tg_config_init(tg_config *config)
     config->run_gui_live = 0;
     config->run_gui_live_debug = 0;
     config->gui_iconify = 0;
+    config->gui_after_update = 0;
     config->run_gui_session_tick_self = 0;
     config->gui_chats_cache_file = 0;
     config->run_chat_engine_self_test = 0;
@@ -480,6 +481,8 @@ int tg_config_parse(tg_config *config, int argc, char **argv)
             }
         } else if (strcmp(argv[i], "--iconify") == 0) {
             config->gui_iconify = 1;
+        } else if (strcmp(argv[i], "--after-update") == 0) {
+            config->gui_after_update = 1;
         } else if (strcmp(argv[i], "--gui-session-tick-self") == 0) {
             config->run_gui_session_tick_self = 1;
             tg_config_ensure_data_dir();

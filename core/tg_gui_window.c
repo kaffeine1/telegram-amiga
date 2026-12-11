@@ -22394,13 +22394,150 @@ static int tg_gui_window_session_closed(struct Window *win, tg_gui_state *state)
     return 0;
 }
 
+/* 0.9 step 12: Amigram starting again after an update. The one that
+   installed it holds a public port of this name until its very end (an
+   atexit handler, after the session's files are written), starts the new
+   one through a little script in data/ (the stack the program needs, its
+   drawer, the program with --after-update) and quits; the new one waits
+   for the port to go before it reads anything. Never two Amigrams on one
+   session at once. */
+#define TG_GUI_RESTART_PORT "Amigram restart"
+#define TG_GUI_RESTART_SCRIPT "data/telegram-restart.txt"
+static struct MsgPort *tg_gui_restart_port = 0;
+
+static void tg_gui_restart_port_release(void)
+{
+    if (tg_gui_restart_port != 0) {
+        RemPort(tg_gui_restart_port);
+        DeleteMsgPort(tg_gui_restart_port);
+        tg_gui_restart_port = 0;
+    }
+}
+
+static int tg_gui_restart_port_present(void)
+{
+    struct MsgPort *port;
+
+    Forbid();
+    port = FindPort((CONST_STRPTR)TG_GUI_RESTART_PORT);
+    Permit();
+    return port != 0;
+}
+
+/* 1 = the new Amigram is on its way; it waits for this one to end. */
+static int tg_gui_window_restart_launch(void)
+{
+    static int registered = 0;
+    char dir[256];
+    char cmd[320];
+    const char *sep;
+    BPTR lock;
+    BPTR nil_in;
+    BPTR nil_out;
+    FILE *f;
+    LONG rc;
+    int ok;
+
+    lock = Lock((CONST_STRPTR)"", ACCESS_READ);
+    if (lock == 0) {
+        return 0;
+    }
+    ok = NameFromLock(lock, (STRPTR)dir, (LONG)sizeof(dir)) != 0;
+    UnLock(lock);
+    if (!ok || strchr(dir, '"') != 0 || strlen(dir) > 200U) {
+        return 0;
+    }
+    sep = dir[0] != '\0' && dir[strlen(dir) - 1U] == ':' ? "" : "/";
+    f = fopen(TG_GUI_RESTART_SCRIPT, "w");
+    if (f == 0) {
+        return 0;
+    }
+    fprintf(f, "Stack %lu\nCD \"%s\"\n\"%s%sAmigram\" --after-update "
+               "--gui-live data/telegram-peers.txt\n",
+            (unsigned long)TG_PLATFORM_SAFE_STACK_SIZE, dir, dir, sep);
+    ok = !ferror(f);
+    ok = (fclose(f) == 0) && ok;
+    if (!ok) {
+        return 0;
+    }
+    if (tg_gui_restart_port == 0) {
+        tg_gui_restart_port = CreateMsgPort();
+        if (tg_gui_restart_port == 0) {
+            return 0;
+        }
+        tg_gui_restart_port->mp_Node.ln_Name = (char *)TG_GUI_RESTART_PORT;
+        tg_gui_restart_port->mp_Node.ln_Pri = 0;
+        AddPort(tg_gui_restart_port);
+        if (!registered) {
+            registered = 1;
+            (void)atexit(tg_gui_restart_port_release);
+        }
+    }
+    sprintf(cmd, "Execute \"%s%s%s\"", dir, sep, TG_GUI_RESTART_SCRIPT);
+    nil_in = Open((CONST_STRPTR)"NIL:", MODE_OLDFILE);
+    nil_out = Open((CONST_STRPTR)"NIL:", MODE_NEWFILE);
+    rc = -1;
+    if (nil_in != 0 && nil_out != 0) {
+        /* asynchronous: the system closes the handles when it ends */
+        rc = SystemTags((STRPTR)cmd, SYS_Input, TG_GUI_TAG(nil_in),
+                        SYS_Output, TG_GUI_TAG(nil_out), SYS_Asynch,
+                        TG_GUI_TAG(TRUE), NP_StackSize, TG_GUI_TAG(65536L),
+                        TAG_DONE);
+    }
+    if (rc == -1) {
+        if (nil_in != 0) {
+            Close(nil_in);
+        }
+        if (nil_out != 0) {
+            Close(nil_out);
+        }
+        tg_gui_restart_port_release();
+        tg_gui_log("update: the new Amigram did not start");
+        return 0;
+    }
+    tg_gui_log("update: the new Amigram started, waiting for this one");
+    return 1;
+}
+
+int tg_gui_window_after_update_wait(void)
+{
+    struct EasyStruct es;
+    int ticks = 0;
+
+    for (;;) {
+        LONG pick = 2L;
+
+        while (tg_gui_restart_port_present() && ticks < 60) {
+            Delay(25L); /* half a second, at most 30 s at a time */
+            ++ticks;
+        }
+        if (!tg_gui_restart_port_present()) {
+            return 1;
+        }
+        tg_gui_log("update: the Amigram before has not ended yet");
+        if (tg_gui_amiga_open_core_libs()) {
+            es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+            es.es_Flags = 0UL;
+            es.es_Title = (APTR)TG_STR(MSG_UPDATE_TITLE);
+            es.es_TextFormat = (APTR)TG_STR(MSG_RQ_RESTART_STILL_OPEN);
+            es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_RESTART_WAIT_QUIT);
+            pick = EasyRequestArgs(0, &es, 0, 0);
+            tg_gui_amiga_close_core_libs();
+        }
+        if (pick != 1L) {
+            return 0;
+        }
+        ticks = 0;
+    }
+}
+
 /* The update (tg_update.h): Amigram <newer> is offered; Update fetches the
    signed manifest and this platform's program from the update channel and
    puts it in place of this one, kept as Amigram.old. Offered once when the
    notice names the version, and from About while it holds. With ask 0
    ("Install updates by themselves") the question is skipped: the same
-   signed install, then the same "Quit|Later". 1 = quit now (installed,
-   and the user chose to start again). */
+   signed install, then the same "Restart|Later" (0.9 step 12: Restart
+   starts the new one, which waits for this one to end). 1 = quit now. */
 static int tg_gui_window_update_offer(struct Window *win, tg_gui_state *state,
                                       tg_gui_backend *backend, int ask)
 {
@@ -22443,16 +22580,25 @@ static int tg_gui_window_update_offer(struct Window *win, tg_gui_state *state,
                                             : TG_STR(MSG_UPDATE_FAILED));
         return 0;
     }
-    tg_gui_window_format3(text, sizeof(text), TG_STR(MSG_UPDATE_INSTALLED),
-                          MSG_UPDATE_INSTALLED_STR, newer, "", "");
+    tg_gui_window_format3(text, sizeof(text),
+                          TG_STR(MSG_UPDATE_RESTART_TEXT),
+                          MSG_UPDATE_RESTART_TEXT_STR, newer, "", "");
     es.es_TextFormat = (APTR)text;
-    es.es_GadgetFormat = (APTR)TG_STR(MSG_UPDATE_INSTALLED_BUTTONS);
+    es.es_GadgetFormat = (APTR)TG_STR(MSG_UPDATE_RESTART_BUTTONS);
     pick = tg_gui_amiga_easyreq_cancel_args(win, &es);
     tg_gui_window_format3(text, sizeof(text),
                           TG_STR(MSG_UPDATE_INSTALLED_STATUS),
                           MSG_UPDATE_INSTALLED_STATUS_STR, newer, "", "");
     tg_gui_window_copy(state->status, sizeof(state->status), text);
-    return pick == 1L;
+    if (pick != 1L) {
+        return 0;
+    }
+    if (!tg_gui_window_restart_launch()) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_UPDATE_RESTART_FAILED));
+        return 0;
+    }
+    return 1;
 }
 
 /* Devices... (the Amigram menu): where the account is logged in, in a
@@ -30457,6 +30603,11 @@ void tg_gui_window_set_startup(int (*task)(tg_gui_state *state))
 void tg_gui_window_start_iconified(int on)
 {
     (void)on; /* no window, no AppIcon */
+}
+
+int tg_gui_window_after_update_wait(void)
+{
+    return 1; /* the host build does not update itself */
 }
 
 void tg_gui_window_startup_status(const char *text)

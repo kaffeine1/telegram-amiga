@@ -1865,6 +1865,9 @@ void tg_gui_window_set_startup(int (*task)(tg_gui_state *state));
    connected. Once, and only with a chat list to go back to: a login, or a
    connection that failed, keeps the window. */
 void tg_gui_window_start_iconified(int on);
+/* 0.9 step 12: with --after-update, waits for the Amigram that started
+   this one to end. 1 = gone, go on; 0 = the user chose to quit. */
+int tg_gui_window_after_update_wait(void);
 /* Whether a window in this mode, with the session open or not, may do
    so. */
 int tg_gui_may_start_iconified(int mode, int session_open);

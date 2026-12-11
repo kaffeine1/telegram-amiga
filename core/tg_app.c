@@ -4611,10 +4611,17 @@ int tg_app_run(int argc, char **argv)
     }
 
     if (config.run_gui_live) {
-        tg_gui_state *gui = tg_app_gui_state_zeroed();
+        tg_gui_state *gui;
         FILE *auth_probe;
         int rc;
 
+        /* 0.9 step 12: started by the Amigram that installed an update,
+           which may still be writing its files: nothing is read before it
+           has gone. */
+        if (config.gui_after_update && !tg_gui_window_after_update_wait()) {
+            return 0;
+        }
+        gui = tg_app_gui_state_zeroed();
         if (gui == 0) {
             return tg_app_gui_no_memory();
         }

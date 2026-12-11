@@ -4446,3 +4446,17 @@ MSG_ST_KEYS_NOT_A_KEY (4145//)
 Not a key: a letter, a digit or a sign
 MSG_ST_KEYS_TAKEN (4146//)
 \"%s\" gave up Amiga+%s
+MSG_UPDATE_RESTART_TEXT (4147//)
+Amigram %s is installed.\n\
+\n\
+Start Amigram again now to use it?\n\
+The old version is kept as Amigram.old.
+MSG_UPDATE_RESTART_BUTTONS (4148//)
+Restart|Later
+MSG_ST_UPDATE_RESTART_FAILED (4149//)
+Could not restart: start Amigram yourself
+MSG_RQ_RESTART_STILL_OPEN (4150//)
+The Amigram before this one has not closed yet.\n\
+Wait for it a little longer?
+MSG_RQ_RESTART_WAIT_QUIT (4151//)
+Wait|Quit
