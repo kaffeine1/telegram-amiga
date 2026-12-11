@@ -1951,6 +1951,39 @@ Più recenti|Filtri...|Cerca...|Chiudi
 MSG_RQ_LOG_BUTTONS
 Filtri...|Cerca...|Chiudi
 ; Filters...|Search...|Close
+MSG_RQ_PRIVACY
+Privacy
+; Privacy
+MSG_RQ_PRIVACY_BUTTONS
+Cambia...|Bloccati...|Siti...|Chiudi
+; Change...|Blocked...|Websites...|Close
+MSG_RQ_EXCEPTIONS
+Eccezioni
+; Exceptions
+MSG_RQ_EXC_BUTTONS_ALL
+Non consentire a...|Togli le eccezioni|Fatto
+; Never allow...|Remove exceptions|Done
+MSG_RQ_EXC_BUTTONS_NOBODY
+Consenti a...|Togli le eccezioni|Fatto
+; Allow...|Remove exceptions|Done
+MSG_RQ_EXC_BUTTONS
+Consenti a...|Non consentire a...|Togli le eccezioni|Fatto
+; Allow...|Never allow...|Remove exceptions|Done
+MSG_RQ_BLOCKED
+Bloccati
+; Blocked
+MSG_RQ_UNBLOCK_CLOSE
+Sblocca...|Chiudi
+; Unblock...|Close
+MSG_RQ_WEBSITES
+Siti collegati
+; Connected websites
+MSG_RQ_WEBSITES_BUTTONS
+Scollega...|Scollega tutti|Chiudi
+; Log out...|Log out all|Close
+MSG_RQ_LOG_OUT_ALL_CANCEL
+Scollega tutti|Annulla
+; Log out all|Cancel
 MSG_ABOUT_TITLE
 Informazioni su Amigram
 ; About Amigram
@@ -2879,6 +2912,120 @@ Una descrizione, per chi guarda il canale (può restare vuota):
 MSG_W_ABOUT_FIELD
 Descrizione
 ; Description
+MSG_W_MENU_PRIVACY
+Privacy...
+; Privacy...
+MSG_W_PRIVACY_HEAD
+Chi può vedere o fare cosa:
+; Who may see or do what:
+MSG_W_PK_PHONE
+Numero di telefono
+; Phone number
+MSG_W_PK_FIND
+Chi mi trova col numero
+; Who finds me by my number
+MSG_W_PK_SEEN
+Ultimo accesso e online
+; Last seen and online
+MSG_W_PK_PHOTO
+Immagine del profilo
+; Profile photo
+MSG_W_PK_BIO
+Bio
+; Bio
+MSG_W_PK_BIRTHDAY
+Data di nascita
+; Birthday
+MSG_W_PK_FORWARDS
+Messaggi inoltrati
+; Forwarded messages
+MSG_W_PK_CALLS
+Chiamate
+; Calls
+MSG_W_PK_P2P
+Chiamate dirette (peer-to-peer)
+; Peer-to-peer calls
+MSG_W_PK_INVITES
+Inviti nei gruppi
+; Invitations to groups
+MSG_W_PK_VOICE
+Messaggi vocali
+; Voice messages
+MSG_W_PK_TTL
+Eliminazione dell'account
+; Deleting the account
+MSG_W_PV_ALL
+Tutti
+; Everybody
+MSG_W_PV_CONTACTS
+I miei contatti
+; My contacts
+MSG_W_PV_NOBODY
+Nessuno
+; Nobody
+MSG_W_PV_CLOSE
+Amici stretti
+; Close friends
+MSG_W_PV_UNREAD
+non letto
+; not read
+MSG_W_PV_EXC_D_D
+ (-%d, +%d)
+;  (-%d, +%d)
+MSG_W_TTL_LINE_S
+Elimina l'account se inattivo per: %s
+; Delete my account if away for: %s
+MSG_W_V_LU_MONTHS
+%lu mesi
+; %lu months
+MSG_W_PRIVACY_WHICH
+Cosa cambiare:
+; What to change:
+MSG_W_PRIVACY_WHO_S
+Chi per \"%s\":
+; Who for "%s":
+MSG_W_TTL_WHICH
+Elimina l'account se inattivo per:
+; Delete the account if unused for:
+MSG_W_EXC_HEAD_S_S
+%s: %s
+; %s: %s
+MSG_W_EXC_ALWAYS
+Sempre consentito a:
+; Always allowed:
+MSG_W_EXC_NEVER
+Mai consentito a:
+; Never allowed:
+MSG_W_EXC_NONE
+nessuno
+; no one
+MSG_W_EXC_GROUPS_D
+e ai membri di %d gruppi
+; and the members of %d groups
+MSG_W_BLOCKED_D
+Bloccati: %d
+; Blocked: %d
+MSG_W_BLOCKED_NONE
+Non hai bloccato nessuno.
+; You have blocked no one.
+MSG_W_BLOCKED_FIRST_D
+I primi %d:
+; The first %d:
+MSG_W_UNBLOCK_WHO
+Chi sbloccare:
+; Unblock whom:
+MSG_W_WEBSITES_HEAD
+Siti in cui sei entrato con Telegram:
+; Websites you logged in to with Telegram:
+MSG_W_WEBSITES_NONE
+Nessun sito usa il tuo account Telegram.
+; No website uses your Telegram account.
+MSG_W_WEBSITE_WHICH
+Da quale scollegarti:
+; Log out of which:
+MSG_W_WEBSITES_ALL_Q
+Scollegarti da tutti i siti? Ti chiederanno di entrare di nuovo.
+; Log out of every website? They will ask you to log in again.
 MSG_G_CHOOSE_DESTINATION
 Scegli la destinazione...
 ; Choose destination...
@@ -3476,6 +3623,12 @@ Aggiungi membri...
 MSG_G_ADD_TO_S
 Aggiungi a %s
 ; Add to %s
+MSG_G_ALLOW_S
+Consenti: %s
+; Allow: %s
+MSG_G_NEVER_S
+Mai: %s
+; Never: %s
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -5660,3 +5813,36 @@ Il gruppo è pieno.
 MSG_ST_TOO_MANY_ADDED
 Telegram dice: basta per ora, riprova dopo
 ; Telegram says: no more for now, try later
+MSG_ST_READING_PRIVACY
+Leggo le impostazioni di privacy...
+; Reading the privacy settings...
+MSG_ST_PICK_ALLOW
+Menu di un contatto > Consenti; ESC
+; A contact's menu > Allow; ESC ends
+MSG_ST_PICK_NEVER
+Menu di un contatto > Mai; ESC
+; A contact's menu > Never; ESC ends
+MSG_ST_PRIVACY_SAVED
+Privacy salvata.
+; Privacy saved.
+MSG_ST_PRIVACY_S_SAVED
+%s: salvato.
+; %s: saved.
+MSG_ST_PRIVACY_FULL
+Non c'è posto per altre eccezioni.
+; No room for more exceptions here.
+MSG_ST_PRIVACY_PREMIUM
+Solo Telegram Premium può cambiarlo.
+; Only Telegram Premium may change this.
+MSG_ST_PRIVACY_TOO_MANY
+Troppe eccezioni per cambiarle qui.
+; Too many exceptions to change here.
+MSG_ST_S_UNBLOCKED
+%s sbloccato.
+; %s unblocked.
+MSG_ST_WEBSITE_ENDED
+Scollegato dal sito.
+; Logged out of the website.
+MSG_ST_WEBSITES_ENDED
+Scollegato da tutti i siti.
+; Logged out of every website.

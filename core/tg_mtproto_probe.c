@@ -40759,6 +40759,505 @@ int tg_gui_session_chat_add_member(unsigned long peer_index, int ci,
                          : "add member: added");
     return rc == 0 ? (missing ? 3 : 0) : rc == 1 ? -2 : -1;
 }
+
+/* --- 0.9 step 8: privacy, the blocked list, connected websites -------- */
+
+/* The privacy keys the window lists, in its order (inputPrivacyKey*). */
+static const unsigned long tg_gui_privacy_keys[TG_GUI_PRIVACY_KEYS] = {
+    0x0352dafaUL, /* phone number */
+    0xd1219bddUL, /* found by the phone number */
+    0x4f96cb18UL, /* last seen and online */
+    0x5719baccUL, /* profile photo */
+    0x3823cc40UL, /* about */
+    0xd65a11ccUL, /* birthday */
+    0xa4dd4c08UL, /* forwards */
+    0xfabadc5fUL, /* calls */
+    0xdb9e70d2UL, /* peer-to-peer calls */
+    0xbdfb0426UL, /* invitations to groups */
+    0xaee69d68UL  /* voice messages */
+};
+static tg_mtproto_privacy tg_gui_privacy[TG_GUI_PRIVACY_KEYS];
+static int tg_gui_privacy_known[TG_GUI_PRIVACY_KEYS];
+/* the names of the exceptions of the key read last: [0] let in, [1] not */
+static char tg_gui_privacy_who[2][TG_MTPROTO_PRIVACY_PEOPLE_MAX][40];
+
+/* A person's name in a peers scratch read from an answer, "" if absent. */
+static void tg_gui_privacy_name_of(const tg_mtproto_peer_cache *c,
+                                   const tg_mtproto_privacy_person *p,
+                                   char *out, unsigned long size)
+{
+    unsigned long i;
+
+    out[0] = '\0';
+    for (i = 0UL; i < c->count; ++i) {
+        if (c->entries[i].peer_constructor ==
+                TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
+            c->entries[i].id_hi == p->id_hi &&
+            c->entries[i].id_lo == p->id_lo) {
+            strncpy(out, c->entries[i].title, size - 1U);
+            out[size - 1U] = '\0';
+            return;
+        }
+    }
+}
+
+/* The access hashes (and names) of a rule's people, from the users the
+   answer names after the rules. */
+static void tg_gui_privacy_people(const unsigned char *body,
+                                  unsigned long length, tg_mtproto_privacy *p)
+{
+    int side;
+    int k;
+    unsigned long i;
+
+    tg_mtproto_parse_message_peers(body, length, &tg_peer_work_b);
+    for (side = 0; side < 2; ++side) {
+        tg_mtproto_privacy_person *list = side == 0 ? p->allow : p->deny;
+        int n = side == 0 ? p->allow_count : p->deny_count;
+
+        for (k = 0; k < n; ++k) {
+            for (i = 0UL; i < tg_peer_work_b.count; ++i) {
+                const tg_mtproto_peer_cache_entry *e =
+                    &tg_peer_work_b.entries[i];
+
+                if (e->peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
+                    e->id_hi == list[k].id_hi && e->id_lo == list[k].id_lo) {
+                    list[k].hash_hi = e->access_hash_hi;
+                    list[k].hash_lo = e->access_hash_lo;
+                }
+            }
+            tg_gui_privacy_name_of(&tg_peer_work_b, &list[k],
+                                   tg_gui_privacy_who[side][k],
+                                   sizeof(tg_gui_privacy_who[side][k]));
+        }
+    }
+}
+
+/* One request whose answer is privacy rules, read into key k. */
+static int tg_gui_privacy_ask(int k, const unsigned char *query,
+                              unsigned long length, const char *label,
+                              char *why, unsigned long why_size, FILE *stream)
+{
+    static tg_mtproto_privacy fresh;
+    tg_mtproto_rpc_result result;
+    unsigned long prev_timeout;
+    FILE *quiet;
+    int rc;
+
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, length, &result, label, why,
+                                     why_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    if (rc == 0 && (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+                    tg_mtproto_parse_privacy(result.result_constructor,
+                                             result.result_body,
+                                             result.result_body_length,
+                                             &fresh) != 1)) {
+        rc = 2;
+    }
+    if (rc == 0) {
+        tg_gui_privacy_people(result.result_body, result.result_body_length,
+                              &fresh);
+        tg_gui_privacy[k] = fresh;
+        tg_gui_privacy_known[k] = 1;
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc == 0 ? 0 : rc == 1 ? -2 : -1;
+}
+
+/* Public: key k read from Telegram. 0 = read, -1 = no answer, -2 =
+   refused (the reason in why). */
+int tg_gui_session_privacy_read(int k, char *why, unsigned long why_size,
+                                FILE *stream)
+{
+    static unsigned char query[16];
+    tg_mtproto_tl_writer writer;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 || k < 0 ||
+        k >= TG_GUI_PRIVACY_KEYS) {
+        return -1;
+    }
+    tg_gui_privacy_known[k] = 0;
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_get_privacy(&writer, tg_gui_privacy_keys[k]) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    return tg_gui_privacy_ask(k, query, writer.length, "gui getPrivacy", why,
+                              why_size, stream);
+}
+
+/* Public: key k as last read, 0 when it was not. */
+const tg_mtproto_privacy *tg_gui_session_privacy(int k)
+{
+    return k >= 0 && k < TG_GUI_PRIVACY_KEYS && tg_gui_privacy_known[k]
+               ? &tg_gui_privacy[k]
+               : 0;
+}
+
+/* Public: the name (UTF-8) of exception i of the key read last, on the
+   side let in (allow 1) or kept out. */
+const char *tg_gui_session_privacy_who(int allow, int i)
+{
+    if (i < 0 || i >= TG_MTPROTO_PRIVACY_PEOPLE_MAX) {
+        return "";
+    }
+    return tg_gui_privacy_who[allow ? 0 : 1][i];
+}
+
+/* Writes p as key k's rules and keeps what Telegram answers. */
+static int tg_gui_privacy_write(int k, const tg_mtproto_privacy *p,
+                                char *why, unsigned long why_size,
+                                FILE *stream)
+{
+    static unsigned char query[1200];
+    tg_mtproto_tl_writer writer;
+
+    if (p->partial) {
+        return -1; /* more exceptions than read: writing would drop some */
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_set_privacy(&writer, tg_gui_privacy_keys[k], p) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    return tg_gui_privacy_ask(k, query, writer.length, "gui setPrivacy", why,
+                              why_size, stream);
+}
+
+/* Public: key k set to base (TG_MTPROTO_PRIVACY_*), its exceptions kept
+   or (clear) taken away. 0 = done, -1 = no answer, -2 = refused. */
+int tg_gui_session_privacy_set(int k, int base, int clear, char *why,
+                               unsigned long why_size, FILE *stream)
+{
+    static tg_mtproto_privacy p;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 || k < 0 ||
+        k >= TG_GUI_PRIVACY_KEYS || !tg_gui_privacy_known[k] || base < 0 ||
+        base > TG_MTPROTO_PRIVACY_NOBODY) {
+        return -1;
+    }
+    p = tg_gui_privacy[k];
+    p.base = base;
+    if (clear) {
+        p.allow_count = p.deny_count = 0;
+        p.allow_chat_count = p.deny_chat_count = 0;
+    }
+    return tg_gui_privacy_write(k, &p, why, why_size, stream);
+}
+
+/* Public: the person of row ci of the address book let in (allow 1) or
+   kept out of key k, taken off the other side. 0 = done, 4 = no room for
+   one more, -1 = no answer, -2 = refused. */
+int tg_gui_session_privacy_add(int k, int allow, int ci, char *why,
+                               unsigned long why_size, FILE *stream)
+{
+    static tg_mtproto_privacy p;
+    const tg_mtproto_peer_cache_entry *u;
+    tg_mtproto_privacy_person *to;
+    tg_mtproto_privacy_person *from;
+    int *to_n;
+    int *from_n;
+    int j;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 || k < 0 ||
+        k >= TG_GUI_PRIVACY_KEYS || ci < 0 ||
+        ci >= tg_gui_search_openable_n) {
+        return -1;
+    }
+    u = &tg_gui_search_results.entries[tg_gui_search_openable_idx[ci]];
+    if (u->peer_constructor != TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
+        return -1;
+    }
+    rc = tg_gui_session_privacy_read(k, why, why_size, stream); /* fresh */
+    if (rc != 0) {
+        return rc;
+    }
+    p = tg_gui_privacy[k];
+    to = allow ? p.allow : p.deny;
+    to_n = allow ? &p.allow_count : &p.deny_count;
+    from = allow ? p.deny : p.allow;
+    from_n = allow ? &p.deny_count : &p.allow_count;
+    for (j = 0; j < *from_n; ++j) {
+        if (from[j].id_hi == u->id_hi && from[j].id_lo == u->id_lo) {
+            from[j] = from[*from_n - 1];
+            --*from_n;
+            break;
+        }
+    }
+    for (j = 0; j < *to_n; ++j) {
+        if (to[j].id_hi == u->id_hi && to[j].id_lo == u->id_lo) {
+            break;
+        }
+    }
+    if (j == *to_n) {
+        if (*to_n >= TG_MTPROTO_PRIVACY_PEOPLE_MAX) {
+            return 4;
+        }
+        to[j].id_hi = u->id_hi;
+        to[j].id_lo = u->id_lo;
+        to[j].hash_hi = u->access_hash_hi;
+        to[j].hash_lo = u->access_hash_lo;
+        ++*to_n;
+    }
+    return tg_gui_privacy_write(k, &p, why, why_size, stream);
+}
+
+/* Public: after how many days an unused account is deleted; days 0 asks,
+   else it is set. The days (asked or set), -1 = no answer, -2 = refused. */
+long tg_gui_session_account_ttl(unsigned long days, char *why,
+                                unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[16];
+    static const char label[] = "gui account TTL";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    long got = -1L;
+    FILE *quiet;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1L;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_account_ttl(&writer, days) != TG_MTPROTO_TL_OK) {
+        return -1L;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    if (rc == 0 && days != 0UL) {
+        got = result.result_constructor == 0x997275b5UL ? (long)days : -1L;
+    } else if (rc == 0 && result.result_constructor == 0xb8d0afdfUL &&
+               result.result_body_length >= 4UL) {
+        const unsigned char *b = result.result_body;
+
+        got = (long)((unsigned long)b[0] | ((unsigned long)b[1] << 8) |
+                     ((unsigned long)b[2] << 16) |
+                     ((unsigned long)b[3] << 24));
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc == 1 ? -2L : got;
+}
+
+/* The blocked list as read last: the peers, their names (UTF-8), how
+   many there are in all. */
+static tg_mtproto_blocked_peer tg_gui_blocked[TG_GUI_BLOCKED_MAX];
+static char tg_gui_blocked_names[TG_GUI_BLOCKED_MAX][40];
+static unsigned long tg_gui_blocked_hash[TG_GUI_BLOCKED_MAX][2];
+static int tg_gui_blocked_n;
+static unsigned long tg_gui_blocked_all;
+
+/* Public: the blocked list read. The number read, -1 = no answer,
+   -2 = refused. */
+int tg_gui_session_blocked_run(char *why, unsigned long why_size,
+                               FILE *stream)
+{
+    static unsigned char query[24];
+    static const char label[] = "gui getBlocked";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    unsigned long i;
+    FILE *quiet;
+    int rc;
+    int k;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    tg_gui_blocked_n = 0;
+    tg_gui_blocked_all = 0UL;
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_get_blocked(&writer, 0UL, TG_GUI_BLOCKED_MAX) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0) {
+        rc = 2;
+    }
+    if (rc == 0) {
+        k = tg_mtproto_parse_blocked(result.result_constructor,
+                                     result.result_body,
+                                     result.result_body_length, tg_gui_blocked,
+                                     TG_GUI_BLOCKED_MAX, &tg_gui_blocked_all);
+        if (k < 0) {
+            rc = 2;
+        } else {
+            tg_gui_blocked_n = k;
+            tg_mtproto_parse_message_peers(result.result_body,
+                                           result.result_body_length,
+                                           &tg_peer_work_b);
+            for (k = 0; k < tg_gui_blocked_n; ++k) {
+                tg_gui_blocked_names[k][0] = '\0';
+                tg_gui_blocked_hash[k][0] = tg_gui_blocked_hash[k][1] = 0UL;
+                for (i = 0UL; i < tg_peer_work_b.count; ++i) {
+                    const tg_mtproto_peer_cache_entry *e =
+                        &tg_peer_work_b.entries[i];
+
+                    if (e->id_hi == tg_gui_blocked[k].id_hi &&
+                        e->id_lo == tg_gui_blocked[k].id_lo) {
+                        strncpy(tg_gui_blocked_names[k], e->title,
+                                sizeof(tg_gui_blocked_names[k]) - 1U);
+                        tg_gui_blocked_names[k]
+                                            [sizeof(tg_gui_blocked_names[k]) -
+                                             1U] = '\0';
+                        tg_gui_blocked_hash[k][0] = e->access_hash_hi;
+                        tg_gui_blocked_hash[k][1] = e->access_hash_lo;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc == 0 ? tg_gui_blocked_n : rc == 1 ? -2 : -1;
+}
+
+/* Public: a blocked one's name (UTF-8, "" unknown), and how many there
+   are in all. */
+const char *tg_gui_session_blocked_name(int k)
+{
+    return k >= 0 && k < tg_gui_blocked_n ? tg_gui_blocked_names[k] : "";
+}
+
+unsigned long tg_gui_session_blocked_total(void)
+{
+    return tg_gui_blocked_all;
+}
+
+/* Public: blocked one k unblocked. 0 = done, -1 = no answer, -2 =
+   refused. */
+int tg_gui_session_unblock(int k, char *why, unsigned long why_size,
+                           FILE *stream)
+{
+    static unsigned char query[48];
+    static const char label[] = "gui unblock";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    unsigned long pc;
+    FILE *quiet;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 || k < 0 ||
+        k >= tg_gui_blocked_n) {
+        return -1;
+    }
+    pc = tg_gui_blocked[k].peer_constructor;
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_contacts_block(
+            &writer, 0, pc, tg_gui_blocked[k].id_hi, tg_gui_blocked[k].id_lo,
+            tg_gui_blocked_hash[k][0], tg_gui_blocked_hash[k][1],
+            pc != TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc == 0 ? 0 : rc == 1 ? -2 : -1;
+}
+
+/* The websites as read last. */
+static tg_mtproto_web_site tg_gui_websites[TG_GUI_WEBSITES_MAX];
+static int tg_gui_websites_n;
+
+/* Public: the websites read (what = 0), one of them logged out (what = 1,
+   k its number) or all of them (what = 2). The number read, or 0 done;
+   -1 = no answer, -2 = refused. */
+int tg_gui_session_websites(int what, int k, char *why,
+                            unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[24];
+    static const char label[] = "gui web authorizations";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    FILE *quiet;
+    int rc;
+    int n = 0;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 ||
+        (what == 1 && (k < 0 || k >= tg_gui_websites_n))) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_web_authorizations(
+            &writer, what != 0, what == 2,
+            what == 1 ? tg_gui_websites[k].hash_hi : 0UL,
+            what == 1 ? tg_gui_websites[k].hash_lo : 0UL) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    if (rc == 0 && what == 0) {
+        if (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0) {
+            rc = 2;
+        } else {
+            n = tg_mtproto_parse_web_authorizations(
+                result.result_constructor, result.result_body,
+                result.result_body_length, tg_gui_websites,
+                TG_GUI_WEBSITES_MAX);
+            if (n < 0) {
+                rc = 2;
+                n = 0;
+            }
+            tg_gui_websites_n = n;
+        }
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc == 0 ? n : rc == 1 ? -2 : -1;
+}
+
+/* Public: website k as read last, 0 past the end. */
+const tg_mtproto_web_site *tg_gui_session_website(int k)
+{
+    return k >= 0 && k < tg_gui_websites_n ? &tg_gui_websites[k] : 0;
+}
+
 #endif /* !TG_NO_GUI */
 
 int tg_gui_session_search_count(void)

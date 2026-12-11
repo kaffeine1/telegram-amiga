@@ -1025,6 +1025,36 @@ int tg_gui_session_chat_create(int broadcast, const char *title_latin1,
 int tg_gui_session_chat_add_member(unsigned long peer_index, int ci,
                                    char *why, unsigned long why_size,
                                    FILE *stream);
+
+/* 0.9 step 8: privacy. Keys 0..TG_GUI_PRIVACY_KEYS-1 are, in order, the
+   phone number, found by the number, last seen, profile photo, about,
+   birthday, forwards, calls, peer-to-peer calls, invitations, voice
+   messages. read/set/add answer 0 done, -1 no answer, -2 refused (the
+   reason in why); add also 4, no room. */
+#define TG_GUI_PRIVACY_KEYS 11
+#define TG_GUI_BLOCKED_MAX 50
+#define TG_GUI_WEBSITES_MAX 12
+struct tg_mtproto_privacy;
+struct tg_mtproto_web_site;
+int tg_gui_session_privacy_read(int k, char *why, unsigned long why_size,
+                                FILE *stream);
+const struct tg_mtproto_privacy *tg_gui_session_privacy(int k);
+const char *tg_gui_session_privacy_who(int allow, int i);
+int tg_gui_session_privacy_set(int k, int base, int clear, char *why,
+                               unsigned long why_size, FILE *stream);
+int tg_gui_session_privacy_add(int k, int allow, int ci, char *why,
+                               unsigned long why_size, FILE *stream);
+long tg_gui_session_account_ttl(unsigned long days, char *why,
+                                unsigned long why_size, FILE *stream);
+int tg_gui_session_blocked_run(char *why, unsigned long why_size,
+                               FILE *stream);
+const char *tg_gui_session_blocked_name(int k);
+unsigned long tg_gui_session_blocked_total(void);
+int tg_gui_session_unblock(int k, char *why, unsigned long why_size,
+                           FILE *stream);
+int tg_gui_session_websites(int what, int k, char *why,
+                            unsigned long why_size, FILE *stream);
+const struct tg_mtproto_web_site *tg_gui_session_website(int k);
 const struct tg_mtproto_admin_event *tg_gui_session_admin_event(int k);
 int tg_gui_session_admin_log_partial(unsigned long *stop_hi,
                                      unsigned long *stop_lo);

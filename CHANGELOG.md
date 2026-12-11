@@ -116,6 +116,22 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   apart (the missing invitees closing messages.invitedUsers) with the
   advice to send a link instead. The 68000 text client does not carry
   it.
+- Privacy, the eighth step: Privacy... in the Amigram menu reads the
+  eleven keys (phone number, who finds the number, last seen, profile
+  photo, bio, birthday, forwards, calls, peer-to-peer calls,
+  invitations, voice messages) with account.getPrivacy and shows each
+  one's base and exceptions the way the apps do ("Nobody (+8)"), with
+  account.getAccountTTL under them. Change... sets a key's base with
+  account.setPrivacy, keeping its exceptions (the rules written people
+  first, then the base, as the apps do; premium and bot rules kept),
+  then shows who is always or never let in, by name, with Allow... and
+  Never allow... (the address book in the left column, each contact's
+  menu starting with "Allow: <key>" or "Never: <key>") and Remove
+  exceptions. A key with more exceptions than one request reads is not
+  rewritten. The same list sets after how long an unused account is
+  deleted. Blocked... lists contacts.getBlocked with Unblock... for the
+  first sixteen; Websites... lists account.getWebAuthorizations with
+  Log out... and Log out all. The 68000 text client does not carry it.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

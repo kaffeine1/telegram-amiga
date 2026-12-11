@@ -1384,6 +1384,68 @@ int tg_mtproto_invited_missing(unsigned long constructor,
                                const unsigned char *body,
                                unsigned long body_length);
 
+/* 0.9 step 8: who may see or do what (account.getPrivacy/setPrivacy),
+   after how long an unused account goes, the blocked list, the websites
+   this account logged in to. */
+#define TG_MTPROTO_PRIVACY_ALL 0
+#define TG_MTPROTO_PRIVACY_CONTACTS 1
+#define TG_MTPROTO_PRIVACY_NOBODY 2
+#define TG_MTPROTO_PRIVACY_CLOSE 3
+#define TG_MTPROTO_PRIVACY_PEOPLE_MAX 24
+#define TG_MTPROTO_PRIVACY_CHATS_MAX 8
+typedef struct tg_mtproto_privacy_person {
+    unsigned long id_hi, id_lo;
+    unsigned long hash_hi, hash_lo; /* a person's, from the users after */
+} tg_mtproto_privacy_person;
+typedef struct tg_mtproto_privacy {
+    int base;  /* TG_MTPROTO_PRIVACY_* */
+    int extra; /* 1 Premium users, 2 bots let in, 4 bots kept out */
+    tg_mtproto_privacy_person allow[TG_MTPROTO_PRIVACY_PEOPLE_MAX];
+    tg_mtproto_privacy_person deny[TG_MTPROTO_PRIVACY_PEOPLE_MAX];
+    tg_mtproto_privacy_person allow_chats[TG_MTPROTO_PRIVACY_CHATS_MAX];
+    tg_mtproto_privacy_person deny_chats[TG_MTPROTO_PRIVACY_CHATS_MAX];
+    int allow_count, deny_count, allow_chat_count, deny_chat_count;
+    int partial; /* more people than fit: not to be written back */
+} tg_mtproto_privacy;
+typedef struct tg_mtproto_blocked_peer {
+    unsigned long peer_constructor;
+    unsigned long id_hi, id_lo;
+    unsigned long date;
+} tg_mtproto_blocked_peer;
+typedef struct tg_mtproto_web_site {
+    unsigned long hash_hi, hash_lo;
+    unsigned long date_active;
+    char domain[64];
+    char browser[40];
+    char platform[40];
+    char region[40];
+} tg_mtproto_web_site;
+tg_mtproto_tl_status tg_mtproto_build_get_privacy(tg_mtproto_tl_writer *writer,
+                                                  unsigned long key);
+tg_mtproto_tl_status tg_mtproto_build_set_privacy(
+    tg_mtproto_tl_writer *writer, unsigned long key,
+    const tg_mtproto_privacy *p);
+int tg_mtproto_parse_privacy(unsigned long constructor,
+                             const unsigned char *body,
+                             unsigned long body_length, tg_mtproto_privacy *p);
+tg_mtproto_tl_status tg_mtproto_build_account_ttl(tg_mtproto_tl_writer *writer,
+                                                  unsigned long days);
+tg_mtproto_tl_status tg_mtproto_build_get_blocked(tg_mtproto_tl_writer *writer,
+                                                  unsigned long offset,
+                                                  unsigned long limit);
+int tg_mtproto_parse_blocked(unsigned long constructor,
+                             const unsigned char *body,
+                             unsigned long body_length,
+                             tg_mtproto_blocked_peer *out, int max,
+                             unsigned long *total);
+tg_mtproto_tl_status tg_mtproto_build_web_authorizations(
+    tg_mtproto_tl_writer *writer, int reset, int all, unsigned long hash_hi,
+    unsigned long hash_lo);
+int tg_mtproto_parse_web_authorizations(unsigned long constructor,
+                                        const unsigned char *body,
+                                        unsigned long body_length,
+                                        tg_mtproto_web_site *out, int max);
+
 /* 1 when anything was read; id is the chat's. */
 int tg_mtproto_parse_chat_settings(const unsigned char *body,
                                    unsigned long body_length,

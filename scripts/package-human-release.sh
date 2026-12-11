@@ -757,6 +757,17 @@ Chats
   are done. Add members... in a group's row menu does the same later.
   Someone who lets only some people add them is better sent an invite
   link. In the window only.
+- Amigram > Privacy... shows who may see your number, last seen,
+  picture, bio and birthday, forward your messages, call you, add you
+  to groups and send you voice messages, each with its exceptions
+  ("Nobody (+8)" means nobody but eight people), and after how long an
+  unused account is deleted. Change... picks one and sets it to
+  Everybody, My contacts or Nobody; then the people always or never
+  allowed are listed, Allow... and Never allow... add more from your
+  contacts (their menu in the left column; ESC when done) and Remove
+  exceptions clears them. Blocked... lists whom you blocked and
+  unblocks one; Websites... lists the sites you logged in to with
+  Telegram and logs you out of one or all. In the window only.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1254,6 +1265,18 @@ Chat
   ESC quando hai finito. Aggiungi membri... nel menu della riga di un
   gruppo fa lo stesso dopo. A chi permette solo ad alcuni di
   aggiungerlo conviene mandare un link d'invito. Solo nella finestra.
+- Amigram > Privacy... mostra chi puo' vedere numero, ultimo accesso,
+  immagine, bio e data di nascita, inoltrare i tuoi messaggi,
+  chiamarti, aggiungerti ai gruppi e mandarti vocali, ognuno con le sue
+  eccezioni ("Nessuno (+8)" vuol dire nessuno tranne otto persone), e
+  dopo quanto un account inattivo viene eliminato. Cambia... ne sceglie
+  uno e lo mette a Tutti, I miei contatti o Nessuno; poi compaiono le
+  persone a cui e' sempre o mai consentito, Consenti a... e Non
+  consentire a... ne aggiungono dai tuoi contatti (il loro menu nella
+  colonna di sinistra; ESC quando hai finito) e Togli le eccezioni le
+  azzera. Bloccati... elenca chi hai bloccato e ne sblocca uno; Siti...
+  elenca i siti in cui sei entrato con Telegram e ti scollega da uno o
+  da tutti. Solo nella finestra.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.

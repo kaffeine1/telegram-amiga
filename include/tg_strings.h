@@ -1275,6 +1275,28 @@
 #define MSG_RQ_LOG_BUTTONS_START_STR "Newest|Filters...|Search...|Close"
 #define MSG_RQ_LOG_BUTTONS 706
 #define MSG_RQ_LOG_BUTTONS_STR "Filters...|Search...|Close"
+#define MSG_RQ_PRIVACY 707
+#define MSG_RQ_PRIVACY_STR "Privacy"
+#define MSG_RQ_PRIVACY_BUTTONS 708
+#define MSG_RQ_PRIVACY_BUTTONS_STR "Change...|Blocked...|Websites...|Close"
+#define MSG_RQ_EXCEPTIONS 709
+#define MSG_RQ_EXCEPTIONS_STR "Exceptions"
+#define MSG_RQ_EXC_BUTTONS_ALL 710
+#define MSG_RQ_EXC_BUTTONS_ALL_STR "Never allow...|Remove exceptions|Done"
+#define MSG_RQ_EXC_BUTTONS_NOBODY 711
+#define MSG_RQ_EXC_BUTTONS_NOBODY_STR "Allow...|Remove exceptions|Done"
+#define MSG_RQ_EXC_BUTTONS 712
+#define MSG_RQ_EXC_BUTTONS_STR "Allow...|Never allow...|Remove exceptions|Done"
+#define MSG_RQ_BLOCKED 713
+#define MSG_RQ_BLOCKED_STR "Blocked"
+#define MSG_RQ_UNBLOCK_CLOSE 714
+#define MSG_RQ_UNBLOCK_CLOSE_STR "Unblock...|Close"
+#define MSG_RQ_WEBSITES 715
+#define MSG_RQ_WEBSITES_STR "Connected websites"
+#define MSG_RQ_WEBSITES_BUTTONS 716
+#define MSG_RQ_WEBSITES_BUTTONS_STR "Log out...|Log out all|Close"
+#define MSG_RQ_LOG_OUT_ALL_CANCEL 717
+#define MSG_RQ_LOG_OUT_ALL_CANCEL_STR "Log out all|Cancel"
 #define MSG_ABOUT_TITLE 800
 #define MSG_ABOUT_TITLE_STR "About Amigram"
 #define MSG_ABOUT_BODY 801
@@ -1855,6 +1877,82 @@
 #define MSG_W_NEW_CHANNEL_ABOUT_STR "A description, shown to who looks at the channel (it may stay empty):"
 #define MSG_W_ABOUT_FIELD 1182
 #define MSG_W_ABOUT_FIELD_STR "Description"
+#define MSG_W_MENU_PRIVACY 1183
+#define MSG_W_MENU_PRIVACY_STR "Privacy..."
+#define MSG_W_PRIVACY_HEAD 1184
+#define MSG_W_PRIVACY_HEAD_STR "Who may see or do what:"
+#define MSG_W_PK_PHONE 1185
+#define MSG_W_PK_PHONE_STR "Phone number"
+#define MSG_W_PK_FIND 1186
+#define MSG_W_PK_FIND_STR "Who finds me by my number"
+#define MSG_W_PK_SEEN 1187
+#define MSG_W_PK_SEEN_STR "Last seen and online"
+#define MSG_W_PK_PHOTO 1188
+#define MSG_W_PK_PHOTO_STR "Profile photo"
+#define MSG_W_PK_BIO 1189
+#define MSG_W_PK_BIO_STR "Bio"
+#define MSG_W_PK_BIRTHDAY 1190
+#define MSG_W_PK_BIRTHDAY_STR "Birthday"
+#define MSG_W_PK_FORWARDS 1191
+#define MSG_W_PK_FORWARDS_STR "Forwarded messages"
+#define MSG_W_PK_CALLS 1192
+#define MSG_W_PK_CALLS_STR "Calls"
+#define MSG_W_PK_P2P 1193
+#define MSG_W_PK_P2P_STR "Peer-to-peer calls"
+#define MSG_W_PK_INVITES 1194
+#define MSG_W_PK_INVITES_STR "Invitations to groups"
+#define MSG_W_PK_VOICE 1195
+#define MSG_W_PK_VOICE_STR "Voice messages"
+#define MSG_W_PK_TTL 1196
+#define MSG_W_PK_TTL_STR "Deleting the account"
+#define MSG_W_PV_ALL 1197
+#define MSG_W_PV_ALL_STR "Everybody"
+#define MSG_W_PV_CONTACTS 1198
+#define MSG_W_PV_CONTACTS_STR "My contacts"
+#define MSG_W_PV_NOBODY 1199
+#define MSG_W_PV_NOBODY_STR "Nobody"
+#define MSG_W_PV_CLOSE 1200
+#define MSG_W_PV_CLOSE_STR "Close friends"
+#define MSG_W_PV_UNREAD 1201
+#define MSG_W_PV_UNREAD_STR "not read"
+#define MSG_W_PV_EXC_D_D 1202
+#define MSG_W_PV_EXC_D_D_STR " (-%d, +%d)"
+#define MSG_W_TTL_LINE_S 1203
+#define MSG_W_TTL_LINE_S_STR "Delete my account if away for: %s"
+#define MSG_W_V_LU_MONTHS 1204
+#define MSG_W_V_LU_MONTHS_STR "%lu months"
+#define MSG_W_PRIVACY_WHICH 1205
+#define MSG_W_PRIVACY_WHICH_STR "What to change:"
+#define MSG_W_PRIVACY_WHO_S 1206
+#define MSG_W_PRIVACY_WHO_S_STR "Who for \"%s\":"
+#define MSG_W_TTL_WHICH 1207
+#define MSG_W_TTL_WHICH_STR "Delete the account if unused for:"
+#define MSG_W_EXC_HEAD_S_S 1208
+#define MSG_W_EXC_HEAD_S_S_STR "%s: %s"
+#define MSG_W_EXC_ALWAYS 1209
+#define MSG_W_EXC_ALWAYS_STR "Always allowed:"
+#define MSG_W_EXC_NEVER 1210
+#define MSG_W_EXC_NEVER_STR "Never allowed:"
+#define MSG_W_EXC_NONE 1211
+#define MSG_W_EXC_NONE_STR "no one"
+#define MSG_W_EXC_GROUPS_D 1212
+#define MSG_W_EXC_GROUPS_D_STR "and the members of %d groups"
+#define MSG_W_BLOCKED_D 1213
+#define MSG_W_BLOCKED_D_STR "Blocked: %d"
+#define MSG_W_BLOCKED_NONE 1214
+#define MSG_W_BLOCKED_NONE_STR "You have blocked no one."
+#define MSG_W_BLOCKED_FIRST_D 1215
+#define MSG_W_BLOCKED_FIRST_D_STR "The first %d:"
+#define MSG_W_UNBLOCK_WHO 1216
+#define MSG_W_UNBLOCK_WHO_STR "Unblock whom:"
+#define MSG_W_WEBSITES_HEAD 1217
+#define MSG_W_WEBSITES_HEAD_STR "Websites you logged in to with Telegram:"
+#define MSG_W_WEBSITES_NONE 1218
+#define MSG_W_WEBSITES_NONE_STR "No website uses your Telegram account."
+#define MSG_W_WEBSITE_WHICH 1219
+#define MSG_W_WEBSITE_WHICH_STR "Log out of which:"
+#define MSG_W_WEBSITES_ALL_Q 1220
+#define MSG_W_WEBSITES_ALL_Q_STR "Log out of every website? They will ask you to log in again."
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301
@@ -2253,6 +2351,10 @@
 #define MSG_G_ADD_MEMBERS_STR "Add members..."
 #define MSG_G_ADD_TO_S 1498
 #define MSG_G_ADD_TO_S_STR "Add to %s"
+#define MSG_G_ALLOW_S 1499
+#define MSG_G_ALLOW_S_STR "Allow: %s"
+#define MSG_G_NEVER_S 1500
+#define MSG_G_NEVER_S_STR "Never: %s"
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601
@@ -3767,8 +3869,30 @@
 #define MSG_ST_GROUP_FULL_STR "The group is full."
 #define MSG_ST_TOO_MANY_ADDED 4063
 #define MSG_ST_TOO_MANY_ADDED_STR "Telegram says: no more for now, try later"
+#define MSG_ST_READING_PRIVACY 4064
+#define MSG_ST_READING_PRIVACY_STR "Reading the privacy settings..."
+#define MSG_ST_PICK_ALLOW 4065
+#define MSG_ST_PICK_ALLOW_STR "A contact's menu > Allow; ESC ends"
+#define MSG_ST_PICK_NEVER 4066
+#define MSG_ST_PICK_NEVER_STR "A contact's menu > Never; ESC ends"
+#define MSG_ST_PRIVACY_SAVED 4067
+#define MSG_ST_PRIVACY_SAVED_STR "Privacy saved."
+#define MSG_ST_PRIVACY_S_SAVED 4068
+#define MSG_ST_PRIVACY_S_SAVED_STR "%s: saved."
+#define MSG_ST_PRIVACY_FULL 4069
+#define MSG_ST_PRIVACY_FULL_STR "No room for more exceptions here."
+#define MSG_ST_PRIVACY_PREMIUM 4070
+#define MSG_ST_PRIVACY_PREMIUM_STR "Only Telegram Premium may change this."
+#define MSG_ST_PRIVACY_TOO_MANY 4071
+#define MSG_ST_PRIVACY_TOO_MANY_STR "Too many exceptions to change here."
+#define MSG_ST_S_UNBLOCKED 4072
+#define MSG_ST_S_UNBLOCKED_STR "%s unblocked."
+#define MSG_ST_WEBSITE_ENDED 4073
+#define MSG_ST_WEBSITE_ENDED_STR "Logged out of the website."
+#define MSG_ST_WEBSITES_ENDED 4074
+#define MSG_ST_WEBSITES_ENDED_STR "Logged out of every website."
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4063
+#define TG_STRINGS_ID_MAX 4074
 
 #endif

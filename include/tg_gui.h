@@ -867,6 +867,8 @@ typedef struct tg_gui_state {
     /* 0.9 step 7: members being added from the address book: to which
        group (its peer index) and the contacts' menu item that says so */
     int add_to_on;
+    int add_to_kind; /* 0 members, 1 privacy: allow, 2 privacy: never */
+    int add_to_key;  /* the privacy key, for kinds 1 and 2 */
     unsigned long add_to_index;
     char add_to_label[96];
     int ctx_msg_pinned; /* the menu's message is pinned: it offers Unpin */

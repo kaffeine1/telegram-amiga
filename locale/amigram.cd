@@ -1348,6 +1348,28 @@ MSG_RQ_LOG_BUTTONS_START (705//)
 Newest|Filters...|Search...|Close
 MSG_RQ_LOG_BUTTONS (706//)
 Filters...|Search...|Close
+MSG_RQ_PRIVACY (707//)
+Privacy
+MSG_RQ_PRIVACY_BUTTONS (708//)
+Change...|Blocked...|Websites...|Close
+MSG_RQ_EXCEPTIONS (709//)
+Exceptions
+MSG_RQ_EXC_BUTTONS_ALL (710//)
+Never allow...|Remove exceptions|Done
+MSG_RQ_EXC_BUTTONS_NOBODY (711//)
+Allow...|Remove exceptions|Done
+MSG_RQ_EXC_BUTTONS (712//)
+Allow...|Never allow...|Remove exceptions|Done
+MSG_RQ_BLOCKED (713//)
+Blocked
+MSG_RQ_UNBLOCK_CLOSE (714//)
+Unblock...|Close
+MSG_RQ_WEBSITES (715//)
+Connected websites
+MSG_RQ_WEBSITES_BUTTONS (716//)
+Log out...|Log out all|Close
+MSG_RQ_LOG_OUT_ALL_CANCEL (717//)
+Log out all|Cancel
 ; --- About, Support and Help (800-849) --------------------------------------
 MSG_ABOUT_TITLE (800//)
 About Amigram
@@ -2009,6 +2031,82 @@ MSG_W_NEW_CHANNEL_ABOUT (1181//)
 A description, shown to who looks at the channel (it may stay empty):
 MSG_W_ABOUT_FIELD (1182//)
 Description
+MSG_W_MENU_PRIVACY (1183//)
+Privacy...
+MSG_W_PRIVACY_HEAD (1184//)
+Who may see or do what:
+MSG_W_PK_PHONE (1185//)
+Phone number
+MSG_W_PK_FIND (1186//)
+Who finds me by my number
+MSG_W_PK_SEEN (1187//)
+Last seen and online
+MSG_W_PK_PHOTO (1188//)
+Profile photo
+MSG_W_PK_BIO (1189//)
+Bio
+MSG_W_PK_BIRTHDAY (1190//)
+Birthday
+MSG_W_PK_FORWARDS (1191//)
+Forwarded messages
+MSG_W_PK_CALLS (1192//)
+Calls
+MSG_W_PK_P2P (1193//)
+Peer-to-peer calls
+MSG_W_PK_INVITES (1194//)
+Invitations to groups
+MSG_W_PK_VOICE (1195//)
+Voice messages
+MSG_W_PK_TTL (1196//)
+Deleting the account
+MSG_W_PV_ALL (1197//)
+Everybody
+MSG_W_PV_CONTACTS (1198//)
+My contacts
+MSG_W_PV_NOBODY (1199//)
+Nobody
+MSG_W_PV_CLOSE (1200//)
+Close friends
+MSG_W_PV_UNREAD (1201//)
+not read
+MSG_W_PV_EXC_D_D (1202//)
+ (-%d, +%d)
+MSG_W_TTL_LINE_S (1203//)
+Delete my account if away for: %s
+MSG_W_V_LU_MONTHS (1204//)
+%lu months
+MSG_W_PRIVACY_WHICH (1205//)
+What to change:
+MSG_W_PRIVACY_WHO_S (1206//)
+Who for \"%s\":
+MSG_W_TTL_WHICH (1207//)
+Delete the account if unused for:
+MSG_W_EXC_HEAD_S_S (1208//)
+%s: %s
+MSG_W_EXC_ALWAYS (1209//)
+Always allowed:
+MSG_W_EXC_NEVER (1210//)
+Never allowed:
+MSG_W_EXC_NONE (1211//)
+no one
+MSG_W_EXC_GROUPS_D (1212//)
+and the members of %d groups
+MSG_W_BLOCKED_D (1213//)
+Blocked: %d
+MSG_W_BLOCKED_NONE (1214//)
+You have blocked no one.
+MSG_W_BLOCKED_FIRST_D (1215//)
+The first %d:
+MSG_W_UNBLOCK_WHO (1216//)
+Unblock whom:
+MSG_W_WEBSITES_HEAD (1217//)
+Websites you logged in to with Telegram:
+MSG_W_WEBSITES_NONE (1218//)
+No website uses your Telegram account.
+MSG_W_WEBSITE_WHICH (1219//)
+Log out of which:
+MSG_W_WEBSITES_ALL_Q (1220//)
+Log out of every website? They will ask you to log in again.
 ; --- painted texts (1300-1599) ---------------------------------------------
 MSG_G_CHOOSE_DESTINATION (1300//)
 Choose destination...
@@ -2409,6 +2507,10 @@ MSG_G_ADD_MEMBERS (1497//)
 Add members...
 MSG_G_ADD_TO_S (1498//)
 Add to %s
+MSG_G_ALLOW_S (1499//)
+Allow: %s
+MSG_G_NEVER_S (1500//)
+Never: %s
 ; --- what the session says (1600-1999) -------------------------------------
 MSG_S_LBL_PHOTO (1600//)
 [Photo]
@@ -3956,3 +4058,25 @@ MSG_ST_GROUP_FULL (4062//)
 The group is full.
 MSG_ST_TOO_MANY_ADDED (4063//)
 Telegram says: no more for now, try later
+MSG_ST_READING_PRIVACY (4064//)
+Reading the privacy settings...
+MSG_ST_PICK_ALLOW (4065//)
+A contact's menu > Allow; ESC ends
+MSG_ST_PICK_NEVER (4066//)
+A contact's menu > Never; ESC ends
+MSG_ST_PRIVACY_SAVED (4067//)
+Privacy saved.
+MSG_ST_PRIVACY_S_SAVED (4068//)
+%s: saved.
+MSG_ST_PRIVACY_FULL (4069//)
+No room for more exceptions here.
+MSG_ST_PRIVACY_PREMIUM (4070//)
+Only Telegram Premium may change this.
+MSG_ST_PRIVACY_TOO_MANY (4071//)
+Too many exceptions to change here.
+MSG_ST_S_UNBLOCKED (4072//)
+%s unblocked.
+MSG_ST_WEBSITE_ENDED (4073//)
+Logged out of the website.
+MSG_ST_WEBSITES_ENDED (4074//)
+Logged out of every website.

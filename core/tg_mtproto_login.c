@@ -16249,6 +16249,429 @@ int tg_mtproto_invited_missing(unsigned long constructor,
     return -1;
 }
 
+/* --- 0.9 step 8: privacy, the blocked list, connected websites -------- */
+
+/* account.getPrivacy#dadbc950 key:InputPrivacyKey = account.PrivacyRules;
+   key is an inputPrivacyKey constructor, which has no fields. */
+tg_mtproto_tl_status tg_mtproto_build_get_privacy(tg_mtproto_tl_writer *writer,
+                                                  unsigned long key)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || key == 0UL) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0xdadbc950UL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, key);
+    }
+    return status;
+}
+
+/* A vector of people as InputUser, or of chats as long. */
+static tg_mtproto_tl_status tg_privacy_write_people(
+    tg_mtproto_tl_writer *writer, unsigned long rule,
+    const tg_mtproto_privacy_person *people, int count, int as_users)
+{
+    tg_mtproto_tl_status status;
+    int k;
+
+    status = tg_mtproto_tl_write_u32(writer, rule);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, TG_VECTOR_CONSTRUCTOR);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, (unsigned long)count);
+    }
+    for (k = 0; k < count && status == TG_MTPROTO_TL_OK; ++k) {
+        status = as_users
+                     ? tg_write_input_person(writer, TG_INPUT_USER_CONSTRUCTOR,
+                                             people[k].id_hi, people[k].id_lo,
+                                             people[k].hash_hi,
+                                             people[k].hash_lo)
+                     : tg_mtproto_tl_write_u64(writer, people[k].id_hi,
+                                               people[k].id_lo);
+    }
+    return status;
+}
+
+/* account.setPrivacy#c9f81ce8 key:InputPrivacyKey
+   rules:Vector<InputPrivacyRule> = account.PrivacyRules, the rules in the
+   order the official apps send them: who is always let in, who never,
+   then the others kept as they were, and the base rule last. People let
+   in are left out when everybody is, people kept out when nobody is. */
+tg_mtproto_tl_status tg_mtproto_build_set_privacy(
+    tg_mtproto_tl_writer *writer, unsigned long key,
+    const tg_mtproto_privacy *p)
+{
+    static const unsigned long base_rule[4] = {
+        0x184b35ceUL, /* inputPrivacyValueAllowAll */
+        0x0d09e07bUL, /* inputPrivacyValueAllowContacts */
+        0xd66b66c9UL, /* inputPrivacyValueDisallowAll */
+        0x2f453e49UL  /* inputPrivacyValueAllowCloseFriends */
+    };
+    tg_mtproto_tl_status status;
+    unsigned long count = 1UL;
+    int allow;
+    int deny;
+
+    if (writer == 0 || p == 0 || key == 0UL || p->base < 0 || p->base > 3) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    allow = p->base != TG_MTPROTO_PRIVACY_ALL;
+    deny = p->base != TG_MTPROTO_PRIVACY_NOBODY;
+    count += (allow && p->allow_count > 0) ? 1UL : 0UL;
+    count += (allow && p->allow_chat_count > 0) ? 1UL : 0UL;
+    count += (deny && p->deny_count > 0) ? 1UL : 0UL;
+    count += (deny && p->deny_chat_count > 0) ? 1UL : 0UL;
+    count += (p->extra & 1) != 0 ? 1UL : 0UL;
+    count += (p->extra & 2) != 0 ? 1UL : 0UL;
+    count += (p->extra & 4) != 0 ? 1UL : 0UL;
+    status = tg_mtproto_tl_write_u32(writer, 0xc9f81ce8UL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, key);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, TG_VECTOR_CONSTRUCTOR);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, count);
+    }
+    if (status == TG_MTPROTO_TL_OK && allow && p->allow_count > 0) {
+        status = tg_privacy_write_people(writer, 0x131cc67fUL, p->allow,
+                                         p->allow_count, 1);
+    }
+    if (status == TG_MTPROTO_TL_OK && allow && p->allow_chat_count > 0) {
+        status = tg_privacy_write_people(writer, 0x840649cfUL,
+                                         p->allow_chats, p->allow_chat_count,
+                                         0);
+    }
+    if (status == TG_MTPROTO_TL_OK && deny && p->deny_count > 0) {
+        status = tg_privacy_write_people(writer, 0x90110467UL, p->deny,
+                                         p->deny_count, 1);
+    }
+    if (status == TG_MTPROTO_TL_OK && deny && p->deny_chat_count > 0) {
+        status = tg_privacy_write_people(writer, 0xe94f0f86UL, p->deny_chats,
+                                         p->deny_chat_count, 0);
+    }
+    if (status == TG_MTPROTO_TL_OK && (p->extra & 1) != 0) {
+        status = tg_mtproto_tl_write_u32(writer, 0x77cdc9f1UL); /* Premium */
+    }
+    if (status == TG_MTPROTO_TL_OK && (p->extra & 2) != 0) {
+        status = tg_mtproto_tl_write_u32(writer, 0x5a4fcce5UL); /* bots */
+    }
+    if (status == TG_MTPROTO_TL_OK && (p->extra & 4) != 0) {
+        status = tg_mtproto_tl_write_u32(writer, 0xc4e57915UL); /* no bots */
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, base_rule[p->base]);
+    }
+    return status;
+}
+
+/* A Vector<long> of a privacy rule into people (ids only), as many as
+   fit; partial when some did not. */
+static tg_mtproto_tl_status tg_privacy_read_ids(tg_mtproto_tl_reader *r,
+                                                tg_mtproto_privacy_person *to,
+                                                int *count, int max,
+                                                int *partial)
+{
+    unsigned long n;
+    unsigned long i;
+    unsigned long hi;
+    unsigned long lo;
+    tg_mtproto_tl_status status = tg_read_vector_count(r, &n);
+
+    for (i = 0UL; i < n && status == TG_MTPROTO_TL_OK; ++i) {
+        status = tg_mtproto_tl_read_u64(r, &hi, &lo);
+        if (status != TG_MTPROTO_TL_OK) {
+            break;
+        }
+        if (*count < max) {
+            memset(&to[*count], 0, sizeof(to[*count]));
+            to[*count].id_hi = hi;
+            to[*count].id_lo = lo;
+            ++*count;
+        } else {
+            *partial = 1;
+        }
+    }
+    return status;
+}
+
+/* account.privacyRules#50a04e45 rules:Vector<PrivacyRule> chats users:
+   the rules read into p (the people by id; their access hashes and names
+   come from the users that follow, read by the caller). The base is the
+   official apps' reading: everybody when a rule allows all, else contacts
+   when a rule allows them, else close friends, else nobody. 1 = read,
+   0 = not that answer, -1 = broken. */
+int tg_mtproto_parse_privacy(unsigned long constructor,
+                             const unsigned char *body,
+                             unsigned long body_length, tg_mtproto_privacy *p)
+{
+    tg_mtproto_tl_reader reader;
+    unsigned long count;
+    unsigned long i;
+    unsigned long rule;
+    int all = 0;
+    int contacts = 0;
+    int close = 0;
+
+    if (body == 0 || p == 0) {
+        return -1;
+    }
+    memset(p, 0, sizeof(*p));
+    if (constructor != 0x50a04e45UL) {
+        return 0;
+    }
+    tg_mtproto_tl_reader_init(&reader, body, body_length);
+    if (tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    for (i = 0UL; i < count; ++i) {
+        tg_mtproto_tl_status status = TG_MTPROTO_TL_OK;
+
+        if (tg_mtproto_tl_read_u32(&reader, &rule) != TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+        switch (rule) {
+        case 0x65427b82UL: all = 1; break;
+        case 0xfffe1bacUL: contacts = 1; break;
+        case 0xf7e8d89bUL: close = 1; break;
+        case 0x8b73e763UL: break; /* disallow all: the default reading */
+        case 0xf888fa1aUL: break; /* disallow contacts: no app sets it */
+        case 0xece9814bUL: p->extra |= 1; break;
+        case 0x21461b5dUL: p->extra |= 2; break;
+        case 0xf6a5f82fUL: p->extra |= 4; break;
+        case 0xb8905fb2UL:
+            status = tg_privacy_read_ids(&reader, p->allow, &p->allow_count,
+                                         TG_MTPROTO_PRIVACY_PEOPLE_MAX,
+                                         &p->partial);
+            break;
+        case 0xe4621141UL:
+            status = tg_privacy_read_ids(&reader, p->deny, &p->deny_count,
+                                         TG_MTPROTO_PRIVACY_PEOPLE_MAX,
+                                         &p->partial);
+            break;
+        case 0x6b134e8eUL:
+            status = tg_privacy_read_ids(&reader, p->allow_chats,
+                                         &p->allow_chat_count,
+                                         TG_MTPROTO_PRIVACY_CHATS_MAX,
+                                         &p->partial);
+            break;
+        case 0x41c87565UL:
+            status = tg_privacy_read_ids(&reader, p->deny_chats,
+                                         &p->deny_chat_count,
+                                         TG_MTPROTO_PRIVACY_CHATS_MAX,
+                                         &p->partial);
+            break;
+        default:
+            return -1; /* a rule of a newer layer: its fields unknown */
+        }
+        if (status != TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+    }
+    p->base = all ? TG_MTPROTO_PRIVACY_ALL
+              : contacts ? TG_MTPROTO_PRIVACY_CONTACTS
+              : close ? TG_MTPROTO_PRIVACY_CLOSE
+                      : TG_MTPROTO_PRIVACY_NOBODY;
+    return 1;
+}
+
+/* account.getAccountTTL#8fc711d = AccountDaysTTL, and
+   account.setAccountTTL#2442485e ttl:accountDaysTTL#b8d0afdf days:int
+   = Bool (days 0: the getter). */
+tg_mtproto_tl_status tg_mtproto_build_account_ttl(tg_mtproto_tl_writer *writer,
+                                                  unsigned long days)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    if (days == 0UL) {
+        return tg_mtproto_tl_write_u32(writer, 0x08fc711dUL);
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0x2442485eUL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0xb8d0afdfUL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, days);
+    }
+    return status;
+}
+
+/* contacts.getBlocked#9a868f80 flags:# my_stories_from:flags.0?true
+   offset:int limit:int = contacts.Blocked. */
+tg_mtproto_tl_status tg_mtproto_build_get_blocked(tg_mtproto_tl_writer *writer,
+                                                  unsigned long offset,
+                                                  unsigned long limit)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || limit == 0UL || limit > 100UL) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0x9a868f80UL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, offset);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, limit);
+    }
+    return status;
+}
+
+/* contacts.blocked#ade1591 blocked:Vector<PeerBlocked> chats users, or
+   contacts.blockedSlice#e1664194 count:int and the same:
+   peerBlocked#e8fd8014 peer_id:Peer date:int. The peers into out (their
+   names and hashes come from the users after, read by the caller), how
+   many there are in all into *total. The number read, -1 broken. */
+int tg_mtproto_parse_blocked(unsigned long constructor,
+                             const unsigned char *body,
+                             unsigned long body_length,
+                             tg_mtproto_blocked_peer *out, int max,
+                             unsigned long *total)
+{
+    tg_mtproto_tl_reader reader;
+    unsigned long count;
+    unsigned long i;
+    unsigned long v;
+    int n = 0;
+
+    if (body == 0 || out == 0 || total == 0) {
+        return -1;
+    }
+    *total = 0UL;
+    if (constructor != 0x0ade1591UL && constructor != 0xe1664194UL) {
+        return -1;
+    }
+    tg_mtproto_tl_reader_init(&reader, body, body_length);
+    if (constructor == 0xe1664194UL &&
+        tg_mtproto_tl_read_u32(&reader, total) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    if (tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    if (constructor == 0x0ade1591UL) {
+        *total = count;
+    }
+    for (i = 0UL; i < count; ++i) {
+        unsigned long pc;
+        unsigned long hi;
+        unsigned long lo;
+
+        if (tg_mtproto_tl_read_u32(&reader, &v) != TG_MTPROTO_TL_OK ||
+            v != 0xe8fd8014UL ||
+            tg_mtproto_tl_read_u32(&reader, &pc) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u64(&reader, &hi, &lo) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(&reader, &v) != TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+        if (n < max) {
+            out[n].peer_constructor = pc;
+            out[n].id_hi = hi;
+            out[n].id_lo = lo;
+            out[n].date = v;
+            ++n;
+        }
+    }
+    return n;
+}
+
+/* account.getWebAuthorizations#182e6d6f, account.resetWebAuthorization
+   #2d01b9ef hash:long and account.resetWebAuthorizations#682d2594: hash
+   0 asks for the list, all 1 ends every one. */
+tg_mtproto_tl_status tg_mtproto_build_web_authorizations(
+    tg_mtproto_tl_writer *writer, int reset, int all, unsigned long hash_hi,
+    unsigned long hash_lo)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    if (!reset) {
+        return tg_mtproto_tl_write_u32(writer, 0x182e6d6fUL);
+    }
+    if (all) {
+        return tg_mtproto_tl_write_u32(writer, 0x682d2594UL);
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0x2d01b9efUL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, hash_hi, hash_lo);
+    }
+    return status;
+}
+
+/* account.webAuthorizations#ed56c9fc authorizations:Vector<
+   webAuthorization#a6f8f452 hash:long bot_id:long domain:string
+   browser:string platform:string date_created:int date_active:int
+   ip:string region:string> users: the websites into out. The number
+   read, -1 broken. */
+int tg_mtproto_parse_web_authorizations(unsigned long constructor,
+                                        const unsigned char *body,
+                                        unsigned long body_length,
+                                        tg_mtproto_web_site *out, int max)
+{
+    static char skip[64];
+    tg_mtproto_tl_reader reader;
+    unsigned long count;
+    unsigned long i;
+    unsigned long v;
+    unsigned long hi;
+    unsigned long lo;
+    int n = 0;
+
+    if (body == 0 || out == 0 || constructor != 0xed56c9fcUL) {
+        return -1;
+    }
+    tg_mtproto_tl_reader_init(&reader, body, body_length);
+    if (tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    for (i = 0UL; i < count; ++i) {
+        tg_mtproto_web_site *s = n < max ? &out[n] : 0;
+        static tg_mtproto_web_site spare;
+
+        if (s == 0) {
+            s = &spare;
+        }
+        memset(s, 0, sizeof(*s));
+        if (tg_mtproto_tl_read_u32(&reader, &v) != TG_MTPROTO_TL_OK ||
+            v != 0xa6f8f452UL ||
+            tg_mtproto_tl_read_u64(&reader, &s->hash_hi, &s->hash_lo) !=
+                TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u64(&reader, &hi, &lo) != TG_MTPROTO_TL_OK ||
+            tg_read_string_copy_cut(&reader, s->domain, sizeof(s->domain),
+                                    0) != TG_MTPROTO_TL_OK ||
+            tg_read_string_copy_cut(&reader, s->browser, sizeof(s->browser),
+                                    0) != TG_MTPROTO_TL_OK ||
+            tg_read_string_copy_cut(&reader, s->platform,
+                                    sizeof(s->platform),
+                                    0) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(&reader, &v) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(&reader, &s->date_active) !=
+                TG_MTPROTO_TL_OK ||
+            tg_read_string_copy_cut(&reader, skip, sizeof(skip), 0) !=
+                TG_MTPROTO_TL_OK ||
+            tg_read_string_copy_cut(&reader, s->region, sizeof(s->region),
+                                    0) != TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+        if (n < max) {
+            ++n;
+        }
+    }
+    return n;
+}
+
 /* The description in messages.chatFull#e5d7d19c full_chat:ChatFull ...:
    channelFull#e4e0b29d flags:# flags2:# id:long about:string ... or
    chatFull#2633421b flags:# id:long about:string ... `body` starts at
@@ -21822,6 +22245,91 @@ static int tg_members_self_test(void)
         ok = ok &&
              tg_mtproto_invited_missing(0x7f5defa6UL, buf, w.length) == 1 &&
              tg_mtproto_invited_missing(0x74ae4240UL, buf, w.length) == -1;
+        /* 0.9 step 8: rules written in the apps' order (exceptions,
+           then the base; the people let in dropped for everybody), read
+           back; the blocked list and the websites read */
+        {
+            static tg_mtproto_privacy pv;
+            static tg_mtproto_blocked_peer bl[2];
+            static tg_mtproto_web_site ws[2];
+            unsigned long total = 0UL;
+
+            memset(&pv, 0, sizeof(pv));
+            pv.base = TG_MTPROTO_PRIVACY_CONTACTS;
+            pv.allow_count = 1;
+            pv.allow[0].id_lo = 7UL;
+            pv.allow[0].hash_lo = 8UL;
+            pv.deny_count = 1;
+            pv.deny[0].id_lo = 9UL;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok &&
+                 tg_mtproto_build_set_privacy(&w, 0x4f96cb18UL, &pv) ==
+                     TG_MTPROTO_TL_OK &&
+                 w.length == 84UL && tg_read_u32_le(buf) == 0xc9f81ce8UL &&
+                 tg_read_u32_le(buf + 4) == 0x4f96cb18UL &&
+                 tg_read_u32_le(buf + 12) == 3UL &&
+                 tg_read_u32_le(buf + 16) == 0x131cc67fUL &&
+                 tg_read_u32_le(buf + 32) == 7UL &&
+                 tg_read_u32_le(buf + 48) == 0x90110467UL &&
+                 tg_read_u32_le(buf + 80) == 0x0d09e07bUL;
+            pv.base = TG_MTPROTO_PRIVACY_ALL;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok &&
+                 tg_mtproto_build_set_privacy(&w, 0x4f96cb18UL, &pv) ==
+                     TG_MTPROTO_TL_OK &&
+                 w.length == 52UL && tg_read_u32_le(buf + 12) == 2UL &&
+                 tg_read_u32_le(buf + 16) == 0x90110467UL &&
+                 tg_read_u32_le(buf + 48) == 0x184b35ceUL;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            W32(TG_VECTOR_CONSTRUCTOR); W32(3UL);
+            W32(0xb8905fb2UL); W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+            W64(0UL, 41UL); W64(0UL, 42UL);
+            W32(0xf6a5f82fUL);
+            W32(0xfffe1bacUL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            ok = ok &&
+                 tg_mtproto_parse_privacy(0x50a04e45UL, buf, w.length, &pv) ==
+                     1 &&
+                 pv.base == TG_MTPROTO_PRIVACY_CONTACTS && pv.extra == 4 &&
+                 pv.allow_count == 2 && pv.allow[1].id_lo == 42UL &&
+                 pv.deny_count == 0;
+            buf[36] = 0x99U; /* a rule of a newer layer */
+            ok = ok &&
+                 tg_mtproto_parse_privacy(0x50a04e45UL, buf, w.length, &pv) ==
+                     -1;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            ok = ok &&
+                 tg_mtproto_build_account_ttl(&w, 180UL) ==
+                     TG_MTPROTO_TL_OK &&
+                 w.length == 12UL && tg_read_u32_le(buf + 4) == 0xb8d0afdfUL &&
+                 tg_read_u32_le(buf + 8) == 180UL;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            W32(5UL); W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+            W32(0xe8fd8014UL); W32(TG_PEER_USER_CONSTRUCTOR); W64(0UL, 7UL);
+            W32(900UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            ok = ok &&
+                 tg_mtproto_parse_blocked(0xe1664194UL, buf, w.length, bl, 2,
+                                          &total) == 1 &&
+                 total == 5UL && bl[0].id_lo == 7UL && bl[0].date == 900UL &&
+                 bl[0].peer_constructor == TG_PEER_USER_CONSTRUCTOR;
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+            W32(0xa6f8f452UL); W64(0UL, 3UL); W64(0UL, 4UL);
+            WSTR("example.org"); WSTR("Firefox"); WSTR("Linux");
+            W32(100UL); W32(200UL); WSTR("10.0.0.1"); WSTR("Italy");
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            ok = ok &&
+                 tg_mtproto_parse_web_authorizations(0xed56c9fcUL, buf,
+                                                     w.length, ws, 2) == 1 &&
+                 ws[0].hash_lo == 3UL &&
+                 strcmp(ws[0].domain, "example.org") == 0 &&
+                 strcmp(ws[0].platform, "Linux") == 0 &&
+                 ws[0].date_active == 200UL &&
+                 strcmp(ws[0].region, "Italy") == 0;
+        }
         /* the picture before: the history asked, the old one set again */
         tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
         ok = ok && tg_mtproto_build_chat_photo_history(

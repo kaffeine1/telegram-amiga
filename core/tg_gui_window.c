@@ -1548,6 +1548,7 @@ static int tg_gui_amiga_afa_text_compat(void)
 #define TG_MENU_FOLDER_PREV 51
 #define TG_MENU_NEW_GROUP 52   /* 0.9 step 7 */
 #define TG_MENU_NEW_CHANNEL 53
+#define TG_MENU_PRIVACY 54     /* 0.9 step 8 */
 
 /* Dark-theme palette: one RGB triplet per pen role and per avatar tint. The
    backend resolves the renderer's pen indices to obtained pens here; a future
@@ -8787,6 +8788,8 @@ static struct NewMenu tg_gui_newmenu[] = {
       (APTR)TG_MENU_PROFILE },
     { NM_ITEM,  (STRPTR)"Devices...", 0, 0, 0,
       (APTR)TG_MENU_DEVICES },
+    { NM_ITEM,  (STRPTR)"Privacy...", 0, 0, 0,
+      (APTR)TG_MENU_PRIVACY },
     { NM_ITEM,  (STRPTR)"Log out...", 0, 0, 0,
       (APTR)TG_MENU_LOGOUT },
     { NM_ITEM,  (STRPTR)"Quit", (STRPTR)"Q", 0, 0,
@@ -8852,6 +8855,7 @@ static void tg_gui_window_localize_menu(void)
         { MSG_MENU_SUPPORT_STR, MSG_MENU_SUPPORT },
         { MSG_MENU_PROFILE_STR, MSG_MENU_PROFILE },
         { MSG_MENU_DEVICES_STR, MSG_MENU_DEVICES },
+        { MSG_W_MENU_PRIVACY_STR, MSG_W_MENU_PRIVACY },
         { MSG_MENU_LOGOUT_STR, MSG_MENU_LOGOUT },
         { MSG_MENU_QUIT_STR, MSG_MENU_QUIT },
         { MSG_MENU_EDIT_STR, MSG_MENU_EDIT },
@@ -16379,6 +16383,9 @@ static void tg_gui_window_admin_log(tg_gui_state *state,
 
 /* --- 0.9 step 7: new groups and channels, and their members --------- */
 
+static void tg_gui_privacy_refusal(tg_gui_state *state, int rc,
+                                   const char *why); /* step 8, below */
+
 /* The address book in the left column, each contact's menu starting
    with "Add to <name>" for the group or channel peer_index, until ESC
    takes the address book away. */
@@ -16401,6 +16408,7 @@ static void tg_gui_window_add_members(tg_gui_state *state,
     tg_locale_format(state->add_to_label, sizeof(state->add_to_label),
                      TG_STR(MSG_G_ADD_TO_S), who);
     state->add_to_on = 1;
+    state->add_to_kind = 0;
     state->add_to_index = peer_index;
     tg_locale_format(state->status, sizeof(state->status),
                      TG_STR(MSG_ST_ADD_TO_S_HOW), who);
@@ -16484,6 +16492,26 @@ static void tg_gui_window_contact_add(tg_gui_state *state, int ci,
     int rc;
 
     tg_gui_requester_text(who, sizeof(who), state->chats[ci].name, 1);
+    if (state->add_to_kind != 0) {
+        /* an exception of a privacy key: always let in, or never */
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_READING_PRIVACY));
+        tg_gui_window_paint(state, backend);
+        rc = tg_gui_session_privacy_add(state->add_to_key,
+                                        state->add_to_kind == 1, ci, why,
+                                        sizeof(why), stdout);
+        if (rc == 0) {
+            tg_locale_format(state->status, sizeof(state->status),
+                             TG_STR(MSG_ST_PRIVACY_S_SAVED), who);
+        } else if (rc == 4) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_PRIVACY_FULL));
+        } else {
+            tg_gui_privacy_refusal(state, rc, why);
+        }
+        tg_gui_window_paint(state, backend);
+        return;
+    }
     tg_locale_format(state->status, sizeof(state->status),
                      TG_STR(MSG_ST_ADDING_S), who);
     tg_gui_window_paint(state, backend);
@@ -16513,6 +16541,542 @@ static void tg_gui_window_contact_add(tg_gui_state *state, int ci,
         tg_gui_invite_refusal(state, rc, why);
     }
     tg_gui_window_paint(state, backend);
+}
+
+/* --- 0.9 step 8: privacy, the blocked list, connected websites -------- */
+
+/* The keys' names, in the session's order, and the account's deletion. */
+static const char *tg_gui_privacy_label(int k)
+{
+    switch (k) {
+    case 0: return TG_STR(MSG_W_PK_PHONE);
+    case 1: return TG_STR(MSG_W_PK_FIND);
+    case 2: return TG_STR(MSG_W_PK_SEEN);
+    case 3: return TG_STR(MSG_W_PK_PHOTO);
+    case 4: return TG_STR(MSG_W_PK_BIO);
+    case 5: return TG_STR(MSG_W_PK_BIRTHDAY);
+    case 6: return TG_STR(MSG_W_PK_FORWARDS);
+    case 7: return TG_STR(MSG_W_PK_CALLS);
+    case 8: return TG_STR(MSG_W_PK_P2P);
+    case 9: return TG_STR(MSG_W_PK_INVITES);
+    case 10: return TG_STR(MSG_W_PK_VOICE);
+    default: return TG_STR(MSG_W_PK_TTL);
+    }
+}
+
+static const char *tg_gui_privacy_value(int base)
+{
+    switch (base) {
+    case TG_MTPROTO_PRIVACY_ALL: return TG_STR(MSG_W_PV_ALL);
+    case TG_MTPROTO_PRIVACY_CONTACTS: return TG_STR(MSG_W_PV_CONTACTS);
+    case TG_MTPROTO_PRIVACY_NOBODY: return TG_STR(MSG_W_PV_NOBODY);
+    default: return TG_STR(MSG_W_PV_CLOSE);
+    }
+}
+
+/* Days as the months the apps offer (30 a month, 365 a year). */
+static void tg_gui_ttl_text(char *out, unsigned long size, long days)
+{
+    unsigned long months = ((unsigned long)days * 10UL + 152UL) / 304UL;
+
+    if (months <= 1UL) {
+        tg_gui_window_copy(out, size, TG_STR(MSG_W_V_ONE_MONTH));
+    } else {
+        tg_locale_format(out, size, TG_STR(MSG_W_V_LU_MONTHS), months);
+    }
+}
+
+/* What Telegram said no to, on the status line. */
+static void tg_gui_privacy_refusal(tg_gui_state *state, int rc,
+                                   const char *why)
+{
+    if (rc == -2 && strncmp(why, "PREMIUM", 7U) == 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_PRIVACY_PREMIUM));
+    } else {
+        tg_gui_invite_refusal(state, rc, why);
+    }
+}
+
+/* The exceptions of key k: who is always let in, who never, and the
+   buttons to add some (from the address book) or take them all away. */
+static void tg_gui_window_privacy_exceptions(tg_gui_state *state,
+                                             tg_gui_amiga_ctx *ctx, int k,
+                                             tg_gui_backend *backend)
+{
+    static char body[2200];
+    static char line[200];
+    static char name[64];
+    struct EasyStruct es;
+    const tg_mtproto_privacy *p = tg_gui_session_privacy(k);
+    char why[48];
+    int side;
+    int i;
+    int rc;
+    LONG r;
+
+    if (p == 0) {
+        return;
+    }
+    tg_locale_format(body, sizeof(body), TG_STR(MSG_W_EXC_HEAD_S_S),
+                     tg_gui_privacy_label(k), tg_gui_privacy_value(p->base));
+    for (side = 0; side < 2; ++side) {
+        int n = side == 0 ? p->allow_count : p->deny_count;
+        int groups = side == 0 ? p->allow_chat_count : p->deny_chat_count;
+
+        if ((side == 0 && p->base == TG_MTPROTO_PRIVACY_ALL) ||
+            (side == 1 && p->base == TG_MTPROTO_PRIVACY_NOBODY)) {
+            continue; /* everybody let in, or nobody: no such exceptions */
+        }
+        tg_gui_window_append(body, sizeof(body), "\n\n");
+        tg_gui_window_append(body, sizeof(body),
+                             side == 0 ? TG_STR(MSG_W_EXC_ALWAYS)
+                                       : TG_STR(MSG_W_EXC_NEVER));
+        if (n == 0 && groups == 0) {
+            tg_gui_window_append(body, sizeof(body), " ");
+            tg_gui_window_append(body, sizeof(body), TG_STR(MSG_W_EXC_NONE));
+        }
+        for (i = 0; i < n && i < 10; ++i) {
+            const char *w = tg_gui_session_privacy_who(side == 0, i);
+
+            if (w[0] == '\0') {
+                tg_gui_window_copy(name, sizeof(name), "?");
+            } else {
+                tg_gui_driver_text_from_utf8(name, sizeof(name), w);
+            }
+            tg_gui_requester_text(line, sizeof(line), name, 1);
+            tg_gui_window_append(body, sizeof(body), "\n  ");
+            tg_gui_window_append(body, sizeof(body), line);
+        }
+        if (n > 10) {
+            tg_gui_window_append(body, sizeof(body), "\n  ...");
+        }
+        if (groups > 0) {
+            tg_locale_format(line, sizeof(line), TG_STR(MSG_W_EXC_GROUPS_D),
+                             groups);
+            tg_gui_window_append(body, sizeof(body), "\n  ");
+            tg_gui_window_append(body, sizeof(body), line);
+        }
+    }
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    es.es_Title = (APTR)TG_STR(MSG_RQ_EXCEPTIONS);
+    es.es_TextFormat = (APTR)body;
+    es.es_GadgetFormat =
+        p->base == TG_MTPROTO_PRIVACY_ALL
+            ? (APTR)TG_STR(MSG_RQ_EXC_BUTTONS_ALL)
+            : p->base == TG_MTPROTO_PRIVACY_NOBODY
+                  ? (APTR)TG_STR(MSG_RQ_EXC_BUTTONS_NOBODY)
+                  : (APTR)TG_STR(MSG_RQ_EXC_BUTTONS);
+    r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+    tg_gui_window_paint(state, backend);
+    if (r == 0L) {
+        return;
+    }
+    /* the buttons by what they do: 1 allow, 2 never, 3 remove them */
+    if (p->base == TG_MTPROTO_PRIVACY_ALL) {
+        r = r == 1L ? 2L : 3L;
+    } else if (p->base == TG_MTPROTO_PRIVACY_NOBODY) {
+        r = r == 1L ? 1L : 3L;
+    }
+    if (r == 3L) {
+        rc = tg_gui_session_privacy_set(k, p->base, 1, why, sizeof(why),
+                                        stdout);
+        if (rc == 0) {
+            tg_locale_format(state->status, sizeof(state->status),
+                             TG_STR(MSG_ST_PRIVACY_S_SAVED),
+                             tg_gui_privacy_label(k));
+        } else {
+            tg_gui_privacy_refusal(state, rc, why);
+        }
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    /* Allow... or Never allow...: the address book, each contact's menu
+       starting with "Allow: <key>" or "Never: <key>" */
+    state->add_to_on = 0;
+    tg_gui_window_contacts(state, backend);
+    if (state->chat_count <= 0 || !state->chats[0].contact_row) {
+        return;
+    }
+    tg_locale_format(state->add_to_label, sizeof(state->add_to_label),
+                     r == 1L ? TG_STR(MSG_G_ALLOW_S) : TG_STR(MSG_G_NEVER_S),
+                     tg_gui_privacy_label(k));
+    state->add_to_on = 1;
+    state->add_to_kind = r == 1L ? 1 : 2;
+    state->add_to_key = k;
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       r == 1L ? TG_STR(MSG_ST_PICK_ALLOW)
+                               : TG_STR(MSG_ST_PICK_NEVER));
+    tg_gui_window_paint(state, backend);
+}
+
+/* The blocked list: who, and Unblock... for one of the first. */
+static void tg_gui_window_blocked(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
+                                  tg_gui_backend *backend)
+{
+    static char body[1600];
+    static char line[120];
+    static char names[16][48];
+    static const char *labels[16];
+    struct EasyStruct es;
+    char why[48];
+    int n;
+    int k;
+    int shown;
+    int rc;
+
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_READING_PRIVACY));
+    tg_gui_window_paint(state, backend);
+    n = tg_gui_session_blocked_run(why, sizeof(why), stdout);
+    state->status[0] = '\0';
+    tg_gui_window_paint(state, backend);
+    if (n < 0) {
+        tg_gui_privacy_refusal(state, n, why);
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    shown = n < 16 ? n : 16;
+    if (n == 0) {
+        tg_gui_window_copy(body, sizeof(body), TG_STR(MSG_W_BLOCKED_NONE));
+    } else {
+        tg_locale_format(body, sizeof(body), TG_STR(MSG_W_BLOCKED_D),
+                         (int)tg_gui_session_blocked_total());
+        if ((unsigned long)shown < tg_gui_session_blocked_total()) {
+            tg_locale_format(line, sizeof(line),
+                             TG_STR(MSG_W_BLOCKED_FIRST_D), shown);
+            tg_gui_window_append(body, sizeof(body), "\n");
+            tg_gui_window_append(body, sizeof(body), line);
+        }
+        tg_gui_window_append(body, sizeof(body), "\n");
+    }
+    for (k = 0; k < shown; ++k) {
+        const char *w = tg_gui_session_blocked_name(k);
+
+        if (w[0] == '\0') {
+            tg_gui_window_copy(line, sizeof(line), "?");
+        } else {
+            tg_gui_driver_text_from_utf8(line, sizeof(line), w);
+        }
+        tg_gui_requester_text(names[k], sizeof(names[k]), line, 1);
+        labels[k] = names[k];
+        tg_gui_window_append(body, sizeof(body), "\n");
+        tg_gui_window_append(body, sizeof(body), names[k]);
+    }
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    es.es_Title = (APTR)TG_STR(MSG_RQ_BLOCKED);
+    es.es_TextFormat = (APTR)body;
+    es.es_GadgetFormat = n > 0 ? (APTR)TG_STR(MSG_RQ_UNBLOCK_CLOSE)
+                               : (APTR)TG_STR(MSG_RQ_OK);
+    if (tg_gui_amiga_easyreq_args(ctx->window, &es) != 1L || n == 0) {
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    tg_gui_window_paint(state, backend);
+    k = tg_gui_window_choice_dialog(ctx, TG_STR(MSG_RQ_BLOCKED),
+                                    TG_STR(MSG_W_UNBLOCK_WHO), labels, shown,
+                                    0);
+    if (k < 0) {
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    rc = tg_gui_session_unblock(k, why, sizeof(why), stdout);
+    if (rc == 0) {
+        tg_locale_format(state->status, sizeof(state->status),
+                         TG_STR(MSG_ST_S_UNBLOCKED), names[k]);
+    } else {
+        tg_gui_privacy_refusal(state, rc, why);
+    }
+    tg_gui_window_paint(state, backend);
+}
+
+/* The websites this account logged in to: Log out... of one, Log out
+   all. */
+static void tg_gui_window_websites(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
+                                   tg_gui_backend *backend)
+{
+    static char body[2000];
+    static char line[240];
+    static char part[120];
+    static char domains[TG_GUI_WEBSITES_MAX][64];
+    static const char *labels[TG_GUI_WEBSITES_MAX];
+    struct EasyStruct es;
+    const tg_mtproto_web_site *s;
+    char why[48];
+    char when[24];
+    int n;
+    int k;
+    int rc;
+    LONG r;
+
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_READING_PRIVACY));
+    tg_gui_window_paint(state, backend);
+    n = tg_gui_session_websites(0, 0, why, sizeof(why), stdout);
+    state->status[0] = '\0';
+    tg_gui_window_paint(state, backend);
+    if (n < 0) {
+        tg_gui_privacy_refusal(state, n, why);
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    tg_gui_window_copy(body, sizeof(body),
+                       n == 0 ? TG_STR(MSG_W_WEBSITES_NONE)
+                              : TG_STR(MSG_W_WEBSITES_HEAD));
+    for (k = 0; k < n; ++k) {
+        s = tg_gui_session_website(k);
+        if (s == 0) {
+            break;
+        }
+        tg_gui_driver_text_from_utf8(part, sizeof(part), s->domain);
+        tg_gui_requester_text(domains[k], sizeof(domains[k]), part, 1);
+        labels[k] = domains[k];
+        tg_gui_session_when_text(s->date_active, when);
+        tg_gui_window_copy(line, sizeof(line), domains[k]);
+        tg_gui_window_append(line, sizeof(line), ": ");
+        tg_gui_driver_text_from_utf8(part, sizeof(part), s->browser);
+        tg_gui_window_append(line, sizeof(line), part);
+        tg_gui_window_append(line, sizeof(line), ", ");
+        tg_gui_driver_text_from_utf8(part, sizeof(part), s->platform);
+        tg_gui_window_append(line, sizeof(line), part);
+        if (s->region[0] != '\0') {
+            tg_gui_window_append(line, sizeof(line), ", ");
+            tg_gui_driver_text_from_utf8(part, sizeof(part), s->region);
+            tg_gui_window_append(line, sizeof(line), part);
+        }
+        tg_gui_window_append(line, sizeof(line), ", ");
+        tg_gui_window_append(line, sizeof(line), when);
+        tg_gui_requester_text(part, sizeof(part), line, 1);
+        tg_gui_window_append(body, sizeof(body), "\n");
+        tg_gui_window_append(body, sizeof(body), part);
+    }
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    es.es_Title = (APTR)TG_STR(MSG_RQ_WEBSITES);
+    es.es_TextFormat = (APTR)body;
+    es.es_GadgetFormat = n > 0 ? (APTR)TG_STR(MSG_RQ_WEBSITES_BUTTONS)
+                               : (APTR)TG_STR(MSG_RQ_OK);
+    r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+    tg_gui_window_paint(state, backend);
+    if (n == 0 || r == 0L) {
+        return;
+    }
+    if (r == 1L) {
+        k = tg_gui_window_choice_dialog(ctx, TG_STR(MSG_RQ_WEBSITES),
+                                        TG_STR(MSG_W_WEBSITE_WHICH), labels, n,
+                                        0);
+        tg_gui_window_paint(state, backend);
+        if (k < 0) {
+            return;
+        }
+        rc = tg_gui_session_websites(1, k, why, sizeof(why), stdout);
+    } else {
+        es.es_TextFormat = (APTR)TG_STR(MSG_W_WEBSITES_ALL_Q);
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_LOG_OUT_ALL_CANCEL);
+        if (tg_gui_amiga_easyreq_args(ctx->window, &es) != 1L) {
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        rc = tg_gui_session_websites(2, 0, why, sizeof(why), stdout);
+    }
+    if (rc == 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           r == 1L ? TG_STR(MSG_ST_WEBSITE_ENDED)
+                                   : TG_STR(MSG_ST_WEBSITES_ENDED));
+    } else {
+        tg_gui_privacy_refusal(state, rc, why);
+    }
+    tg_gui_window_paint(state, backend);
+}
+
+/* Privacy... of the Amigram menu: every key read and shown with who it
+   is for and how many exceptions, and after how long an unused account
+   is deleted; Change... one of them, Blocked..., Websites... */
+static void tg_gui_window_privacy(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
+                                  tg_gui_backend *backend)
+{
+    static char body[2400];
+    static char line[200];
+    static char value[80];
+    static char ttl_labels[6][24];
+    static const char *labels[TG_GUI_PRIVACY_KEYS + 1];
+    static const unsigned long ttl_days[6] = { 30UL, 90UL, 180UL,
+                                               365UL, 548UL, 730UL };
+    struct EasyStruct es;
+    const tg_mtproto_privacy *p;
+    char why[48];
+    long ttl;
+    int k;
+    int rc;
+    int pick;
+    int current;
+    LONG r;
+
+    if (state->mode != TG_GUI_MODE_CHAT || !tg_gui_session_is_open()) {
+        return;
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_READING_PRIVACY));
+    tg_gui_window_paint(state, backend);
+    rc = tg_gui_session_privacy_read(0, why, sizeof(why), stdout);
+    if (rc == -1) {
+        tg_gui_privacy_refusal(state, rc, why);
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    for (k = 1; k < TG_GUI_PRIVACY_KEYS; ++k) {
+        (void)tg_gui_session_privacy_read(k, why, sizeof(why), stdout);
+    }
+    ttl = tg_gui_session_account_ttl(0UL, why, sizeof(why), stdout);
+    state->status[0] = '\0';
+    for (;;) {
+        tg_gui_window_copy(body, sizeof(body), TG_STR(MSG_W_PRIVACY_HEAD));
+        tg_gui_window_append(body, sizeof(body), "\n");
+        for (k = 0; k < TG_GUI_PRIVACY_KEYS; ++k) {
+            p = tg_gui_session_privacy(k);
+            tg_gui_window_copy(line, sizeof(line), tg_gui_privacy_label(k));
+            tg_gui_window_append(line, sizeof(line), ": ");
+            tg_gui_window_append(line, sizeof(line),
+                                 p != 0 ? tg_gui_privacy_value(p->base)
+                                        : TG_STR(MSG_W_PV_UNREAD));
+            if (p != 0) {
+                /* as the apps write it: "Nobody (+8)", "Everybody (-1)" */
+                int plus = p->allow_count + p->allow_chat_count;
+                int minus = p->deny_count + p->deny_chat_count;
+
+                value[0] = '\0';
+                if (plus > 0 && minus > 0) {
+                    tg_locale_format(value, sizeof(value),
+                                     TG_STR(MSG_W_PV_EXC_D_D), minus, plus);
+                } else if (plus > 0) {
+                    sprintf(value, " (+%d)", plus);
+                } else if (minus > 0) {
+                    sprintf(value, " (-%d)", minus);
+                }
+                tg_gui_window_append(line, sizeof(line), value);
+            }
+            tg_gui_window_append(body, sizeof(body), "\n");
+            tg_gui_window_append(body, sizeof(body), line);
+        }
+        if (ttl > 0L) {
+            tg_gui_ttl_text(value, sizeof(value), ttl);
+            tg_locale_format(line, sizeof(line), TG_STR(MSG_W_TTL_LINE_S),
+                             value);
+            tg_gui_window_append(body, sizeof(body), "\n\n");
+            tg_gui_window_append(body, sizeof(body), line);
+        }
+        es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+        es.es_Flags = 0UL;
+        es.es_Title = (APTR)TG_STR(MSG_RQ_PRIVACY);
+        es.es_TextFormat = (APTR)body;
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_PRIVACY_BUTTONS);
+        tg_gui_window_paint(state, backend);
+        r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+        tg_gui_window_paint(state, backend);
+        if (r == 0L) {
+            return;
+        }
+        if (r == 2L) {
+            tg_gui_window_blocked(state, ctx, backend);
+            continue;
+        }
+        if (r == 3L) {
+            tg_gui_window_websites(state, ctx, backend);
+            continue;
+        }
+        for (k = 0; k <= TG_GUI_PRIVACY_KEYS; ++k) {
+            labels[k] = tg_gui_privacy_label(k);
+        }
+        pick = tg_gui_window_choice_dialog(ctx, TG_STR(MSG_RQ_PRIVACY),
+                                           TG_STR(MSG_W_PRIVACY_WHICH),
+                                           labels, TG_GUI_PRIVACY_KEYS + 1, 0);
+        tg_gui_window_paint(state, backend);
+        if (pick < 0) {
+            continue;
+        }
+        if (pick == TG_GUI_PRIVACY_KEYS) {
+            /* after how long an unused account is deleted */
+            current = 0;
+            for (k = 0; k < 6; ++k) {
+                tg_gui_ttl_text(ttl_labels[k], sizeof(ttl_labels[k]),
+                                (long)ttl_days[k]);
+                labels[k] = ttl_labels[k];
+                if ((unsigned long)ttl >= ttl_days[k]) {
+                    current = k;
+                }
+            }
+            k = tg_gui_window_choice_dialog(ctx, TG_STR(MSG_RQ_PRIVACY),
+                                            TG_STR(MSG_W_TTL_WHICH), labels,
+                                            6, current);
+            tg_gui_window_paint(state, backend);
+            if (k < 0 || (unsigned long)ttl == ttl_days[k]) {
+                continue;
+            }
+            if (tg_gui_session_account_ttl(ttl_days[k], why, sizeof(why),
+                                           stdout) > 0L) {
+                ttl = (long)ttl_days[k];
+                tg_gui_window_copy(state->status, sizeof(state->status),
+                                   TG_STR(MSG_ST_PRIVACY_SAVED));
+            } else {
+                tg_gui_privacy_refusal(state, -2, why);
+            }
+            continue;
+        }
+        p = tg_gui_session_privacy(pick);
+        if (p == 0) {
+            rc = tg_gui_session_privacy_read(pick, why, sizeof(why), stdout);
+            p = tg_gui_session_privacy(pick);
+            if (p == 0) {
+                tg_gui_privacy_refusal(state, rc, why);
+                continue;
+            }
+        } else {
+            /* fresh, and with the names of its exceptions */
+            (void)tg_gui_session_privacy_read(pick, why, sizeof(why),
+                                              stdout);
+            p = tg_gui_session_privacy(pick);
+            if (p == 0) {
+                continue;
+            }
+        }
+        if (p->partial) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_PRIVACY_TOO_MANY));
+            continue;
+        }
+        labels[0] = TG_STR(MSG_W_PV_ALL);
+        labels[1] = TG_STR(MSG_W_PV_CONTACTS);
+        labels[2] = TG_STR(MSG_W_PV_NOBODY);
+        tg_locale_format(line, sizeof(line), TG_STR(MSG_W_PRIVACY_WHO_S),
+                         tg_gui_privacy_label(pick));
+        current = p->base == TG_MTPROTO_PRIVACY_CLOSE ? 1 : p->base;
+        k = tg_gui_window_choice_dialog(ctx, TG_STR(MSG_RQ_PRIVACY), line,
+                                        labels, pick == 1 ? 2 : 3, current);
+        tg_gui_window_paint(state, backend);
+        if (k < 0) {
+            continue;
+        }
+        if (k != p->base) {
+            rc = tg_gui_session_privacy_set(pick, k, 0, why, sizeof(why),
+                                            stdout);
+            if (rc != 0) {
+                tg_gui_privacy_refusal(state, rc, why);
+                continue;
+            }
+            tg_locale_format(state->status, sizeof(state->status),
+                             TG_STR(MSG_ST_PRIVACY_S_SAVED),
+                             tg_gui_privacy_label(pick));
+        }
+        if (pick == 1) {
+            continue; /* who finds the number: no exceptions */
+        }
+        tg_gui_window_privacy_exceptions(state, ctx, pick, backend);
+        if (state->add_to_on) {
+            return; /* the address book is up: exceptions are picked there */
+        }
+    }
 }
 
 /* Edit group... / Edit channel...: its name, its description or its
@@ -24136,6 +24700,8 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             tg_gui_window_new_chat(
                                 state, &ctx, &backend,
                                 ud == (APTR)TG_MENU_NEW_CHANNEL);
+                        } else if (ud == (APTR)TG_MENU_PRIVACY) {
+                            tg_gui_window_privacy(state, &ctx, &backend);
                         } else if (ud == (APTR)TG_MENU_DEVICES) {
                             tg_gui_window_devices(ctx.window, state,
                                                   &backend);
