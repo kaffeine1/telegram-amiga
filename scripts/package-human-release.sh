@@ -799,6 +799,8 @@ Chats
   name and phone number as a contact card.
 - Edit > Go to date... opens a calendar: click a day (the arrows
   change the month) and the chat is shown from that day on.
+- A picture copied to the clipboard (MultiView's Copy, for one) is
+  sent with Paste (Amiga+V) in a chat: the send-photo window opens.
 - What you leave typed in a chat stays there as its draft, on Telegram
   too, with the message it replies to, and the chat list shows it.
   Saved Messages keeps one as well.
@@ -1340,6 +1342,9 @@ Chat
   Contatto... manda un nome e un numero come scheda contatto.
 - Modifica > Vai alla data... apre un calendario: clicca un giorno (le
   frecce cambiano mese) e la chat si mostra da quel giorno in poi.
+- Un'immagine copiata negli appunti (con Copia di MultiView, per
+  esempio) si manda con Incolla (Amiga+V) in una chat: si apre la
+  finestra di invio foto.
 - Quello che lasci scritto in una chat resta come sua bozza, anche su
   Telegram, con il messaggio a cui risponde, e la lista chat la mostra.
   Anche i Messaggi salvati tengono la loro.

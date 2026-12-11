@@ -212,6 +212,10 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   read from disk (a profile picture, a chat background) is turned as
   its EXIF orientation says it was held, which the datatypes do not
   do; one a datatype has already turned is left as it comes.
+- A picture pasted, part of the twelfth step: when the clipboard
+  holds a picture (MultiView's Copy, a paint program's), Paste in a
+  chat opens the send-photo window with it, caption and all; the
+  datatypes read it and it goes as a JPEG.
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

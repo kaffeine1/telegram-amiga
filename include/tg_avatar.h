@@ -153,6 +153,10 @@ int tg_image_dt_decode_rgb(const char *path, unsigned long background,
 int tg_image_dt_decode_rgb_max(const char *path, unsigned long background,
                                int edge_max, unsigned char **rgb_out,
                                int *w_out, int *h_out);
+/* 0.9 step 12: the picture on the clipboard (unit 0), as the call above
+   gives a file's, on white; TG_IMAGE_DT_NO_DATATYPE without datatypes. */
+int tg_image_dt_clip_rgb(int edge_max, unsigned char **rgb_out, int *w_out,
+                         int *h_out);
 /* 1 when this machine has a datatype that reads WEBP. Asked once, until
    forgotten: a tiny WEBP is written to data/ and opened. */
 int tg_image_dt_reads_webp(void);

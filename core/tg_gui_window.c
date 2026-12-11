@@ -9164,6 +9164,33 @@ static long tg_gui_clip_read(struct IOClipReq *io, void *buf,
     return (long)io->io_Actual;
 }
 
+/* 0.9 step 12: 1 when the clipboard holds a picture (FORM ILBM). */
+static int tg_gui_clip_has_picture(void)
+{
+    static unsigned char sink[512];
+    struct MsgPort *port;
+    struct IOClipReq *io;
+    unsigned char hdr[12];
+    int picture = 0;
+
+    io = tg_gui_clip_open(&port);
+    if (io == 0) {
+        return 0;
+    }
+    io->io_Offset = 0;
+    io->io_ClipID = 0;
+    if (tg_gui_clip_read(io, hdr, 12UL) == 12L &&
+        memcmp(hdr, "FORM", 4) == 0 && memcmp(hdr + 8, "ILBM", 4) == 0) {
+        picture = 1;
+    }
+    /* a read past the end tells the device the clip is let go */
+    io->io_Offset = 0x7ffffff0L;
+    while (tg_gui_clip_read(io, sink, sizeof(sink)) > 0L) {
+    }
+    tg_gui_clip_close(io, port);
+    return picture;
+}
+
 /* Reads the first CHRS chunk of a FORM FTXT clip into out (NUL-terminated).
    Returns the number of bytes copied (0 = empty clip / not text). */
 static unsigned long tg_gui_clip_read_text(char *out, unsigned long out_size)
@@ -12153,6 +12180,113 @@ static void tg_gui_window_sendq_begin(tg_gui_state *state, struct Window *win,
    The requester is synchronous and system-rendered (safe while we are the
    caller); the upload is only ARMED here -- the event loop pumps it one part
    per turn, so the window keeps living during the transfer (0.0.8 1b). */
+/* A file chosen (or a picture pasted, 0.9 step 12) on its way: a photo
+   through the send-photo window, with its caption, a file as it is. */
+static void tg_gui_window_send_chosen(tg_gui_state *state, struct Window *win,
+                                      tg_gui_backend *backend,
+                                      const char *path, int as_photo)
+{
+    int rc;
+
+    if (as_photo) {
+        char dcaption[512];
+        int drc;
+
+        drc = tg_gui_window_send_photo_dialog(
+            state, (tg_gui_amiga_ctx *)backend->context, win, path, dcaption,
+            sizeof(dcaption));
+        if (drc == 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_SEND_CANCELLED));
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        as_photo = (drc == 1);
+        rc = as_photo
+                 ? tg_gui_session_transfer_start_photo(path, dcaption, stdout)
+                 : tg_gui_session_transfer_start_upload(path, dcaption,
+                                                        stdout);
+        if (rc == 0) {
+            /* The draft moved into the dialog and left with the send. */
+            state->input[0] = '\0';
+            state->input_caret = 0;
+        }
+    } else {
+        rc = tg_gui_session_transfer_start_upload(path, 0, stdout);
+    }
+    if (rc == 0) {
+        const char *pn = path;
+        const char *pp;
+
+        for (pp = path; *pp != '\0'; ++pp) {
+            if (*pp == '/' || *pp == ':') {
+                pn = pp + 1;
+            }
+        }
+        tg_gui_window_set_transfer_name(pn); /* shown in the progress line */
+    }
+    if (rc != 0) {
+        /* Failed before the first part (unreadable, too big, empty...):
+           same final lines as ever. rc 6 cannot happen at start. */
+        tg_gui_window_transfer_finished(state, backend, 2, rc, "");
+        return;
+    }
+    if (as_photo && tg_gui_session_transfer_photo_fallback()) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_PHOTO_OVER_10_MIB_SENDING));
+    } else {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           as_photo ? TG_STR(MSG_ST_SENDING_PHOTO_ESC_CANCELS)
+                                    : TG_STR(MSG_ST_UPLOADING_ESC_CANCELS));
+    }
+    tg_gui_window_paint(state, backend);
+}
+
+/* 0.9 step 12: a picture on the clipboard, read by the system's datatypes,
+   written as a JPEG in data/ and sent like a photo picked from a drawer. */
+static void tg_gui_window_paste_picture(tg_gui_state *state,
+                                        struct Window *win,
+                                        tg_gui_backend *backend)
+{
+    static const char path[] = "data/tg-pasted.jpg";
+    unsigned char *rgb = 0;
+    int w = 0;
+    int h = 0;
+    int rc;
+
+    if (tg_gui_window_topic_needed(state, backend)) {
+        return;
+    }
+    if (tg_gui_session_transfer_busy()) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_A_TRANSFER_IS_ALREADY_RUNNING));
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_PREPARING_THE_PICTURE));
+    tg_gui_window_paint(state, backend);
+    rc = tg_image_dt_clip_rgb(TG_IMAGE_DT_PICTURE_EDGE_MAX, &rgb, &w, &h);
+    if (rc == 0 && rgb != 0) {
+        rc = tg_jpeg_write_file(path, rgb, w, h, 90) != 0
+                 ? TG_IMAGE_DT_NO_MEMORY
+                 : 0;
+    } else if (rc == 0) {
+        rc = TG_IMAGE_DT_FAILED;
+    }
+    free(rgb);
+    if (rc != 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           rc == TG_IMAGE_DT_NO_MEMORY
+                               ? TG_STR(MSG_ST_NOT_ENOUGH_MEMORY)
+                               : TG_STR(MSG_ST_NO_DATATYPE_READS_IT));
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    state->status[0] = '\0';
+    tg_gui_window_send_chosen(state, win, backend, path, 1);
+}
+
 static void tg_gui_window_send_file_mode(tg_gui_state *state,
                                          struct Window *win,
                                          tg_gui_backend *backend,
@@ -12160,7 +12294,6 @@ static void tg_gui_window_send_file_mode(tg_gui_state *state,
 {
     struct FileRequester *req;
     char path[256];
-    int rc;
     int as_photo = mode == 1;
     int picked = 0; /* files picked together, when more than one */
 
@@ -12263,58 +12396,7 @@ static void tg_gui_window_send_file_mode(tg_gui_state *state,
     if (path[0] == '\0') {
         return; /* cancelled */
     }
-    if (as_photo) {
-        char dcaption[512];
-        int drc;
-
-        drc = tg_gui_window_send_photo_dialog(
-            state, (tg_gui_amiga_ctx *)backend->context, win, path, dcaption,
-            sizeof(dcaption));
-        if (drc == 0) {
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_SEND_CANCELLED));
-            tg_gui_window_paint(state, backend);
-            return;
-        }
-        as_photo = (drc == 1);
-        rc = as_photo
-                 ? tg_gui_session_transfer_start_photo(path, dcaption, stdout)
-                 : tg_gui_session_transfer_start_upload(path, dcaption,
-                                                        stdout);
-        if (rc == 0) {
-            /* The draft moved into the dialog and left with the send. */
-            state->input[0] = '\0';
-            state->input_caret = 0;
-        }
-    } else {
-        rc = tg_gui_session_transfer_start_upload(path, 0, stdout);
-    }
-    if (rc == 0) {
-        const char *pn = path;
-        const char *pp;
-
-        for (pp = path; *pp != '\0'; ++pp) {
-            if (*pp == '/' || *pp == ':') {
-                pn = pp + 1;
-            }
-        }
-        tg_gui_window_set_transfer_name(pn); /* shown in the progress line */
-    }
-    if (rc != 0) {
-        /* Failed before the first part (unreadable, too big, empty...):
-           same final lines as ever. rc 6 cannot happen at start. */
-        tg_gui_window_transfer_finished(state, backend, 2, rc, "");
-        return;
-    }
-    if (as_photo && tg_gui_session_transfer_photo_fallback()) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_PHOTO_OVER_10_MIB_SENDING));
-    } else {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           as_photo ? TG_STR(MSG_ST_SENDING_PHOTO_ESC_CANCELS)
-                                    : TG_STR(MSG_ST_UPLOADING_ESC_CANCELS));
-    }
-    tg_gui_window_paint(state, backend);
+    tg_gui_window_send_chosen(state, win, backend, path, as_photo);
 }
 
 /* --- Create poll (0.2). ---------------------------------------------------
@@ -26105,6 +26187,13 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                                    TG_STR(MSG_ST_NOTHING_TO_CUT));
                             }
                             tg_gui_window_paint(state, &backend);
+                        } else if (ud == (APTR)TG_MENU_PASTE &&
+                                   !state->search_active &&
+                                   tg_gui_session_is_open() &&
+                                   state->mode == TG_GUI_MODE_CHAT &&
+                                   tg_gui_clip_has_picture()) {
+                            tg_gui_window_paste_picture(state, ctx.window,
+                                                        &backend);
                         } else if (ud == (APTR)TG_MENU_PASTE) {
                             /* Paste the clipboard's FTXT at the caret: into
                                the search box when it is active, else into the

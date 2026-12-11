@@ -197,9 +197,11 @@ int tg_image_dt_decode_rgb(const char *path, unsigned long background,
                                       rgb_out, w_out, h_out);
 }
 
-int tg_image_dt_decode_rgb_max(const char *path, unsigned long background,
-                               int edge_max, unsigned char **rgb_out,
-                               int *w_out, int *h_out)
+/* A picture from a file (path) or, when path is 0, from the clipboard's
+   unit 0 (0.9 step 12: a picture pasted). */
+static int tg_image_dt_decode_from(const char *path, unsigned long background,
+                                   int edge_max, unsigned char **rgb_out,
+                                   int *w_out, int *h_out)
 {
     struct Process *self;
     APTR window;
@@ -220,7 +222,7 @@ int tg_image_dt_decode_rgb_max(const char *path, unsigned long background,
     if (rgb_out != 0) {
         *rgb_out = 0;
     }
-    if (path == 0 || rgb_out == 0 || w_out == 0 || h_out == 0) {
+    if (rgb_out == 0 || w_out == 0 || h_out == 0) {
         return TG_IMAGE_DT_FAILED;
     }
     bg[0] = (unsigned char)((background >> 16) & 0xffUL);
@@ -235,7 +237,7 @@ int tg_image_dt_decode_rgb_max(const char *path, unsigned long background,
     /* The picture as the datatype delivers it: nothing is remapped to a
        screen, so none is needed and no layout is asked for. */
     tags[0].ti_Tag = DTA_SourceType;
-    tags[0].ti_Data = DTST_FILE;
+    tags[0].ti_Data = path != 0 ? DTST_FILE : DTST_CLIPBOARD;
     tags[1].ti_Tag = DTA_GroupID;
     tags[1].ti_Data = GID_PICTURE;
     tags[2].ti_Tag = PDTA_Remap;
@@ -244,7 +246,8 @@ int tg_image_dt_decode_rgb_max(const char *path, unsigned long background,
     tags[3].ti_Data = PMODE_V43;
     tags[4].ti_Tag = TAG_DONE;
     tags[4].ti_Data = 0UL;
-    object = NewDTObjectA((APTR)path, tags);
+    /* the clipboard is named by its unit number */
+    object = NewDTObjectA(path != 0 ? (APTR)path : (APTR)0, tags);
     if (object != 0) {
         rc = TG_IMAGE_DT_FAILED;
         get[0].ti_Tag = PDTA_BitMapHeader;
@@ -299,7 +302,8 @@ int tg_image_dt_decode_rgb_max(const char *path, unsigned long background,
                the frame's sides swapped: then it is left alone. */
             int fw = 0;
             int fh = 0;
-            int turn = tg_image_file_orientation(path, &fw, &fh);
+            int turn = path != 0 ? tg_image_file_orientation(path, &fw, &fh)
+                                 : 1;
 
             if (turn >= 5 && fw == h && fh == w && fw != fh) {
                 turn = 1;
@@ -327,6 +331,27 @@ int tg_image_dt_decode_rgb_max(const char *path, unsigned long background,
     free(pixels);
     tg_image_dt_close(opened);
     return rc;
+}
+
+int tg_image_dt_decode_rgb_max(const char *path, unsigned long background,
+                               int edge_max, unsigned char **rgb_out,
+                               int *w_out, int *h_out)
+{
+    if (rgb_out != 0) {
+        *rgb_out = 0;
+    }
+    if (path == 0) {
+        return TG_IMAGE_DT_FAILED;
+    }
+    return tg_image_dt_decode_from(path, background, edge_max, rgb_out,
+                                   w_out, h_out);
+}
+
+int tg_image_dt_clip_rgb(int edge_max, unsigned char **rgb_out, int *w_out,
+                         int *h_out)
+{
+    return tg_image_dt_decode_from(0, 0xffffffUL, edge_max, rgb_out, w_out,
+                                   h_out);
 }
 
 /* The smallest WEBP there is, two by two pixels, all of one red (200, 30,
@@ -453,6 +478,18 @@ int tg_image_dt_decode_rgb(const char *path, unsigned long background,
 {
     (void)path;
     (void)background;
+    (void)w_out;
+    (void)h_out;
+    if (rgb_out != 0) {
+        *rgb_out = 0;
+    }
+    return TG_IMAGE_DT_NO_DATATYPE;
+}
+
+int tg_image_dt_clip_rgb(int edge_max, unsigned char **rgb_out, int *w_out,
+                         int *h_out)
+{
+    (void)edge_max;
     (void)w_out;
     (void)h_out;
     if (rgb_out != 0) {
