@@ -377,6 +377,21 @@ needs, every constructor checked on layer 214. In the order of work:
     program is started first and waits for a port the old one holds
     until its files are written, before it opens the session).
 
+## Queued after 0.9: who reacted
+
+Asked by the owner on 2026-12-12: under a message, see who left each
+reaction, as the desktop client does with a small avatar beside the
+reaction. Telegram tells it only where reactions are not anonymous
+(private chats and groups; a channel's post gives counts alone), in
+two ways. messageReactions carries recent_reactions, the last few
+reacting peers, with the message itself: a 16-pixel avatar from the
+ones already fetched, beside the reaction, costs no request. The whole
+list is messages.getMessageReactionsList, asked when a reaction is
+clicked: names and reactions in a requester or the left column. If the
+small avatars cost too much on the 68k (pens, room in the bubble), the
+names on a click alone are the cheaper way, and stay in any case for
+the reactions beyond the few the message carries.
+
 ## The 0.5 list: what shipped and what is left over
 
 What a desktop user expects. Planned as 0.2 and shipped as 0.5 on
