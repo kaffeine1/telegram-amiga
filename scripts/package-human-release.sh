@@ -481,12 +481,12 @@ vecchio cassetto si puo' togliere.
         req_en="- A plain 68000 Amiga (A500, A600, A1000, A2000, CDTV) with AmigaOS
   2.x or 3.x, a TCP/IP stack with bsdsocket.library (Roadshow, AmiTCP,
   Miami) and an internet connection.
-- About 2 MB of free fast RAM.
+- At least 4 MB of fast RAM.
 - A first login made on a faster Amiga or in an emulator (see below)."
         req_it="- Un Amiga con 68000 liscio (A500, A600, A1000, A2000, CDTV) con
   AmigaOS 2.x o 3.x, uno stack TCP/IP con bsdsocket.library (Roadshow,
   AmiTCP, Miami) e una connessione internet.
-- Circa 2 MB di fast RAM libera.
+- Almeno 4 MB di fast RAM.
 - Un primo accesso fatto su un Amiga piu' veloce o in un emulatore
   (vedi sotto)."
         notes_en="- This build leaves out the window, the renderer and the JPEG decoder,
@@ -525,19 +525,17 @@ vecchio cassetto si puo' togliere.
   bsdsocket.library (Roadshow, AmiTCP, Miami/MiamiDx) and an internet
   connection.
 - A 68020 or better. A plain 68000 has its own package.
-- About 4 MB of free RAM, 1.5 MB of it in one block: an A1200 with 4 MB
-  of fast RAM is enough, 8 MB is the comfortable size. With less, the
-  package for the plain 68000 (the text client only, about 2 MB) runs
-  on these machines too.
+- 8 MB of fast RAM: an A1200 with 4 MB is not enough for the window.
+  With 4 MB of fast RAM, the package for the plain 68000 (the text
+  client only) runs on these machines too.
 - No ixemul.library, no AmiSSL."
         req_it="- AmigaOS 3.1, 3.1.4 o 3.2 con uno stack TCP/IP che fornisca
   bsdsocket.library (Roadshow, AmiTCP, Miami/MiamiDx) e una connessione
   internet.
 - Un 68020 o superiore. Il 68000 liscio ha un pacchetto suo.
-- Circa 4 MB di RAM libera, di cui 1,5 MB in un blocco solo: basta un
-  A1200 con 4 MB di fast RAM, 8 MB sono la misura comoda. Con meno, il
-  pacchetto per il 68000 liscio (solo il client testuale, circa 2 MB)
-  gira anche su queste macchine.
+- 8 MB di fast RAM: un A1200 con 4 MB non basta per la finestra. Con 4
+  MB di fast RAM, il pacchetto per il 68000 liscio (solo il client
+  testuale) gira anche su queste macchine.
 - Non servono ixemul.library ne' AmiSSL."
         notes_en="- The first login (a Diffie-Hellman key exchange) takes a while on a
   68k. It happens once.
@@ -2145,7 +2143,7 @@ aminet_meta() {
     case "$1" in
     amigaos3)    archtag="m68k-amigaos"; archval="m68k-amigaos >= 3.0.0"
                  lhaname="$APP_NAME"
-                 requires="68020+ CPU, 4 MB free RAM, a bsdsocket.library TCP/IP stack" ;;
+                 requires="68020+ CPU, 8 MB fast RAM, a bsdsocket.library TCP/IP stack" ;;
     morphos)     archtag="ppc-morphos";  archval="ppc-morphos"
                  lhaname="$APP_NAME-MOS"
                  requires="MorphOS 3.x with its TCP/IP stack" ;;
@@ -2179,7 +2177,7 @@ aminet_meta() {
                      aminet_short="Telegram text client for 68000 machines"
                  fi
                  aminet_kind=tui68k
-                 requires="68000, 2 MB fast RAM, TCP/IP, login made on a faster Amiga" ;;
+                 requires="68000, 4 MB fast RAM, TCP/IP, login made on a faster Amiga" ;;
     *) echo "aminet_meta: unknown arch $1" >&2; exit 1 ;;
     esac
     # Replaces: names the same lane's archive under the previous name.
@@ -2236,7 +2234,7 @@ aminet_features_text() {
 WHAT CAN I DO WITH IT?
 ----------------------
 This archive is the text client alone, for a plain 68000 Amiga (A500,
-A600, A1000, A2000, CDTV) with about 2 MB of free fast RAM. The window,
+A600, A1000, A2000, CDTV) with at least 4 MB of fast RAM. The window,
 its renderer and the JPEG decoder are left out, so the program loads in
 about 1.5 MB.
 

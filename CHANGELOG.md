@@ -278,7 +278,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   use, and the stack is 512 KB, icons included: filled with a pattern
   on a stock A1200, the GUI had used 24 KB of it at its deepest and a
   key exchange 15 KB. The binary now asks for 3.2 MB. The other lanes
-  are unchanged.
+  are unchanged. The readmes and manuals now say what the 68k really
+  needs: 8 MB of fast RAM for the 68020+ package (4 MB is not enough
+  for the window), at least 4 MB for the plain-68000 one (not 2).
 - Changing a group's name or description, or the profile's names and
   bio, no longer loses the emoji and the letters the window could not
   show. The field is filled with what an Amiga screen can draw, an emoji
