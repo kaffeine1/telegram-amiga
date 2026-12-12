@@ -7242,6 +7242,64 @@ static ULONG tg_gui_amiga_rgb32(unsigned char component)
     return (c << 24) | (c << 16) | (c << 8) | c;
 }
 
+/* The own screen opens with SA_SharePens, so Intuition holds none of the
+   pens its frames, title bar and pointer are drawn with: to the colour
+   map they look free, and the first exact ObtainBestPen that wants a new
+   colour (an avatar, an emoji, a blend) took one and set its colour,
+   recolouring every window border and the screen's bar. Each of them is
+   held here, shared and with its colour untouched, while the screen
+   lives; ObtainBestPen can still share it when its colour is wanted. */
+static LONG tg_gui_own_screen_pens[NUMDRIPENS + 3];
+static int tg_gui_own_screen_pen_count;
+
+static void tg_gui_own_screen_hold_pens(struct Screen *scr)
+{
+    struct ColorMap *cmap = scr->ViewPort.ColorMap;
+    struct DrawInfo *dri = GetScreenDrawInfo(scr);
+    LONG want[NUMDRIPENS + 3];
+    int n = 0;
+    int i;
+    int k;
+
+    tg_gui_own_screen_pen_count = 0;
+    if (dri != 0) {
+        for (i = 0; i < (int)dri->dri_NumPens && i < NUMDRIPENS; ++i) {
+            want[n++] = (LONG)dri->dri_Pens[i];
+        }
+        FreeScreenDrawInfo(scr, dri);
+    }
+    for (i = 17; i <= 19; ++i) { /* the pointer's three colours */
+        want[n++] = (LONG)i;
+    }
+    for (i = 0; i < n; ++i) {
+        int seen = 0;
+        LONG got;
+
+        if (cmap == 0 || want[i] < 0 || want[i] >= (LONG)cmap->Count) {
+            continue;
+        }
+        for (k = 0; k < tg_gui_own_screen_pen_count; ++k) {
+            seen |= tg_gui_own_screen_pens[k] == want[i];
+        }
+        if (seen) {
+            continue;
+        }
+        got = (LONG)ObtainPen(cmap, (ULONG)want[i], 0UL, 0UL, 0UL,
+                              PEN_NO_SETCOLOR);
+        if (got == want[i]) {
+            tg_gui_own_screen_pens[tg_gui_own_screen_pen_count++] = got;
+        }
+    }
+}
+
+static void tg_gui_own_screen_release_pens(struct Screen *scr)
+{
+    while (tg_gui_own_screen_pen_count > 0) {
+        ReleasePen(scr->ViewPort.ColorMap,
+                   (ULONG)tg_gui_own_screen_pens[--tg_gui_own_screen_pen_count]);
+    }
+}
+
 static void tg_gui_amiga_obtain_pens(tg_gui_amiga_ctx *ctx,
                                      struct ColorMap *cmap)
 {
@@ -24648,6 +24706,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
             printf("gui window: own screen failed (err %lu) - using default\n",
                    (unsigned long)oserr);
         } else {
+            tg_gui_own_screen_hold_pens(own_scr);
             /* The saved geometry may exceed the clone (the Workbench mode may
                have shrunk since the save): clamp so the window open cannot
                fail for a stale size. */
@@ -24759,6 +24818,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
            the default public screen (the WA_CustomScreen pair is the one right
            before TAG_END). Degraded > dead. */
         tags[i - 2].ti_Tag = TAG_IGNORE;
+        tg_gui_own_screen_release_pens(own_scr);
         CloseScreen(own_scr);
         own_scr = 0;
         ctx.window = OpenWindowTagList(0, tags);
@@ -30080,6 +30140,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
            rather than hang if something impossible keeps it open). */
         int scr_tries = 0;
 
+        tg_gui_own_screen_release_pens(own_scr);
         while (CloseScreen(own_scr) == FALSE && scr_tries < 10) {
             Delay(10);
             ++scr_tries;
