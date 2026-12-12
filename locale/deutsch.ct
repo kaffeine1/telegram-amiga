@@ -1,4 +1,4 @@
-## version $VER: amigram.catalog 0.8 (08.12.2026)
+## version $VER: amigram.catalog 0.9 (12.12.2026)
 ## language deutsch
 ## codeset 4
 ; Amigram auf Deutsch. Jeder Text behält die %s, %lu, %d des Englischen, in
@@ -79,6 +79,18 @@ Kontakte...
 MSG_MENU_PROFILE
 Mein Profil...
 ; My profile...
+MSG_MENU_FOLDER_NEXT
+Nächster Ordner
+; Next folder
+MSG_MENU_FOLDER_PREV
+Vorheriger Ordner
+; Previous folder
+MSG_MENU_NEW_GROUP
+Neue Gruppe...
+; New group...
+MSG_MENU_NEW_CHANNEL
+Neuer Kanal...
+; New channel...
 MSG_QR_STEP1
 1. Telegram auf dem Handy öffnen
 ; 1. Open Telegram on your phone
@@ -98,11 +110,13 @@ MSG_LOGOUT_TITLE
 Abmelden
 ; Log out
 MSG_LOGOUT_BODY
-Auf diesem Computer von Telegram abmelden?\n\n\
+Auf diesem Computer von Telegram abmelden?\n\
+\n\
 Amigram beendet diese Sitzung bei Telegram und entfernt,\n\
 was es hier vom Konto aufbewahrt: telegram-auth.bin, die\n\
 Chatliste, verborgene Chats, Avatare und zwischengespeicherte\n\
-Fotos. Downloads und Einstellungen bleiben erhalten.\n\n\
+Fotos. Downloads und Einstellungen bleiben erhalten.\n\
+\n\
 Danach beendet es sich; beim nächsten Start\n\
 kommt die Anmeldung.
 MSG_LOGOUT_BUTTONS
@@ -110,7 +124,8 @@ Abmelden|Abbrechen
 ; Log out|Cancel
 MSG_LOGOUT_OFFLINE_BODY
 Telegram war nicht erreichbar, daher konnte die Sitzung\n\
-dort nicht beendet werden.\n\n\
+dort nicht beendet werden.\n\
+\n\
 Trotzdem entfernen, was Amigram auf diesem Computer vom\n\
 Konto aufbewahrt? Die Sitzung bleibt in der Geräteliste\n\
 von Telegram (Einstellungen > Geräte auf dem Handy), bis\n\
@@ -131,7 +146,8 @@ MSG_UPDATE_TITLE
 Aktualisierung
 ; Update
 MSG_UPDATE_OFFER
-Amigram %s ist erschienen: du hast %s.\n\n\
+Amigram %s ist erschienen: du hast %s.\n\
+\n\
 Jetzt aktualisieren? Amigram holt es aus dem Kanal\n\
 @%s, prüft, dass sein Autor es signiert hat, und\n\
 behält diese Version als Amigram.old.
@@ -142,7 +158,8 @@ MSG_UPDATE_FETCHING
 Hole Amigram %s...
 ; Fetching Amigram %s...
 MSG_UPDATE_INSTALLED
-Amigram %s ist installiert.\n\n\
+Amigram %s ist installiert.\n\
+\n\
 Jetzt beenden und Amigram neu starten,\n\
 um es zu nutzen. Die alte Version bleibt\n\
 als Amigram.old erhalten.
@@ -1561,6 +1578,33 @@ Updates installieren sich selbst, wenn signiert
 MSG_ST_UPDATES_ARE_OFFERED_FIRST
 Updates werden vor der Installation angeboten
 ; Updates are offered before they install
+MSG_ST_NO_CHAT_FOLDERS
+Dieses Konto hat keine Chat-Ordner
+; This account has no chat folders
+MSG_ST_READING_STICKERS
+Lese deine Sticker...
+; Reading your stickers...
+MSG_ST_READING_GIFS
+Lese deine GIFs...
+; Reading your GIFs...
+MSG_ST_NO_STICKERS
+Dieses Konto hat keine letzten Sticker
+; This account has no recent stickers
+MSG_ST_STICKER_SENT
+Sticker gesendet
+; Sticker sent
+MSG_ST_GIF_SENT
+GIF gesendet
+; GIF sent
+MSG_ST_LOCATION_SENT
+Standort gesendet
+; Location sent
+MSG_ST_COULD_NOT_SEND_IT
+Gerade nicht sendbar
+; Could not send it now
+MSG_ST_WRITE_COORDINATES
+Als Breite, Länge schreiben: 45.46, 9.19
+; Write it as latitude, longitude: 45.46, 9.19
 MSG_RQ_OK
 OK
 ; OK
@@ -1804,6 +1848,189 @@ Skript für neue Nachrichten
 MSG_RQ_CHOOSE_ANOTHER_NONE_CANCEL
 Anderes wählen...|Keines|Abbrechen
 ; Choose another...|None|Cancel
+MSG_RQ_MEMBERS
+Mitglieder
+; Members
+MSG_RQ_ALL_ADMINS_REMOVED_FIND_CANCEL
+Alle|Admins|Entfernte|Suchen...|Abbrechen
+; All|Admins|Removed|Find...|Cancel
+MSG_RQ_DAY_WEEK_MONTH_CANCEL
+Einen Tag|Eine Woche|Einen Monat|Abbrechen
+; A day|A week|A month|Cancel
+MSG_RQ_DAY_WEEK_EVER_CANCEL
+Einen Tag|Eine Woche|Für immer|Abbrechen
+; A day|A week|For ever|Cancel
+MSG_RQ_MAKE_ADMIN_CANCEL
+Ernennen|Abbrechen
+; Make admin|Cancel
+MSG_RQ_DISMISS_CANCEL
+Entziehen|Abbrechen
+; Dismiss|Cancel
+MSG_RQ_EDIT_GROUP
+Gruppe bearbeiten
+; Edit group
+MSG_RQ_EDIT_CHANNEL
+Kanal bearbeiten
+; Edit channel
+MSG_RQ_EDIT_GROUP_BUTTONS
+Name|Beschreibung|Bild|Einstellungen...|Einladungen...|Abbrechen
+; Name|Description|Picture|Settings...|Invites...|Cancel
+MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL
+Neues Bild...|Das vorherige|Entfernen|Abbrechen
+; New picture...|The one before|Take it away|Cancel
+MSG_RQ_GROUP_SETTINGS
+Gruppeneinstellungen
+; Group settings
+MSG_RQ_CHANNEL_SETTINGS
+Kanaleinstellungen
+; Channel settings
+MSG_RQ_SET_SUPERGROUP
+Link|Berechtigungen|Langsamer Modus|Reaktionen|Autom. Löschen|Fertig
+; Link|Permissions|Slow mode|Reactions|Auto-delete|Done
+MSG_RQ_SET_BASIC_GROUP
+Berechtigungen|Reaktionen|Autom. Löschen|Fertig
+; Permissions|Reactions|Auto-delete|Done
+MSG_RQ_SET_CHANNEL
+Link|Reaktionen|Autom. Löschen|Diskussion|Signaturen|Fertig
+; Link|Reactions|Auto-delete|Discussion|Signatures|Done
+MSG_RQ_SLOW_MODE
+Langsamer Modus
+; Slow mode
+MSG_RQ_SLOW_MODE_CHOICES
+Aus|10 s|30 s|1 Min.|5 Min.|15 Min.|1 Std.|Abbrechen
+; Off|10 s|30 s|1 min|5 min|15 min|1 h|Cancel
+MSG_RQ_AUTO_DELETE
+Automatisch löschen
+; Auto-delete
+MSG_RQ_AUTO_DELETE_CHOICES
+Aus|1 Tag|1 Woche|1 Monat|Abbrechen
+; Off|1 day|1 week|1 month|Cancel
+MSG_RQ_REACTIONS
+Reaktionen
+; Reactions
+MSG_RQ_REACTIONS_CHOICES
+Alle|Einige...|Keine|Abbrechen
+; All|Some...|None|Cancel
+MSG_RQ_INVITE_LINKS
+Einladungslinks
+; Invite links
+MSG_RQ_INVITES_BUTTONS
+Neu...|Zeigen...|Widerrufen...|Anfragen...|Fertig
+; New...|Show...|Revoke...|Requests...|Done
+MSG_RQ_INVITES_BUTTONS_NONE
+Neu...|Anfragen...|Fertig
+; New...|Requests...|Done
+MSG_RQ_INVITE_EXPIRY_CHOICES
+Immer|1 Tag|1 Woche|1 Monat|Abbrechen
+; Always|1 day|1 week|1 month|Cancel
+MSG_RQ_INVITE_WHO_CHOICES
+Direkt rein|Erst fragen|Abbrechen
+; Straight in|Ask first|Cancel
+MSG_RQ_INVITE_LIMIT_CHOICES
+Unbegrenzt|1|10|100|Abbrechen
+; No limit|1|10|100|Cancel
+MSG_RQ_REVOKE_CANCEL
+Widerrufen|Abbrechen
+; Revoke|Cancel
+MSG_RQ_JOIN_REQUESTS
+Beitrittsanfragen
+; Join requests
+MSG_RQ_JOIN_CHOICES
+Zeigen|Alle annehmen|Alle ablehnen|Abbrechen
+; Show|Accept all|Decline all|Cancel
+MSG_RQ_ACCEPT_ALL_CANCEL
+Alle annehmen|Abbrechen
+; Accept all|Cancel
+MSG_RQ_DECLINE_ALL_CANCEL
+Alle ablehnen|Abbrechen
+; Decline all|Cancel
+MSG_RQ_RECENT_ACTIONS
+Letzte Aktionen
+; Recent actions
+MSG_RQ_LOG_BUTTONS_MORE
+Ältere|Filter...|Suchen...|Schließen
+; Older|Filters...|Search...|Close
+MSG_RQ_LOG_BUTTONS_START
+Neueste|Filter...|Suchen...|Schließen
+; Newest|Filters...|Search...|Close
+MSG_RQ_LOG_BUTTONS
+Filter...|Suchen...|Schließen
+; Filters...|Search...|Close
+MSG_RQ_PRIVACY
+Privatsphäre
+; Privacy
+MSG_RQ_PRIVACY_BUTTONS
+Ändern...|Blockiert...|Websites...|Schließen
+; Change...|Blocked...|Websites...|Close
+MSG_RQ_EXCEPTIONS
+Ausnahmen
+; Exceptions
+MSG_RQ_EXC_BUTTONS_ALL
+Nie erlauben...|Ausnahmen entfernen|Fertig
+; Never allow...|Remove exceptions|Done
+MSG_RQ_EXC_BUTTONS_NOBODY
+Erlauben...|Ausnahmen entfernen|Fertig
+; Allow...|Remove exceptions|Done
+MSG_RQ_EXC_BUTTONS
+Erlauben...|Nie erlauben...|Ausnahmen entfernen|Fertig
+; Allow...|Never allow...|Remove exceptions|Done
+MSG_RQ_BLOCKED
+Blockiert
+; Blocked
+MSG_RQ_UNBLOCK_CLOSE
+Freigeben...|Schließen
+; Unblock...|Close
+MSG_RQ_WEBSITES
+Verbundene Websites
+; Connected websites
+MSG_RQ_WEBSITES_BUTTONS
+Abmelden...|Alle abmelden|Schließen
+; Log out...|Log out all|Close
+MSG_RQ_LOG_OUT_ALL_CANCEL
+Alle abmelden|Abbrechen
+; Log out all|Cancel
+MSG_RQ_SECURITY
+Sicherheit
+; Security
+MSG_RQ_SECURITY_BUTTONS
+Passwort...|Passcode...|Schließen
+; Password...|Passcode...|Close
+MSG_RQ_PASSWORD
+Bestätigung in zwei Schritten
+; Two-step verification
+MSG_RQ_SET_CANCEL
+Festlegen...|Abbrechen
+; Set...|Cancel
+MSG_RQ_2FA_BUTTONS
+Ändern...|Wiederherstellungs-E-Mail...|Entfernen...|Abbrechen
+; Change...|Recovery email...|Take away...|Cancel
+MSG_RQ_TAKE_AWAY_CANCEL
+Entfernen|Abbrechen
+; Take away|Cancel
+MSG_RQ_PASSCODE
+Passcode
+; Passcode
+MSG_RQ_PASSCODE_BUTTONS
+Ändern...|Entfernen|Abbrechen
+; Change...|Take away|Cancel
+MSG_RQ_CHANGE_PICTURE_CLOSE
+Ändern...|Bild...|Schließen
+; Change...|Picture...|Close
+MSG_RQ_LEFT_MIDDLE_RIGHT_CANCEL
+Links|Mitte|Rechts|Abbrechen
+; Left|Middle|Right|Cancel
+MSG_RQ_TOP_MIDDLE_BOTTOM_CANCEL
+Oben|Mitte|Unten|Abbrechen
+; Top|Middle|Bottom|Cancel
+MSG_RQ_CHOOSE_SCREEN_FONT_CANCEL
+Wählen...|Bildschirmschrift|Abbrechen
+; Choose...|Screen font|Cancel
+MSG_RQ_CHOOSE_NONE_CANCEL
+Wählen...|Keins|Abbrechen
+; Choose...|None|Cancel
+MSG_RQ_WHO_REACTED
+Wer reagiert hat
+; Who reacted
 MSG_ABOUT_TITLE
 Über Amigram
 ; About Amigram
@@ -2040,13 +2267,21 @@ MSG_W_BTN_FILE
 Datei
 ; File
 MSG_W_BLOCK_THIS_PERSON
-Diese Person bei Telegram blockieren?\n\n
+Diese Person bei Telegram blockieren?\n\
+\n
 MSG_W_BLOCKED_CANNOT_WRITE
-\n\nSie kann dir nicht mehr schreiben und sieht\nnicht, wann du da bist, auf allen Geräten.\nDer Chat bleibt in deiner Liste.
+\n\
+\n\
+Sie kann dir nicht mehr schreiben und sieht\n\
+nicht, wann du da bist, auf allen Geräten.\n\
+Der Chat bleibt in deiner Liste.
 MSG_W_ALREADY_BLOCKED
-Du hast diese Person bereits blockiert:\n\n
+Du hast diese Person bereits blockiert:\n\
+\n
 MSG_W_UNBLOCK_THEM
-\n\nBlockierung aufheben?
+\n\
+\n\
+Blockierung aufheben?
 MSG_W_THE_BUTTON_OPENS_THIS_LINK
 Der Knopf öffnet diesen Link:\n\
 \n
@@ -2109,6 +2344,964 @@ MSG_W_LET_S_SEE_YOUR_PHONE
 MSG_W_NEW_MESSAGES_RUN_S
 Neue Nachrichten starten\n\
 %s
+MSG_W_SEND_A_LOCATION
+Standort senden
+; Send a location
+MSG_W_LOCATION_PROMPT
+Breite, Länge in Grad (Süden und Westen unter null):
+; Latitude, longitude in degrees (south and west below zero):
+MSG_W_PLACE
+Ort
+; Place
+MSG_W_WHICH_MEMBERS_OF_S
+Welche Mitglieder von %s?
+; Which members of %s?
+MSG_W_PART_OF_A_NAME_OR_USERNAME
+Teil eines Namens oder ein Benutzername
+; Part of a name or a username
+MSG_W_NAME_FIELD
+Name
+; Name
+MSG_W_FIND
+Suchen
+; Find
+MSG_W_REMOVE_S_FROM_S
+%s aus %s entfernen?
+; Remove %s from %s?
+MSG_W_KEEP_S_OUT_OF_S
+Wie lange wird %s aus %s ausgeschlossen?
+; For how long is %s kept out of %s?
+MSG_W_HOW_LONG_DO_THE_LIMITS
+Wie lange gelten die Einschränkungen für %s?
+; How long do the limits on %s last?
+MSG_W_MAKE_S_ADMIN_OF_S
+%s zum Admin von %s ernennen?
+; Make %s an admin of %s?
+MSG_W_TAKE_ADMIN_FROM_S
+%s die Admin-Rechte entziehen?
+; Take the admin rights away from %s?
+MSG_W_RESTRICT
+Einschränken
+; Restrict
+MSG_W_ADMIN_RIGHTS
+Admin-Rechte
+; Admin rights
+MSG_W_WHAT_S_MAY_SEND
+Was %s senden darf:
+; What %s may send:
+MSG_W_WHAT_S_MAY_DO
+Was %s als Admin tun darf:
+; What %s may do as admin:
+MSG_W_SAVE
+Speichern
+; Save
+MSG_W_R_TEXT
+Textnachrichten
+; Text messages
+MSG_W_R_PHOTOS
+Fotos
+; Photos
+MSG_W_R_VIDEOS
+Videos
+; Videos
+MSG_W_R_FILES
+Dateien
+; Files
+MSG_W_R_VOICE
+Sprachnachrichten und Musik
+; Voice messages and music
+MSG_W_R_STICKERS
+Sticker und GIFs
+; Stickers and GIFs
+MSG_W_R_POLLS
+Umfragen
+; Polls
+MSG_W_R_LINKS
+Linkvorschauen
+; Link previews
+MSG_W_A_INFO
+Name und Bild ändern
+; Change the name and picture
+MSG_W_A_POST
+Nachrichten posten
+; Post messages
+MSG_W_A_EDIT
+Nachrichten anderer bearbeiten
+; Edit others' messages
+MSG_W_A_DELETE
+Nachrichten anderer löschen
+; Delete others' messages
+MSG_W_A_BAN
+Mitglieder entfernen und einschränken
+; Remove and restrict members
+MSG_W_A_INVITE
+Leute einladen
+; Invite people
+MSG_W_A_PIN
+Nachrichten anheften
+; Pin messages
+MSG_W_A_TOPICS
+Themen verwalten
+; Manage topics
+MSG_W_A_CALLS
+Videochats verwalten
+; Manage video chats
+MSG_W_A_ANON
+Anonym bleiben
+; Stay anonymous
+MSG_W_A_ADMINS
+Weitere Admins ernennen
+; Make other admins
+MSG_W_ADMIN_TITLE_INFO
+Ein Titel neben dem Namen (darf leer bleiben)
+; A title beside the name (may stay empty)
+MSG_W_TITLE_FIELD
+Titel:
+; Title:
+MSG_W_CHANGE_WHAT_OF_S
+Was in %s ändern?
+; What to change in %s?
+MSG_W_PICTURE_OF_S
+Das Bild von %s:
+; The picture of %s:
+MSG_W_CHAT_NAME
+Name
+; Name
+MSG_W_A_NEW_NAME_FOR_S
+Ein neuer Name für %s:
+; A new name for %s:
+MSG_W_CHAT_NAME_FIELD
+Name
+; Name
+MSG_W_DESCRIPTION
+Beschreibung
+; Description
+MSG_W_DESCRIPTION_INFO
+Was es über sich sagt, höchstens 255 Zeichen (leer entfernt sie):
+; What it says about itself, 255 letters at most (empty takes it away):
+MSG_W_DESCRIPTION_FIELD
+Text
+; Text
+MSG_W_A_PICTURE_FOR_S
+Ein JPEG- oder PNG-Bild für %s
+; A JPEG or PNG picture for %s
+MSG_W_SETTINGS_OF_S
+Einstellungen von %s:
+; Settings of %s:
+MSG_W_SET_PUBLIC_S
+Typ: öffentlich, t.me/%s
+; Type: public, t.me/%s
+MSG_W_SET_PRIVATE
+Typ: privat
+; Type: private
+MSG_W_SET_PERMISSIONS_D_D
+Mitglieder dürfen %d von %d Dingen
+; Members may do %d of %d things
+MSG_W_SET_SLOW_S
+Langsamer Modus: %s
+; Slow mode: %s
+MSG_W_SET_REACTIONS_S
+Reaktionen: %s
+; Reactions: %s
+MSG_W_SET_TTL_S
+Autom. Löschen: %s
+; Auto-delete: %s
+MSG_W_SET_DISCUSSION_S
+Diskussion: %s
+; Discussion: %s
+MSG_W_SET_SIGNATURES_S
+Signaturen: %s
+; Signatures: %s
+MSG_W_V_OFF
+aus
+; off
+MSG_W_V_ON
+an
+; on
+MSG_W_V_ON_PROFILES
+an, mit Link zum Profil
+; on, with a link to the profile
+MSG_W_V_ALL
+alle
+; all
+MSG_W_V_NONE
+keine
+; none
+MSG_W_V_D_CHOSEN
+%d gewählt
+; %d chosen
+MSG_W_V_NOT_KNOWN
+unbekannt
+; not known
+MSG_W_V_NO_GROUP
+keine Gruppe
+; no group
+MSG_W_V_LU_S
+%lu s
+; %lu s
+MSG_W_V_LU_MIN
+%lu Min.
+; %lu min
+MSG_W_V_LU_H
+%lu Std.
+; %lu h
+MSG_W_V_LU_DAYS
+%lu Tage
+; %lu days
+MSG_W_V_ONE_DAY
+1 Tag
+; 1 day
+MSG_W_V_ONE_WEEK
+1 Woche
+; 1 week
+MSG_W_V_ONE_MONTH
+1 Monat
+; 1 month
+MSG_W_PUBLIC_LINK
+Öffentlicher Link
+; Public link
+MSG_W_PUBLIC_LINK_INFO
+t.me/ und ein Name aus 5 bis 32 Buchstaben, Ziffern oder _ (leer: privat)
+; t.me/ and a name of 5 to 32 letters, digits or _ (empty: private)
+MSG_W_PUBLIC_LINK_FIELD
+t.me/
+; t.me/
+MSG_W_PERMISSIONS
+Berechtigungen
+; Permissions
+MSG_W_WHAT_MEMBERS_OF_S_MAY
+Was die Mitglieder von %s tun dürfen:
+; What the members of %s may do:
+MSG_W_SLOW_MODE_OF_S
+Wie oft darf jedes Mitglied von %s schreiben?\n\
+Jetzt: %s
+MSG_W_AUTO_DELETE_OF_S
+Nach welcher Zeit werden die Nachrichten von %s für alle gelöscht?\n\
+Jetzt: %s
+MSG_W_REACTIONS_OF_S
+Welche Reaktionen sind in %s erlaubt?\n\
+Jetzt: %s
+MSG_W_REACTIONS_ALLOWED_IN_S
+Erlaubte Reaktionen in %s:
+; Reactions allowed in %s:
+MSG_W_DISCUSSION
+Diskussionsgruppe
+; Discussion group
+MSG_W_DISCUSSION_OF_S
+Wohin die Kommentare zu den Beiträgen von %s gehen:
+; Where the comments on the posts of %s go:
+MSG_W_SIGNATURES
+Signaturen
+; Signatures
+MSG_W_SIGNATURES_OF_S
+Die Beiträge von %s:
+; The posts of %s:
+MSG_W_SIGN_POSTS
+Mit dem Namen des Admins
+; Signed with the admin's name
+MSG_W_SIGN_PROFILES
+Mit Link zum Profil
+; With a link to the profile
+MSG_W_INVITE_LINKS_OF_S
+Deine Einladungslinks für %s:
+; Your invite links to %s:
+MSG_W_NO_INVITE_LINKS
+Noch keine.
+; None yet.
+MSG_W_AND_LU_MORE
+und %lu weitere
+; and %lu more
+MSG_W_INV_PERMANENT
+dauerhaft
+; permanent
+MSG_W_INV_JOINED_LU
+%lu beigetreten
+; %lu joined
+MSG_W_INV_JOINED_LU_OF_LU
+%lu von %lu beigetreten
+; %lu of %lu joined
+MSG_W_INV_UNTIL_S
+bis %s
+; until %s
+MSG_W_INV_ASKS_FIRST
+fragt zuerst
+; asks first
+MSG_W_INV_LU_ASKING
+%lu fragen an
+; %lu asking
+MSG_W_NEW_LINK_HOW_LONG_S
+Wie lange gilt der neue Link zu %s?
+; How long does the new link to %s work?
+MSG_W_NEW_LINK_WHO
+Kommen Leute direkt damit rein oder fragen sie erst einen Admin?
+; Do people come straight in with it, or ask an admin first?
+MSG_W_NEW_LINK_LIMIT
+Wie viele Leute dürfen damit beitreten?
+; How many people may come in with it?
+MSG_W_WHICH_LINK
+Welcher Link?
+; Which link?
+MSG_W_REVOKE_S
+%s widerrufen?\n\
+Niemand kann damit mehr beitreten.
+MSG_W_JOIN_REQUESTS_OF_S
+Die Beitrittsanfragen für %s:
+; The requests to join %s:
+MSG_W_ACCEPT_ALL_S
+Alle hereinlassen, die %s beitreten möchten?
+; Let in everyone who asks to join %s?
+MSG_W_DECLINE_ALL_S
+Alle abweisen, die %s beitreten möchten?
+; Turn away everyone who asks to join %s?
+MSG_W_INVITE_LINK
+Einladungslink
+; Invite link
+MSG_W_COPY
+Kopieren
+; Copy
+MSG_W_CLOSE
+Schließen
+; Close
+MSG_W_RECENT_ACTIONS_IN_S
+Letzte Aktionen in %s
+; Recent actions in %s
+MSG_W_LOG_ONLY_SOME
+Nur die in den Filtern gewählten Arten.
+; Only the kinds chosen in Filters.
+MSG_W_LOG_LOOKING_FOR_S
+Gesucht: %s
+; Looking for: %s
+MSG_W_NO_RECENT_ACTIONS
+Keine Aktionen in den letzten 48 Stunden.
+; No actions in the last 48 hours.
+MSG_W_NO_OLDER_ACTIONS
+Keine älteren Aktionen.
+; No older actions.
+MSG_W_LOG_UNREADABLE
+Weiter hinten steht eine Aktion, die diese Version nicht zeigen kann.
+; Further on is an action of a kind this version cannot show.
+MSG_W_LOG_FILTERS
+Filter
+; Filters
+MSG_W_LOG_SHOW_WHICH
+Welche Aktionen zeigen:
+; Which actions to show:
+MSG_W_LOG_F_JOIN
+Beigetretene und Ausgetretene
+; People who joined or left
+MSG_W_LOG_F_BANS
+Entfernte und eingeschränkte Mitglieder
+; Removed and restricted members
+MSG_W_LOG_F_ADMINS
+Ernannte und entlassene Admins
+; Admins named and dismissed
+MSG_W_LOG_F_INFO
+Name, Bild, Beschreibung, Link
+; Name, picture, description, link
+MSG_W_LOG_F_SETTINGS
+Einstellungen
+; Settings
+MSG_W_LOG_F_PINNED
+Angeheftete Nachrichten
+; Pinned messages
+MSG_W_LOG_F_EDITED
+Bearbeitete Nachrichten
+; Edited messages
+MSG_W_LOG_F_DELETED
+Gelöschte Nachrichten
+; Deleted messages
+MSG_W_LOG_F_INVITES
+Einladungslinks
+; Invite links
+MSG_W_LOG_F_CALLS
+Anrufe
+; Calls
+MSG_W_LOG_F_OTHER
+Gesendete Nachrichten, Themen, Abos
+; Messages sent, topics, subscriptions
+MSG_W_LOG_SEARCH
+Aktionen durchsuchen
+; Search the actions
+MSG_W_LOG_SEARCH_INFO
+Suchwörter (leer: jede Aktion):
+; Words to look for (none: every action):
+MSG_W_LOG_WORDS
+Wörter
+; Words
+MSG_W_LOG_FIND
+Suchen
+; Search
+MSG_W_E_TITLE_S
+hat den Namen in \"%s\" geändert
+; changed the name to "%s"
+MSG_W_E_ABOUT
+hat die Beschreibung geändert
+; changed the description
+MSG_W_E_LINK_S
+hat den öffentlichen Link t.me/%s festgelegt
+; set the public link t.me/%s
+MSG_W_E_LINK_OFF
+hat den öffentlichen Link entfernt
+; took the public link away
+MSG_W_E_LINKS
+hat die öffentlichen Links geändert
+; changed the public links
+MSG_W_E_PHOTO
+hat das Bild geändert
+; changed the picture
+MSG_W_E_PHOTO_OFF
+hat das Bild entfernt
+; took the picture away
+MSG_W_E_INVITES_ON
+erlaubt Mitgliedern, Leute hinzuzufügen
+; let members add people
+MSG_W_E_INVITES_OFF
+verbietet Mitgliedern, Leute hinzuzufügen
+; stopped members adding people
+MSG_W_E_SIGN_ON
+hat Signaturen eingeschaltet
+; turned signatures on
+MSG_W_E_SIGN_OFF
+hat Signaturen ausgeschaltet
+; turned signatures off
+MSG_W_E_PIN_S
+hat angeheftet: %s
+; pinned: %s
+MSG_W_E_UNPIN_S
+hat gelöst: %s
+; unpinned: %s
+MSG_W_E_EDIT_S
+hat eine Nachricht bearbeitet: %s
+; edited a message: %s
+MSG_W_E_DELETE_S
+hat eine Nachricht gelöscht: %s
+; deleted a message: %s
+MSG_W_E_JOINED
+ist beigetreten
+; joined
+MSG_W_E_LEFT
+ist ausgetreten
+; left
+MSG_W_E_ADDED_S
+hat %s hinzugefügt
+; added %s
+MSG_W_E_REMOVED_S
+hat %s entfernt
+; removed %s
+MSG_W_E_RESTRICTED_S
+hat %s eingeschränkt
+; restricted %s
+MSG_W_E_LET_BACK_S
+hat %s wieder hereingelassen
+; let %s back in
+MSG_W_E_UNRESTRICTED_S
+hat die Einschränkungen für %s aufgehoben
+; lifted the restrictions on %s
+MSG_W_E_PROMOTED_S
+hat %s zum Admin ernannt
+; made %s an admin
+MSG_W_E_RIGHTS_S
+hat die Admin-Rechte von %s geändert
+; changed the admin rights of %s
+MSG_W_E_DISMISSED_S
+hat %s als Admin entlassen
+; dismissed %s as admin
+MSG_W_E_STICKERS
+hat das Sticker-Set geändert
+; changed the sticker set
+MSG_W_E_HISTORY_HIDDEN
+hat den Verlauf für neue Mitglieder verborgen
+; hid the history from new members
+MSG_W_E_HISTORY_SHOWN
+hat den Verlauf für neue Mitglieder sichtbar gemacht
+; showed the history to new members
+MSG_W_E_PERMISSIONS
+hat geändert, was Mitglieder dürfen
+; changed what members may do
+MSG_W_E_POLL_S
+hat eine Umfrage beendet: %s
+; stopped a poll: %s
+MSG_W_E_DISCUSSION
+hat die Diskussionsgruppe geändert
+; changed the discussion group
+MSG_W_E_LOCATION
+hat den Standort geändert
+; changed the location
+MSG_W_E_SLOW_S
+hat den langsamen Modus auf %s gestellt
+; set slow mode to %s
+MSG_W_E_SLOW_OFF
+hat den langsamen Modus ausgeschaltet
+; turned slow mode off
+MSG_W_E_CALL_START
+hat einen Anruf gestartet
+; started a call
+MSG_W_E_CALL_END
+hat den Anruf beendet
+; ended the call
+MSG_W_E_CALL_MUTE_S
+hat %s im Anruf stummgeschaltet
+; muted %s in the call
+MSG_W_E_CALL_UNMUTE_S
+hat %s im Anruf wieder zugeschaltet
+; unmuted %s in the call
+MSG_W_E_CALL_VOLUME_S
+hat die Lautstärke von %s geändert
+; changed the volume of %s
+MSG_W_E_CALL_SETTINGS
+hat die Anrufeinstellungen geändert
+; changed the call settings
+MSG_W_E_JOINED_LINK
+ist per Einladungslink beigetreten
+; joined with an invite link
+MSG_W_E_LINK_DELETED
+hat einen Einladungslink gelöscht
+; deleted an invite link
+MSG_W_E_LINK_REVOKED_S
+hat den Einladungslink %s widerrufen
+; revoked the invite link %s
+MSG_W_E_LINK_EDITED
+hat einen Einladungslink bearbeitet
+; edited an invite link
+MSG_W_E_JOINED_ACCEPTED_S
+ist beigetreten, hereingelassen von %s
+; joined, let in by %s
+MSG_W_E_TTL_S
+hat das automatische Löschen auf %s gestellt
+; set auto-delete to %s
+MSG_W_E_TTL_OFF
+hat das automatische Löschen ausgeschaltet
+; turned auto-delete off
+MSG_W_E_NOFWD_ON
+hat Weiterleiten und Speichern verboten
+; stopped forwarding and saving
+MSG_W_E_NOFWD_OFF
+hat Weiterleiten und Speichern erlaubt
+; allowed forwarding and saving
+MSG_W_E_SENT_S
+schrieb: %s
+; wrote: %s
+MSG_W_E_REACTIONS
+hat die erlaubten Reaktionen geändert
+; changed the reactions allowed
+MSG_W_E_FORUM_ON
+hat Themen eingeschaltet
+; turned topics on
+MSG_W_E_FORUM_OFF
+hat Themen ausgeschaltet
+; turned topics off
+MSG_W_E_TOPIC_NEW_S
+hat das Thema \"%s\" erstellt
+; created the topic "%s"
+MSG_W_E_TOPIC_EDIT_S
+hat das Thema \"%s\" geändert
+; changed the topic "%s"
+MSG_W_E_TOPIC_DEL_S
+hat das Thema \"%s\" gelöscht
+; deleted the topic "%s"
+MSG_W_E_TOPIC_PIN_S
+hat das Thema \"%s\" angeheftet
+; pinned the topic "%s"
+MSG_W_E_TOPIC_UNPIN
+hat ein Thema gelöst
+; unpinned a topic
+MSG_W_E_ANTISPAM_ON
+hat den Spamschutz eingeschaltet
+; turned anti-spam on
+MSG_W_E_ANTISPAM_OFF
+hat den Spamschutz ausgeschaltet
+; turned anti-spam off
+MSG_W_E_COLOR
+hat die Farbe geändert
+; changed the colour
+MSG_W_E_WALLPAPER
+hat den Hintergrund geändert
+; changed the background
+MSG_W_E_STATUS
+hat den Status geändert
+; changed the status
+MSG_W_E_EMOJI_SET
+hat das Emoji-Set geändert
+; changed the emoji set
+MSG_W_E_SIGNPROF_ON
+hat Profile in Signaturen eingeschaltet
+; turned profiles in signatures on
+MSG_W_E_SIGNPROF_OFF
+hat Profile in Signaturen ausgeschaltet
+; turned profiles in signatures off
+MSG_W_E_SUB_S
+hat das Abo von %s verlängert
+; extended the subscription of %s
+MSG_W_E_AUTOTR_ON
+hat die automatische Übersetzung eingeschaltet
+; turned automatic translation on
+MSG_W_E_AUTOTR_OFF
+hat die automatische Übersetzung ausgeschaltet
+; turned automatic translation off
+MSG_W_E_SOMEONE
+jemand
+; someone
+MSG_W_NEW_GROUP
+Neue Gruppe
+; New group
+MSG_W_NEW_CHANNEL
+Neuer Kanal
+; New channel
+MSG_W_NEW_GROUP_INFO
+Der Name der neuen Gruppe (du kannst ihn später ändern):
+; The name of the new group (you can change it later):
+MSG_W_NEW_CHANNEL_INFO
+Der Name des neuen Kanals (du kannst ihn später ändern):
+; The name of the new channel (you can change it later):
+MSG_W_NEW_CHANNEL_ABOUT
+Eine Beschreibung für alle, die den Kanal ansehen (darf leer bleiben):
+; A description, shown to who looks at the channel (it may stay empty):
+MSG_W_ABOUT_FIELD
+Beschreibung
+; Description
+MSG_W_MENU_PRIVACY
+Privatsphäre...
+; Privacy...
+MSG_W_PRIVACY_HEAD
+Wer was sehen oder tun darf:
+; Who may see or do what:
+MSG_W_PK_PHONE
+Telefonnummer
+; Phone number
+MSG_W_PK_FIND
+Wer mich über meine Nummer findet
+; Who finds me by my number
+MSG_W_PK_SEEN
+Zuletzt online und Online-Status
+; Last seen and online
+MSG_W_PK_PHOTO
+Profilfoto
+; Profile photo
+MSG_W_PK_BIO
+Info
+; Bio
+MSG_W_PK_BIRTHDAY
+Geburtstag
+; Birthday
+MSG_W_PK_FORWARDS
+Weitergeleitete Nachrichten
+; Forwarded messages
+MSG_W_PK_CALLS
+Anrufe
+; Calls
+MSG_W_PK_P2P
+Peer-to-Peer-Anrufe
+; Peer-to-peer calls
+MSG_W_PK_INVITES
+Einladungen in Gruppen
+; Invitations to groups
+MSG_W_PK_VOICE
+Sprachnachrichten
+; Voice messages
+MSG_W_PK_TTL
+Konto löschen
+; Deleting the account
+MSG_W_PV_ALL
+Alle
+; Everybody
+MSG_W_PV_CONTACTS
+Meine Kontakte
+; My contacts
+MSG_W_PV_NOBODY
+Niemand
+; Nobody
+MSG_W_PV_CLOSE
+Enge Freunde
+; Close friends
+MSG_W_PV_UNREAD
+nicht gelesen
+; not read
+MSG_W_PV_EXC_D_D
+ (-%d, +%d)
+;  (-%d, +%d)
+MSG_W_TTL_LINE_S
+Mein Konto löschen, wenn ich weg bin: %s
+; Delete my account if away for: %s
+MSG_W_V_LU_MONTHS
+%lu Monate
+; %lu months
+MSG_W_PRIVACY_WHICH
+Was ändern:
+; What to change:
+MSG_W_PRIVACY_WHO_S
+Wer für \"%s\":
+; Who for "%s":
+MSG_W_TTL_WHICH
+Konto löschen, wenn es nicht benutzt wird für:
+; Delete the account if unused for:
+MSG_W_EXC_HEAD_S_S
+%s: %s
+; %s: %s
+MSG_W_EXC_ALWAYS
+Immer erlaubt:
+; Always allowed:
+MSG_W_EXC_NEVER
+Nie erlaubt:
+; Never allowed:
+MSG_W_EXC_NONE
+niemand
+; no one
+MSG_W_EXC_GROUPS_D
+und die Mitglieder von %d Gruppen
+; and the members of %d groups
+MSG_W_BLOCKED_D
+Blockiert: %d
+; Blocked: %d
+MSG_W_BLOCKED_NONE
+Du hast niemanden blockiert.
+; You have blocked no one.
+MSG_W_BLOCKED_FIRST_D
+Die ersten %d:
+; The first %d:
+MSG_W_UNBLOCK_WHO
+Wen freigeben:
+; Unblock whom:
+MSG_W_WEBSITES_HEAD
+Websites, bei denen du dich mit Telegram angemeldet hast:
+; Websites you logged in to with Telegram:
+MSG_W_WEBSITES_NONE
+Keine Website nutzt dein Telegram-Konto.
+; No website uses your Telegram account.
+MSG_W_WEBSITE_WHICH
+Wovon abmelden:
+; Log out of which:
+MSG_W_WEBSITES_ALL_Q
+Von allen Websites abmelden? Sie fragen dann erneut nach der Anmeldung.
+; Log out of every website? They will ask you to log in again.
+MSG_W_MENU_SECURITY
+Sicherheit...
+; Security...
+MSG_W_2FA_ON
+Bestätigung in zwei Schritten: an
+; Two-step verification: on
+MSG_W_2FA_OFF
+Bestätigung in zwei Schritten: aus
+; Two-step verification: off
+MSG_W_2FA_UNREAD
+Bestätigung in zwei Schritten: nicht gelesen
+; Two-step verification: not read
+MSG_W_2FA_HINT_S
+Hinweis: %s
+; Hint: %s
+MSG_W_2FA_RECOVERY_YES
+Wiederherstellungs-E-Mail: festgelegt
+; Recovery email: set
+MSG_W_2FA_RECOVERY_NO
+Wiederherstellungs-E-Mail: keine
+; Recovery email: none
+MSG_W_2FA_EMAIL_WAITS_S
+Eine neue Wiederherstellungs-E-Mail wartet auf ihren Code: %s
+; A new recovery email waits for its code: %s
+MSG_W_2FA_RESET
+Ein Zurücksetzen des Passworts wurde angefordert.
+; A reset of the password was asked for.
+MSG_W_PASSCODE_ON
+Passcode beim Start: an
+; Passcode at start: on
+MSG_W_PASSCODE_OFF
+Passcode beim Start: aus
+; Passcode at start: off
+MSG_W_PASSCODE_NOTE
+Der Passcode sperrt dieses Fenster; er verschlüsselt deine Dateien nicht.
+; The passcode locks this window; it does not encrypt your files.
+MSG_W_2FA_ASK_SET
+Ein Passwort festlegen, nach dem Telegram bei der Anmeldung auf einem neuen Gerät fragt?
+; Set a password Telegram asks for when you log in on a new device?
+MSG_W_2FA_ASK_CHANGE
+Was mit dem Passwort tun:
+; What to do with the password:
+MSG_W_2FA_CURRENT
+Dein aktuelles Passwort:
+; Your current password:
+MSG_W_2FA_NEW
+Das neue Passwort:
+; The new password:
+MSG_W_2FA_REPEAT
+Dasselbe Passwort noch einmal:
+; The same password again:
+MSG_W_2FA_HINT_ASK
+Ein Hinweis, der bei der Abfrage angezeigt wird (darf leer bleiben):
+; A hint, shown when it is asked for (may be empty):
+MSG_W_2FA_EMAIL_ASK
+Eine Wiederherstellungs-E-Mail, um wieder hereinzukommen, falls du es vergisst (darf leer bleiben):
+; A recovery email, to get back in if you forget it (may be empty):
+MSG_W_2FA_EMAIL_ONLY
+Die Wiederherstellungs-E-Mail:
+; The recovery email:
+MSG_W_2FA_EMAIL_CODE
+Telegram hat einen Code an diese Adresse gesendet: Gib ihn hier ein.
+; Telegram mailed a code to that address: type it here.
+MSG_W_2FA_TAKE_AWAY_Q
+Das Passwort entfernen? Die Anmeldung braucht dann nur noch den Code.
+; Take the password away? Logging in will then need only the code.
+MSG_W_FIELD_PASSWORD
+Passwort:
+; Password:
+MSG_W_FIELD_HINT
+Hinweis:
+; Hint:
+MSG_W_FIELD_EMAIL
+E-Mail:
+; Email:
+MSG_W_FIELD_CODE
+Code:
+; Code:
+MSG_W_FIELD_PASSCODE
+Passcode:
+; Passcode:
+MSG_W_OK_WORD
+OK
+; OK
+MSG_W_PASSCODE_ASK_SET
+Bei jedem Start von Amigram nach einem Passcode fragen?
+; Ask for a passcode each time Amigram starts?
+MSG_W_PASSCODE_ASK_CHANGE
+Der Passcode, nach dem Amigram beim Start fragt:
+; The passcode Amigram asks for at start:
+MSG_W_PASSCODE_CURRENT
+Der aktuelle Passcode:
+; The current passcode:
+MSG_W_PASSCODE_NEW
+Der neue Passcode:
+; The new passcode:
+MSG_W_PASSCODE_REPEAT
+Derselbe Passcode noch einmal:
+; The same passcode again:
+MSG_W_UNLOCK_INFO
+Amigram ist gesperrt. Gib den Passcode ein:
+; Amigram is locked. Type the passcode:
+MSG_W_UNLOCK_WRONG
+Falscher Passcode. Versuche es noch einmal:
+; Wrong passcode. Try again:
+MSG_W_UNLOCK_OPEN
+Öffnen
+; Open
+MSG_W_PROFILE_MORE_S_S_S
+Benutzername: %s\n\
+Geburtstag: %s\n\
+Persönlicher Kanal: %s
+MSG_W_PROFILE_NONE
+keiner
+; none
+MSG_W_PROFILE_UNREAD
+nicht gelesen
+; not read
+MSG_W_PROFILE_OTHER_CHANNEL
+ein Kanal, der nicht in der Liste ist
+; a channel not in the list
+MSG_W_WHAT_TO_CHANGE
+Was in deinem Profil ändern:
+; What to change in your profile:
+MSG_W_PF_NAME
+Name
+; Name
+MSG_W_PF_BIO
+Info
+; Bio
+MSG_W_PF_USERNAME
+Benutzername
+; Username
+MSG_W_PF_BIRTHDAY
+Geburtstag
+; Birthday
+MSG_W_PF_CHANNEL
+Persönlicher Kanal
+; Personal channel
+MSG_W_PF_COLOR
+Namensfarbe
+; Name colour
+MSG_W_USERNAME_INFO
+Andere finden dich als @name: 5 bis 32 Buchstaben, Ziffern oder _. Leer entfernt ihn.
+; Others find you as @name: 5 to 32 letters, digits or _. Empty takes it away.
+MSG_W_BIRTHDAY_INFO
+Tag/Monat oder Tag/Monat/Jahr (z. B. 9/4/1987). Leer entfernt ihn.
+; Day/month, or day/month/year (e.g. 9/4/1987). Empty takes it away.
+MSG_W_BIRTHDAY_FIELD
+Datum
+; Date
+MSG_W_CHANNEL_INFO
+Der Kanal, der in deinem Profil steht: einer von dir, öffentlich.
+; The channel shown on your profile: one of yours, public.
+MSG_W_COLOR_INFO
+Die Farbe deines Namens in Gruppen und Antworten:
+; The colour of your name in groups and replies:
+MSG_W_COL_RED
+Rot
+; Red
+MSG_W_COL_ORANGE
+Orange
+; Orange
+MSG_W_COL_VIOLET
+Violett
+; Violet
+MSG_W_COL_GREEN
+Grün
+; Green
+MSG_W_COL_CYAN
+Cyan
+; Cyan
+MSG_W_COL_BLUE
+Blau
+; Blue
+MSG_W_COL_PINK
+Rosa
+; Pink
+MSG_W_A_PICTURE_OF_YOU
+Ein Bild von dir
+; A picture of you
+MSG_W_CUT_SQUARE
+Das Bild wird quadratisch zugeschnitten. Welcher Teil bleibt?
+; The picture is cut square. Which part to keep?
+MSG_W_FONT_FOR_AMIGRAM
+Schrift für Liste und Nachrichten
+; Font for list and messages
+MSG_W_A_PICTURE_FOR_THE_CHATS
+Ein Bild hinter den Nachrichten
+; A picture behind the messages
+MSG_W_MENU_MEDIA
+Medien des Chats...
+; Media of the chat...
+MSG_W_MENU_PINNED_LIST
+Angeheftete Nachrichten
+; Pinned messages
+MSG_W_MEDIA_TITLE
+Medien des Chats
+; Media of the chat
+MSG_W_MEDIA_INFO
+Was aufgelistet wird, neueste zuerst
+; What to list, newest first
+MSG_W_KIND_PHOTOS
+Fotos
+; Photos
+MSG_W_KIND_VIDEOS
+Videos
+; Videos
+MSG_W_KIND_FILES
+Dateien
+; Files
+MSG_W_KIND_LINKS
+Links
+; Links
+MSG_W_KIND_VOICE
+Sprachnachrichten
+; Voice messages
+MSG_W_KIND_MUSIC
+Musik
+; Music
+MSG_W_KIND_GIFS
+GIFs
+; GIFs
+MSG_W_CHOOSE
+Wählen
+; Choose
+MSG_W_MENU_CALLS
+Anrufe
+; Calls
 MSG_G_CHOOSE_DESTINATION
 Ziel wählen...
 ; Choose destination...
@@ -2622,6 +3815,138 @@ Gelöschtes Konto
 MSG_G_OPEN_CHAT
 Chat öffnen
 ; Open chat
+MSG_G_FOLDER_BAND
+Ordner: %s
+; Folder: %s
+MSG_G_ALL_CHATS
+Alle Chats
+; All chats
+MSG_G_STICKER
+Sticker...
+; Sticker...
+MSG_G_GIF
+GIF...
+; GIF...
+MSG_G_LOCATION
+Standort...
+; Location...
+MSG_G_SEND_THIS_STICKER
+Diesen Sticker senden
+; Send this sticker
+MSG_G_SEND_THIS_GIF
+Dieses GIF senden
+; Send this GIF
+MSG_G_STICKER_ITEM
+Sticker %d %s
+; Sticker %d %s
+MSG_G_GIF_ITEM
+GIF %d  %s
+; GIF %d  %s
+MSG_G_GIF_FROM_FILE
+Aus einer Datei...
+; From a file...
+MSG_G_MEMBERS
+Mitglieder...
+; Members...
+MSG_G_GROUPS_IN_COMMON
+Gemeinsame Gruppen...
+; Groups in common...
+MSG_G_MEMBER_REMOVE
+Entfernen...
+; Remove...
+MSG_G_MEMBER_BAN
+Zeitweise ausschließen...
+; Keep out for a time...
+MSG_G_MEMBER_RESTRICT
+Einschränken...
+; Restrict...
+MSG_G_MEMBER_LET_BACK
+Wieder hereinlassen
+; Let back in
+MSG_G_MEMBER_LIFT
+Einschränkungen aufheben
+; Lift restrictions
+MSG_G_MEMBER_MAKE_ADMIN
+Zum Admin ernennen...
+; Make admin...
+MSG_G_MEMBER_ADMIN_RIGHTS
+Admin-Rechte...
+; Admin rights...
+MSG_G_MEMBER_DISMISS
+Admin entlassen...
+; Dismiss admin...
+MSG_G_EDIT_GROUP
+Gruppe bearbeiten...
+; Edit group...
+MSG_G_EDIT_CHANNEL
+Kanal bearbeiten...
+; Edit channel...
+MSG_ST_ASKING_WHETHER_YOU_MAY
+Frage Telegram, ob du das ändern darfst...
+; Asking Telegram whether you may change it...
+MSG_G_MEMBER_ACCEPT
+Annehmen
+; Accept
+MSG_G_MEMBER_DECLINE
+Ablehnen
+; Decline
+MSG_G_RECENT_ACTIONS
+Letzte Aktionen...
+; Recent actions...
+MSG_G_ADD_MEMBERS
+Mitglieder hinzufügen...
+; Add members...
+MSG_G_ADD_TO_S
+Zu %s hinzufügen
+; Add to %s
+MSG_G_ALLOW_S
+Erlauben: %s
+; Allow: %s
+MSG_G_NEVER_S
+Nie: %s
+; Never: %s
+MSG_SET_LOOK
+Aussehen
+; Look
+MSG_SET_SKIN
+Skin
+; Skin
+MSG_SET_FONT
+Schrift
+; Font
+MSG_SETV_SKIN_DARK
+Dunkel
+; Dark
+MSG_SETV_SKIN_LIGHT
+Hell
+; Light
+MSG_SETV_SKIN_SCREEN
+Bildschirmfarben
+; Screen colours
+MSG_SETV_SCREEN_FONT
+Bildschirmschrift
+; Screen font
+MSG_SET_CHAT_BACKGROUND
+Chat-Hintergrund...
+; Chat background...
+MSG_SETV_NO_BACKGROUND
+(keiner)
+; (none)
+MSG_G_DICE
+Würfel...
+; Dice...
+MSG_SET_MENU_KEYS
+Menütasten...
+; Menu keys...
+MSG_SETV_KEYS_STANDARD
+Standard
+; Standard
+MSG_SETV_KEYS_CHANGED
+%d geändert
+; %d changed
+MSG_G_WHO_REACTED
+Wer reagiert hat...
+; Who reacted...
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -3315,6 +4640,51 @@ dieses Gerät
 MSG_S_LANGUAGE_CODE
 de
 ; en
+MSG_S_LBL_LOCATION_AT
+[Standort %s]
+; [Location %s]
+MSG_S_ROLE_OWNER
+Besitzer
+; owner
+MSG_S_ROLE_ADMIN
+Admin
+; admin
+MSG_S_ROLE_RESTRICTED
+eingeschränkt
+; restricted
+MSG_S_ROLE_REMOVED
+entfernt
+; removed
+MSG_S_ROLE_REQUESTED
+möchte beitreten
+; asks to join
+MSG_S_LBL_DICE_D
+[%s: %lu]
+; [%s: %lu]
+MSG_S_LBL_CONTACT_S
+[Kontakt: %s, %s]
+; [Contact: %s, %s]
+MSG_S_DICE_NAME_DICE
+Würfel
+; Dice
+MSG_S_DICE_NAME_DARTS
+Darts
+; Darts
+MSG_S_DICE_NAME_BASKET
+Basketball
+; Basketball
+MSG_S_DICE_NAME_FOOTBALL
+Fußball
+; Football
+MSG_S_DICE_NAME_BOWLING
+Bowling
+; Bowling
+MSG_S_DICE_NAME_SLOT
+Spielautomat
+; Slot machine
+MSG_S_REACTORS_LATEST
+Die letzten %lu von %lu Reaktionen.
+; The latest %lu of %lu reactions.
 MSG_T_CODE_IN_TELEGRAM
 Den Code in deinen anderen Telegram-Apps (Handy/Desktop/Web) nachsehen.
 ; Check your other Telegram apps (mobile/desktop/web) for the code.
@@ -4437,6 +5807,89 @@ Nicht mehr in deinen Kontakten.
 MSG_T_ONLY_A_PERSON_IN_CONTACTS
 Nur eine Person kann in deinen Kontakten sein.
 ; Only a person can be in your contacts.
+MSG_T_HELP_FOLDERS
+  /folders       deine Chat-Ordner; /folder n zeigt einen
+;   /folders       your chat folders; /folder n shows one
+MSG_T_USE_FOLDER_N
+Nutze /folder n, n wie /folders sie nummeriert
+; Use /folder n, with n as /folders numbers them
+MSG_T_COULD_NOT_READ_THE_FOLDERS
+Die Chat-Ordner sind gerade nicht lesbar
+; Could not read the chat folders now
+MSG_T_NO_CHAT_FOLDERS
+Dieses Konto hat keine Chat-Ordner.\n
+MSG_T_CHAT_FOLDERS
+Chat-Ordner:
+; Chat folders:
+MSG_T_FOLDER_N_SHOWS_ONE
+/folder n zeigt in /list nur seine Chats.\n
+MSG_T_HELP_STICKER
+  /sticker [n]   deine Sticker; /sticker n sendet einen
+;   /sticker [n]   your stickers; /sticker n sends one
+MSG_T_HELP_GIF
+  /gif [n]       deine gespeicherten GIFs; /gif n sendet eins
+;   /gif [n]       your saved GIFs; /gif n sends one
+MSG_T_HELP_LOCATION
+  /location Br, Lg  sendet einen Ort, z. B. 45.4642, 9.19
+;   /location lat, long  sends a place, as 45.4642, 9.19
+MSG_T_YOUR_STICKERS
+Deine Sticker:
+; Your stickers:
+MSG_T_YOUR_GIFS
+Deine gespeicherten GIFs:
+; Your saved GIFs:
+MSG_T_STICKER_N_SENDS
+/sticker n sendet einen an den offenen Chat.\n
+MSG_T_GIF_N_SENDS
+/gif n sendet eins an den offenen Chat.\n
+MSG_T_NO_STICKERS
+Keine Lieblings- oder letzten Sticker auf diesem Konto.\n
+MSG_T_NO_GIFS
+Keine gespeicherten GIFs auf diesem Konto.\n
+MSG_T_COULD_NOT_READ_THE_LIST
+Die Liste ist gerade nicht lesbar
+; Could not read the list now
+MSG_T_USE_STICKER_N
+Nutze /sticker n, n wie /sticker sie nummeriert
+; Use /sticker n, with n as /sticker numbers them
+MSG_T_USE_GIF_N
+Nutze /gif n, n wie /gif sie nummeriert
+; Use /gif n, with n as /gif numbers them
+MSG_T_USE_LOCATION
+Nutze /location Breite, Länge, z. B. /location 45.4642, 9.19
+; Use /location latitude, longitude, as /location 45.4642, 9.19
+MSG_T_SENT
+Gesendet.
+; Sent.
+MSG_T_COULD_NOT_SEND_IT
+Gerade nicht sendbar
+; Could not send it now
+MSG_T_MEMBERS
+Mitglieder:\n
+MSG_T_GROUPS_IN_COMMON
+Gemeinsame Gruppen:\n
+MSG_T_FIRST_MEMBERS
+(Die ersten %lu von %lu: /members Name findet die anderen.)\n
+MSG_T_NOBODY_THERE
+Niemand da.\n
+MSG_T_NO_GROUPS_IN_COMMON
+Keine gemeinsamen Gruppen.\n
+MSG_T_ONLY_A_GROUP_HAS_MEMBERS
+Nur eine Gruppe oder ein Kanal hat Mitglieder zum Auflisten.
+; Only a group or a channel has members to list.
+MSG_T_ONLY_A_PERSON_HAS_COMMON
+Gemeinsame Gruppen gibt es nur bei Personen: Öffne zuerst ihren Chat.
+; Groups in common are a person's: open their chat first.
+MSG_T_TELEGRAM_REFUSED_IT_S
+Telegram hat es abgelehnt: %s\n
+MSG_T_HELP_MEMBERS
+  /members        wer in dieser Gruppe ist: /members admins, removed oder ein Name
+;   /members        who is in this group: /members admins, removed or a name
+MSG_T_HELP_COMMON
+  /common         die Gruppen, die du mit der Person dieses Chats teilst
+;   /common         the groups you share with this chat's person
+MSG_T_ONLY_AN_ADMIN_SEES_THAT
+Das sieht nur ein Admin der Gruppe.\n
 MSG_SET_LANGUAGE
 Sprache...
 ; Language...
@@ -4449,19 +5902,22 @@ Sprache
 MSG_RQ_LANG_CHOOSE_IN_LOCALE
 Amigram spricht die Sprache, die in den Locale-\n\
 Voreinstellungen gewählt ist, und dort steht jetzt\n\
-Englisch.\n\n\
+Englisch.\n\
+\n\
 Dort die eigene Sprache wählen, dann hierher\n\
 zurückkommen, um ihre Übersetzung zu holen.
 MSG_RQ_LANG_FETCH
 Die Übersetzung in die Sprache der Locale-\n\
-Voreinstellungen von %s holen?\n\n\
+Voreinstellungen von %s holen?\n\
+\n\
 Sie kommt nach Catalogs/ neben Amigram und ist\n\
 ab dem nächsten Start zu sehen.
 MSG_ST_FETCHING_THE_TRANSLATION
 Hole die Übersetzung...
 ; Fetching the translation...
 MSG_RQ_LANG_INSTALLED
-Die Übersetzung für %s ist installiert.\n\n\
+Die Übersetzung für %s ist installiert.\n\
+\n\
 Amigram beenden und neu starten, um sie zu sehen.
 MSG_ST_NO_TRANSLATION_INTO_YOUR_LANGUAGE
 Noch keine Übersetzung in deine Sprache
@@ -4502,144 +5958,6 @@ Zeichensatz: %s ab dem nächsten Start
 MSG_ST_COULD_NOT_SAVE_CHARSET
 Zeichensatz konnte nicht gespeichert werden
 ; Could not save the character set
-MSG_G_FOLDER_BAND
-Ordner: %s
-; Folder: %s
-MSG_G_ALL_CHATS
-Alle Chats
-; All chats
-MSG_MENU_FOLDER_NEXT
-Nächster Ordner
-; Next folder
-MSG_MENU_FOLDER_PREV
-Vorheriger Ordner
-; Previous folder
-MSG_ST_NO_CHAT_FOLDERS
-Dieses Konto hat keine Chat-Ordner
-; This account has no chat folders
-MSG_T_HELP_FOLDERS
-  /folders       deine Chat-Ordner; /folder n zeigt einen
-;   /folders       your chat folders; /folder n shows one
-MSG_T_USE_FOLDER_N
-Nutze /folder n, n wie /folders sie nummeriert
-; Use /folder n, with n as /folders numbers them
-MSG_T_COULD_NOT_READ_THE_FOLDERS
-Die Chat-Ordner sind gerade nicht lesbar
-; Could not read the chat folders now
-MSG_T_NO_CHAT_FOLDERS
-Dieses Konto hat keine Chat-Ordner.\n
-; This account has no chat folders.\n
-MSG_T_CHAT_FOLDERS
-Chat-Ordner:
-; Chat folders:
-MSG_T_FOLDER_N_SHOWS_ONE
-/folder n zeigt in /list nur seine Chats.\n
-; /folder n shows only its chats in /list.\n
-MSG_S_LBL_LOCATION_AT
-[Standort %s]
-; [Location %s]
-MSG_G_STICKER
-Sticker...
-; Sticker...
-MSG_G_GIF
-GIF...
-; GIF...
-MSG_G_LOCATION
-Standort...
-; Location...
-MSG_G_SEND_THIS_STICKER
-Diesen Sticker senden
-; Send this sticker
-MSG_G_SEND_THIS_GIF
-Dieses GIF senden
-; Send this GIF
-MSG_G_STICKER_ITEM
-Sticker %d %s
-; Sticker %d %s
-MSG_G_GIF_ITEM
-GIF %d  %s
-; GIF %d  %s
-MSG_G_GIF_FROM_FILE
-Aus einer Datei...
-; From a file...
-MSG_ST_READING_STICKERS
-Lese deine Sticker...
-; Reading your stickers...
-MSG_ST_READING_GIFS
-Lese deine GIFs...
-; Reading your GIFs...
-MSG_ST_NO_STICKERS
-Dieses Konto hat keine letzten Sticker
-; This account has no recent stickers
-MSG_ST_STICKER_SENT
-Sticker gesendet
-; Sticker sent
-MSG_ST_GIF_SENT
-GIF gesendet
-; GIF sent
-MSG_ST_LOCATION_SENT
-Standort gesendet
-; Location sent
-MSG_ST_COULD_NOT_SEND_IT
-Gerade nicht sendbar
-; Could not send it now
-MSG_ST_WRITE_COORDINATES
-Als Breite, Länge schreiben: 45.46, 9.19
-; Write it as latitude, longitude: 45.46, 9.19
-MSG_W_SEND_A_LOCATION
-Standort senden
-; Send a location
-MSG_W_LOCATION_PROMPT
-Breite, Länge in Grad (Süden und Westen unter null):
-; Latitude, longitude in degrees (south and west below zero):
-MSG_W_PLACE
-Ort
-; Place
-MSG_T_HELP_STICKER
-  /sticker [n]   deine Sticker; /sticker n sendet einen
-;   /sticker [n]   your stickers; /sticker n sends one
-MSG_T_HELP_GIF
-  /gif [n]       deine gespeicherten GIFs; /gif n sendet eins
-;   /gif [n]       your saved GIFs; /gif n sends one
-MSG_T_HELP_LOCATION
-  /location Br, Lg  sendet einen Ort, z. B. 45.4642, 9.19
-;   /location lat, long  sends a place, as 45.4642, 9.19
-MSG_T_YOUR_STICKERS
-Deine Sticker:
-; Your stickers:
-MSG_T_YOUR_GIFS
-Deine gespeicherten GIFs:
-; Your saved GIFs:
-MSG_T_STICKER_N_SENDS
-/sticker n sendet einen an den offenen Chat.\n
-; /sticker n sends one to the open chat.\n
-MSG_T_GIF_N_SENDS
-/gif n sendet eins an den offenen Chat.\n
-; /gif n sends one to the open chat.\n
-MSG_T_NO_STICKERS
-Keine Lieblings- oder letzten Sticker auf diesem Konto.\n
-; No favourite or recent stickers on this account.\n
-MSG_T_NO_GIFS
-Keine gespeicherten GIFs auf diesem Konto.\n
-; No saved GIFs on this account.\n
-MSG_T_COULD_NOT_READ_THE_LIST
-Die Liste ist gerade nicht lesbar
-; Could not read the list now
-MSG_T_USE_STICKER_N
-Nutze /sticker n, n wie /sticker sie nummeriert
-; Use /sticker n, with n as /sticker numbers them
-MSG_T_USE_GIF_N
-Nutze /gif n, n wie /gif sie nummeriert
-; Use /gif n, with n as /gif numbers them
-MSG_T_USE_LOCATION
-Nutze /location Breite, Länge, z. B. /location 45.4642, 9.19
-; Use /location latitude, longitude, as /location 45.4642, 9.19
-MSG_T_SENT
-Gesendet.
-; Sent.
-MSG_T_COULD_NOT_SEND_IT
-Gerade nicht sendbar
-; Could not send it now
 MSG_ST_LIST_TOO_BIG
 Die Liste ist zu groß für diesen Rechner
 ; The list is too big for this machine
@@ -4649,3 +5967,464 @@ Die Liste ist zu groß für diesen Rechner.
 MSG_ST_LINK_RETRY
 Verbindung weg: neuer Versuch (ESC bricht ab)
 ; Connection lost: retrying (ESC cancels)
+MSG_ST_READING_THE_MEMBERS
+Lese die Mitglieder...
+; Reading the members...
+MSG_ST_NOBODY_THERE
+Niemand da
+; Nobody there
+MSG_ST_MEMBERS_CLICK_ONE
+Mitglieder: anklicken, ESC zurück
+; Members: click one, ESC goes back
+MSG_ST_FIRST_D_OF_LU_MEMBERS
+Erste %d von %lu: klicken, ESC zurück
+; First %d of %lu members: click, ESC back
+MSG_ST_NO_GROUPS_IN_COMMON
+Keine gemeinsamen Gruppen
+; No groups in common
+MSG_ST_GROUPS_IN_COMMON_CLICK_ONE
+Gemeinsame Gruppen: anklicken, ESC zurück
+; Groups in common: click one, ESC back
+MSG_ST_ONLY_AN_ADMIN_SEES_THAT
+Das sieht nur ein Admin der Gruppe
+; Only an admin of the group sees that
+MSG_ST_S_IS_OUT
+%s ist draußen.
+; %s is out.
+MSG_ST_S_IS_RESTRICTED
+%s ist jetzt eingeschränkt.
+; %s has limits now.
+MSG_ST_S_MAY_COME_BACK
+%s darf zurückkommen.
+; %s may come back.
+MSG_ST_S_HAS_NO_LIMITS
+%s hat jetzt keine Einschränkung.
+; %s has no limits now.
+MSG_ST_S_IS_AN_ADMIN
+%s ist jetzt Admin.
+; %s is an admin.
+MSG_ST_S_IS_NO_ADMIN
+%s ist kein Admin mehr.
+; %s is no admin now.
+MSG_ST_YOU_CANNOT_GIVE_THAT
+Du kannst keine fremden Rechte vergeben.
+; You cannot give rights you have not.
+MSG_ST_CHANGING_THE_RIGHTS
+Ändere die Rechte...
+; Changing the rights...
+MSG_ST_CHANGING_THE_NAME
+Ändere den Namen...
+; Changing the name...
+MSG_ST_NAME_CHANGED
+Name geändert
+; Name changed
+MSG_ST_READING_THE_DESCRIPTION
+Lese die Beschreibung...
+; Reading the description...
+MSG_ST_CHANGING_THE_DESCRIPTION
+Ändere die Beschreibung...
+; Changing the description...
+MSG_ST_DESCRIPTION_CHANGED
+Beschreibung geändert
+; Description changed
+MSG_ST_DESCRIPTION_TAKEN_AWAY
+Beschreibung entfernt
+; Description taken away
+MSG_ST_SENDING_THE_PICTURE
+Sende das Bild...
+; Sending the picture...
+MSG_ST_PICTURE_CHANGED
+Bild geändert
+; Picture changed
+MSG_ST_TAKING_THE_PICTURE_AWAY
+Entferne das Bild...
+; Taking the picture away...
+MSG_ST_PICTURE_TAKEN_AWAY
+Bild entfernt
+; Picture taken away
+MSG_ST_NOTHING_CHANGED
+Nichts geändert: war schon so
+; Nothing changed: it was already so
+MSG_ST_ONLY_AN_ADMIN_MAY_CHANGE
+Nur ein Admin mit diesem Recht darf das ändern
+; Only an admin with that right may change it
+MSG_ST_DESCRIPTION_TOO_LONG
+Beschreibung zu lang: höchstens 255 Zeichen
+; Description too long: 255 letters at most
+MSG_ST_PICTURE_TOO_BIG
+Zu groß für ein Bild: höchstens 10 MiB
+; Too big for a picture: 10 MiB at most
+MSG_ST_NOT_A_PICTURE_S
+Kein Bild für Telegram: %.40s
+; Not a picture Telegram takes: %.40s
+MSG_ST_PUTTING_THE_PICTURE_BACK
+Setze das vorherige Bild zurück...
+; Putting back the picture before...
+MSG_ST_PICTURE_PUT_BACK
+Das vorherige Bild ist zurück
+; The picture before is back
+MSG_ST_NO_PICTURE_BEFORE
+Kein Bild vor diesem
+; No picture before this one
+MSG_ST_READING_THE_SETTINGS
+Lese die Einstellungen...
+; Reading the settings...
+MSG_ST_CHANGING_THE_SETTING
+Ändere die Einstellung...
+; Changing the setting...
+MSG_ST_SETTING_CHANGED
+Einstellung geändert
+; Setting changed
+MSG_ST_LINK_TAKEN
+Der Link ist vergeben oder nicht erlaubt
+; That link is taken or not allowed
+MSG_ST_TOO_MANY_PUBLIC_LINKS
+Du hast schon zu viele öffentliche Links
+; You already have too many public links
+MSG_ST_NO_GROUP_TO_LINK
+Keine deiner Gruppen kann verknüpft werden
+; No group of yours can be linked
+MSG_ST_PICK_ONE_REACTION
+Wähle mindestens eine Reaktion
+; Pick at least one reaction
+MSG_ST_READING_INVITE_LINKS
+Lese die Einladungslinks...
+; Reading the invite links...
+MSG_ST_MAKING_THE_LINK
+Erstelle den Link...
+; Making the link...
+MSG_ST_LINK_REVOKED
+Link widerrufen
+; Link revoked
+MSG_ST_LINK_COPIED
+Link kopiert
+; Link copied
+MSG_ST_READING_THE_REQUESTS
+Lese die Anfragen...
+; Reading the requests...
+MSG_ST_NO_JOIN_REQUESTS
+Niemand möchte beitreten
+; Nobody is asking to join
+MSG_ST_REQUESTS_CLICK_ONE
+Anfragen: Rechtsklick zum Antworten
+; Requests: right-click one to answer it
+MSG_ST_ALL_ACCEPTED
+Alle, die gefragt haben, sind drin
+; Everyone who asked is in
+MSG_ST_ALL_DECLINED
+Alle Anfragen abgewiesen
+; All the requests turned away
+MSG_ST_S_IS_IN
+%s ist drin
+; %s is in
+MSG_ST_S_TURNED_AWAY
+%s abgewiesen
+; %s turned away
+MSG_ST_READING_RECENT_ACTIONS
+Lese die letzten Aktionen...
+; Reading the recent actions...
+MSG_ST_MAKING_THE_GROUP
+Erstelle die Gruppe...
+; Making the group...
+MSG_ST_MAKING_THE_CHANNEL
+Erstelle den Kanal...
+; Making the channel...
+MSG_ST_ADD_TO_S_HOW
+%s: Kontaktmenü > Hinzufügen; ESC beendet
+; %s: a contact's menu > Add; ESC ends
+MSG_ST_MADE_NOT_OPENED
+Erstellt: Chatliste neu laden zeigt sie.
+; Made: Reload chat list shows it.
+MSG_ST_TOO_MANY_GROUPS
+Zu viele Gruppen und Kanäle für eine neue
+; Too many groups and channels to make one
+MSG_ST_ADDING_S
+Füge %s hinzu...
+; Adding %s...
+MSG_ST_S_ADDED
+%s hinzugefügt.
+; %s added.
+MSG_ST_S_PRIVACY_NO_ADD
+%s lässt sich kaum hinzufügen: Link senden
+; %s lets few add them: send a link
+MSG_ST_S_ALREADY_IN
+%s ist schon drin.
+; %s is already in.
+MSG_ST_S_NOT_MUTUAL
+%s muss dich erst als Kontakt haben.
+; %s must have you among their contacts first.
+MSG_ST_GROUP_FULL
+Die Gruppe ist voll.
+; The group is full.
+MSG_ST_TOO_MANY_ADDED
+Telegram sagt: vorerst genug, später wieder
+; Telegram says: no more for now, try later
+MSG_ST_READING_PRIVACY
+Lese die Privatsphäre-Einstellungen...
+; Reading the privacy settings...
+MSG_ST_PICK_ALLOW
+Kontaktmenü > Erlauben; ESC beendet
+; A contact's menu > Allow; ESC ends
+MSG_ST_PICK_NEVER
+Kontaktmenü > Nie; ESC beendet
+; A contact's menu > Never; ESC ends
+MSG_ST_PRIVACY_SAVED
+Privatsphäre gespeichert.
+; Privacy saved.
+MSG_ST_PRIVACY_S_SAVED
+%s: gespeichert.
+; %s: saved.
+MSG_ST_PRIVACY_FULL
+Hier ist kein Platz für weitere Ausnahmen.
+; No room for more exceptions here.
+MSG_ST_PRIVACY_PREMIUM
+Nur mit Telegram Premium änderbar.
+; Only Telegram Premium may change this.
+MSG_ST_PRIVACY_TOO_MANY
+Zu viele Ausnahmen, um sie hier zu ändern.
+; Too many exceptions to change here.
+MSG_ST_S_UNBLOCKED
+%s freigegeben.
+; %s unblocked.
+MSG_ST_WEBSITE_ENDED
+Von der Website abgemeldet.
+; Logged out of the website.
+MSG_ST_WEBSITES_ENDED
+Von allen Websites abgemeldet.
+; Logged out of every website.
+MSG_ST_2FA_DERIVING
+Erzeuge den Schlüssel: dauert auf 68k lange
+; Making the key: on a 68k this takes long
+MSG_ST_2FA_MISMATCH
+Passwörter verschieden: nichts geändert.
+; The two passwords differ: nothing changed.
+MSG_ST_2FA_WRONG
+Falsches Passwort: nichts geändert.
+; Wrong password: nothing changed.
+MSG_ST_2FA_SET
+Passwort festgelegt.
+; Password set.
+MSG_ST_2FA_CHANGED
+Passwort geändert.
+; Password changed.
+MSG_ST_2FA_REMOVED
+Passwort entfernt.
+; Password taken away.
+MSG_ST_2FA_EMAIL_SET
+Wiederherstellungs-E-Mail festgelegt.
+; Recovery email set.
+MSG_ST_2FA_EMAIL_LATER
+E-Mail wartet auf Code; siehe Sicherheit.
+; The email waits for its code; see Security.
+MSG_ST_2FA_CODE_WRONG
+Falscher oder abgelaufener Code.
+; Wrong or expired code.
+MSG_ST_2FA_UNKNOWN
+Neueres Telegram-Verfahren: Amigram updaten.
+; Telegram uses a newer method: update Amigram.
+MSG_ST_PASSCODE_SET
+Passcode gesetzt: Amigram fragt beim Start.
+; Passcode set: Amigram asks for it at start.
+MSG_ST_PASSCODE_REMOVED
+Passcode entfernt.
+; Passcode taken away.
+MSG_ST_PASSCODE_WRONG
+Falscher Passcode: nichts geändert.
+; Wrong passcode: nothing changed.
+MSG_ST_PASSCODE_MISMATCH
+Passcodes verschieden: nichts geändert.
+; The two passcodes differ: nothing changed.
+MSG_ST_PASSCODE_NOT_SAVED
+data/telegram-passcode.txt nicht schreibbar.
+; Could not write data/telegram-passcode.txt.
+MSG_ST_PREPARING_THE_PICTURE
+Bereite das Bild vor...
+; Preparing the picture...
+MSG_ST_NO_DATATYPE_READS_IT
+Kein Datatype konnte das Bild lesen
+; No datatype could read that picture
+MSG_ST_USERNAME_TAKEN
+Der Benutzername ist vergeben
+; That username is taken
+MSG_ST_USERNAME_INVALID
+Kein gültiger Benutzername
+; Not a valid username
+MSG_ST_USERNAME_CHANGED
+Benutzername geändert
+; Username changed
+MSG_ST_BIRTHDAY_CHANGED
+Geburtstag geändert
+; Birthday changed
+MSG_ST_BIRTHDAY_INVALID
+Kein gültiges Datum
+; Not a valid date
+MSG_ST_CHANNEL_CHANGED
+Persönlicher Kanal geändert
+; Personal channel changed
+MSG_ST_COLOR_CHANGED
+Namensfarbe geändert
+; Name colour changed
+MSG_ST_NO_CHANNEL_OF_YOURS
+Kein Kanal von dir in der Liste
+; No channel of yours in the list
+MSG_ST_NOT_ENOUGH_MEMORY
+Nicht genug Speicher für das Bild
+; Not enough memory for that picture
+MSG_ST_SKIN_NOT_READ_S
+Skin nicht verstanden: %.24s
+; Skin not understood: %.24s
+MSG_ST_FONT_NOT_OPENED
+Die Schrift ließ sich nicht öffnen
+; That font could not be opened
+MSG_ST_BACKGROUND_NOT_SHOWN
+Chat-Hintergrund nicht darstellbar
+; The chat background could not be shown
+MSG_ST_TEXT_PUT_ASIDE
+Text beiseitegelegt: Strg+S holt ihn zurück
+; Text put aside: Ctrl+S brings it back
+MSG_ST_TEXT_BACK
+Der beiseitegelegte Text ist zurück
+; The text put aside is back
+MSG_ST_TEXTS_SWAPPED
+Text mit dem beiseitegelegten getauscht
+; Text swapped with the one put aside
+MSG_ST_NOTHING_PUT_ASIDE
+Nichts zum Beiseitelegen
+; Nothing to put aside
+MSG_ST_LISTING_S
+Liste: %.30s
+; Listing: %.30s
+MSG_ST_NONE_OF_THOSE
+Keine in diesem Chat
+; None in this chat
+MSG_ST_NO_CALLS
+Keine Anrufe
+; No calls
+MSG_W_DICE_TITLE
+Wurf
+; Throw
+MSG_W_DICE_INFO
+Telegram würfelt: alle sehen dasselbe
+; Telegram throws it: everyone sees the same
+MSG_W_DICE_DICE
+Würfel
+; Dice
+MSG_W_DICE_DARTS
+Darts
+; Darts
+MSG_W_DICE_BASKET
+Basketball
+; Basketball
+MSG_W_DICE_FOOTBALL
+Fußball
+; Football
+MSG_W_DICE_BOWLING
+Bowling
+; Bowling
+MSG_W_DICE_SLOT
+Spielautomat
+; Slot machine
+MSG_W_SEND_A_CONTACT
+Kontakt senden
+; Send a contact
+MSG_W_CONTACT_NAME_PROMPT
+Der Name der Person, Vor- und Nachname
+; The person's name, first and last
+MSG_W_CONTACT_PHONE_PROMPT
+Ihre Telefonnummer mit Ländervorwahl
+; Their phone number, with the country code
+MSG_W_NAME
+Name
+; Name
+MSG_W_NUMBER
+Nummer
+; Number
+MSG_ST_THROWN
+Geworfen: das Ergebnis steht im Chat
+; Thrown: the result is in the chat
+MSG_ST_CONTACT_SENT
+Kontakt gesendet
+; Contact sent
+MSG_ST_WRITE_A_PHONE
+Nummer in Ziffern, zuerst +
+; Write the number in digits, + first
+MSG_W_MENU_GO_TO_DATE
+Zu Datum springen...
+; Go to date...
+MSG_W_CAL_TITLE
+Zu Datum springen
+; Go to date
+MSG_W_CAL_WEEKDAYS
+Mo Di Mi Do Fr Sa So
+; Mo Tu We Th Fr Sa Su
+MSG_W_MENU_SAVED_FROM
+Nach Herkunft gespeichert...
+; Saved by origin...
+MSG_W_SAVED_FROM_TITLE
+Nach Herkunft gespeichert
+; Saved by origin
+MSG_W_SAVED_FROM_INFO
+Die Chats, aus denen deine gespeicherten Nachrichten stammen, neueste zuerst:
+; The chats your saved messages came from, the newest first:
+MSG_ST_ONLY_IN_SAVED
+Öffne zuerst Gespeicherte Nachrichten
+; Open Saved Messages first
+MSG_ST_NOTHING_SAVED_FROM
+Nichts aus anderen Chats gespeichert
+; Nothing saved from other chats
+MSG_W_BOT_MENU_TITLE
+Bot-Befehle
+; Bot commands
+MSG_W_BOT_MENU_INFO
+Wähle einen, um ihn an den Bot zu senden:
+; Pick one to send it to the bot:
+MSG_ST_BOT_NO_COMMANDS
+Dieser Bot listet keine Befehle auf
+; This bot lists no commands
+MSG_RQ_MENU_KEYS
+Menütasten
+; Menu keys
+MSG_W_KEYS_WHICH_MENU
+In welchem Menü steht der Eintrag?
+; Which menu has the item?
+MSG_W_KEYS_WHICH_ITEM
+Welcher Eintrag? Seine Amiga-Taste steht daneben.
+; Which item? Its Amiga key is beside it.
+MSG_W_KEYS_ASK
+Die Amiga-Taste für \"%s\": ein Buchstabe, eine Ziffer oder ein Zeichen. Leer für keine, * für die ursprüngliche.
+; The Amiga key for "%s": a letter, a digit or a sign. Empty for none, * for the one it came with.
+MSG_W_KEYS_FIELD
+Taste
+; Key
+MSG_ST_KEYS_SAVED
+Menütasten gespeichert
+; Menu keys saved
+MSG_ST_KEYS_NOT_SAVED
+Menütasten nicht speicherbar
+; Could not save the menu keys
+MSG_ST_KEYS_NOT_A_KEY
+Keine Taste: Buchstabe, Ziffer oder Zeichen
+; Not a key: a letter, a digit or a sign
+MSG_ST_KEYS_TAKEN
+\"%s\" hat Amiga+%s abgegeben
+; "%s" gave up Amiga+%s
+MSG_UPDATE_RESTART_TEXT
+Amigram %s ist installiert.\n\
+\n\
+Amigram jetzt neu starten, um es zu nutzen?\n\
+Die alte Version bleibt als Amigram.old erhalten.
+MSG_UPDATE_RESTART_BUTTONS
+Neu starten|Später
+; Restart|Later
+MSG_ST_UPDATE_RESTART_FAILED
+Neustart nicht möglich: Amigram selbst starten
+; Could not restart: start Amigram yourself
+MSG_RQ_RESTART_STILL_OPEN
+Das vorherige Amigram ist noch nicht geschlossen.\n\
+Noch etwas darauf warten?
+MSG_RQ_RESTART_WAIT_QUIT
+Warten|Beenden
+; Wait|Quit
+MSG_ST_ASKING_WHO_REACTED
+Frage, wer reagiert hat...
+; Asking who reacted...

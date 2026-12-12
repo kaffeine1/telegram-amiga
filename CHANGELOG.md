@@ -257,6 +257,10 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   it sent only the latest hundred (messages.getMessageReactionsList).
 
 ### Changed
+- The ten translations besides Italian (Danish, Dutch, Finnish,
+  French, German, Norwegian, Polish, Portuguese, Spanish, Swedish)
+  carry all the texts that are new in 0.9, so the windows of this
+  release no longer fall back to English there.
 - About shows the author's logo, a cup of coffee with a circuit on it,
   beside the text in a box of its own that follows the window's colours:
   the logo drawn in the text colour on the dark background, in nine

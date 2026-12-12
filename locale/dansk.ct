@@ -1,4 +1,4 @@
-## version $VER: amigram.catalog 0.8 (08.12.2026)
+## version $VER: amigram.catalog 0.9 (12.12.2026)
 ## language dansk
 ## codeset 4
 ; Amigram på dansk. Hver tekst beholder %s, %lu, %d fra den engelske, i
@@ -79,6 +79,18 @@ Kontakter...
 MSG_MENU_PROFILE
 Min profil...
 ; My profile...
+MSG_MENU_FOLDER_NEXT
+Næste mappe
+; Next folder
+MSG_MENU_FOLDER_PREV
+Forrige mappe
+; Previous folder
+MSG_MENU_NEW_GROUP
+Ny gruppe...
+; New group...
+MSG_MENU_NEW_CHANNEL
+Ny kanal...
+; New channel...
 MSG_QR_STEP1
 1. Åbn Telegram på din telefon
 ; 1. Open Telegram on your phone
@@ -98,18 +110,21 @@ MSG_LOGOUT_TITLE
 Log ud
 ; Log out
 MSG_LOGOUT_BODY
-Log ud af Telegram på denne computer?\n\n\
+Log ud af Telegram på denne computer?\n\
+\n\
 Amigram afslutter denne session hos Telegram og fjerner det,\n\
 den gemmer om kontoen her: telegram-auth.bin, chatlisten,\n\
 skjulte chats, avatarer og gemte fotos. Downloads og\n\
-indstillinger bliver.\n\n\
+indstillinger bliver.\n\
+\n\
 Derefter afslutter den, og næste start viser login.
 MSG_LOGOUT_BUTTONS
 Log ud|Annuller
 ; Log out|Cancel
 MSG_LOGOUT_OFFLINE_BODY
 Telegram kunne ikke nås, så sessionen kunne ikke\n\
-afsluttes der.\n\n\
+afsluttes der.\n\
+\n\
 Fjern alligevel det, Amigram gemmer om kontoen på denne\n\
 computer? Sessionen bliver i Telegrams liste over\n\
 enheder (Indstillinger > Enheder på din telefon), indtil\n\
@@ -130,7 +145,8 @@ MSG_UPDATE_TITLE
 Opdatering
 ; Update
 MSG_UPDATE_OFFER
-Amigram %s er udkommet: du har %s.\n\n\
+Amigram %s er udkommet: du har %s.\n\
+\n\
 Opdatér nu? Amigram henter den fra kanalen\n\
 @%s, kontrollerer at forfatteren har signeret\n\
 den og gemmer denne version som Amigram.old.
@@ -141,7 +157,8 @@ MSG_UPDATE_FETCHING
 Henter Amigram %s...
 ; Fetching Amigram %s...
 MSG_UPDATE_INSTALLED
-Amigram %s er installeret.\n\n\
+Amigram %s er installeret.\n\
+\n\
 Afslut nu og start Amigram igen for at bruge den.\n\
 Den gamle version er gemt som Amigram.old.
 MSG_UPDATE_INSTALLED_BUTTONS
@@ -1559,6 +1576,33 @@ Opdateringer installeres selv, hvis signeret
 MSG_ST_UPDATES_ARE_OFFERED_FIRST
 Opdateringer tilbydes, før de installeres
 ; Updates are offered before they install
+MSG_ST_NO_CHAT_FOLDERS
+Kontoen har ingen chatmapper
+; This account has no chat folders
+MSG_ST_READING_STICKERS
+Læser dine klistermærker...
+; Reading your stickers...
+MSG_ST_READING_GIFS
+Læser dine GIF'er...
+; Reading your GIFs...
+MSG_ST_NO_STICKERS
+Kontoen har ingen seneste klistermærker
+; This account has no recent stickers
+MSG_ST_STICKER_SENT
+Klistermærke sendt
+; Sticker sent
+MSG_ST_GIF_SENT
+GIF sendt
+; GIF sent
+MSG_ST_LOCATION_SENT
+Placering sendt
+; Location sent
+MSG_ST_COULD_NOT_SEND_IT
+Kunne ikke sende nu
+; Could not send it now
+MSG_ST_WRITE_COORDINATES
+Skriv breddegrad, længdegrad: 45.46, 9.19
+; Write it as latitude, longitude: 45.46, 9.19
 MSG_RQ_OK
 OK
 ; OK
@@ -1800,6 +1844,189 @@ Script for nye beskeder
 MSG_RQ_CHOOSE_ANOTHER_NONE_CANCEL
 Vælg et andet...|Intet|Annuller
 ; Choose another...|None|Cancel
+MSG_RQ_MEMBERS
+Medlemmer
+; Members
+MSG_RQ_ALL_ADMINS_REMOVED_FIND_CANCEL
+Alle|Admins|Fjernede|Søg...|Annuller
+; All|Admins|Removed|Find...|Cancel
+MSG_RQ_DAY_WEEK_MONTH_CANCEL
+En dag|En uge|En måned|Annuller
+; A day|A week|A month|Cancel
+MSG_RQ_DAY_WEEK_EVER_CANCEL
+En dag|En uge|For altid|Annuller
+; A day|A week|For ever|Cancel
+MSG_RQ_MAKE_ADMIN_CANCEL
+Udnævn|Annuller
+; Make admin|Cancel
+MSG_RQ_DISMISS_CANCEL
+Fjern|Annuller
+; Dismiss|Cancel
+MSG_RQ_EDIT_GROUP
+Redigér gruppe
+; Edit group
+MSG_RQ_EDIT_CHANNEL
+Redigér kanal
+; Edit channel
+MSG_RQ_EDIT_GROUP_BUTTONS
+Navn|Beskrivelse|Billede|Indstillinger...|Invitationer...|Annuller
+; Name|Description|Picture|Settings...|Invites...|Cancel
+MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL
+Nyt billede...|Det forrige|Fjern det|Annuller
+; New picture...|The one before|Take it away|Cancel
+MSG_RQ_GROUP_SETTINGS
+Gruppeindstillinger
+; Group settings
+MSG_RQ_CHANNEL_SETTINGS
+Kanalindstillinger
+; Channel settings
+MSG_RQ_SET_SUPERGROUP
+Link|Tilladelser|Langsom tilstand|Reaktioner|Auto-sletning|Færdig
+; Link|Permissions|Slow mode|Reactions|Auto-delete|Done
+MSG_RQ_SET_BASIC_GROUP
+Tilladelser|Reaktioner|Auto-sletning|Færdig
+; Permissions|Reactions|Auto-delete|Done
+MSG_RQ_SET_CHANNEL
+Link|Reaktioner|Auto-sletning|Diskussion|Signaturer|Færdig
+; Link|Reactions|Auto-delete|Discussion|Signatures|Done
+MSG_RQ_SLOW_MODE
+Langsom tilstand
+; Slow mode
+MSG_RQ_SLOW_MODE_CHOICES
+Fra|10 s|30 s|1 min|5 min|15 min|1 t|Annuller
+; Off|10 s|30 s|1 min|5 min|15 min|1 h|Cancel
+MSG_RQ_AUTO_DELETE
+Auto-sletning
+; Auto-delete
+MSG_RQ_AUTO_DELETE_CHOICES
+Fra|1 dag|1 uge|1 måned|Annuller
+; Off|1 day|1 week|1 month|Cancel
+MSG_RQ_REACTIONS
+Reaktioner
+; Reactions
+MSG_RQ_REACTIONS_CHOICES
+Alle|Nogle...|Ingen|Annuller
+; All|Some...|None|Cancel
+MSG_RQ_INVITE_LINKS
+Invitationslinks
+; Invite links
+MSG_RQ_INVITES_BUTTONS
+Ny...|Vis...|Tilbagekald...|Anmodninger...|Færdig
+; New...|Show...|Revoke...|Requests...|Done
+MSG_RQ_INVITES_BUTTONS_NONE
+Ny...|Anmodninger...|Færdig
+; New...|Requests...|Done
+MSG_RQ_INVITE_EXPIRY_CHOICES
+Altid|1 dag|1 uge|1 måned|Annuller
+; Always|1 day|1 week|1 month|Cancel
+MSG_RQ_INVITE_WHO_CHOICES
+Direkte ind|Spørg først|Annuller
+; Straight in|Ask first|Cancel
+MSG_RQ_INVITE_LIMIT_CHOICES
+Ingen grænse|1|10|100|Annuller
+; No limit|1|10|100|Cancel
+MSG_RQ_REVOKE_CANCEL
+Tilbagekald|Annuller
+; Revoke|Cancel
+MSG_RQ_JOIN_REQUESTS
+Anmodninger om at deltage
+; Join requests
+MSG_RQ_JOIN_CHOICES
+Vis|Acceptér alle|Afvis alle|Annuller
+; Show|Accept all|Decline all|Cancel
+MSG_RQ_ACCEPT_ALL_CANCEL
+Acceptér alle|Annuller
+; Accept all|Cancel
+MSG_RQ_DECLINE_ALL_CANCEL
+Afvis alle|Annuller
+; Decline all|Cancel
+MSG_RQ_RECENT_ACTIONS
+Seneste handlinger
+; Recent actions
+MSG_RQ_LOG_BUTTONS_MORE
+Ældre|Filtre...|Søg...|Luk
+; Older|Filters...|Search...|Close
+MSG_RQ_LOG_BUTTONS_START
+Nyeste|Filtre...|Søg...|Luk
+; Newest|Filters...|Search...|Close
+MSG_RQ_LOG_BUTTONS
+Filtre...|Søg...|Luk
+; Filters...|Search...|Close
+MSG_RQ_PRIVACY
+Privatliv
+; Privacy
+MSG_RQ_PRIVACY_BUTTONS
+Ændr...|Blokerede...|Websteder...|Luk
+; Change...|Blocked...|Websites...|Close
+MSG_RQ_EXCEPTIONS
+Undtagelser
+; Exceptions
+MSG_RQ_EXC_BUTTONS_ALL
+Tillad aldrig...|Fjern undtagelser|Færdig
+; Never allow...|Remove exceptions|Done
+MSG_RQ_EXC_BUTTONS_NOBODY
+Tillad...|Fjern undtagelser|Færdig
+; Allow...|Remove exceptions|Done
+MSG_RQ_EXC_BUTTONS
+Tillad...|Tillad aldrig...|Fjern undtagelser|Færdig
+; Allow...|Never allow...|Remove exceptions|Done
+MSG_RQ_BLOCKED
+Blokerede
+; Blocked
+MSG_RQ_UNBLOCK_CLOSE
+Fjern blokering...|Luk
+; Unblock...|Close
+MSG_RQ_WEBSITES
+Forbundne websteder
+; Connected websites
+MSG_RQ_WEBSITES_BUTTONS
+Log ud...|Log alle ud|Luk
+; Log out...|Log out all|Close
+MSG_RQ_LOG_OUT_ALL_CANCEL
+Log alle ud|Annuller
+; Log out all|Cancel
+MSG_RQ_SECURITY
+Sikkerhed
+; Security
+MSG_RQ_SECURITY_BUTTONS
+Adgangskode...|Kode...|Luk
+; Password...|Passcode...|Close
+MSG_RQ_PASSWORD
+Totrinsbekræftelse
+; Two-step verification
+MSG_RQ_SET_CANCEL
+Indstil...|Annuller
+; Set...|Cancel
+MSG_RQ_2FA_BUTTONS
+Ændr...|Gendannelses-e-mail...|Fjern...|Annuller
+; Change...|Recovery email...|Take away...|Cancel
+MSG_RQ_TAKE_AWAY_CANCEL
+Fjern|Annuller
+; Take away|Cancel
+MSG_RQ_PASSCODE
+Adgangskode ved start
+; Passcode
+MSG_RQ_PASSCODE_BUTTONS
+Ændr...|Fjern|Annuller
+; Change...|Take away|Cancel
+MSG_RQ_CHANGE_PICTURE_CLOSE
+Ændr...|Billede...|Luk
+; Change...|Picture...|Close
+MSG_RQ_LEFT_MIDDLE_RIGHT_CANCEL
+Venstre|Midten|Højre|Annuller
+; Left|Middle|Right|Cancel
+MSG_RQ_TOP_MIDDLE_BOTTOM_CANCEL
+Øverst|Midten|Nederst|Annuller
+; Top|Middle|Bottom|Cancel
+MSG_RQ_CHOOSE_SCREEN_FONT_CANCEL
+Vælg...|Skærmskrifttype|Annuller
+; Choose...|Screen font|Cancel
+MSG_RQ_CHOOSE_NONE_CANCEL
+Vælg...|Intet|Annuller
+; Choose...|None|Cancel
+MSG_RQ_WHO_REACTED
+Hvem har reageret
+; Who reacted
 MSG_ABOUT_TITLE
 Om Amigram
 ; About Amigram
@@ -2036,13 +2263,21 @@ MSG_W_BTN_FILE
 Fil
 ; File
 MSG_W_BLOCK_THIS_PERSON
-Bloker denne person på Telegram?\n\n
+Bloker denne person på Telegram?\n\
+\n
 MSG_W_BLOCKED_CANNOT_WRITE
-\n\nPersonen kan ikke længere skrive til dig og ser\nikke, når du er her, på alle dine enheder.\nChatten bliver i din liste.
+\n\
+\n\
+Personen kan ikke længere skrive til dig og ser\n\
+ikke, når du er her, på alle dine enheder.\n\
+Chatten bliver i din liste.
 MSG_W_ALREADY_BLOCKED
-Du har allerede blokeret denne person:\n\n
+Du har allerede blokeret denne person:\n\
+\n
 MSG_W_UNBLOCK_THEM
-\n\nFjern blokeringen?
+\n\
+\n\
+Fjern blokeringen?
 MSG_W_THE_BUTTON_OPENS_THIS_LINK
 Knappen åbner dette link:\n\
 \n
@@ -2105,6 +2340,964 @@ Lad %s også se dit telefonnummer?
 MSG_W_NEW_MESSAGES_RUN_S
 Nye beskeder kører\n\
 %s
+MSG_W_SEND_A_LOCATION
+Send en placering
+; Send a location
+MSG_W_LOCATION_PROMPT
+Breddegrad, længdegrad i grader (syd og vest under nul):
+; Latitude, longitude in degrees (south and west below zero):
+MSG_W_PLACE
+Sted
+; Place
+MSG_W_WHICH_MEMBERS_OF_S
+Hvilke medlemmer af %s?
+; Which members of %s?
+MSG_W_PART_OF_A_NAME_OR_USERNAME
+En del af et navn eller et brugernavn
+; Part of a name or a username
+MSG_W_NAME_FIELD
+Navn
+; Name
+MSG_W_FIND
+Søg
+; Find
+MSG_W_REMOVE_S_FROM_S
+Fjern %s fra %s?
+; Remove %s from %s?
+MSG_W_KEEP_S_OUT_OF_S
+Hvor længe holdes %s ude af %s?
+; For how long is %s kept out of %s?
+MSG_W_HOW_LONG_DO_THE_LIMITS
+Hvor længe gælder begrænsningerne for %s?
+; How long do the limits on %s last?
+MSG_W_MAKE_S_ADMIN_OF_S
+Gør %s til administrator af %s?
+; Make %s an admin of %s?
+MSG_W_TAKE_ADMIN_FROM_S
+Fjern administratorrettighederne fra %s?
+; Take the admin rights away from %s?
+MSG_W_RESTRICT
+Begræns
+; Restrict
+MSG_W_ADMIN_RIGHTS
+Administratorrettigheder
+; Admin rights
+MSG_W_WHAT_S_MAY_SEND
+Hvad %s må sende:
+; What %s may send:
+MSG_W_WHAT_S_MAY_DO
+Hvad %s må som administrator:
+; What %s may do as admin:
+MSG_W_SAVE
+Gem
+; Save
+MSG_W_R_TEXT
+Tekstbeskeder
+; Text messages
+MSG_W_R_PHOTOS
+Fotos
+; Photos
+MSG_W_R_VIDEOS
+Videoer
+; Videos
+MSG_W_R_FILES
+Filer
+; Files
+MSG_W_R_VOICE
+Talebeskeder og musik
+; Voice messages and music
+MSG_W_R_STICKERS
+Klistermærker og GIF'er
+; Stickers and GIFs
+MSG_W_R_POLLS
+Afstemninger
+; Polls
+MSG_W_R_LINKS
+Linkvisninger
+; Link previews
+MSG_W_A_INFO
+Ændre navn og billede
+; Change the name and picture
+MSG_W_A_POST
+Sende indlæg
+; Post messages
+MSG_W_A_EDIT
+Redigere andres beskeder
+; Edit others' messages
+MSG_W_A_DELETE
+Slette andres beskeder
+; Delete others' messages
+MSG_W_A_BAN
+Fjerne og begrænse medlemmer
+; Remove and restrict members
+MSG_W_A_INVITE
+Invitere folk
+; Invite people
+MSG_W_A_PIN
+Fastgøre beskeder
+; Pin messages
+MSG_W_A_TOPICS
+Administrere emner
+; Manage topics
+MSG_W_A_CALLS
+Administrere videochats
+; Manage video chats
+MSG_W_A_ANON
+Forblive anonym
+; Stay anonymous
+MSG_W_A_ADMINS
+Udnævne andre administratorer
+; Make other admins
+MSG_W_ADMIN_TITLE_INFO
+En titel ved siden af navnet (kan være tom)
+; A title beside the name (may stay empty)
+MSG_W_TITLE_FIELD
+Titel:
+; Title:
+MSG_W_CHANGE_WHAT_OF_S
+Hvad skal ændres i %s?
+; What to change in %s?
+MSG_W_PICTURE_OF_S
+Billedet af %s:
+; The picture of %s:
+MSG_W_CHAT_NAME
+Navn
+; Name
+MSG_W_A_NEW_NAME_FOR_S
+Et nyt navn til %s:
+; A new name for %s:
+MSG_W_CHAT_NAME_FIELD
+Navn
+; Name
+MSG_W_DESCRIPTION
+Beskrivelse
+; Description
+MSG_W_DESCRIPTION_INFO
+Hvad der står om den, højst 255 tegn (tom fjerner den):
+; What it says about itself, 255 letters at most (empty takes it away):
+MSG_W_DESCRIPTION_FIELD
+Tekst
+; Text
+MSG_W_A_PICTURE_FOR_S
+Et JPEG- eller PNG-billede til %s
+; A JPEG or PNG picture for %s
+MSG_W_SETTINGS_OF_S
+Indstillinger for %s:
+; Settings of %s:
+MSG_W_SET_PUBLIC_S
+Type: offentlig, t.me/%s
+; Type: public, t.me/%s
+MSG_W_SET_PRIVATE
+Type: privat
+; Type: private
+MSG_W_SET_PERMISSIONS_D_D
+Medlemmer må %d af %d ting
+; Members may do %d of %d things
+MSG_W_SET_SLOW_S
+Langsom tilstand: %s
+; Slow mode: %s
+MSG_W_SET_REACTIONS_S
+Reaktioner: %s
+; Reactions: %s
+MSG_W_SET_TTL_S
+Auto-sletning: %s
+; Auto-delete: %s
+MSG_W_SET_DISCUSSION_S
+Diskussion: %s
+; Discussion: %s
+MSG_W_SET_SIGNATURES_S
+Signaturer: %s
+; Signatures: %s
+MSG_W_V_OFF
+fra
+; off
+MSG_W_V_ON
+til
+; on
+MSG_W_V_ON_PROFILES
+til, med link til profilen
+; on, with a link to the profile
+MSG_W_V_ALL
+alle
+; all
+MSG_W_V_NONE
+ingen
+; none
+MSG_W_V_D_CHOSEN
+%d valgt
+; %d chosen
+MSG_W_V_NOT_KNOWN
+ukendt
+; not known
+MSG_W_V_NO_GROUP
+ingen gruppe
+; no group
+MSG_W_V_LU_S
+%lu s
+; %lu s
+MSG_W_V_LU_MIN
+%lu min
+; %lu min
+MSG_W_V_LU_H
+%lu t
+; %lu h
+MSG_W_V_LU_DAYS
+%lu dage
+; %lu days
+MSG_W_V_ONE_DAY
+1 dag
+; 1 day
+MSG_W_V_ONE_WEEK
+1 uge
+; 1 week
+MSG_W_V_ONE_MONTH
+1 måned
+; 1 month
+MSG_W_PUBLIC_LINK
+Offentligt link
+; Public link
+MSG_W_PUBLIC_LINK_INFO
+t.me/ og et navn på 5 til 32 bogstaver, cifre eller _ (tom: privat)
+; t.me/ and a name of 5 to 32 letters, digits or _ (empty: private)
+MSG_W_PUBLIC_LINK_FIELD
+t.me/
+; t.me/
+MSG_W_PERMISSIONS
+Tilladelser
+; Permissions
+MSG_W_WHAT_MEMBERS_OF_S_MAY
+Hvad medlemmerne af %s må:
+; What the members of %s may do:
+MSG_W_SLOW_MODE_OF_S
+Hvor ofte må hvert medlem af %s skrive?\n\
+Nu: %s
+MSG_W_AUTO_DELETE_OF_S
+Efter hvor lang tid slettes beskederne i %s for alle?\n\
+Nu: %s
+MSG_W_REACTIONS_OF_S
+Hvilke reaktioner må bruges i %s?\n\
+Nu: %s
+MSG_W_REACTIONS_ALLOWED_IN_S
+Tilladte reaktioner i %s:
+; Reactions allowed in %s:
+MSG_W_DISCUSSION
+Diskussionsgruppe
+; Discussion group
+MSG_W_DISCUSSION_OF_S
+Hvor kommentarerne til indlæggene i %s havner:
+; Where the comments on the posts of %s go:
+MSG_W_SIGNATURES
+Signaturer
+; Signatures
+MSG_W_SIGNATURES_OF_S
+Indlæggene i %s:
+; The posts of %s:
+MSG_W_SIGN_POSTS
+Med administratorens navn
+; Signed with the admin's name
+MSG_W_SIGN_PROFILES
+Med link til profilen
+; With a link to the profile
+MSG_W_INVITE_LINKS_OF_S
+Dine invitationslinks til %s:
+; Your invite links to %s:
+MSG_W_NO_INVITE_LINKS
+Ingen endnu.
+; None yet.
+MSG_W_AND_LU_MORE
+og %lu flere
+; and %lu more
+MSG_W_INV_PERMANENT
+permanent
+; permanent
+MSG_W_INV_JOINED_LU
+%lu er kommet ind
+; %lu joined
+MSG_W_INV_JOINED_LU_OF_LU
+%lu af %lu er kommet ind
+; %lu of %lu joined
+MSG_W_INV_UNTIL_S
+til %s
+; until %s
+MSG_W_INV_ASKS_FIRST
+spørger først
+; asks first
+MSG_W_INV_LU_ASKING
+%lu anmoder
+; %lu asking
+MSG_W_NEW_LINK_HOW_LONG_S
+Hvor længe virker det nye link til %s?
+; How long does the new link to %s work?
+MSG_W_NEW_LINK_WHO
+Kommer folk direkte ind med det, eller spørger de først en administrator?
+; Do people come straight in with it, or ask an admin first?
+MSG_W_NEW_LINK_LIMIT
+Hvor mange må komme ind med det?
+; How many people may come in with it?
+MSG_W_WHICH_LINK
+Hvilket link?
+; Which link?
+MSG_W_REVOKE_S
+Tilbagekald %s?\n\
+Ingen kan komme ind med det mere.
+MSG_W_JOIN_REQUESTS_OF_S
+Anmodningerne om at deltage i %s:
+; The requests to join %s:
+MSG_W_ACCEPT_ALL_S
+Lukke alle ind, der anmoder om at deltage i %s?
+; Let in everyone who asks to join %s?
+MSG_W_DECLINE_ALL_S
+Afvise alle, der anmoder om at deltage i %s?
+; Turn away everyone who asks to join %s?
+MSG_W_INVITE_LINK
+Invitationslink
+; Invite link
+MSG_W_COPY
+Kopiér
+; Copy
+MSG_W_CLOSE
+Luk
+; Close
+MSG_W_RECENT_ACTIONS_IN_S
+Seneste handlinger i %s
+; Recent actions in %s
+MSG_W_LOG_ONLY_SOME
+Kun de typer, der er valgt i Filtre.
+; Only the kinds chosen in Filters.
+MSG_W_LOG_LOOKING_FOR_S
+Søger efter: %s
+; Looking for: %s
+MSG_W_NO_RECENT_ACTIONS
+Ingen handlinger de sidste 48 timer.
+; No actions in the last 48 hours.
+MSG_W_NO_OLDER_ACTIONS
+Ingen ældre handlinger.
+; No older actions.
+MSG_W_LOG_UNREADABLE
+Længere fremme er en handling af en type, som denne version ikke kan vise.
+; Further on is an action of a kind this version cannot show.
+MSG_W_LOG_FILTERS
+Filtre
+; Filters
+MSG_W_LOG_SHOW_WHICH
+Hvilke handlinger skal vises:
+; Which actions to show:
+MSG_W_LOG_F_JOIN
+Folk, der er kommet eller gået
+; People who joined or left
+MSG_W_LOG_F_BANS
+Fjernede og begrænsede medlemmer
+; Removed and restricted members
+MSG_W_LOG_F_ADMINS
+Udnævnte og afsatte administratorer
+; Admins named and dismissed
+MSG_W_LOG_F_INFO
+Navn, billede, beskrivelse, link
+; Name, picture, description, link
+MSG_W_LOG_F_SETTINGS
+Indstillinger
+; Settings
+MSG_W_LOG_F_PINNED
+Fastgjorte beskeder
+; Pinned messages
+MSG_W_LOG_F_EDITED
+Redigerede beskeder
+; Edited messages
+MSG_W_LOG_F_DELETED
+Slettede beskeder
+; Deleted messages
+MSG_W_LOG_F_INVITES
+Invitationslinks
+; Invite links
+MSG_W_LOG_F_CALLS
+Opkald
+; Calls
+MSG_W_LOG_F_OTHER
+Sendte beskeder, emner, abonnementer
+; Messages sent, topics, subscriptions
+MSG_W_LOG_SEARCH
+Søg i handlingerne
+; Search the actions
+MSG_W_LOG_SEARCH_INFO
+Ord at søge efter (tom: alle handlinger):
+; Words to look for (none: every action):
+MSG_W_LOG_WORDS
+Ord
+; Words
+MSG_W_LOG_FIND
+Søg
+; Search
+MSG_W_E_TITLE_S
+ændrede navnet til \"%s\"
+; changed the name to "%s"
+MSG_W_E_ABOUT
+ændrede beskrivelsen
+; changed the description
+MSG_W_E_LINK_S
+satte det offentlige link t.me/%s
+; set the public link t.me/%s
+MSG_W_E_LINK_OFF
+fjernede det offentlige link
+; took the public link away
+MSG_W_E_LINKS
+ændrede de offentlige links
+; changed the public links
+MSG_W_E_PHOTO
+ændrede billedet
+; changed the picture
+MSG_W_E_PHOTO_OFF
+fjernede billedet
+; took the picture away
+MSG_W_E_INVITES_ON
+lod medlemmer tilføje folk
+; let members add people
+MSG_W_E_INVITES_OFF
+forbød medlemmer at tilføje folk
+; stopped members adding people
+MSG_W_E_SIGN_ON
+slog signaturer til
+; turned signatures on
+MSG_W_E_SIGN_OFF
+slog signaturer fra
+; turned signatures off
+MSG_W_E_PIN_S
+fastgjorde: %s
+; pinned: %s
+MSG_W_E_UNPIN_S
+frigjorde: %s
+; unpinned: %s
+MSG_W_E_EDIT_S
+redigerede en besked: %s
+; edited a message: %s
+MSG_W_E_DELETE_S
+slettede en besked: %s
+; deleted a message: %s
+MSG_W_E_JOINED
+kom ind
+; joined
+MSG_W_E_LEFT
+forlod gruppen
+; left
+MSG_W_E_ADDED_S
+tilføjede %s
+; added %s
+MSG_W_E_REMOVED_S
+fjernede %s
+; removed %s
+MSG_W_E_RESTRICTED_S
+begrænsede %s
+; restricted %s
+MSG_W_E_LET_BACK_S
+lukkede %s ind igen
+; let %s back in
+MSG_W_E_UNRESTRICTED_S
+ophævede begrænsningerne for %s
+; lifted the restrictions on %s
+MSG_W_E_PROMOTED_S
+gjorde %s til administrator
+; made %s an admin
+MSG_W_E_RIGHTS_S
+ændrede administratorrettighederne for %s
+; changed the admin rights of %s
+MSG_W_E_DISMISSED_S
+afsatte %s som administrator
+; dismissed %s as admin
+MSG_W_E_STICKERS
+ændrede klistermærkesættet
+; changed the sticker set
+MSG_W_E_HISTORY_HIDDEN
+skjulte historikken for nye medlemmer
+; hid the history from new members
+MSG_W_E_HISTORY_SHOWN
+viste historikken for nye medlemmer
+; showed the history to new members
+MSG_W_E_PERMISSIONS
+ændrede, hvad medlemmer må
+; changed what members may do
+MSG_W_E_POLL_S
+afsluttede en afstemning: %s
+; stopped a poll: %s
+MSG_W_E_DISCUSSION
+ændrede diskussionsgruppen
+; changed the discussion group
+MSG_W_E_LOCATION
+ændrede stedet
+; changed the location
+MSG_W_E_SLOW_S
+satte langsom tilstand til %s
+; set slow mode to %s
+MSG_W_E_SLOW_OFF
+slog langsom tilstand fra
+; turned slow mode off
+MSG_W_E_CALL_START
+startede et opkald
+; started a call
+MSG_W_E_CALL_END
+afsluttede opkaldet
+; ended the call
+MSG_W_E_CALL_MUTE_S
+slog lyden fra for %s i opkaldet
+; muted %s in the call
+MSG_W_E_CALL_UNMUTE_S
+slog lyden til for %s i opkaldet
+; unmuted %s in the call
+MSG_W_E_CALL_VOLUME_S
+ændrede lydstyrken for %s
+; changed the volume of %s
+MSG_W_E_CALL_SETTINGS
+ændrede opkaldsindstillingerne
+; changed the call settings
+MSG_W_E_JOINED_LINK
+kom ind med et invitationslink
+; joined with an invite link
+MSG_W_E_LINK_DELETED
+slettede et invitationslink
+; deleted an invite link
+MSG_W_E_LINK_REVOKED_S
+tilbagekaldte invitationslinket %s
+; revoked the invite link %s
+MSG_W_E_LINK_EDITED
+redigerede et invitationslink
+; edited an invite link
+MSG_W_E_JOINED_ACCEPTED_S
+kom ind, lukket ind af %s
+; joined, let in by %s
+MSG_W_E_TTL_S
+satte auto-sletning til %s
+; set auto-delete to %s
+MSG_W_E_TTL_OFF
+slog auto-sletning fra
+; turned auto-delete off
+MSG_W_E_NOFWD_ON
+stoppede videresendelse og gemning
+; stopped forwarding and saving
+MSG_W_E_NOFWD_OFF
+tillod videresendelse og gemning
+; allowed forwarding and saving
+MSG_W_E_SENT_S
+skrev: %s
+; wrote: %s
+MSG_W_E_REACTIONS
+ændrede de tilladte reaktioner
+; changed the reactions allowed
+MSG_W_E_FORUM_ON
+slog emner til
+; turned topics on
+MSG_W_E_FORUM_OFF
+slog emner fra
+; turned topics off
+MSG_W_E_TOPIC_NEW_S
+oprettede emnet \"%s\"
+; created the topic "%s"
+MSG_W_E_TOPIC_EDIT_S
+ændrede emnet \"%s\"
+; changed the topic "%s"
+MSG_W_E_TOPIC_DEL_S
+slettede emnet \"%s\"
+; deleted the topic "%s"
+MSG_W_E_TOPIC_PIN_S
+fastgjorde emnet \"%s\"
+; pinned the topic "%s"
+MSG_W_E_TOPIC_UNPIN
+frigjorde et emne
+; unpinned a topic
+MSG_W_E_ANTISPAM_ON
+slog spambeskyttelse til
+; turned anti-spam on
+MSG_W_E_ANTISPAM_OFF
+slog spambeskyttelse fra
+; turned anti-spam off
+MSG_W_E_COLOR
+ændrede farven
+; changed the colour
+MSG_W_E_WALLPAPER
+ændrede baggrunden
+; changed the background
+MSG_W_E_STATUS
+ændrede statussen
+; changed the status
+MSG_W_E_EMOJI_SET
+ændrede emoji-sættet
+; changed the emoji set
+MSG_W_E_SIGNPROF_ON
+slog profiler i signaturer til
+; turned profiles in signatures on
+MSG_W_E_SIGNPROF_OFF
+slog profiler i signaturer fra
+; turned profiles in signatures off
+MSG_W_E_SUB_S
+forlængede abonnementet for %s
+; extended the subscription of %s
+MSG_W_E_AUTOTR_ON
+slog automatisk oversættelse til
+; turned automatic translation on
+MSG_W_E_AUTOTR_OFF
+slog automatisk oversættelse fra
+; turned automatic translation off
+MSG_W_E_SOMEONE
+nogen
+; someone
+MSG_W_NEW_GROUP
+Ny gruppe
+; New group
+MSG_W_NEW_CHANNEL
+Ny kanal
+; New channel
+MSG_W_NEW_GROUP_INFO
+Navnet på den nye gruppe (du kan ændre det senere):
+; The name of the new group (you can change it later):
+MSG_W_NEW_CHANNEL_INFO
+Navnet på den nye kanal (du kan ændre det senere):
+; The name of the new channel (you can change it later):
+MSG_W_NEW_CHANNEL_ABOUT
+En beskrivelse, der vises for dem, der ser kanalen (kan være tom):
+; A description, shown to who looks at the channel (it may stay empty):
+MSG_W_ABOUT_FIELD
+Beskrivelse
+; Description
+MSG_W_MENU_PRIVACY
+Privatliv...
+; Privacy...
+MSG_W_PRIVACY_HEAD
+Hvem der må se eller gøre hvad:
+; Who may see or do what:
+MSG_W_PK_PHONE
+Telefonnummer
+; Phone number
+MSG_W_PK_FIND
+Hvem der finder mig via mit nummer
+; Who finds me by my number
+MSG_W_PK_SEEN
+Sidst set og online
+; Last seen and online
+MSG_W_PK_PHOTO
+Profilbillede
+; Profile photo
+MSG_W_PK_BIO
+Bio
+; Bio
+MSG_W_PK_BIRTHDAY
+Fødselsdag
+; Birthday
+MSG_W_PK_FORWARDS
+Videresendte beskeder
+; Forwarded messages
+MSG_W_PK_CALLS
+Opkald
+; Calls
+MSG_W_PK_P2P
+Peer-to-peer-opkald
+; Peer-to-peer calls
+MSG_W_PK_INVITES
+Invitationer til grupper
+; Invitations to groups
+MSG_W_PK_VOICE
+Talebeskeder
+; Voice messages
+MSG_W_PK_TTL
+Sletning af kontoen
+; Deleting the account
+MSG_W_PV_ALL
+Alle
+; Everybody
+MSG_W_PV_CONTACTS
+Mine kontakter
+; My contacts
+MSG_W_PV_NOBODY
+Ingen
+; Nobody
+MSG_W_PV_CLOSE
+Nære venner
+; Close friends
+MSG_W_PV_UNREAD
+ikke læst
+; not read
+MSG_W_PV_EXC_D_D
+ (-%d, +%d)
+;  (-%d, +%d)
+MSG_W_TTL_LINE_S
+Slet min konto, hvis jeg er væk i: %s
+; Delete my account if away for: %s
+MSG_W_V_LU_MONTHS
+%lu måneder
+; %lu months
+MSG_W_PRIVACY_WHICH
+Hvad skal ændres:
+; What to change:
+MSG_W_PRIVACY_WHO_S
+Hvem for \"%s\":
+; Who for "%s":
+MSG_W_TTL_WHICH
+Slet kontoen, hvis den ikke bruges i:
+; Delete the account if unused for:
+MSG_W_EXC_HEAD_S_S
+%s: %s
+; %s: %s
+MSG_W_EXC_ALWAYS
+Altid tilladt:
+; Always allowed:
+MSG_W_EXC_NEVER
+Aldrig tilladt:
+; Never allowed:
+MSG_W_EXC_NONE
+ingen
+; no one
+MSG_W_EXC_GROUPS_D
+og medlemmerne af %d grupper
+; and the members of %d groups
+MSG_W_BLOCKED_D
+Blokerede: %d
+; Blocked: %d
+MSG_W_BLOCKED_NONE
+Du har ikke blokeret nogen.
+; You have blocked no one.
+MSG_W_BLOCKED_FIRST_D
+De første %d:
+; The first %d:
+MSG_W_UNBLOCK_WHO
+Fjern blokeringen af:
+; Unblock whom:
+MSG_W_WEBSITES_HEAD
+Websteder, du har logget ind på med Telegram:
+; Websites you logged in to with Telegram:
+MSG_W_WEBSITES_NONE
+Intet websted bruger din Telegram-konto.
+; No website uses your Telegram account.
+MSG_W_WEBSITE_WHICH
+Log ud af hvilket:
+; Log out of which:
+MSG_W_WEBSITES_ALL_Q
+Log ud af alle websteder? De beder dig så logge ind igen.
+; Log out of every website? They will ask you to log in again.
+MSG_W_MENU_SECURITY
+Sikkerhed...
+; Security...
+MSG_W_2FA_ON
+Totrinsbekræftelse: til
+; Two-step verification: on
+MSG_W_2FA_OFF
+Totrinsbekræftelse: fra
+; Two-step verification: off
+MSG_W_2FA_UNREAD
+Totrinsbekræftelse: ikke læst
+; Two-step verification: not read
+MSG_W_2FA_HINT_S
+Hint: %s
+; Hint: %s
+MSG_W_2FA_RECOVERY_YES
+Gendannelses-e-mail: angivet
+; Recovery email: set
+MSG_W_2FA_RECOVERY_NO
+Gendannelses-e-mail: ingen
+; Recovery email: none
+MSG_W_2FA_EMAIL_WAITS_S
+En ny gendannelses-e-mail venter på sin kode: %s
+; A new recovery email waits for its code: %s
+MSG_W_2FA_RESET
+En nulstilling af adgangskoden er blevet bedt om.
+; A reset of the password was asked for.
+MSG_W_PASSCODE_ON
+Adgangskode ved start: til
+; Passcode at start: on
+MSG_W_PASSCODE_OFF
+Adgangskode ved start: fra
+; Passcode at start: off
+MSG_W_PASSCODE_NOTE
+Adgangskoden låser dette vindue; den krypterer ikke dine filer.
+; The passcode locks this window; it does not encrypt your files.
+MSG_W_2FA_ASK_SET
+Indstille en adgangskode, som Telegram spørger efter, når du logger ind på en ny enhed?
+; Set a password Telegram asks for when you log in on a new device?
+MSG_W_2FA_ASK_CHANGE
+Hvad skal ske med adgangskoden:
+; What to do with the password:
+MSG_W_2FA_CURRENT
+Din nuværende adgangskode:
+; Your current password:
+MSG_W_2FA_NEW
+Den nye adgangskode:
+; The new password:
+MSG_W_2FA_REPEAT
+Den samme adgangskode igen:
+; The same password again:
+MSG_W_2FA_HINT_ASK
+Et hint, der vises, når den spørges om (kan være tomt):
+; A hint, shown when it is asked for (may be empty):
+MSG_W_2FA_EMAIL_ASK
+En gendannelses-e-mail, så du kan komme ind igen, hvis du glemmer den (kan være tom):
+; A recovery email, to get back in if you forget it (may be empty):
+MSG_W_2FA_EMAIL_ONLY
+Gendannelses-e-mailen:
+; The recovery email:
+MSG_W_2FA_EMAIL_CODE
+Telegram har sendt en kode til den adresse: skriv den her.
+; Telegram mailed a code to that address: type it here.
+MSG_W_2FA_TAKE_AWAY_Q
+Fjerne adgangskoden? Login kræver så kun koden.
+; Take the password away? Logging in will then need only the code.
+MSG_W_FIELD_PASSWORD
+Adgangskode:
+; Password:
+MSG_W_FIELD_HINT
+Hint:
+; Hint:
+MSG_W_FIELD_EMAIL
+E-mail:
+; Email:
+MSG_W_FIELD_CODE
+Kode:
+; Code:
+MSG_W_FIELD_PASSCODE
+Adgangskode:
+; Passcode:
+MSG_W_OK_WORD
+OK
+; OK
+MSG_W_PASSCODE_ASK_SET
+Bede om en adgangskode, hver gang Amigram starter?
+; Ask for a passcode each time Amigram starts?
+MSG_W_PASSCODE_ASK_CHANGE
+Adgangskoden, Amigram beder om ved start:
+; The passcode Amigram asks for at start:
+MSG_W_PASSCODE_CURRENT
+Den nuværende adgangskode:
+; The current passcode:
+MSG_W_PASSCODE_NEW
+Den nye adgangskode:
+; The new passcode:
+MSG_W_PASSCODE_REPEAT
+Den samme adgangskode igen:
+; The same passcode again:
+MSG_W_UNLOCK_INFO
+Amigram er låst. Skriv adgangskoden:
+; Amigram is locked. Type the passcode:
+MSG_W_UNLOCK_WRONG
+Forkert adgangskode. Prøv igen:
+; Wrong passcode. Try again:
+MSG_W_UNLOCK_OPEN
+Åbn
+; Open
+MSG_W_PROFILE_MORE_S_S_S
+Brugernavn: %s\n\
+Fødselsdag: %s\n\
+Personlig kanal: %s
+MSG_W_PROFILE_NONE
+ingen
+; none
+MSG_W_PROFILE_UNREAD
+ikke læst
+; not read
+MSG_W_PROFILE_OTHER_CHANNEL
+en kanal, der ikke er på listen
+; a channel not in the list
+MSG_W_WHAT_TO_CHANGE
+Hvad skal ændres i din profil:
+; What to change in your profile:
+MSG_W_PF_NAME
+Navn
+; Name
+MSG_W_PF_BIO
+Bio
+; Bio
+MSG_W_PF_USERNAME
+Brugernavn
+; Username
+MSG_W_PF_BIRTHDAY
+Fødselsdag
+; Birthday
+MSG_W_PF_CHANNEL
+Personlig kanal
+; Personal channel
+MSG_W_PF_COLOR
+Navnefarve
+; Name colour
+MSG_W_USERNAME_INFO
+Andre finder dig som @navn: 5 til 32 bogstaver, cifre eller _. Tomt fjerner det.
+; Others find you as @name: 5 to 32 letters, digits or _. Empty takes it away.
+MSG_W_BIRTHDAY_INFO
+Dag/måned eller dag/måned/år (f.eks. 9/4/1987). Tom fjerner den.
+; Day/month, or day/month/year (e.g. 9/4/1987). Empty takes it away.
+MSG_W_BIRTHDAY_FIELD
+Dato
+; Date
+MSG_W_CHANNEL_INFO
+Kanalen, der vises på din profil: en af dine egne, offentlig.
+; The channel shown on your profile: one of yours, public.
+MSG_W_COLOR_INFO
+Farven på dit navn i grupper og svar:
+; The colour of your name in groups and replies:
+MSG_W_COL_RED
+Rød
+; Red
+MSG_W_COL_ORANGE
+Orange
+; Orange
+MSG_W_COL_VIOLET
+Violet
+; Violet
+MSG_W_COL_GREEN
+Grøn
+; Green
+MSG_W_COL_CYAN
+Cyan
+; Cyan
+MSG_W_COL_BLUE
+Blå
+; Blue
+MSG_W_COL_PINK
+Pink
+; Pink
+MSG_W_A_PICTURE_OF_YOU
+Et billede af dig
+; A picture of you
+MSG_W_CUT_SQUARE
+Billedet beskæres til et kvadrat. Hvilken del skal beholdes?
+; The picture is cut square. Which part to keep?
+MSG_W_FONT_FOR_AMIGRAM
+Skrifttype til liste og beskeder
+; Font for list and messages
+MSG_W_A_PICTURE_FOR_THE_CHATS
+Et billede bag beskederne
+; A picture behind the messages
+MSG_W_MENU_MEDIA
+Chattens medier...
+; Media of the chat...
+MSG_W_MENU_PINNED_LIST
+Fastgjorte beskeder
+; Pinned messages
+MSG_W_MEDIA_TITLE
+Chattens medier
+; Media of the chat
+MSG_W_MEDIA_INFO
+Hvad der skal listes, nyeste først
+; What to list, newest first
+MSG_W_KIND_PHOTOS
+Fotos
+; Photos
+MSG_W_KIND_VIDEOS
+Videoer
+; Videos
+MSG_W_KIND_FILES
+Filer
+; Files
+MSG_W_KIND_LINKS
+Links
+; Links
+MSG_W_KIND_VOICE
+Talebeskeder
+; Voice messages
+MSG_W_KIND_MUSIC
+Musik
+; Music
+MSG_W_KIND_GIFS
+GIF'er
+; GIFs
+MSG_W_CHOOSE
+Vælg
+; Choose
+MSG_W_MENU_CALLS
+Opkald
+; Calls
 MSG_G_CHOOSE_DESTINATION
 Vælg modtager...
 ; Choose destination...
@@ -2618,6 +3811,138 @@ Slettet konto
 MSG_G_OPEN_CHAT
 Åbn chat
 ; Open chat
+MSG_G_FOLDER_BAND
+Mappe: %s
+; Folder: %s
+MSG_G_ALL_CHATS
+Alle chats
+; All chats
+MSG_G_STICKER
+Klistermærke...
+; Sticker...
+MSG_G_GIF
+GIF...
+; GIF...
+MSG_G_LOCATION
+Placering...
+; Location...
+MSG_G_SEND_THIS_STICKER
+Send dette klistermærke
+; Send this sticker
+MSG_G_SEND_THIS_GIF
+Send denne GIF
+; Send this GIF
+MSG_G_STICKER_ITEM
+Klistermærke %d %s
+; Sticker %d %s
+MSG_G_GIF_ITEM
+GIF %d  %s
+; GIF %d  %s
+MSG_G_GIF_FROM_FILE
+Fra en fil...
+; From a file...
+MSG_G_MEMBERS
+Medlemmer...
+; Members...
+MSG_G_GROUPS_IN_COMMON
+Fælles grupper...
+; Groups in common...
+MSG_G_MEMBER_REMOVE
+Fjern...
+; Remove...
+MSG_G_MEMBER_BAN
+Hold ude i en periode...
+; Keep out for a time...
+MSG_G_MEMBER_RESTRICT
+Begræns...
+; Restrict...
+MSG_G_MEMBER_LET_BACK
+Luk ind igen
+; Let back in
+MSG_G_MEMBER_LIFT
+Ophæv begrænsninger
+; Lift restrictions
+MSG_G_MEMBER_MAKE_ADMIN
+Udnævn til administrator...
+; Make admin...
+MSG_G_MEMBER_ADMIN_RIGHTS
+Administratorrettigheder...
+; Admin rights...
+MSG_G_MEMBER_DISMISS
+Afsæt administrator...
+; Dismiss admin...
+MSG_G_EDIT_GROUP
+Redigér gruppe...
+; Edit group...
+MSG_G_EDIT_CHANNEL
+Redigér kanal...
+; Edit channel...
+MSG_ST_ASKING_WHETHER_YOU_MAY
+Spørger Telegram, om du må ændre det...
+; Asking Telegram whether you may change it...
+MSG_G_MEMBER_ACCEPT
+Acceptér
+; Accept
+MSG_G_MEMBER_DECLINE
+Afvis
+; Decline
+MSG_G_RECENT_ACTIONS
+Seneste handlinger...
+; Recent actions...
+MSG_G_ADD_MEMBERS
+Tilføj medlemmer...
+; Add members...
+MSG_G_ADD_TO_S
+Tilføj til %s
+; Add to %s
+MSG_G_ALLOW_S
+Tillad: %s
+; Allow: %s
+MSG_G_NEVER_S
+Aldrig: %s
+; Never: %s
+MSG_SET_LOOK
+Udseende
+; Look
+MSG_SET_SKIN
+Skin
+; Skin
+MSG_SET_FONT
+Skrifttype
+; Font
+MSG_SETV_SKIN_DARK
+Mørk
+; Dark
+MSG_SETV_SKIN_LIGHT
+Lys
+; Light
+MSG_SETV_SKIN_SCREEN
+Skærmfarver
+; Screen colours
+MSG_SETV_SCREEN_FONT
+Skærmskrifttype
+; Screen font
+MSG_SET_CHAT_BACKGROUND
+Chatbaggrund...
+; Chat background...
+MSG_SETV_NO_BACKGROUND
+(ingen)
+; (none)
+MSG_G_DICE
+Terning...
+; Dice...
+MSG_SET_MENU_KEYS
+Menutaster...
+; Menu keys...
+MSG_SETV_KEYS_STANDARD
+Standard
+; Standard
+MSG_SETV_KEYS_CHANGED
+%d ændret
+; %d changed
+MSG_G_WHO_REACTED
+Hvem har reageret...
+; Who reacted...
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -3311,6 +4636,51 @@ denne enhed
 MSG_S_LANGUAGE_CODE
 da
 ; en
+MSG_S_LBL_LOCATION_AT
+[Placering %s]
+; [Location %s]
+MSG_S_ROLE_OWNER
+ejer
+; owner
+MSG_S_ROLE_ADMIN
+administrator
+; admin
+MSG_S_ROLE_RESTRICTED
+begrænset
+; restricted
+MSG_S_ROLE_REMOVED
+fjernet
+; removed
+MSG_S_ROLE_REQUESTED
+anmoder om at deltage
+; asks to join
+MSG_S_LBL_DICE_D
+[%s: %lu]
+; [%s: %lu]
+MSG_S_LBL_CONTACT_S
+[Kontakt: %s, %s]
+; [Contact: %s, %s]
+MSG_S_DICE_NAME_DICE
+Terning
+; Dice
+MSG_S_DICE_NAME_DARTS
+Dart
+; Darts
+MSG_S_DICE_NAME_BASKET
+Basketball
+; Basketball
+MSG_S_DICE_NAME_FOOTBALL
+Fodbold
+; Football
+MSG_S_DICE_NAME_BOWLING
+Bowling
+; Bowling
+MSG_S_DICE_NAME_SLOT
+Spillemaskine
+; Slot machine
+MSG_S_REACTORS_LATEST
+De seneste %lu af %lu reaktioner.
+; The latest %lu of %lu reactions.
 MSG_T_CODE_IN_TELEGRAM
 Se efter koden i dine andre Telegram-apps (mobil/computer/web).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.
@@ -4433,6 +5803,89 @@ Ikke længere i dine kontakter.
 MSG_T_ONLY_A_PERSON_IN_CONTACTS
 Kun en person kan være i dine kontakter.
 ; Only a person can be in your contacts.
+MSG_T_HELP_FOLDERS
+  /folders       dine chatmapper; /folder n viser én
+;   /folders       your chat folders; /folder n shows one
+MSG_T_USE_FOLDER_N
+Brug /folder n, n som /folders nummererer dem
+; Use /folder n, with n as /folders numbers them
+MSG_T_COULD_NOT_READ_THE_FOLDERS
+Kunne ikke læse chatmapperne nu
+; Could not read the chat folders now
+MSG_T_NO_CHAT_FOLDERS
+Kontoen har ingen chatmapper.\n
+MSG_T_CHAT_FOLDERS
+Chatmapper:
+; Chat folders:
+MSG_T_FOLDER_N_SHOWS_ONE
+/folder n viser kun dens chats i /list.\n
+MSG_T_HELP_STICKER
+  /sticker [n]   dine klistermærker; /sticker n sender ét
+;   /sticker [n]   your stickers; /sticker n sends one
+MSG_T_HELP_GIF
+  /gif [n]       dine gemte GIF'er; /gif n sender én
+;   /gif [n]       your saved GIFs; /gif n sends one
+MSG_T_HELP_LOCATION
+  /location br, lg  sender et sted, fx 45.4642, 9.19
+;   /location lat, long  sends a place, as 45.4642, 9.19
+MSG_T_YOUR_STICKERS
+Dine klistermærker:
+; Your stickers:
+MSG_T_YOUR_GIFS
+Dine gemte GIF'er:
+; Your saved GIFs:
+MSG_T_STICKER_N_SENDS
+/sticker n sender ét til den åbne chat.\n
+MSG_T_GIF_N_SENDS
+/gif n sender én til den åbne chat.\n
+MSG_T_NO_STICKERS
+Ingen favorit- eller seneste klistermærker på kontoen.\n
+MSG_T_NO_GIFS
+Ingen gemte GIF'er på kontoen.\n
+MSG_T_COULD_NOT_READ_THE_LIST
+Kunne ikke læse listen nu
+; Could not read the list now
+MSG_T_USE_STICKER_N
+Brug /sticker n, n som /sticker nummererer dem
+; Use /sticker n, with n as /sticker numbers them
+MSG_T_USE_GIF_N
+Brug /gif n, n som /gif nummererer dem
+; Use /gif n, with n as /gif numbers them
+MSG_T_USE_LOCATION
+Brug /location breddegrad, længdegrad, fx /location 45.4642, 9.19
+; Use /location latitude, longitude, as /location 45.4642, 9.19
+MSG_T_SENT
+Sendt.
+; Sent.
+MSG_T_COULD_NOT_SEND_IT
+Kunne ikke sende nu
+; Could not send it now
+MSG_T_MEMBERS
+Medlemmer:\n
+MSG_T_GROUPS_IN_COMMON
+Fælles grupper:\n
+MSG_T_FIRST_MEMBERS
+(De første %lu af %lu: /members navn finder de andre.)\n
+MSG_T_NOBODY_THERE
+Ingen der.\n
+MSG_T_NO_GROUPS_IN_COMMON
+Ingen fælles grupper.\n
+MSG_T_ONLY_A_GROUP_HAS_MEMBERS
+Kun en gruppe eller en kanal har medlemmer at vise.
+; Only a group or a channel has members to list.
+MSG_T_ONLY_A_PERSON_HAS_COMMON
+Fælles grupper hører til en person: åbn først vedkommendes chat.
+; Groups in common are a person's: open their chat first.
+MSG_T_TELEGRAM_REFUSED_IT_S
+Telegram afviste det: %s\n
+MSG_T_HELP_MEMBERS
+  /members        hvem der er i denne gruppe: /members admins, removed eller et navn
+;   /members        who is in this group: /members admins, removed or a name
+MSG_T_HELP_COMMON
+  /common         de grupper, du deler med denne chats person
+;   /common         the groups you share with this chat's person
+MSG_T_ONLY_AN_ADMIN_SEES_THAT
+Det ser kun en administrator af gruppen.\n
 MSG_SET_LANGUAGE
 Sprog...
 ; Language...
@@ -4443,17 +5896,24 @@ MSG_RQ_LANGUAGE
 Sprog
 ; Language
 MSG_RQ_LANG_CHOOSE_IN_LOCALE
-Amigram taler det sprog, der er valgt i Locale-\nindstillingerne, og de beder om engelsk nu.\n\nVælg dit sprog der, og kom så tilbage hertil\nfor at hente oversættelsen.
-; Amigram speaks the language chosen in the Locale\npreferences, and they ask for English now.\n\nChoose your language there, then come back here\nto fetch its translation.
+Amigram taler det sprog, der er valgt i Locale-\n\
+indstillingerne, og de beder om engelsk nu.\n\
+\n\
+Vælg dit sprog der, og kom så tilbage hertil\n\
+for at hente oversættelsen.
 MSG_RQ_LANG_FETCH
-Hent oversættelsen til sproget i Locale-\nindstillingerne fra %s?\n\nDen lægges i Catalogs/ ved siden af Amigram og\nvises fra næste start.
-; Fetch the translation into the language of the\nLocale preferences from %s?\n\nIt goes in Catalogs/ next to Amigram and shows\nfrom the next start.
+Hent oversættelsen til sproget i Locale-\n\
+indstillingerne fra %s?\n\
+\n\
+Den lægges i Catalogs/ ved siden af Amigram og\n\
+vises fra næste start.
 MSG_ST_FETCHING_THE_TRANSLATION
 Henter oversættelsen...
 ; Fetching the translation...
 MSG_RQ_LANG_INSTALLED
-Oversættelsen til %s er installeret.\n\nAfslut og start Amigram igen for at se den.
-; The translation into %s is installed.\n\nQuit and start Amigram again to see it.
+Oversættelsen til %s er installeret.\n\
+\n\
+Afslut og start Amigram igen for at se den.
 MSG_ST_NO_TRANSLATION_INTO_YOUR_LANGUAGE
 Endnu ingen oversættelse til dit sprog
 ; No translation into your language yet
@@ -4493,144 +5953,6 @@ Tegnsæt: %s fra næste start
 MSG_ST_COULD_NOT_SAVE_CHARSET
 Kunne ikke gemme tegnsættet
 ; Could not save the character set
-MSG_G_FOLDER_BAND
-Mappe: %s
-; Folder: %s
-MSG_G_ALL_CHATS
-Alle chats
-; All chats
-MSG_MENU_FOLDER_NEXT
-Næste mappe
-; Next folder
-MSG_MENU_FOLDER_PREV
-Forrige mappe
-; Previous folder
-MSG_ST_NO_CHAT_FOLDERS
-Kontoen har ingen chatmapper
-; This account has no chat folders
-MSG_T_HELP_FOLDERS
-  /folders       dine chatmapper; /folder n viser én
-;   /folders       your chat folders; /folder n shows one
-MSG_T_USE_FOLDER_N
-Brug /folder n, n som /folders nummererer dem
-; Use /folder n, with n as /folders numbers them
-MSG_T_COULD_NOT_READ_THE_FOLDERS
-Kunne ikke læse chatmapperne nu
-; Could not read the chat folders now
-MSG_T_NO_CHAT_FOLDERS
-Kontoen har ingen chatmapper.\n
-; This account has no chat folders.\n
-MSG_T_CHAT_FOLDERS
-Chatmapper:
-; Chat folders:
-MSG_T_FOLDER_N_SHOWS_ONE
-/folder n viser kun dens chats i /list.\n
-; /folder n shows only its chats in /list.\n
-MSG_S_LBL_LOCATION_AT
-[Placering %s]
-; [Location %s]
-MSG_G_STICKER
-Klistermærke...
-; Sticker...
-MSG_G_GIF
-GIF...
-; GIF...
-MSG_G_LOCATION
-Placering...
-; Location...
-MSG_G_SEND_THIS_STICKER
-Send dette klistermærke
-; Send this sticker
-MSG_G_SEND_THIS_GIF
-Send denne GIF
-; Send this GIF
-MSG_G_STICKER_ITEM
-Klistermærke %d %s
-; Sticker %d %s
-MSG_G_GIF_ITEM
-GIF %d  %s
-; GIF %d  %s
-MSG_G_GIF_FROM_FILE
-Fra en fil...
-; From a file...
-MSG_ST_READING_STICKERS
-Læser dine klistermærker...
-; Reading your stickers...
-MSG_ST_READING_GIFS
-Læser dine GIF'er...
-; Reading your GIFs...
-MSG_ST_NO_STICKERS
-Kontoen har ingen seneste klistermærker
-; This account has no recent stickers
-MSG_ST_STICKER_SENT
-Klistermærke sendt
-; Sticker sent
-MSG_ST_GIF_SENT
-GIF sendt
-; GIF sent
-MSG_ST_LOCATION_SENT
-Placering sendt
-; Location sent
-MSG_ST_COULD_NOT_SEND_IT
-Kunne ikke sende nu
-; Could not send it now
-MSG_ST_WRITE_COORDINATES
-Skriv breddegrad, længdegrad: 45.46, 9.19
-; Write it as latitude, longitude: 45.46, 9.19
-MSG_W_SEND_A_LOCATION
-Send en placering
-; Send a location
-MSG_W_LOCATION_PROMPT
-Breddegrad, længdegrad i grader (syd og vest under nul):
-; Latitude, longitude in degrees (south and west below zero):
-MSG_W_PLACE
-Sted
-; Place
-MSG_T_HELP_STICKER
-  /sticker [n]   dine klistermærker; /sticker n sender ét
-;   /sticker [n]   your stickers; /sticker n sends one
-MSG_T_HELP_GIF
-  /gif [n]       dine gemte GIF'er; /gif n sender én
-;   /gif [n]       your saved GIFs; /gif n sends one
-MSG_T_HELP_LOCATION
-  /location br, lg  sender et sted, fx 45.4642, 9.19
-;   /location lat, long  sends a place, as 45.4642, 9.19
-MSG_T_YOUR_STICKERS
-Dine klistermærker:
-; Your stickers:
-MSG_T_YOUR_GIFS
-Dine gemte GIF'er:
-; Your saved GIFs:
-MSG_T_STICKER_N_SENDS
-/sticker n sender ét til den åbne chat.\n
-; /sticker n sends one to the open chat.\n
-MSG_T_GIF_N_SENDS
-/gif n sender én til den åbne chat.\n
-; /gif n sends one to the open chat.\n
-MSG_T_NO_STICKERS
-Ingen favorit- eller seneste klistermærker på kontoen.\n
-; No favourite or recent stickers on this account.\n
-MSG_T_NO_GIFS
-Ingen gemte GIF'er på kontoen.\n
-; No saved GIFs on this account.\n
-MSG_T_COULD_NOT_READ_THE_LIST
-Kunne ikke læse listen nu
-; Could not read the list now
-MSG_T_USE_STICKER_N
-Brug /sticker n, n som /sticker nummererer dem
-; Use /sticker n, with n as /sticker numbers them
-MSG_T_USE_GIF_N
-Brug /gif n, n som /gif nummererer dem
-; Use /gif n, with n as /gif numbers them
-MSG_T_USE_LOCATION
-Brug /location breddegrad, længdegrad, fx /location 45.4642, 9.19
-; Use /location latitude, longitude, as /location 45.4642, 9.19
-MSG_T_SENT
-Sendt.
-; Sent.
-MSG_T_COULD_NOT_SEND_IT
-Kunne ikke sende nu
-; Could not send it now
 MSG_ST_LIST_TOO_BIG
 Listen er for stor til denne maskine
 ; The list is too big for this machine
@@ -4640,3 +5962,464 @@ Listen er for stor til denne maskine.
 MSG_ST_LINK_RETRY
 Forbindelse tabt: prøver igen (ESC afbryder)
 ; Connection lost: retrying (ESC cancels)
+MSG_ST_READING_THE_MEMBERS
+Læser medlemmerne...
+; Reading the members...
+MSG_ST_NOBODY_THERE
+Ingen der
+; Nobody there
+MSG_ST_MEMBERS_CLICK_ONE
+Medlemmer: klik på et, ESC går tilbage
+; Members: click one, ESC goes back
+MSG_ST_FIRST_D_OF_LU_MEMBERS
+Første %d af %lu: klik, ESC tilbage
+; First %d of %lu members: click, ESC back
+MSG_ST_NO_GROUPS_IN_COMMON
+Ingen fælles grupper
+; No groups in common
+MSG_ST_GROUPS_IN_COMMON_CLICK_ONE
+Fælles grupper: klik på en, ESC tilbage
+; Groups in common: click one, ESC back
+MSG_ST_ONLY_AN_ADMIN_SEES_THAT
+Det ser kun en administrator af gruppen
+; Only an admin of the group sees that
+MSG_ST_S_IS_OUT
+%s er ude.
+; %s is out.
+MSG_ST_S_IS_RESTRICTED
+%s er nu begrænset.
+; %s has limits now.
+MSG_ST_S_MAY_COME_BACK
+%s må komme tilbage.
+; %s may come back.
+MSG_ST_S_HAS_NO_LIMITS
+%s har nu ingen begrænsninger.
+; %s has no limits now.
+MSG_ST_S_IS_AN_ADMIN
+%s er nu administrator.
+; %s is an admin.
+MSG_ST_S_IS_NO_ADMIN
+%s er ikke længere administrator.
+; %s is no admin now.
+MSG_ST_YOU_CANNOT_GIVE_THAT
+Du kan ikke give rettigheder, du ikke har.
+; You cannot give rights you have not.
+MSG_ST_CHANGING_THE_RIGHTS
+Ændrer rettighederne...
+; Changing the rights...
+MSG_ST_CHANGING_THE_NAME
+Ændrer navnet...
+; Changing the name...
+MSG_ST_NAME_CHANGED
+Navn ændret
+; Name changed
+MSG_ST_READING_THE_DESCRIPTION
+Læser beskrivelsen...
+; Reading the description...
+MSG_ST_CHANGING_THE_DESCRIPTION
+Ændrer beskrivelsen...
+; Changing the description...
+MSG_ST_DESCRIPTION_CHANGED
+Beskrivelse ændret
+; Description changed
+MSG_ST_DESCRIPTION_TAKEN_AWAY
+Beskrivelse fjernet
+; Description taken away
+MSG_ST_SENDING_THE_PICTURE
+Sender billedet...
+; Sending the picture...
+MSG_ST_PICTURE_CHANGED
+Billede ændret
+; Picture changed
+MSG_ST_TAKING_THE_PICTURE_AWAY
+Fjerner billedet...
+; Taking the picture away...
+MSG_ST_PICTURE_TAKEN_AWAY
+Billede fjernet
+; Picture taken away
+MSG_ST_NOTHING_CHANGED
+Intet ændret: det var allerede sådan
+; Nothing changed: it was already so
+MSG_ST_ONLY_AN_ADMIN_MAY_CHANGE
+Kun en administrator med den ret må ændre det
+; Only an admin with that right may change it
+MSG_ST_DESCRIPTION_TOO_LONG
+Beskrivelsen er for lang: højst 255 tegn
+; Description too long: 255 letters at most
+MSG_ST_PICTURE_TOO_BIG
+For stort et billede: højst 10 MiB
+; Too big for a picture: 10 MiB at most
+MSG_ST_NOT_A_PICTURE_S
+Ikke et billede, Telegram tager: %.40s
+; Not a picture Telegram takes: %.40s
+MSG_ST_PUTTING_THE_PICTURE_BACK
+Sætter det forrige billede tilbage...
+; Putting back the picture before...
+MSG_ST_PICTURE_PUT_BACK
+Det forrige billede er tilbage
+; The picture before is back
+MSG_ST_NO_PICTURE_BEFORE
+Intet billede før dette
+; No picture before this one
+MSG_ST_READING_THE_SETTINGS
+Læser indstillingerne...
+; Reading the settings...
+MSG_ST_CHANGING_THE_SETTING
+Ændrer indstillingen...
+; Changing the setting...
+MSG_ST_SETTING_CHANGED
+Indstilling ændret
+; Setting changed
+MSG_ST_LINK_TAKEN
+Linket er optaget eller ikke tilladt
+; That link is taken or not allowed
+MSG_ST_TOO_MANY_PUBLIC_LINKS
+Du har allerede for mange offentlige links
+; You already have too many public links
+MSG_ST_NO_GROUP_TO_LINK
+Ingen af dine grupper kan knyttes
+; No group of yours can be linked
+MSG_ST_PICK_ONE_REACTION
+Vælg mindst én reaktion
+; Pick at least one reaction
+MSG_ST_READING_INVITE_LINKS
+Læser invitationslinks...
+; Reading the invite links...
+MSG_ST_MAKING_THE_LINK
+Opretter linket...
+; Making the link...
+MSG_ST_LINK_REVOKED
+Link tilbagekaldt
+; Link revoked
+MSG_ST_LINK_COPIED
+Link kopieret
+; Link copied
+MSG_ST_READING_THE_REQUESTS
+Læser anmodningerne...
+; Reading the requests...
+MSG_ST_NO_JOIN_REQUESTS
+Ingen anmoder om at deltage
+; Nobody is asking to join
+MSG_ST_REQUESTS_CLICK_ONE
+Anmodninger: højreklik på en for at svare
+; Requests: right-click one to answer it
+MSG_ST_ALL_ACCEPTED
+Alle, der anmodede, er kommet ind
+; Everyone who asked is in
+MSG_ST_ALL_DECLINED
+Alle anmodninger afvist
+; All the requests turned away
+MSG_ST_S_IS_IN
+%s er kommet ind
+; %s is in
+MSG_ST_S_TURNED_AWAY
+%s afvist
+; %s turned away
+MSG_ST_READING_RECENT_ACTIONS
+Læser de seneste handlinger...
+; Reading the recent actions...
+MSG_ST_MAKING_THE_GROUP
+Opretter gruppen...
+; Making the group...
+MSG_ST_MAKING_THE_CHANNEL
+Opretter kanalen...
+; Making the channel...
+MSG_ST_ADD_TO_S_HOW
+%s: en kontakts menu > Tilføj; ESC slutter
+; %s: a contact's menu > Add; ESC ends
+MSG_ST_MADE_NOT_OPENED
+Oprettet: Genindlæs chatliste viser den.
+; Made: Reload chat list shows it.
+MSG_ST_TOO_MANY_GROUPS
+For mange grupper og kanaler til en ny
+; Too many groups and channels to make one
+MSG_ST_ADDING_S
+Tilføjer %s...
+; Adding %s...
+MSG_ST_S_ADDED
+%s tilføjet.
+; %s added.
+MSG_ST_S_PRIVACY_NO_ADD
+%s kan sjældent tilføjes: send et link
+; %s lets few add them: send a link
+MSG_ST_S_ALREADY_IN
+%s er allerede med.
+; %s is already in.
+MSG_ST_S_NOT_MUTUAL
+%s skal først have dig som kontakt.
+; %s must have you among their contacts first.
+MSG_ST_GROUP_FULL
+Gruppen er fuld.
+; The group is full.
+MSG_ST_TOO_MANY_ADDED
+Telegram siger: ikke flere nu, prøv senere
+; Telegram says: no more for now, try later
+MSG_ST_READING_PRIVACY
+Læser privatlivsindstillingerne...
+; Reading the privacy settings...
+MSG_ST_PICK_ALLOW
+En kontakts menu > Tillad; ESC slutter
+; A contact's menu > Allow; ESC ends
+MSG_ST_PICK_NEVER
+En kontakts menu > Aldrig; ESC slutter
+; A contact's menu > Never; ESC ends
+MSG_ST_PRIVACY_SAVED
+Privatliv gemt.
+; Privacy saved.
+MSG_ST_PRIVACY_S_SAVED
+%s: gemt.
+; %s: saved.
+MSG_ST_PRIVACY_FULL
+Ikke plads til flere undtagelser her.
+; No room for more exceptions here.
+MSG_ST_PRIVACY_PREMIUM
+Kun Telegram Premium kan ændre dette.
+; Only Telegram Premium may change this.
+MSG_ST_PRIVACY_TOO_MANY
+For mange undtagelser til at ændre her.
+; Too many exceptions to change here.
+MSG_ST_S_UNBLOCKED
+%s er ikke blokeret mere.
+; %s unblocked.
+MSG_ST_WEBSITE_ENDED
+Logget ud af webstedet.
+; Logged out of the website.
+MSG_ST_WEBSITES_ENDED
+Logget ud af alle websteder.
+; Logged out of every website.
+MSG_ST_2FA_DERIVING
+Laver nøglen: tager lang tid på en 68k
+; Making the key: on a 68k this takes long
+MSG_ST_2FA_MISMATCH
+Adgangskoderne er forskellige: intet ændret.
+; The two passwords differ: nothing changed.
+MSG_ST_2FA_WRONG
+Forkert adgangskode: intet ændret.
+; Wrong password: nothing changed.
+MSG_ST_2FA_SET
+Adgangskode indstillet.
+; Password set.
+MSG_ST_2FA_CHANGED
+Adgangskode ændret.
+; Password changed.
+MSG_ST_2FA_REMOVED
+Adgangskode fjernet.
+; Password taken away.
+MSG_ST_2FA_EMAIL_SET
+Gendannelses-e-mail indstillet.
+; Recovery email set.
+MSG_ST_2FA_EMAIL_LATER
+E-mailen venter på sin kode; se Sikkerhed.
+; The email waits for its code; see Security.
+MSG_ST_2FA_CODE_WRONG
+Forkert eller udløbet kode.
+; Wrong or expired code.
+MSG_ST_2FA_UNKNOWN
+Nyere Telegram-metode: opdatér Amigram.
+; Telegram uses a newer method: update Amigram.
+MSG_ST_PASSCODE_SET
+Adgangskode sat: Amigram spørger ved start.
+; Passcode set: Amigram asks for it at start.
+MSG_ST_PASSCODE_REMOVED
+Adgangskode fjernet.
+; Passcode taken away.
+MSG_ST_PASSCODE_WRONG
+Forkert adgangskode: intet ændret.
+; Wrong passcode: nothing changed.
+MSG_ST_PASSCODE_MISMATCH
+Adgangskoderne er forskellige: intet ændret.
+; The two passcodes differ: nothing changed.
+MSG_ST_PASSCODE_NOT_SAVED
+Kunne ikke skrive data/telegram-passcode.txt.
+; Could not write data/telegram-passcode.txt.
+MSG_ST_PREPARING_THE_PICTURE
+Gør billedet klar...
+; Preparing the picture...
+MSG_ST_NO_DATATYPE_READS_IT
+Ingen datatype kunne læse billedet
+; No datatype could read that picture
+MSG_ST_USERNAME_TAKEN
+Brugernavnet er optaget
+; That username is taken
+MSG_ST_USERNAME_INVALID
+Ikke et gyldigt brugernavn
+; Not a valid username
+MSG_ST_USERNAME_CHANGED
+Brugernavn ændret
+; Username changed
+MSG_ST_BIRTHDAY_CHANGED
+Fødselsdag ændret
+; Birthday changed
+MSG_ST_BIRTHDAY_INVALID
+Ikke en gyldig dato
+; Not a valid date
+MSG_ST_CHANNEL_CHANGED
+Personlig kanal ændret
+; Personal channel changed
+MSG_ST_COLOR_CHANGED
+Navnefarve ændret
+; Name colour changed
+MSG_ST_NO_CHANNEL_OF_YOURS
+Ingen af dine kanaler er på listen
+; No channel of yours in the list
+MSG_ST_NOT_ENOUGH_MEMORY
+Ikke nok hukommelse til det billede
+; Not enough memory for that picture
+MSG_ST_SKIN_NOT_READ_S
+Skin ikke forstået: %.24s
+; Skin not understood: %.24s
+MSG_ST_FONT_NOT_OPENED
+Skrifttypen kunne ikke åbnes
+; That font could not be opened
+MSG_ST_BACKGROUND_NOT_SHOWN
+Chatbaggrunden kunne ikke vises
+; The chat background could not be shown
+MSG_ST_TEXT_PUT_ASIDE
+Tekst lagt til side: Ctrl+S henter den
+; Text put aside: Ctrl+S brings it back
+MSG_ST_TEXT_BACK
+Den tekst, der var lagt til side, er tilbage
+; The text put aside is back
+MSG_ST_TEXTS_SWAPPED
+Tekst byttet med den, der var lagt til side
+; Text swapped with the one put aside
+MSG_ST_NOTHING_PUT_ASIDE
+Intet at lægge til side
+; Nothing to put aside
+MSG_ST_LISTING_S
+Viser: %.30s
+; Listing: %.30s
+MSG_ST_NONE_OF_THOSE
+Ingen i denne chat
+; None in this chat
+MSG_ST_NO_CALLS
+Ingen opkald
+; No calls
+MSG_W_DICE_TITLE
+Kast
+; Throw
+MSG_W_DICE_INFO
+Telegram kaster: alle ser det samme
+; Telegram throws it: everyone sees the same
+MSG_W_DICE_DICE
+Terning
+; Dice
+MSG_W_DICE_DARTS
+Dart
+; Darts
+MSG_W_DICE_BASKET
+Basketball
+; Basketball
+MSG_W_DICE_FOOTBALL
+Fodbold
+; Football
+MSG_W_DICE_BOWLING
+Bowling
+; Bowling
+MSG_W_DICE_SLOT
+Spillemaskine
+; Slot machine
+MSG_W_SEND_A_CONTACT
+Send en kontakt
+; Send a contact
+MSG_W_CONTACT_NAME_PROMPT
+Personens navn, for- og efternavn
+; The person's name, first and last
+MSG_W_CONTACT_PHONE_PROMPT
+Telefonnummer, med landekode
+; Their phone number, with the country code
+MSG_W_NAME
+Navn
+; Name
+MSG_W_NUMBER
+Nummer
+; Number
+MSG_ST_THROWN
+Kastet: resultatet står i chatten
+; Thrown: the result is in the chat
+MSG_ST_CONTACT_SENT
+Kontakt sendt
+; Contact sent
+MSG_ST_WRITE_A_PHONE
+Skriv nummeret med cifre, + først
+; Write the number in digits, + first
+MSG_W_MENU_GO_TO_DATE
+Gå til dato...
+; Go to date...
+MSG_W_CAL_TITLE
+Gå til dato
+; Go to date
+MSG_W_CAL_WEEKDAYS
+Ma Ti On To Fr Lø Sø
+; Mo Tu We Th Fr Sa Su
+MSG_W_MENU_SAVED_FROM
+Gemt efter oprindelse...
+; Saved by origin...
+MSG_W_SAVED_FROM_TITLE
+Gemt efter oprindelse
+; Saved by origin
+MSG_W_SAVED_FROM_INFO
+De chats, dine gemte beskeder kom fra, nyeste først:
+; The chats your saved messages came from, the newest first:
+MSG_ST_ONLY_IN_SAVED
+Åbn først Gemte beskeder
+; Open Saved Messages first
+MSG_ST_NOTHING_SAVED_FROM
+Intet gemt fra andre chats
+; Nothing saved from other chats
+MSG_W_BOT_MENU_TITLE
+Bot-kommandoer
+; Bot commands
+MSG_W_BOT_MENU_INFO
+Vælg en for at sende den til botten:
+; Pick one to send it to the bot:
+MSG_ST_BOT_NO_COMMANDS
+Denne bot har ingen kommandoer
+; This bot lists no commands
+MSG_RQ_MENU_KEYS
+Menutaster
+; Menu keys
+MSG_W_KEYS_WHICH_MENU
+Hvilken menu har punktet?
+; Which menu has the item?
+MSG_W_KEYS_WHICH_ITEM
+Hvilket punkt? Dets Amiga-tast står ved siden af.
+; Which item? Its Amiga key is beside it.
+MSG_W_KEYS_ASK
+Amiga-tasten til \"%s\": et bogstav, et ciffer eller et tegn. Tom for ingen, * for den oprindelige.
+; The Amiga key for "%s": a letter, a digit or a sign. Empty for none, * for the one it came with.
+MSG_W_KEYS_FIELD
+Tast
+; Key
+MSG_ST_KEYS_SAVED
+Menutaster gemt
+; Menu keys saved
+MSG_ST_KEYS_NOT_SAVED
+Kunne ikke gemme menutasterne
+; Could not save the menu keys
+MSG_ST_KEYS_NOT_A_KEY
+Ikke en tast: bogstav, ciffer eller tegn
+; Not a key: a letter, a digit or a sign
+MSG_ST_KEYS_TAKEN
+\"%s\" opgav Amiga+%s
+; "%s" gave up Amiga+%s
+MSG_UPDATE_RESTART_TEXT
+Amigram %s er installeret.\n\
+\n\
+Genstart Amigram nu for at bruge den?\n\
+Den gamle version gemmes som Amigram.old.
+MSG_UPDATE_RESTART_BUTTONS
+Genstart|Senere
+; Restart|Later
+MSG_ST_UPDATE_RESTART_FAILED
+Kunne ikke genstarte: start Amigram selv
+; Could not restart: start Amigram yourself
+MSG_RQ_RESTART_STILL_OPEN
+Den Amigram, der var før denne, er ikke lukket endnu.\n\
+Vente lidt længere på den?
+MSG_RQ_RESTART_WAIT_QUIT
+Vent|Afslut
+; Wait|Quit
+MSG_ST_ASKING_WHO_REACTED
+Spørger, hvem der har reageret...
+; Asking who reacted...

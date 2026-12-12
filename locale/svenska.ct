@@ -1,4 +1,4 @@
-## version $VER: amigram.catalog 0.8 (08.12.2026)
+## version $VER: amigram.catalog 0.9 (12.12.2026)
 ## language svenska
 ## codeset 4
 ; Amigram på svenska. Varje text behåller engelskans %s, %lu, %d, i
@@ -79,6 +79,18 @@ Kontakter...
 MSG_MENU_PROFILE
 Min profil...
 ; My profile...
+MSG_MENU_FOLDER_NEXT
+Nästa mapp
+; Next folder
+MSG_MENU_FOLDER_PREV
+Föregående mapp
+; Previous folder
+MSG_MENU_NEW_GROUP
+Ny grupp...
+; New group...
+MSG_MENU_NEW_CHANNEL
+Ny kanal...
+; New channel...
 MSG_QR_STEP1
 1. Öppna Telegram i telefonen
 ; 1. Open Telegram on your phone
@@ -1564,6 +1576,33 @@ Uppdateringar installeras själva, om signerade
 MSG_ST_UPDATES_ARE_OFFERED_FIRST
 Uppdateringar erbjuds innan de installeras
 ; Updates are offered before they install
+MSG_ST_NO_CHAT_FOLDERS
+Kontot har inga chattmappar
+; This account has no chat folders
+MSG_ST_READING_STICKERS
+Läser dina klistermärken...
+; Reading your stickers...
+MSG_ST_READING_GIFS
+Läser dina GIF:ar...
+; Reading your GIFs...
+MSG_ST_NO_STICKERS
+Kontot har inga senaste klistermärken
+; This account has no recent stickers
+MSG_ST_STICKER_SENT
+Klistermärke skickat
+; Sticker sent
+MSG_ST_GIF_SENT
+GIF skickad
+; GIF sent
+MSG_ST_LOCATION_SENT
+Plats skickad
+; Location sent
+MSG_ST_COULD_NOT_SEND_IT
+Kunde inte skicka nu
+; Could not send it now
+MSG_ST_WRITE_COORDINATES
+Skriv latitud, longitud: 45.46, 9.19
+; Write it as latitude, longitude: 45.46, 9.19
 MSG_RQ_OK
 OK
 ; OK
@@ -1805,6 +1844,189 @@ Skript för nya meddelanden
 MSG_RQ_CHOOSE_ANOTHER_NONE_CANCEL
 Välj ett annat...|Inget|Avbryt
 ; Choose another...|None|Cancel
+MSG_RQ_MEMBERS
+Medlemmar
+; Members
+MSG_RQ_ALL_ADMINS_REMOVED_FIND_CANCEL
+Alla|Admins|Borttagna|Sök...|Avbryt
+; All|Admins|Removed|Find...|Cancel
+MSG_RQ_DAY_WEEK_MONTH_CANCEL
+En dag|En vecka|En månad|Avbryt
+; A day|A week|A month|Cancel
+MSG_RQ_DAY_WEEK_EVER_CANCEL
+En dag|En vecka|För alltid|Avbryt
+; A day|A week|For ever|Cancel
+MSG_RQ_MAKE_ADMIN_CANCEL
+Utse|Avbryt
+; Make admin|Cancel
+MSG_RQ_DISMISS_CANCEL
+Avsätt|Avbryt
+; Dismiss|Cancel
+MSG_RQ_EDIT_GROUP
+Redigera grupp
+; Edit group
+MSG_RQ_EDIT_CHANNEL
+Redigera kanal
+; Edit channel
+MSG_RQ_EDIT_GROUP_BUTTONS
+Namn|Beskrivning|Bild|Inställningar...|Inbjudningar...|Avbryt
+; Name|Description|Picture|Settings...|Invites...|Cancel
+MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL
+Ny bild...|Den förra|Ta bort|Avbryt
+; New picture...|The one before|Take it away|Cancel
+MSG_RQ_GROUP_SETTINGS
+Gruppinställningar
+; Group settings
+MSG_RQ_CHANNEL_SETTINGS
+Kanalinställningar
+; Channel settings
+MSG_RQ_SET_SUPERGROUP
+Länk|Behörigheter|Långsamt läge|Reaktioner|Autoradering|Klar
+; Link|Permissions|Slow mode|Reactions|Auto-delete|Done
+MSG_RQ_SET_BASIC_GROUP
+Behörigheter|Reaktioner|Autoradering|Klar
+; Permissions|Reactions|Auto-delete|Done
+MSG_RQ_SET_CHANNEL
+Länk|Reaktioner|Autoradering|Diskussion|Signaturer|Klar
+; Link|Reactions|Auto-delete|Discussion|Signatures|Done
+MSG_RQ_SLOW_MODE
+Långsamt läge
+; Slow mode
+MSG_RQ_SLOW_MODE_CHOICES
+Av|10 s|30 s|1 min|5 min|15 min|1 h|Avbryt
+; Off|10 s|30 s|1 min|5 min|15 min|1 h|Cancel
+MSG_RQ_AUTO_DELETE
+Autoradering
+; Auto-delete
+MSG_RQ_AUTO_DELETE_CHOICES
+Av|1 dag|1 vecka|1 månad|Avbryt
+; Off|1 day|1 week|1 month|Cancel
+MSG_RQ_REACTIONS
+Reaktioner
+; Reactions
+MSG_RQ_REACTIONS_CHOICES
+Alla|Några...|Inga|Avbryt
+; All|Some...|None|Cancel
+MSG_RQ_INVITE_LINKS
+Inbjudningslänkar
+; Invite links
+MSG_RQ_INVITES_BUTTONS
+Ny...|Visa...|Återkalla...|Förfrågningar...|Klar
+; New...|Show...|Revoke...|Requests...|Done
+MSG_RQ_INVITES_BUTTONS_NONE
+Ny...|Förfrågningar...|Klar
+; New...|Requests...|Done
+MSG_RQ_INVITE_EXPIRY_CHOICES
+Alltid|1 dag|1 vecka|1 månad|Avbryt
+; Always|1 day|1 week|1 month|Cancel
+MSG_RQ_INVITE_WHO_CHOICES
+Direkt in|Fråga först|Avbryt
+; Straight in|Ask first|Cancel
+MSG_RQ_INVITE_LIMIT_CHOICES
+Ingen gräns|1|10|100|Avbryt
+; No limit|1|10|100|Cancel
+MSG_RQ_REVOKE_CANCEL
+Återkalla|Avbryt
+; Revoke|Cancel
+MSG_RQ_JOIN_REQUESTS
+Förfrågningar om att gå med
+; Join requests
+MSG_RQ_JOIN_CHOICES
+Visa|Godkänn alla|Avslå alla|Avbryt
+; Show|Accept all|Decline all|Cancel
+MSG_RQ_ACCEPT_ALL_CANCEL
+Godkänn alla|Avbryt
+; Accept all|Cancel
+MSG_RQ_DECLINE_ALL_CANCEL
+Avslå alla|Avbryt
+; Decline all|Cancel
+MSG_RQ_RECENT_ACTIONS
+Senaste åtgärder
+; Recent actions
+MSG_RQ_LOG_BUTTONS_MORE
+Äldre|Filter...|Sök...|Stäng
+; Older|Filters...|Search...|Close
+MSG_RQ_LOG_BUTTONS_START
+Nyaste|Filter...|Sök...|Stäng
+; Newest|Filters...|Search...|Close
+MSG_RQ_LOG_BUTTONS
+Filter...|Sök...|Stäng
+; Filters...|Search...|Close
+MSG_RQ_PRIVACY
+Integritet
+; Privacy
+MSG_RQ_PRIVACY_BUTTONS
+Ändra...|Blockerade...|Webbplatser...|Stäng
+; Change...|Blocked...|Websites...|Close
+MSG_RQ_EXCEPTIONS
+Undantag
+; Exceptions
+MSG_RQ_EXC_BUTTONS_ALL
+Tillåt aldrig...|Ta bort undantag|Klar
+; Never allow...|Remove exceptions|Done
+MSG_RQ_EXC_BUTTONS_NOBODY
+Tillåt...|Ta bort undantag|Klar
+; Allow...|Remove exceptions|Done
+MSG_RQ_EXC_BUTTONS
+Tillåt...|Tillåt aldrig...|Ta bort undantag|Klar
+; Allow...|Never allow...|Remove exceptions|Done
+MSG_RQ_BLOCKED
+Blockerade
+; Blocked
+MSG_RQ_UNBLOCK_CLOSE
+Avblockera...|Stäng
+; Unblock...|Close
+MSG_RQ_WEBSITES
+Anslutna webbplatser
+; Connected websites
+MSG_RQ_WEBSITES_BUTTONS
+Logga ut...|Logga ut alla|Stäng
+; Log out...|Log out all|Close
+MSG_RQ_LOG_OUT_ALL_CANCEL
+Logga ut alla|Avbryt
+; Log out all|Cancel
+MSG_RQ_SECURITY
+Säkerhet
+; Security
+MSG_RQ_SECURITY_BUTTONS
+Lösenord...|Lösenkod...|Stäng
+; Password...|Passcode...|Close
+MSG_RQ_PASSWORD
+Tvåstegsverifiering
+; Two-step verification
+MSG_RQ_SET_CANCEL
+Ställ in...|Avbryt
+; Set...|Cancel
+MSG_RQ_2FA_BUTTONS
+Ändra...|E-post för återställning...|Ta bort...|Avbryt
+; Change...|Recovery email...|Take away...|Cancel
+MSG_RQ_TAKE_AWAY_CANCEL
+Ta bort|Avbryt
+; Take away|Cancel
+MSG_RQ_PASSCODE
+Lösenkod
+; Passcode
+MSG_RQ_PASSCODE_BUTTONS
+Ändra...|Ta bort|Avbryt
+; Change...|Take away|Cancel
+MSG_RQ_CHANGE_PICTURE_CLOSE
+Ändra...|Bild...|Stäng
+; Change...|Picture...|Close
+MSG_RQ_LEFT_MIDDLE_RIGHT_CANCEL
+Vänster|Mitten|Höger|Avbryt
+; Left|Middle|Right|Cancel
+MSG_RQ_TOP_MIDDLE_BOTTOM_CANCEL
+Överkant|Mitten|Nederkant|Avbryt
+; Top|Middle|Bottom|Cancel
+MSG_RQ_CHOOSE_SCREEN_FONT_CANCEL
+Välj...|Skärmtypsnitt|Avbryt
+; Choose...|Screen font|Cancel
+MSG_RQ_CHOOSE_NONE_CANCEL
+Välj...|Ingen|Avbryt
+; Choose...|None|Cancel
+MSG_RQ_WHO_REACTED
+Vem som reagerade
+; Who reacted
 MSG_ABOUT_TITLE
 Om Amigram
 ; About Amigram
@@ -2043,23 +2265,19 @@ Fil
 MSG_W_BLOCK_THIS_PERSON
 Blockera den här personen i Telegram?\n\
 \n
-; Block this person on Telegram?\n\n
 MSG_W_BLOCKED_CANNOT_WRITE
 \n\
 \n\
 Den kan inte längre skriva till dig och ser\n\
 inte när du är här, på alla dina enheter.\n\
 Chatten finns kvar i din lista.
-; \n\nThey can no longer write to you and do not\nsee when you are here, on all your devices.\nThe chat stays in your list.
 MSG_W_ALREADY_BLOCKED
 Du har redan blockerat den här personen:\n\
 \n
-; You have already blocked this person:\n\n
 MSG_W_UNBLOCK_THEM
 \n\
 \n\
 Avblockera?
-; \n\nUnblock them?
 MSG_W_THE_BUTTON_OPENS_THIS_LINK
 Knappen öppnar den här länken:\n\
 \n
@@ -2122,6 +2340,964 @@ Låta %s se ditt telefonnummer också?
 MSG_W_NEW_MESSAGES_RUN_S
 Nya meddelanden kör\n\
 %s
+MSG_W_SEND_A_LOCATION
+Skicka en plats
+; Send a location
+MSG_W_LOCATION_PROMPT
+Latitud, longitud i grader (syd och väst under noll):
+; Latitude, longitude in degrees (south and west below zero):
+MSG_W_PLACE
+Plats
+; Place
+MSG_W_WHICH_MEMBERS_OF_S
+Vilka medlemmar i %s?
+; Which members of %s?
+MSG_W_PART_OF_A_NAME_OR_USERNAME
+En del av ett namn eller ett användarnamn
+; Part of a name or a username
+MSG_W_NAME_FIELD
+Namn
+; Name
+MSG_W_FIND
+Sök
+; Find
+MSG_W_REMOVE_S_FROM_S
+Ta bort %s från %s?
+; Remove %s from %s?
+MSG_W_KEEP_S_OUT_OF_S
+Hur länge ska %s hållas ute från %s?
+; For how long is %s kept out of %s?
+MSG_W_HOW_LONG_DO_THE_LIMITS
+Hur länge gäller begränsningarna för %s?
+; How long do the limits on %s last?
+MSG_W_MAKE_S_ADMIN_OF_S
+Utse %s till admin i %s?
+; Make %s an admin of %s?
+MSG_W_TAKE_ADMIN_FROM_S
+Ta bort adminrättigheterna från %s?
+; Take the admin rights away from %s?
+MSG_W_RESTRICT
+Begränsa
+; Restrict
+MSG_W_ADMIN_RIGHTS
+Adminrättigheter
+; Admin rights
+MSG_W_WHAT_S_MAY_SEND
+Vad %s får skicka:
+; What %s may send:
+MSG_W_WHAT_S_MAY_DO
+Vad %s får göra som admin:
+; What %s may do as admin:
+MSG_W_SAVE
+Spara
+; Save
+MSG_W_R_TEXT
+Textmeddelanden
+; Text messages
+MSG_W_R_PHOTOS
+Foton
+; Photos
+MSG_W_R_VIDEOS
+Videor
+; Videos
+MSG_W_R_FILES
+Filer
+; Files
+MSG_W_R_VOICE
+Röstmeddelanden och musik
+; Voice messages and music
+MSG_W_R_STICKERS
+Klistermärken och GIF:ar
+; Stickers and GIFs
+MSG_W_R_POLLS
+Omröstningar
+; Polls
+MSG_W_R_LINKS
+Länkförhandsvisningar
+; Link previews
+MSG_W_A_INFO
+Ändra namn och bild
+; Change the name and picture
+MSG_W_A_POST
+Publicera meddelanden
+; Post messages
+MSG_W_A_EDIT
+Redigera andras meddelanden
+; Edit others' messages
+MSG_W_A_DELETE
+Radera andras meddelanden
+; Delete others' messages
+MSG_W_A_BAN
+Ta bort och begränsa medlemmar
+; Remove and restrict members
+MSG_W_A_INVITE
+Bjuda in personer
+; Invite people
+MSG_W_A_PIN
+Fästa meddelanden
+; Pin messages
+MSG_W_A_TOPICS
+Hantera ämnen
+; Manage topics
+MSG_W_A_CALLS
+Hantera videochattar
+; Manage video chats
+MSG_W_A_ANON
+Vara anonym
+; Stay anonymous
+MSG_W_A_ADMINS
+Utse andra admins
+; Make other admins
+MSG_W_ADMIN_TITLE_INFO
+En titel vid namnet (kan lämnas tom)
+; A title beside the name (may stay empty)
+MSG_W_TITLE_FIELD
+Titel:
+; Title:
+MSG_W_CHANGE_WHAT_OF_S
+Vad ska ändras i %s?
+; What to change in %s?
+MSG_W_PICTURE_OF_S
+Bilden för %s:
+; The picture of %s:
+MSG_W_CHAT_NAME
+Namn
+; Name
+MSG_W_A_NEW_NAME_FOR_S
+Ett nytt namn för %s:
+; A new name for %s:
+MSG_W_CHAT_NAME_FIELD
+Namn
+; Name
+MSG_W_DESCRIPTION
+Beskrivning
+; Description
+MSG_W_DESCRIPTION_INFO
+Vad den säger om sig själv, högst 255 tecken (tom tar bort den):
+; What it says about itself, 255 letters at most (empty takes it away):
+MSG_W_DESCRIPTION_FIELD
+Text
+; Text
+MSG_W_A_PICTURE_FOR_S
+En JPEG- eller PNG-bild för %s
+; A JPEG or PNG picture for %s
+MSG_W_SETTINGS_OF_S
+Inställningar för %s:
+; Settings of %s:
+MSG_W_SET_PUBLIC_S
+Typ: offentlig, t.me/%s
+; Type: public, t.me/%s
+MSG_W_SET_PRIVATE
+Typ: privat
+; Type: private
+MSG_W_SET_PERMISSIONS_D_D
+Medlemmar får göra %d av %d saker
+; Members may do %d of %d things
+MSG_W_SET_SLOW_S
+Långsamt läge: %s
+; Slow mode: %s
+MSG_W_SET_REACTIONS_S
+Reaktioner: %s
+; Reactions: %s
+MSG_W_SET_TTL_S
+Autoradering: %s
+; Auto-delete: %s
+MSG_W_SET_DISCUSSION_S
+Diskussion: %s
+; Discussion: %s
+MSG_W_SET_SIGNATURES_S
+Signaturer: %s
+; Signatures: %s
+MSG_W_V_OFF
+av
+; off
+MSG_W_V_ON
+på
+; on
+MSG_W_V_ON_PROFILES
+på, med länk till profilen
+; on, with a link to the profile
+MSG_W_V_ALL
+alla
+; all
+MSG_W_V_NONE
+inga
+; none
+MSG_W_V_D_CHOSEN
+%d valda
+; %d chosen
+MSG_W_V_NOT_KNOWN
+okänt
+; not known
+MSG_W_V_NO_GROUP
+ingen grupp
+; no group
+MSG_W_V_LU_S
+%lu s
+; %lu s
+MSG_W_V_LU_MIN
+%lu min
+; %lu min
+MSG_W_V_LU_H
+%lu h
+; %lu h
+MSG_W_V_LU_DAYS
+%lu dagar
+; %lu days
+MSG_W_V_ONE_DAY
+1 dag
+; 1 day
+MSG_W_V_ONE_WEEK
+1 vecka
+; 1 week
+MSG_W_V_ONE_MONTH
+1 månad
+; 1 month
+MSG_W_PUBLIC_LINK
+Offentlig länk
+; Public link
+MSG_W_PUBLIC_LINK_INFO
+t.me/ och ett namn på 5 till 32 bokstäver, siffror eller _ (tomt: privat)
+; t.me/ and a name of 5 to 32 letters, digits or _ (empty: private)
+MSG_W_PUBLIC_LINK_FIELD
+t.me/
+; t.me/
+MSG_W_PERMISSIONS
+Behörigheter
+; Permissions
+MSG_W_WHAT_MEMBERS_OF_S_MAY
+Vad medlemmarna i %s får göra:
+; What the members of %s may do:
+MSG_W_SLOW_MODE_OF_S
+Hur ofta får varje medlem i %s skriva?\n\
+Nu: %s
+MSG_W_AUTO_DELETE_OF_S
+Efter hur lång tid raderas meddelandena i %s för alla?\n\
+Nu: %s
+MSG_W_REACTIONS_OF_S
+Vilka reaktioner får användas i %s?\n\
+Nu: %s
+MSG_W_REACTIONS_ALLOWED_IN_S
+Tillåtna reaktioner i %s:
+; Reactions allowed in %s:
+MSG_W_DISCUSSION
+Diskussionsgrupp
+; Discussion group
+MSG_W_DISCUSSION_OF_S
+Vart kommentarerna på inläggen i %s går:
+; Where the comments on the posts of %s go:
+MSG_W_SIGNATURES
+Signaturer
+; Signatures
+MSG_W_SIGNATURES_OF_S
+Inläggen i %s:
+; The posts of %s:
+MSG_W_SIGN_POSTS
+Signerade med adminens namn
+; Signed with the admin's name
+MSG_W_SIGN_PROFILES
+Med länk till profilen
+; With a link to the profile
+MSG_W_INVITE_LINKS_OF_S
+Dina inbjudningslänkar till %s:
+; Your invite links to %s:
+MSG_W_NO_INVITE_LINKS
+Inga ännu.
+; None yet.
+MSG_W_AND_LU_MORE
+och %lu till
+; and %lu more
+MSG_W_INV_PERMANENT
+permanent
+; permanent
+MSG_W_INV_JOINED_LU
+%lu har gått med
+; %lu joined
+MSG_W_INV_JOINED_LU_OF_LU
+%lu av %lu har gått med
+; %lu of %lu joined
+MSG_W_INV_UNTIL_S
+till %s
+; until %s
+MSG_W_INV_ASKS_FIRST
+frågar först
+; asks first
+MSG_W_INV_LU_ASKING
+%lu frågar
+; %lu asking
+MSG_W_NEW_LINK_HOW_LONG_S
+Hur länge fungerar den nya länken till %s?
+; How long does the new link to %s work?
+MSG_W_NEW_LINK_WHO
+Kommer folk in direkt med den, eller frågar de en admin först?
+; Do people come straight in with it, or ask an admin first?
+MSG_W_NEW_LINK_LIMIT
+Hur många får komma in med den?
+; How many people may come in with it?
+MSG_W_WHICH_LINK
+Vilken länk?
+; Which link?
+MSG_W_REVOKE_S
+Återkalla %s?\n\
+Ingen kan komma in med den längre.
+MSG_W_JOIN_REQUESTS_OF_S
+Förfrågningarna om att gå med i %s:
+; The requests to join %s:
+MSG_W_ACCEPT_ALL_S
+Släppa in alla som ber att få gå med i %s?
+; Let in everyone who asks to join %s?
+MSG_W_DECLINE_ALL_S
+Avvisa alla som ber att få gå med i %s?
+; Turn away everyone who asks to join %s?
+MSG_W_INVITE_LINK
+Inbjudningslänk
+; Invite link
+MSG_W_COPY
+Kopiera
+; Copy
+MSG_W_CLOSE
+Stäng
+; Close
+MSG_W_RECENT_ACTIONS_IN_S
+Senaste åtgärder i %s
+; Recent actions in %s
+MSG_W_LOG_ONLY_SOME
+Bara de typer som valts i Filter.
+; Only the kinds chosen in Filters.
+MSG_W_LOG_LOOKING_FOR_S
+Söker: %s
+; Looking for: %s
+MSG_W_NO_RECENT_ACTIONS
+Inga åtgärder de senaste 48 timmarna.
+; No actions in the last 48 hours.
+MSG_W_NO_OLDER_ACTIONS
+Inga äldre åtgärder.
+; No older actions.
+MSG_W_LOG_UNREADABLE
+Längre fram finns en åtgärd av en typ som den här versionen inte kan visa.
+; Further on is an action of a kind this version cannot show.
+MSG_W_LOG_FILTERS
+Filter
+; Filters
+MSG_W_LOG_SHOW_WHICH
+Vilka åtgärder som ska visas:
+; Which actions to show:
+MSG_W_LOG_F_JOIN
+Personer som gått med eller lämnat
+; People who joined or left
+MSG_W_LOG_F_BANS
+Borttagna och begränsade medlemmar
+; Removed and restricted members
+MSG_W_LOG_F_ADMINS
+Utsedda och avsatta admins
+; Admins named and dismissed
+MSG_W_LOG_F_INFO
+Namn, bild, beskrivning, länk
+; Name, picture, description, link
+MSG_W_LOG_F_SETTINGS
+Inställningar
+; Settings
+MSG_W_LOG_F_PINNED
+Fästa meddelanden
+; Pinned messages
+MSG_W_LOG_F_EDITED
+Redigerade meddelanden
+; Edited messages
+MSG_W_LOG_F_DELETED
+Raderade meddelanden
+; Deleted messages
+MSG_W_LOG_F_INVITES
+Inbjudningslänkar
+; Invite links
+MSG_W_LOG_F_CALLS
+Samtal
+; Calls
+MSG_W_LOG_F_OTHER
+Skickade meddelanden, ämnen, prenumerationer
+; Messages sent, topics, subscriptions
+MSG_W_LOG_SEARCH
+Sök i åtgärderna
+; Search the actions
+MSG_W_LOG_SEARCH_INFO
+Ord att söka efter (inga: alla åtgärder):
+; Words to look for (none: every action):
+MSG_W_LOG_WORDS
+Ord
+; Words
+MSG_W_LOG_FIND
+Sök
+; Search
+MSG_W_E_TITLE_S
+ändrade namnet till \"%s\"
+; changed the name to "%s"
+MSG_W_E_ABOUT
+ändrade beskrivningen
+; changed the description
+MSG_W_E_LINK_S
+satte den offentliga länken t.me/%s
+; set the public link t.me/%s
+MSG_W_E_LINK_OFF
+tog bort den offentliga länken
+; took the public link away
+MSG_W_E_LINKS
+ändrade de offentliga länkarna
+; changed the public links
+MSG_W_E_PHOTO
+ändrade bilden
+; changed the picture
+MSG_W_E_PHOTO_OFF
+tog bort bilden
+; took the picture away
+MSG_W_E_INVITES_ON
+lät medlemmar lägga till personer
+; let members add people
+MSG_W_E_INVITES_OFF
+slutade låta medlemmar lägga till personer
+; stopped members adding people
+MSG_W_E_SIGN_ON
+slog på signaturer
+; turned signatures on
+MSG_W_E_SIGN_OFF
+slog av signaturer
+; turned signatures off
+MSG_W_E_PIN_S
+fäste: %s
+; pinned: %s
+MSG_W_E_UNPIN_S
+lossade: %s
+; unpinned: %s
+MSG_W_E_EDIT_S
+redigerade ett meddelande: %s
+; edited a message: %s
+MSG_W_E_DELETE_S
+raderade ett meddelande: %s
+; deleted a message: %s
+MSG_W_E_JOINED
+gick med
+; joined
+MSG_W_E_LEFT
+lämnade
+; left
+MSG_W_E_ADDED_S
+lade till %s
+; added %s
+MSG_W_E_REMOVED_S
+tog bort %s
+; removed %s
+MSG_W_E_RESTRICTED_S
+begränsade %s
+; restricted %s
+MSG_W_E_LET_BACK_S
+släppte in %s igen
+; let %s back in
+MSG_W_E_UNRESTRICTED_S
+hävde begränsningarna för %s
+; lifted the restrictions on %s
+MSG_W_E_PROMOTED_S
+utsåg %s till admin
+; made %s an admin
+MSG_W_E_RIGHTS_S
+ändrade adminrättigheterna för %s
+; changed the admin rights of %s
+MSG_W_E_DISMISSED_S
+avsatte %s som admin
+; dismissed %s as admin
+MSG_W_E_STICKERS
+ändrade klistermärkespaketet
+; changed the sticker set
+MSG_W_E_HISTORY_HIDDEN
+dolde historiken för nya medlemmar
+; hid the history from new members
+MSG_W_E_HISTORY_SHOWN
+visade historiken för nya medlemmar
+; showed the history to new members
+MSG_W_E_PERMISSIONS
+ändrade vad medlemmar får göra
+; changed what members may do
+MSG_W_E_POLL_S
+stoppade en omröstning: %s
+; stopped a poll: %s
+MSG_W_E_DISCUSSION
+ändrade diskussionsgruppen
+; changed the discussion group
+MSG_W_E_LOCATION
+ändrade platsen
+; changed the location
+MSG_W_E_SLOW_S
+satte långsamt läge till %s
+; set slow mode to %s
+MSG_W_E_SLOW_OFF
+slog av långsamt läge
+; turned slow mode off
+MSG_W_E_CALL_START
+startade ett samtal
+; started a call
+MSG_W_E_CALL_END
+avslutade samtalet
+; ended the call
+MSG_W_E_CALL_MUTE_S
+tystade %s i samtalet
+; muted %s in the call
+MSG_W_E_CALL_UNMUTE_S
+slog på ljudet för %s i samtalet
+; unmuted %s in the call
+MSG_W_E_CALL_VOLUME_S
+ändrade volymen för %s
+; changed the volume of %s
+MSG_W_E_CALL_SETTINGS
+ändrade samtalsinställningarna
+; changed the call settings
+MSG_W_E_JOINED_LINK
+gick med via en inbjudningslänk
+; joined with an invite link
+MSG_W_E_LINK_DELETED
+raderade en inbjudningslänk
+; deleted an invite link
+MSG_W_E_LINK_REVOKED_S
+återkallade inbjudningslänken %s
+; revoked the invite link %s
+MSG_W_E_LINK_EDITED
+redigerade en inbjudningslänk
+; edited an invite link
+MSG_W_E_JOINED_ACCEPTED_S
+gick med, insläppt av %s
+; joined, let in by %s
+MSG_W_E_TTL_S
+satte autoradering till %s
+; set auto-delete to %s
+MSG_W_E_TTL_OFF
+slog av autoradering
+; turned auto-delete off
+MSG_W_E_NOFWD_ON
+stoppade vidarebefordran och sparande
+; stopped forwarding and saving
+MSG_W_E_NOFWD_OFF
+tillät vidarebefordran och sparande
+; allowed forwarding and saving
+MSG_W_E_SENT_S
+skrev: %s
+; wrote: %s
+MSG_W_E_REACTIONS
+ändrade de tillåtna reaktionerna
+; changed the reactions allowed
+MSG_W_E_FORUM_ON
+slog på ämnen
+; turned topics on
+MSG_W_E_FORUM_OFF
+slog av ämnen
+; turned topics off
+MSG_W_E_TOPIC_NEW_S
+skapade ämnet \"%s\"
+; created the topic "%s"
+MSG_W_E_TOPIC_EDIT_S
+ändrade ämnet \"%s\"
+; changed the topic "%s"
+MSG_W_E_TOPIC_DEL_S
+raderade ämnet \"%s\"
+; deleted the topic "%s"
+MSG_W_E_TOPIC_PIN_S
+fäste ämnet \"%s\"
+; pinned the topic "%s"
+MSG_W_E_TOPIC_UNPIN
+lossade ett ämne
+; unpinned a topic
+MSG_W_E_ANTISPAM_ON
+slog på skräppostskydd
+; turned anti-spam on
+MSG_W_E_ANTISPAM_OFF
+slog av skräppostskydd
+; turned anti-spam off
+MSG_W_E_COLOR
+ändrade färgen
+; changed the colour
+MSG_W_E_WALLPAPER
+ändrade bakgrunden
+; changed the background
+MSG_W_E_STATUS
+ändrade statusen
+; changed the status
+MSG_W_E_EMOJI_SET
+ändrade emojipaketet
+; changed the emoji set
+MSG_W_E_SIGNPROF_ON
+slog på profiler i signaturer
+; turned profiles in signatures on
+MSG_W_E_SIGNPROF_OFF
+slog av profiler i signaturer
+; turned profiles in signatures off
+MSG_W_E_SUB_S
+förlängde prenumerationen för %s
+; extended the subscription of %s
+MSG_W_E_AUTOTR_ON
+slog på automatisk översättning
+; turned automatic translation on
+MSG_W_E_AUTOTR_OFF
+slog av automatisk översättning
+; turned automatic translation off
+MSG_W_E_SOMEONE
+någon
+; someone
+MSG_W_NEW_GROUP
+Ny grupp
+; New group
+MSG_W_NEW_CHANNEL
+Ny kanal
+; New channel
+MSG_W_NEW_GROUP_INFO
+Namnet på den nya gruppen (du kan ändra det senare):
+; The name of the new group (you can change it later):
+MSG_W_NEW_CHANNEL_INFO
+Namnet på den nya kanalen (du kan ändra det senare):
+; The name of the new channel (you can change it later):
+MSG_W_NEW_CHANNEL_ABOUT
+En beskrivning, som visas för den som tittar på kanalen (kan lämnas tom):
+; A description, shown to who looks at the channel (it may stay empty):
+MSG_W_ABOUT_FIELD
+Beskrivning
+; Description
+MSG_W_MENU_PRIVACY
+Integritet...
+; Privacy...
+MSG_W_PRIVACY_HEAD
+Vem som får se eller göra vad:
+; Who may see or do what:
+MSG_W_PK_PHONE
+Telefonnummer
+; Phone number
+MSG_W_PK_FIND
+Vem som hittar mig via mitt nummer
+; Who finds me by my number
+MSG_W_PK_SEEN
+Senast sedd och online
+; Last seen and online
+MSG_W_PK_PHOTO
+Profilfoto
+; Profile photo
+MSG_W_PK_BIO
+Bio
+; Bio
+MSG_W_PK_BIRTHDAY
+Födelsedag
+; Birthday
+MSG_W_PK_FORWARDS
+Vidarebefordrade meddelanden
+; Forwarded messages
+MSG_W_PK_CALLS
+Samtal
+; Calls
+MSG_W_PK_P2P
+Peer-to-peer-samtal
+; Peer-to-peer calls
+MSG_W_PK_INVITES
+Inbjudningar till grupper
+; Invitations to groups
+MSG_W_PK_VOICE
+Röstmeddelanden
+; Voice messages
+MSG_W_PK_TTL
+Radera kontot
+; Deleting the account
+MSG_W_PV_ALL
+Alla
+; Everybody
+MSG_W_PV_CONTACTS
+Mina kontakter
+; My contacts
+MSG_W_PV_NOBODY
+Ingen
+; Nobody
+MSG_W_PV_CLOSE
+Nära vänner
+; Close friends
+MSG_W_PV_UNREAD
+inte läst
+; not read
+MSG_W_PV_EXC_D_D
+ (-%d, +%d)
+;  (-%d, +%d)
+MSG_W_TTL_LINE_S
+Radera mitt konto om jag är borta i: %s
+; Delete my account if away for: %s
+MSG_W_V_LU_MONTHS
+%lu månader
+; %lu months
+MSG_W_PRIVACY_WHICH
+Vad som ska ändras:
+; What to change:
+MSG_W_PRIVACY_WHO_S
+Vem för \"%s\":
+; Who for "%s":
+MSG_W_TTL_WHICH
+Radera kontot om det inte används på:
+; Delete the account if unused for:
+MSG_W_EXC_HEAD_S_S
+%s: %s
+; %s: %s
+MSG_W_EXC_ALWAYS
+Alltid tillåtna:
+; Always allowed:
+MSG_W_EXC_NEVER
+Aldrig tillåtna:
+; Never allowed:
+MSG_W_EXC_NONE
+ingen
+; no one
+MSG_W_EXC_GROUPS_D
+och medlemmarna i %d grupper
+; and the members of %d groups
+MSG_W_BLOCKED_D
+Blockerade: %d
+; Blocked: %d
+MSG_W_BLOCKED_NONE
+Du har inte blockerat någon.
+; You have blocked no one.
+MSG_W_BLOCKED_FIRST_D
+De första %d:
+; The first %d:
+MSG_W_UNBLOCK_WHO
+Avblockera vem:
+; Unblock whom:
+MSG_W_WEBSITES_HEAD
+Webbplatser du loggat in på med Telegram:
+; Websites you logged in to with Telegram:
+MSG_W_WEBSITES_NONE
+Ingen webbplats använder ditt Telegram-konto.
+; No website uses your Telegram account.
+MSG_W_WEBSITE_WHICH
+Logga ut från vilken:
+; Log out of which:
+MSG_W_WEBSITES_ALL_Q
+Logga ut från alla webbplatser? De ber dig logga in igen.
+; Log out of every website? They will ask you to log in again.
+MSG_W_MENU_SECURITY
+Säkerhet...
+; Security...
+MSG_W_2FA_ON
+Tvåstegsverifiering: på
+; Two-step verification: on
+MSG_W_2FA_OFF
+Tvåstegsverifiering: av
+; Two-step verification: off
+MSG_W_2FA_UNREAD
+Tvåstegsverifiering: inte läst
+; Two-step verification: not read
+MSG_W_2FA_HINT_S
+Ledtråd: %s
+; Hint: %s
+MSG_W_2FA_RECOVERY_YES
+E-post för återställning: angiven
+; Recovery email: set
+MSG_W_2FA_RECOVERY_NO
+E-post för återställning: ingen
+; Recovery email: none
+MSG_W_2FA_EMAIL_WAITS_S
+En ny e-post för återställning väntar på sin kod: %s
+; A new recovery email waits for its code: %s
+MSG_W_2FA_RESET
+En återställning av lösenordet har begärts.
+; A reset of the password was asked for.
+MSG_W_PASSCODE_ON
+Lösenkod vid start: på
+; Passcode at start: on
+MSG_W_PASSCODE_OFF
+Lösenkod vid start: av
+; Passcode at start: off
+MSG_W_PASSCODE_NOTE
+Lösenkoden låser det här fönstret; den krypterar inte dina filer.
+; The passcode locks this window; it does not encrypt your files.
+MSG_W_2FA_ASK_SET
+Ställa in ett lösenord som Telegram frågar efter när du loggar in på en ny enhet?
+; Set a password Telegram asks for when you log in on a new device?
+MSG_W_2FA_ASK_CHANGE
+Vad ska göras med lösenordet:
+; What to do with the password:
+MSG_W_2FA_CURRENT
+Ditt nuvarande lösenord:
+; Your current password:
+MSG_W_2FA_NEW
+Det nya lösenordet:
+; The new password:
+MSG_W_2FA_REPEAT
+Samma lösenord igen:
+; The same password again:
+MSG_W_2FA_HINT_ASK
+En ledtråd, som visas när det efterfrågas (kan vara tom):
+; A hint, shown when it is asked for (may be empty):
+MSG_W_2FA_EMAIL_ASK
+En e-post för återställning, för att komma in igen om du glömmer det (kan vara tom):
+; A recovery email, to get back in if you forget it (may be empty):
+MSG_W_2FA_EMAIL_ONLY
+E-posten för återställning:
+; The recovery email:
+MSG_W_2FA_EMAIL_CODE
+Telegram skickade en kod till den adressen: skriv den här.
+; Telegram mailed a code to that address: type it here.
+MSG_W_2FA_TAKE_AWAY_Q
+Ta bort lösenordet? Då räcker det med koden för att logga in.
+; Take the password away? Logging in will then need only the code.
+MSG_W_FIELD_PASSWORD
+Lösenord:
+; Password:
+MSG_W_FIELD_HINT
+Ledtråd:
+; Hint:
+MSG_W_FIELD_EMAIL
+E-post:
+; Email:
+MSG_W_FIELD_CODE
+Kod:
+; Code:
+MSG_W_FIELD_PASSCODE
+Lösenkod:
+; Passcode:
+MSG_W_OK_WORD
+OK
+; OK
+MSG_W_PASSCODE_ASK_SET
+Fråga efter en lösenkod varje gång Amigram startar?
+; Ask for a passcode each time Amigram starts?
+MSG_W_PASSCODE_ASK_CHANGE
+Lösenkoden som Amigram frågar efter vid start:
+; The passcode Amigram asks for at start:
+MSG_W_PASSCODE_CURRENT
+Nuvarande lösenkod:
+; The current passcode:
+MSG_W_PASSCODE_NEW
+Den nya lösenkoden:
+; The new passcode:
+MSG_W_PASSCODE_REPEAT
+Samma lösenkod igen:
+; The same passcode again:
+MSG_W_UNLOCK_INFO
+Amigram är låst. Skriv lösenkoden:
+; Amigram is locked. Type the passcode:
+MSG_W_UNLOCK_WRONG
+Fel lösenkod. Försök igen:
+; Wrong passcode. Try again:
+MSG_W_UNLOCK_OPEN
+Öppna
+; Open
+MSG_W_PROFILE_MORE_S_S_S
+Användarnamn: %s\n\
+Födelsedag: %s\n\
+Personlig kanal: %s
+MSG_W_PROFILE_NONE
+ingen
+; none
+MSG_W_PROFILE_UNREAD
+inte läst
+; not read
+MSG_W_PROFILE_OTHER_CHANNEL
+en kanal som inte finns i listan
+; a channel not in the list
+MSG_W_WHAT_TO_CHANGE
+Vad som ska ändras i din profil:
+; What to change in your profile:
+MSG_W_PF_NAME
+Namn
+; Name
+MSG_W_PF_BIO
+Bio
+; Bio
+MSG_W_PF_USERNAME
+Användarnamn
+; Username
+MSG_W_PF_BIRTHDAY
+Födelsedag
+; Birthday
+MSG_W_PF_CHANNEL
+Personlig kanal
+; Personal channel
+MSG_W_PF_COLOR
+Namnfärg
+; Name colour
+MSG_W_USERNAME_INFO
+Andra hittar dig som @namn: 5 till 32 bokstäver, siffror eller _. Tomt tar bort det.
+; Others find you as @name: 5 to 32 letters, digits or _. Empty takes it away.
+MSG_W_BIRTHDAY_INFO
+Dag/månad, eller dag/månad/år (t.ex. 9/4/1987). Tomt tar bort det.
+; Day/month, or day/month/year (e.g. 9/4/1987). Empty takes it away.
+MSG_W_BIRTHDAY_FIELD
+Datum
+; Date
+MSG_W_CHANNEL_INFO
+Kanalen som visas i din profil: en av dina, offentlig.
+; The channel shown on your profile: one of yours, public.
+MSG_W_COLOR_INFO
+Färgen på ditt namn i grupper och svar:
+; The colour of your name in groups and replies:
+MSG_W_COL_RED
+Röd
+; Red
+MSG_W_COL_ORANGE
+Orange
+; Orange
+MSG_W_COL_VIOLET
+Violett
+; Violet
+MSG_W_COL_GREEN
+Grön
+; Green
+MSG_W_COL_CYAN
+Cyan
+; Cyan
+MSG_W_COL_BLUE
+Blå
+; Blue
+MSG_W_COL_PINK
+Rosa
+; Pink
+MSG_W_A_PICTURE_OF_YOU
+En bild på dig
+; A picture of you
+MSG_W_CUT_SQUARE
+Bilden beskärs till en kvadrat. Vilken del ska behållas?
+; The picture is cut square. Which part to keep?
+MSG_W_FONT_FOR_AMIGRAM
+Typsnitt för lista och meddelanden
+; Font for list and messages
+MSG_W_A_PICTURE_FOR_THE_CHATS
+En bild bakom meddelandena
+; A picture behind the messages
+MSG_W_MENU_MEDIA
+Chattens media...
+; Media of the chat...
+MSG_W_MENU_PINNED_LIST
+Fästa meddelanden
+; Pinned messages
+MSG_W_MEDIA_TITLE
+Chattens media
+; Media of the chat
+MSG_W_MEDIA_INFO
+Vad som ska listas, nyast först
+; What to list, newest first
+MSG_W_KIND_PHOTOS
+Foton
+; Photos
+MSG_W_KIND_VIDEOS
+Videor
+; Videos
+MSG_W_KIND_FILES
+Filer
+; Files
+MSG_W_KIND_LINKS
+Länkar
+; Links
+MSG_W_KIND_VOICE
+Röstmeddelanden
+; Voice messages
+MSG_W_KIND_MUSIC
+Musik
+; Music
+MSG_W_KIND_GIFS
+GIF:ar
+; GIFs
+MSG_W_CHOOSE
+Välj
+; Choose
+MSG_W_MENU_CALLS
+Samtal
+; Calls
 MSG_G_CHOOSE_DESTINATION
 Välj mottagare...
 ; Choose destination...
@@ -2635,6 +3811,138 @@ Raderat konto
 MSG_G_OPEN_CHAT
 Öppna chatt
 ; Open chat
+MSG_G_FOLDER_BAND
+Mapp: %s
+; Folder: %s
+MSG_G_ALL_CHATS
+Alla chattar
+; All chats
+MSG_G_STICKER
+Klistermärke...
+; Sticker...
+MSG_G_GIF
+GIF...
+; GIF...
+MSG_G_LOCATION
+Plats...
+; Location...
+MSG_G_SEND_THIS_STICKER
+Skicka detta klistermärke
+; Send this sticker
+MSG_G_SEND_THIS_GIF
+Skicka denna GIF
+; Send this GIF
+MSG_G_STICKER_ITEM
+Klistermärke %d %s
+; Sticker %d %s
+MSG_G_GIF_ITEM
+GIF %d  %s
+; GIF %d  %s
+MSG_G_GIF_FROM_FILE
+Från en fil...
+; From a file...
+MSG_G_MEMBERS
+Medlemmar...
+; Members...
+MSG_G_GROUPS_IN_COMMON
+Gemensamma grupper...
+; Groups in common...
+MSG_G_MEMBER_REMOVE
+Ta bort...
+; Remove...
+MSG_G_MEMBER_BAN
+Håll ute en tid...
+; Keep out for a time...
+MSG_G_MEMBER_RESTRICT
+Begränsa...
+; Restrict...
+MSG_G_MEMBER_LET_BACK
+Släpp in igen
+; Let back in
+MSG_G_MEMBER_LIFT
+Häv begränsningar
+; Lift restrictions
+MSG_G_MEMBER_MAKE_ADMIN
+Utse till admin...
+; Make admin...
+MSG_G_MEMBER_ADMIN_RIGHTS
+Adminrättigheter...
+; Admin rights...
+MSG_G_MEMBER_DISMISS
+Avsätt som admin...
+; Dismiss admin...
+MSG_G_EDIT_GROUP
+Redigera grupp...
+; Edit group...
+MSG_G_EDIT_CHANNEL
+Redigera kanal...
+; Edit channel...
+MSG_ST_ASKING_WHETHER_YOU_MAY
+Frågar Telegram om du får ändra det...
+; Asking Telegram whether you may change it...
+MSG_G_MEMBER_ACCEPT
+Godkänn
+; Accept
+MSG_G_MEMBER_DECLINE
+Avslå
+; Decline
+MSG_G_RECENT_ACTIONS
+Senaste åtgärder...
+; Recent actions...
+MSG_G_ADD_MEMBERS
+Lägg till medlemmar...
+; Add members...
+MSG_G_ADD_TO_S
+Lägg till i %s
+; Add to %s
+MSG_G_ALLOW_S
+Tillåt: %s
+; Allow: %s
+MSG_G_NEVER_S
+Aldrig: %s
+; Never: %s
+MSG_SET_LOOK
+Utseende
+; Look
+MSG_SET_SKIN
+Skin
+; Skin
+MSG_SET_FONT
+Typsnitt
+; Font
+MSG_SETV_SKIN_DARK
+Mörkt
+; Dark
+MSG_SETV_SKIN_LIGHT
+Ljust
+; Light
+MSG_SETV_SKIN_SCREEN
+Skärmens färger
+; Screen colours
+MSG_SETV_SCREEN_FONT
+Skärmtypsnitt
+; Screen font
+MSG_SET_CHAT_BACKGROUND
+Chattbakgrund...
+; Chat background...
+MSG_SETV_NO_BACKGROUND
+(ingen)
+; (none)
+MSG_G_DICE
+Tärning...
+; Dice...
+MSG_SET_MENU_KEYS
+Menytangenter...
+; Menu keys...
+MSG_SETV_KEYS_STANDARD
+Standard
+; Standard
+MSG_SETV_KEYS_CHANGED
+%d ändrade
+; %d changed
+MSG_G_WHO_REACTED
+Vem som reagerade...
+; Who reacted...
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -2733,19 +4041,19 @@ Någon
 ; Someone
 MSG_SV_CREATED_GROUP
 %s skapade gruppen \"%s\"
-; %s created the group \"%s\"
+; %s created the group "%s"
 MSG_SV_CREATED_GROUP_YOU
 Du skapade gruppen \"%s\"
-; You created the group \"%s\"
+; You created the group "%s"
 MSG_SV_CHANNEL_RENAMED
 Kanalen bytte namn till \"%s\"
-; Channel renamed to \"%s\"
+; Channel renamed to "%s"
 MSG_SV_GROUP_NAME
 %s ändrade gruppens namn till \"%s\"
-; %s changed the group name to \"%s\"
+; %s changed the group name to "%s"
 MSG_SV_GROUP_NAME_YOU
 Du ändrade gruppens namn till \"%s\"
-; You changed the group name to \"%s\"
+; You changed the group name to "%s"
 MSG_SV_CHANNEL_PHOTO
 Kanalens foto uppdaterat
 ; Channel photo updated
@@ -2826,16 +4134,16 @@ Du gick med i gruppen via inbjudningslänk
 ; You joined the group via invite link
 MSG_SV_CHANNEL_CREATED
 Kanalen \"%s\" skapad
-; Channel \"%s\" created
+; Channel "%s" created
 MSG_SV_UPGRADED
 Gruppen uppgraderades till supergrupp
 ; The group was upgraded to a supergroup
 MSG_SV_PINNED_QUOTE
 %s fäste \"%s\"
-; %s pinned \"%s\"
+; %s pinned "%s"
 MSG_SV_PINNED_QUOTE_YOU
 Du fäste \"%s\"
-; You pinned \"%s\"
+; You pinned "%s"
 MSG_SV_PINNED
 %s fäste ett meddelande
 ; %s pinned a message
@@ -2979,16 +4287,16 @@ Du ändrade chattens bakgrund
 ; You changed the chat wallpaper
 MSG_SV_TOPIC_CREATED
 %s skapade ämnet \"%s\"
-; %s created the topic \"%s\"
+; %s created the topic "%s"
 MSG_SV_TOPIC_CREATED_YOU
 Du skapade ämnet \"%s\"
-; You created the topic \"%s\"
+; You created the topic "%s"
 MSG_SV_TOPIC_RENAMED
 %s döpte om ämnet till \"%s\"
-; %s renamed the topic to \"%s\"
+; %s renamed the topic to "%s"
 MSG_SV_TOPIC_RENAMED_YOU
 Du döpte om ämnet till \"%s\"
-; You renamed the topic to \"%s\"
+; You renamed the topic to "%s"
 MSG_SV_TOPIC_CLOSED
 %s stängde ämnet
 ; %s closed the topic
@@ -3328,6 +4636,51 @@ den här enheten
 MSG_S_LANGUAGE_CODE
 sv
 ; en
+MSG_S_LBL_LOCATION_AT
+[Plats %s]
+; [Location %s]
+MSG_S_ROLE_OWNER
+ägare
+; owner
+MSG_S_ROLE_ADMIN
+admin
+; admin
+MSG_S_ROLE_RESTRICTED
+begränsad
+; restricted
+MSG_S_ROLE_REMOVED
+borttagen
+; removed
+MSG_S_ROLE_REQUESTED
+vill gå med
+; asks to join
+MSG_S_LBL_DICE_D
+[%s: %lu]
+; [%s: %lu]
+MSG_S_LBL_CONTACT_S
+[Kontakt: %s, %s]
+; [Contact: %s, %s]
+MSG_S_DICE_NAME_DICE
+Tärning
+; Dice
+MSG_S_DICE_NAME_DARTS
+Pilkastning
+; Darts
+MSG_S_DICE_NAME_BASKET
+Basket
+; Basketball
+MSG_S_DICE_NAME_FOOTBALL
+Fotboll
+; Football
+MSG_S_DICE_NAME_BOWLING
+Bowling
+; Bowling
+MSG_S_DICE_NAME_SLOT
+Spelautomat
+; Slot machine
+MSG_S_REACTORS_LATEST
+De senaste %lu av %lu reaktionerna.
+; The latest %lu of %lu reactions.
 MSG_T_CODE_IN_TELEGRAM
 Leta efter koden i dina andra Telegram-appar (mobil/dator/webb).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.
@@ -3348,7 +4701,6 @@ Ingen kod kommer: Telegram vill att kontot lägger till och verifierar en inlogg
 ; No code is coming: Telegram wants this account to add and verify a login email. Do that once in an official Telegram app, then sign in here again.
 MSG_T_CODE_UNKNOWN_TYPE
 Telegram sa inte vart koden skickades (leveranstyp 0x%08lx).\n
-; Telegram did not say where it sent the code (delivery type 0x%08lx).\n
 MSG_T_REACTION_REMOVED
 Reaktionen borttagen.
 ; Reaction removed.
@@ -3510,61 +4862,44 @@ Bidrag är frivilliga; ingen prenumeration krävs.
 ; Contributions are voluntary; no subscription is required.
 MSG_T_TELEGRAM_KNOWS_THIS_COMPUTER_NO_CODE
 Telegram känner igen datorn: ingen kod behövs.\n
-; Telegram knows this computer: no code needed.\n
 MSG_T_TELEGRAM_KNOWS_THIS_COMPUTER_SIGNED_IN
 Telegram känner igen datorn: inloggad utan kod.\n
-; Telegram knows this computer: signed in without a code.\n
 MSG_T_LOGIN_CODE_SENT
 Inloggningskoden skickad.\n
-; Login code sent.\n
 MSG_T_RESEND_FAILED_NO_OTHER_WAY_TO
 Omsändningen misslyckades: inget annat sätt att skicka den\n
-; Resend failed: no other way to send it\n
 MSG_T_RESEND_FAILED_THE_CODE_EXPIRED_PRESS
 Omsändningen misslyckades: koden gick ut, tryck ESC\n
-; Resend failed: the code expired, press ESC\n
 MSG_T_RESEND_FAILED_TOO_MANY_TRIES_WAIT
 Omsändningen misslyckades: för många försök, vänta %.10s s\n
-; Resend failed: too many tries, wait %.10s s\n
 MSG_T_LOGIN_CODE_SENT_AGAIN
 Inloggningskoden skickad igen.\n
-; Login code sent again.\n
 MSG_T_VERIFYING_PASSWORD
 Kontrollerar lösenordet
 ; Verifying password
 MSG_T_KEY_READY_ASKING_TELEGRAM_TO_CHECK
 Nyckeln klar. Ber Telegram kontrollera den.\n
-; Key ready. Asking Telegram to check it.\n
 MSG_T_THE_ACCOUNT_S_PASSWORD_CHANGED_WHILE
 Kontots lösenord ändrades medan det här kontrollerades. Logga in igen med det nya.\n
-; The account's password changed while this one was being checked. Sign in again with the new one.\n
 MSG_T_GETTING_A_QR_CODE_FROM_TELEGRAM
 Hämtar en QR-kod från Telegram.\n
-; Getting a QR code from Telegram.\n
 MSG_T_THE_QR_CODE_CANNOT_BE_SHOWN
 QR-koden kan inte visas här.\n
-; The QR code cannot be shown here.\n
 MSG_T_SCAN_THE_QR_CODE_WITH_TELEGRAM
 Skanna QR-koden med Telegram i telefonen: Inställningar > Enheter > Länka datorenhet.\n\
 Den förnyas var 30:e sekund. Skriv P och tryck Return för att använda ditt telefonnummer i stället.\n
 MSG_T_NO_SCAN_IN_TEN_MINUTES
 Ingen skanning på tio minuter.\n
-; No scan in ten minutes.\n
 MSG_T_SCANNED_YOUR_ACCOUNT_LIVES_ON_TELEGRAM
 Skannad. Ditt konto finns på Telegram DC %s.\n
-; Scanned. Your account lives on Telegram DC %s.\n
 MSG_T_STOPPED
 Stoppat.\n
-; Stopped.\n
 MSG_T_SIGNED_IN_WITH_THE_QR_CODE
 Inloggad med QR-koden.\n
-; Signed in with the QR code.\n
 MSG_T_SCANNED
 Skannad.\n
-; Scanned.\n
 MSG_T_CONNECTING_TO_TELEGRAM
 Ansluter till Telegram.\n
-; Connecting to Telegram.\n
 MSG_T_YOU_NEED_A_TELEGRAM_ACCOUNT_TO
 Du behöver ett Telegram-konto för att logga in här.\n\
 %s.\n
@@ -3573,46 +4908,34 @@ Telefonnummer:
 ; Phone number: 
 MSG_T_USING_PHONE_NUMBER_S
 Använder telefonnummer %s.\n
-; Using phone number %s.\n
 MSG_T_SENDING_LOGIN_CODE_REQUEST
 Skickar begäran om inloggningskod.\n
-; Sending login code request.\n
 MSG_T_USING_TELEGRAM_DC_S
 Använder Telegram DC %s.\n
-; Using Telegram DC %s.\n
 MSG_T_TYPE_THE_NUMBER_AGAIN_EMPTY_INPUT
 Skriv numret igen (tom inmatning avbryter).\n
-; Type the number again (empty input aborts).\n
 MSG_T_TELEGRAM_LOGIN_CODE_RECEIVED
 \n\
 Inloggningskod från Telegram mottagen.\n
 MSG_T_TYPE_THE_TELEGRAM_CODE_AND_PRESS
 Skriv Telegram-koden och tryck Return.\n
-; Type the Telegram code and press Return.\n
 MSG_T_NO_CODE_TYPE_S_AND_PRESS
 Ingen kod? Skriv S och tryck Return för att få den %s.\n
-; No code? Type S and press Return to get it %s.\n
 MSG_T_TELEGRAM_CODE_EMPTY_TO_ABORT
 Telegram-kod (tom för att avbryta): 
 ; Telegram code (empty to abort): 
 MSG_T_TELEGRAM_OFFERED_NO_OTHER_WAY_TO
 Telegram erbjöd inget annat sätt att skicka koden.\n
-; Telegram offered no other way to send this code.\n
 MSG_T_TELEGRAM_ALLOWS_THAT_IN_LU_SECONDS
 Telegram tillåter det om %lu sekunder: skriv S igen då.\n
-; Telegram allows that in %lu seconds: type S again then.\n
 MSG_T_ASKING_TELEGRAM_TO_SEND_THE_CODE
 Ber Telegram skicka koden %s.\n
-; Asking Telegram to send the code %s.\n
 MSG_T_CHECKING_TELEGRAM_CODE
 Kontrollerar Telegram-koden.\n
-; Checking Telegram code.\n
 MSG_T_THAT_CODE_HAS_EXPIRED_ASKING_TELEGRAM
 Koden har gått ut. Ber Telegram om en ny.\n
-; That code has expired. Asking Telegram for a new one.\n
 MSG_T_THAT_CODE_WAS_NOT_ACCEPTED_CHECK
 Koden godtogs inte. Kolla det senaste meddelandet från Telegram och försök igen.\n
-; That code was not accepted. Check the latest Telegram message and try again.\n
 MSG_T_2FA_PASSWORD_REQUIRED_CHECKING_IT_DERIVE
 2FA-lösenord krävs.\n\
 Kontrollen härleder en nyckel med PBKDF2 (100000 varv SHA-512). På en långsam 68k, som en vanlig 68020 på 14 MHz, tar det en halvtimme eller mer; punkterna visar att det arbetar. När nyckeln är klar ber klienten Telegram om en ny utmaning, så väntan förlorar inte inloggningen. Ange lösenordet (tomt för att avbryta).\n
@@ -3621,13 +4944,10 @@ MSG_T_2FA_PASSWORD_EMPTY_TO_ABORT
 ; 2FA password, empty to abort: 
 MSG_T_THAT_PASSWORD_WAS_NOT_ACCEPTED_TRY
 Lösenordet godtogs inte. Försök igen (tomt för att avbryta).\n
-; That password was not accepted. Try again (empty to abort).\n
 MSG_T_LOGIN_COMPLETE
 Inloggningen klar.\n
-; Login complete.\n
 MSG_T_NO_CHATS_AVAILABLE
 Inga chattar tillgängliga.\n
-; No chats available.\n
 MSG_T_SINGLE_CHATS
 Enskilda chattar:
 ; Single chats:
@@ -3639,43 +4959,30 @@ MSG_T_LU_NEW
 ;  %lu new
 MSG_T_NO_CACHED_CHATS_YET
 Inga chattar i cachen än.\n
-; No cached chats yet.\n
 MSG_T_0_SAVED_MESSAGES_YOUR_CLOUD_DRAWER
 0. Sparade meddelanden (din låda i molnet)\n
-; 0. Saved Messages (your cloud drawer)\n
 MSG_T_TYPE_SOMETHING_TO_SEARCH_FOR
 Skriv något att söka efter.\n
-; Type something to search for.\n
 MSG_T_NO_CACHED_CHATS_YET_ADD_ONE
 Inga chattar i cachen än. Lägg till en med /add @användarnamn.\n
-; No cached chats yet. Add one with /add @username.\n
 MSG_T_MATCHES
 Träffar:\n
-; Matches:\n
 MSG_T_NO_CACHED_CHAT_MATCHES_THAT_NAME
 Ingen chatt i cachen matchar det namnet.\n
-; No cached chat matches that name.\n
 MSG_T_TYPE_THE_NUMBER_TO_SWITCH_CHAT
 Skriv numret för att byta chatt.\n
-; Type the number to switch chat.\n
 MSG_T_USE_REMOVE_NUMBER
 Använd /remove <nummer>.\n
-; Use /remove <number>.\n
 MSG_T_NO_CACHED_CHATS_TO_REMOVE
 Inga chattar i cachen att ta bort.\n
-; No cached chats to remove.\n
 MSG_T_CHAT_NUMBER_NOT_FOUND
 Chattnumret hittades inte.\n
-; Chat number not found.\n
 MSG_T_COULD_NOT_UPDATE_CACHED_CHATS
 Kunde inte uppdatera chattarna i cachen.\n
-; Could not update cached chats.\n
 MSG_T_NO_CACHED_CHATS_TO_REORDER
 Inga chattar i cachen att ordna om.\n
-; No cached chats to reorder.\n
 MSG_T_COULD_NOT_SAVE_CHAT_ORDER
 Kunde inte spara chattordningen.\n
-; Could not save chat order.\n
 MSG_T_CANNOT_OPEN
 , kan inte öppnas
 ; , cannot open
@@ -3735,13 +5042,11 @@ MSG_T_REACTIONS_FOR_REACT_MESSAGE_ID_NAME
 Reaktioner för /react [meddelande-id] <namn>:\n
 MSG_T_NONE_REMOVES_YOUR_REACTIONS
   none tar bort dina reaktioner\n
-;   none removes your reactions\n
 MSG_T_FILE_DRAG_AND_DROP_S
   dra och släpp fil: %s
 ;   file drag-and-drop: %s
 MSG_T_TOPICS_TOPIC_N_READS_ONE
 Ämnen (/topic n läser ett):\n
-; Topics (/topic n reads one):\n
 MSG_T_NO_TITLE
 (ingen titel)
 ; (no title)
@@ -3762,16 +5067,13 @@ MSG_T_LU_READ_LU_OF_LU
 ;   #%lu read %lu of %lu
 MSG_T_THE_LU_MOST_ACTIVE_OF_LU
 (de %lu mest aktiva av %lu)\n
-; (the %lu most active of %lu)\n
 MSG_T_OPENING_CHAT
 Öppnar chatt
 ; Opening chat
 MSG_T_NO_REPLY_YET_SLOW_LINK_PRESS
 Inget svar än (långsam förbindelse). Tryck Enter för att läsa igen.\n
-; No reply yet (slow link). Press Enter to retry reading.\n
 MSG_T_COULD_NOT_LOAD_RECENT_MESSAGES_NOW
 Kunde inte läsa in senaste meddelandena nu (fel %d).\n
-; Could not load recent messages now (error %d).\n
 MSG_T_REACTIONS_ON_MESSAGE_LU
 Reaktioner på meddelande %lu:
 ; Reactions on message %lu:
@@ -3852,10 +5154,8 @@ Välj först en chatt med /add namn.
 ; Choose a chat first with /add name.
 MSG_T_NO_REPLY_YET_SLOW_LINK_PRESS_2
 Inget svar än (långsam förbindelse). Tryck Enter för att försöka igen.\n
-; No reply yet (slow link). Press Enter to retry.\n
 MSG_T_COULD_NOT_READ_MESSAGES_NOW_ERROR
 Kunde inte läsa meddelanden nu (fel %d).\n
-; Could not read messages now (error %d).\n
 MSG_T_THIS_SYSTEM_HAS_NO_UPDATE_TO
 Det finns ingen uppdatering att installera för det här systemet.
 ; This system has no update to install.
@@ -3910,7 +5210,6 @@ Välj en chatt:\n\
 \n
 MSG_T_TYPE_A_NUMBER_SEARCH_TEXT_OR
 Skriv ett nummer, /search text eller /add namn.\n
-; Type a number, /search text, or /add name.\n
 MSG_T_CHOOSE_A_CHAT_FIRST_WITH_LIST
 Välj först en chatt med /list eller /add namn.
 ; Choose a chat first with /list or /add name.
@@ -3919,10 +5218,8 @@ Använd /find ord: det söker i chattens meddelanden.
 ; Use /find words: it searches this chat's messages.
 MSG_T_COULD_NOT_SEARCH_NOW
 Kunde inte söka nu.\n
-; Could not search now.\n
 MSG_T_NO_MESSAGE_FOUND
 Inget meddelande hittades.\n
-; No message found.\n
 MSG_T_EVERY_TOPIC_AGAIN_HISTORY_SHOWS_THEM
 Alla ämnen igen: /history visar dem.
 ; Every topic again: /history shows them.
@@ -3940,40 +5237,30 @@ MSG_T_TOPIC
 ; Topic: 
 MSG_T_WHAT_YOU_WRITE_GOES_THERE_TOPIC
  (det du skriver hamnar där; /topic ensamt: alla ämnen)\n
-;  (what you write goes there; /topic alone: every topic)\n
 MSG_T_COULD_NOT_READ_MESSAGE_HISTORY_NOW
 Kunde inte läsa meddelandehistoriken nu.\n
-; Could not read message history now.\n
 MSG_T_DOWNLOADING
 Hämtar...
 ; Downloading...
 MSG_T_SAVED_TO_S
 Sparat i %s\n
-; Saved to %s\n
 MSG_T_FILE_IS_ON_ANOTHER_SERVER_NOT
 Filen ligger på en annan server - stöds inte än.\n
-; File is on another server - not supported yet.\n
 MSG_T_120S_THE_PART_WAS_REMOVED
 %.120s, delen togs bort.\n
-; %.120s, the part was removed.\n
 MSG_T_COULD_NOT_WRITE_TO_DOWNLOADS
 Kunde inte skriva till downloads/.\n
-; Could not write to downloads/.\n
 MSG_T_NOT_ENOUGH_ROOM_FOR_THAT_FILE
 Inte tillräckligt med plats för filen
 ; Not enough room for that file
 MSG_T_TRANSFER_FAILED_110S
 Överföringen misslyckades: %.110s\n
-; Transfer failed: %.110s\n
 MSG_T_TRANSFER_FAILED_SERVER_ERROR
 Överföringen misslyckades (serverfel).\n
-; Transfer failed (server error).\n
 MSG_T_NO_FILE_120S
 Ingen fil: %.120s\n
-; No file: %.120s\n
 MSG_T_DOWNLOAD_FAILED
 Hämtningen misslyckades.\n
-; Download failed.\n
 MSG_T_USAGE_PHOTO_JPEG_OR_PNG_PATH
 Användning: /photo <sökväg-till-jpeg-eller-png> [bildtext]
 ; Usage: /photo <jpeg-or-png-path> [caption]
@@ -3988,37 +5275,26 @@ Laddar upp...
 ; Uploading...
 MSG_T_FILE_SENT_PHOTO_WAS_OVER_10
 Fil skickad (fotot var över 10 MiB).\n
-; File sent (photo was over 10 MiB).\n
 MSG_T_PHOTO_SENT
 Foto skickat.\n
-; Photo sent.\n
 MSG_T_FILE_SENT
 Fil skickad.\n
-; File sent.\n
 MSG_T_FILE_TOO_BIG_LU_MIB_LIMIT
 Filen är för stor (gräns %lu MiB i den här versionen).\n
-; File too big (%lu MiB limit on this build).\n
 MSG_T_COULD_NOT_READ_THAT_PHOTO
 Kunde inte läsa fotot.\n
-; Could not read that photo.\n
 MSG_T_COULD_NOT_READ_THAT_FILE
 Kunde inte läsa filen.\n
-; Could not read that file.\n
 MSG_T_THAT_FILE_IS_EMPTY_0_BYTES
 Filen är tom (0 byte).\n
-; That file is empty (0 bytes).\n
 MSG_T_NOT_SENT_AS_A_PHOTO_100S
 Ej skickat som foto: %.100s.\n
-; Not sent as a photo: %.100s.\n
 MSG_T_UPLOAD_FAILED_100S
 Uppladdningen misslyckades: %.100s\n
-; Upload failed: %.100s\n
 MSG_T_UPLOAD_FAILED
 Uppladdningen misslyckades.\n
-; Upload failed.\n
 MSG_T_CURRENT_CHAT_SAVED_MESSAGES
 Aktuell chatt: Sparade meddelanden\n
-; Current chat: Saved Messages\n
 MSG_T_BACKGROUND_CATCH_UP_ON
 Ikapphämtning i bakgrunden på.
 ; Background catch-up on.
@@ -4073,7 +5349,6 @@ Chatten tillagd. Chattar i cachen:\n\
 \n
 MSG_T_TYPE_A_NUMBER_TO_SWITCH
 Skriv ett nummer för att byta.\n
-; Type a number to switch.\n
 MSG_T_CHOOSE_A_CHAT_BEFORE_FORWARDING_A
 Välj en chatt innan du vidarebefordrar ett meddelande.
 ; Choose a chat before forwarding a message.
@@ -4118,7 +5393,6 @@ Rösterna i den omröstningen är anonyma.
 ; The votes of that poll are anonymous.
 MSG_T_WHO_VOTED
 Vem som röstade:\n
-; Who voted:\n
 MSG_T_VOTE_FIRST_VOTE_THEN_TELEGRAM_SAYS
 Rösta först (/vote): sedan visar Telegram vem som röstat.
 ; Vote first (/vote): then Telegram says who voted.
@@ -4262,22 +5536,17 @@ MSG_T_QUICK_COMMANDS
 ; /list: your chats.  /help: all commands.  /quit: exit.
 MSG_T_SETUP_CANNOT_READ
 Inloggningen måste ställas in: kan inte läsa %s (%s).\n
-; Login setup required: cannot read %s (%s).\n
 MSG_T_SETUP_NOT_FOUND
 Inloggningsinställning: %s hittades inte.\n
-; Login setup: %s was not found.\n
 MSG_T_SETUP_WILL_CREATE
 %s skapar den nu.\n
-; %s will create it now.\n
 MSG_T_SETUP_ENTER_API
 Ange Telegrams API-uppgifter för den här klienten.
 ; Enter the Telegram API credentials for this client.
 MSG_T_SETUP_SAVED
 Sparade %s.\n
-; Saved %s.\n
 MSG_T_SIGNED_IN_RENAME
 Inloggad, men %s kunde inte skrivas: byt namn på %s till det.\n
-; Signed in, but %s could not be written: rename %s to it.\n
 MSG_T_NO_SAVED_LOGIN
 Ingen sparad inloggning hittades. Startar inloggningsguiden.
 ; No saved login found. Starting login wizard.
@@ -4315,7 +5584,6 @@ Ingen chattlista i cachen hittades.
 ; No cached chat list found.
 MSG_T_START_USE_ADD
 Använd /add namn i %s för att söka användare eller grupper.\n
-; Use /add name inside %s to search users or groups.\n
 MSG_T_START_OPENING_CHAT
 Öppnar chatt.
 ; Opening chat.
@@ -4408,7 +5676,6 @@ Meddelandet har inga knappar längre.
 ; That message has no buttons any more.
 MSG_T_BUTTONS_PRESS_ONE
 Knappar (tryck på en med /press och dess nummer):\n
-; Buttons (press one with /press and its number):\n
 MSG_T_NO_SUCH_BUTTON
 Ingen sådan knapp: /press ensamt listar dem.
 ; No such button: /press alone lists them.
@@ -4432,7 +5699,6 @@ MSG_T_HELP_DEVICES
 ;   /devices        where the account is open; /devices end yes ends the rest
 MSG_T_THIS_ACCOUNT_IS_OPEN_HERE
 Kontot är öppet här:\n
-; This account is open here:\n
 MSG_T_USE_DEVICES_END_YES
 Använd /devices end yes: alla andra enheter loggas ut från Telegram.
 ; Use /devices end yes: every other device is logged out of Telegram.
@@ -4465,7 +5731,6 @@ Inga schemalagda meddelanden i chatten.
 ; No scheduled messages in this chat.
 MSG_T_SCHEDULED_MESSAGES
 Schemalagda meddelanden:\n
-; Scheduled messages:\n
 MSG_T_NO_SUCH_SCHEDULED_MESSAGE
 Inget sådant schemalagt meddelande: /later listar dem.
 ; No such scheduled message: /later lists them.
@@ -4486,34 +5751,25 @@ MSG_T_HELP_CONTACTS
 ;   /contacts       your contacts: pick one to open its chat
 MSG_T_YOUR_CONTACTS
 Dina kontakter:\n
-; Your contacts:\n
 MSG_T_NO_CONTACTS
 Kontot har inga kontakter.\n
-; This account has no contacts.\n
 MSG_T_FIRST_CONTACTS
 (De första %lu av %lu efter namn: /add namn hittar de andra.)\n
-; (The first %lu of %lu by name: /add name finds the others.)\n
 MSG_T_FORGOT_IT_TYPE_RECOVER
 Glömt det? Skriv /recover för en kod med e-post.\n
-; Forgot it? Type /recover for a code by email.\n
 MSG_T_NO_RECOVERY_EMAIL
 Kontot har ingen e-post för återställning: bara Telegrams appar kan återställa lösenordet, efter en vecka.\n
-; This account has no recovery email: only Telegram's apps can reset the password, after a week.\n
 MSG_T_COULD_NOT_SEND_RECOVERY_CODE
 Telegram skickade ingen återställningskod. Försök igen.\n
-; Telegram did not send a recovery code. Try again.\n
 MSG_T_RECOVERY_CODE_SENT_TO_S
 En kod skickades till %s.\n
-; A code was sent to %s.\n
 MSG_T_RECOVERY_CODE_EMPTY_TO_GO_BACK
 Återställningskod, tom för att gå tillbaka: 
 ; Recovery code, empty to go back: 
 MSG_T_THAT_RECOVERY_CODE_WAS_NOT
 Koden godtogs inte, eller har gått ut.\n
-; That code was not accepted, or has expired.\n
 MSG_T_PASSWORD_REMOVED_SET_A_NEW
 Inloggad. Telegram tog bort molnlösenordet: ställ in ett nytt i Telegrams inställningar.\n
-; Signed in. Telegram removed the cloud password: set a new one in Telegram's settings.\n
 MSG_T_HELP_PROFILE
   /profile        ditt namn och din bio; /profile name A B, /profile bio text
 ;   /profile        your name and bio; /profile name A B, /profile bio text
@@ -4547,6 +5803,89 @@ Inte längre bland dina kontakter.
 MSG_T_ONLY_A_PERSON_IN_CONTACTS
 Bara en person kan finnas bland dina kontakter.
 ; Only a person can be in your contacts.
+MSG_T_HELP_FOLDERS
+  /folders       dina chattmappar; /folder n visar en
+;   /folders       your chat folders; /folder n shows one
+MSG_T_USE_FOLDER_N
+Använd /folder n, n som /folders numrerar dem
+; Use /folder n, with n as /folders numbers them
+MSG_T_COULD_NOT_READ_THE_FOLDERS
+Kunde inte läsa chattmapparna nu
+; Could not read the chat folders now
+MSG_T_NO_CHAT_FOLDERS
+Kontot har inga chattmappar.\n
+MSG_T_CHAT_FOLDERS
+Chattmappar:
+; Chat folders:
+MSG_T_FOLDER_N_SHOWS_ONE
+/folder n visar bara dess chattar i /list.\n
+MSG_T_HELP_STICKER
+  /sticker [n]   dina klistermärken; /sticker n skickar ett
+;   /sticker [n]   your stickers; /sticker n sends one
+MSG_T_HELP_GIF
+  /gif [n]       dina sparade GIF:ar; /gif n skickar en
+;   /gif [n]       your saved GIFs; /gif n sends one
+MSG_T_HELP_LOCATION
+  /location lat, long  skickar en plats, t.ex. 45.4642, 9.19
+;   /location lat, long  sends a place, as 45.4642, 9.19
+MSG_T_YOUR_STICKERS
+Dina klistermärken:
+; Your stickers:
+MSG_T_YOUR_GIFS
+Dina sparade GIF:ar:
+; Your saved GIFs:
+MSG_T_STICKER_N_SENDS
+/sticker n skickar ett till den öppna chatten.\n
+MSG_T_GIF_N_SENDS
+/gif n skickar en till den öppna chatten.\n
+MSG_T_NO_STICKERS
+Inga favorit- eller senaste klistermärken på kontot.\n
+MSG_T_NO_GIFS
+Inga sparade GIF:ar på kontot.\n
+MSG_T_COULD_NOT_READ_THE_LIST
+Kunde inte läsa listan nu
+; Could not read the list now
+MSG_T_USE_STICKER_N
+Använd /sticker n, n som /sticker numrerar dem
+; Use /sticker n, with n as /sticker numbers them
+MSG_T_USE_GIF_N
+Använd /gif n, n som /gif numrerar dem
+; Use /gif n, with n as /gif numbers them
+MSG_T_USE_LOCATION
+Använd /location latitud, longitud, t.ex. /location 45.4642, 9.19
+; Use /location latitude, longitude, as /location 45.4642, 9.19
+MSG_T_SENT
+Skickat.
+; Sent.
+MSG_T_COULD_NOT_SEND_IT
+Kunde inte skicka nu
+; Could not send it now
+MSG_T_MEMBERS
+Medlemmar:\n
+MSG_T_GROUPS_IN_COMMON
+Gemensamma grupper:\n
+MSG_T_FIRST_MEMBERS
+(De första %lu av %lu: /members namn hittar de andra.)\n
+MSG_T_NOBODY_THERE
+Ingen där.\n
+MSG_T_NO_GROUPS_IN_COMMON
+Inga gemensamma grupper.\n
+MSG_T_ONLY_A_GROUP_HAS_MEMBERS
+Bara en grupp eller kanal har medlemmar att lista.
+; Only a group or a channel has members to list.
+MSG_T_ONLY_A_PERSON_HAS_COMMON
+Gemensamma grupper hör till en person: öppna personens chatt först.
+; Groups in common are a person's: open their chat first.
+MSG_T_TELEGRAM_REFUSED_IT_S
+Telegram vägrade: %s\n
+MSG_T_HELP_MEMBERS
+  /members        vem som finns i gruppen: /members admins, removed eller ett namn
+;   /members        who is in this group: /members admins, removed or a name
+MSG_T_HELP_COMMON
+  /common         grupperna du delar med chattens person
+;   /common         the groups you share with this chat's person
+MSG_T_ONLY_AN_ADMIN_SEES_THAT
+Bara en admin i gruppen ser det.\n
 MSG_SET_LANGUAGE
 Språk...
 ; Language...
@@ -4562,14 +5901,12 @@ för Locale, och de ber om engelska nu.\n\
 \n\
 Välj ditt språk där och kom sedan tillbaka hit\n\
 för att hämta översättningen.
-; Amigram speaks the language chosen in the Locale\npreferences, and they ask for English now.\n\nChoose your language there, then come back here\nto fetch its translation.
 MSG_RQ_LANG_FETCH
 Hämta översättningen till språket i inställningarna\n\
 för Locale från %s?\n\
 \n\
 Den hamnar i Catalogs/ bredvid Amigram och syns\n\
 från nästa start.
-; Fetch the translation into the language of the\nLocale preferences from %s?\n\nIt goes in Catalogs/ next to Amigram and shows\nfrom the next start.
 MSG_ST_FETCHING_THE_TRANSLATION
 Hämtar översättningen...
 ; Fetching the translation...
@@ -4577,7 +5914,6 @@ MSG_RQ_LANG_INSTALLED
 Översättningen till %s är installerad.\n\
 \n\
 Avsluta och starta Amigram igen för att se den.
-; The translation into %s is installed.\n\nQuit and start Amigram again to see it.
 MSG_ST_NO_TRANSLATION_INTO_YOUR_LANGUAGE
 Ingen översättning till ditt språk än
 ; No translation into your language yet
@@ -4617,144 +5953,6 @@ Tecken: %s från nästa start
 MSG_ST_COULD_NOT_SAVE_CHARSET
 Kunde inte spara teckenuppsättningen
 ; Could not save the character set
-MSG_G_FOLDER_BAND
-Mapp: %s
-; Folder: %s
-MSG_G_ALL_CHATS
-Alla chattar
-; All chats
-MSG_MENU_FOLDER_NEXT
-Nästa mapp
-; Next folder
-MSG_MENU_FOLDER_PREV
-Föregående mapp
-; Previous folder
-MSG_ST_NO_CHAT_FOLDERS
-Kontot har inga chattmappar
-; This account has no chat folders
-MSG_T_HELP_FOLDERS
-  /folders       dina chattmappar; /folder n visar en
-;   /folders       your chat folders; /folder n shows one
-MSG_T_USE_FOLDER_N
-Använd /folder n, n som /folders numrerar dem
-; Use /folder n, with n as /folders numbers them
-MSG_T_COULD_NOT_READ_THE_FOLDERS
-Kunde inte läsa chattmapparna nu
-; Could not read the chat folders now
-MSG_T_NO_CHAT_FOLDERS
-Kontot har inga chattmappar.\n
-; This account has no chat folders.\n
-MSG_T_CHAT_FOLDERS
-Chattmappar:
-; Chat folders:
-MSG_T_FOLDER_N_SHOWS_ONE
-/folder n visar bara dess chattar i /list.\n
-; /folder n shows only its chats in /list.\n
-MSG_S_LBL_LOCATION_AT
-[Plats %s]
-; [Location %s]
-MSG_G_STICKER
-Klistermärke...
-; Sticker...
-MSG_G_GIF
-GIF...
-; GIF...
-MSG_G_LOCATION
-Plats...
-; Location...
-MSG_G_SEND_THIS_STICKER
-Skicka detta klistermärke
-; Send this sticker
-MSG_G_SEND_THIS_GIF
-Skicka denna GIF
-; Send this GIF
-MSG_G_STICKER_ITEM
-Klistermärke %d %s
-; Sticker %d %s
-MSG_G_GIF_ITEM
-GIF %d  %s
-; GIF %d  %s
-MSG_G_GIF_FROM_FILE
-Från en fil...
-; From a file...
-MSG_ST_READING_STICKERS
-Läser dina klistermärken...
-; Reading your stickers...
-MSG_ST_READING_GIFS
-Läser dina GIF:ar...
-; Reading your GIFs...
-MSG_ST_NO_STICKERS
-Kontot har inga senaste klistermärken
-; This account has no recent stickers
-MSG_ST_STICKER_SENT
-Klistermärke skickat
-; Sticker sent
-MSG_ST_GIF_SENT
-GIF skickad
-; GIF sent
-MSG_ST_LOCATION_SENT
-Plats skickad
-; Location sent
-MSG_ST_COULD_NOT_SEND_IT
-Kunde inte skicka nu
-; Could not send it now
-MSG_ST_WRITE_COORDINATES
-Skriv latitud, longitud: 45.46, 9.19
-; Write it as latitude, longitude: 45.46, 9.19
-MSG_W_SEND_A_LOCATION
-Skicka en plats
-; Send a location
-MSG_W_LOCATION_PROMPT
-Latitud, longitud i grader (syd och väst under noll):
-; Latitude, longitude in degrees (south and west below zero):
-MSG_W_PLACE
-Plats
-; Place
-MSG_T_HELP_STICKER
-  /sticker [n]   dina klistermärken; /sticker n skickar ett
-;   /sticker [n]   your stickers; /sticker n sends one
-MSG_T_HELP_GIF
-  /gif [n]       dina sparade GIF:ar; /gif n skickar en
-;   /gif [n]       your saved GIFs; /gif n sends one
-MSG_T_HELP_LOCATION
-  /location lat, long  skickar en plats, t.ex. 45.4642, 9.19
-;   /location lat, long  sends a place, as 45.4642, 9.19
-MSG_T_YOUR_STICKERS
-Dina klistermärken:
-; Your stickers:
-MSG_T_YOUR_GIFS
-Dina sparade GIF:ar:
-; Your saved GIFs:
-MSG_T_STICKER_N_SENDS
-/sticker n skickar ett till den öppna chatten.\n
-; /sticker n sends one to the open chat.\n
-MSG_T_GIF_N_SENDS
-/gif n skickar en till den öppna chatten.\n
-; /gif n sends one to the open chat.\n
-MSG_T_NO_STICKERS
-Inga favorit- eller senaste klistermärken på kontot.\n
-; No favourite or recent stickers on this account.\n
-MSG_T_NO_GIFS
-Inga sparade GIF:ar på kontot.\n
-; No saved GIFs on this account.\n
-MSG_T_COULD_NOT_READ_THE_LIST
-Kunde inte läsa listan nu
-; Could not read the list now
-MSG_T_USE_STICKER_N
-Använd /sticker n, n som /sticker numrerar dem
-; Use /sticker n, with n as /sticker numbers them
-MSG_T_USE_GIF_N
-Använd /gif n, n som /gif numrerar dem
-; Use /gif n, with n as /gif numbers them
-MSG_T_USE_LOCATION
-Använd /location latitud, longitud, t.ex. /location 45.4642, 9.19
-; Use /location latitude, longitude, as /location 45.4642, 9.19
-MSG_T_SENT
-Skickat.
-; Sent.
-MSG_T_COULD_NOT_SEND_IT
-Kunde inte skicka nu
-; Could not send it now
 MSG_ST_LIST_TOO_BIG
 Listan är för stor för den här datorn
 ; The list is too big for this machine
@@ -4764,3 +5962,464 @@ Listan är för stor för den här datorn.
 MSG_ST_LINK_RETRY
 Anslutningen bröts: nytt försök (ESC avbryter)
 ; Connection lost: retrying (ESC cancels)
+MSG_ST_READING_THE_MEMBERS
+Läser in medlemmarna...
+; Reading the members...
+MSG_ST_NOBODY_THERE
+Ingen där
+; Nobody there
+MSG_ST_MEMBERS_CLICK_ONE
+Medlemmar: klicka på en, ESC går tillbaka
+; Members: click one, ESC goes back
+MSG_ST_FIRST_D_OF_LU_MEMBERS
+Första %d av %lu medlemmar: klicka, ESC tillbaka
+; First %d of %lu members: click, ESC back
+MSG_ST_NO_GROUPS_IN_COMMON
+Inga gemensamma grupper
+; No groups in common
+MSG_ST_GROUPS_IN_COMMON_CLICK_ONE
+Gemensamma grupper: klicka, ESC tillbaka
+; Groups in common: click one, ESC back
+MSG_ST_ONLY_AN_ADMIN_SEES_THAT
+Bara en admin i gruppen ser det
+; Only an admin of the group sees that
+MSG_ST_S_IS_OUT
+%s är borta.
+; %s is out.
+MSG_ST_S_IS_RESTRICTED
+%s har begränsningar nu.
+; %s has limits now.
+MSG_ST_S_MAY_COME_BACK
+%s får komma tillbaka.
+; %s may come back.
+MSG_ST_S_HAS_NO_LIMITS
+%s har inga begränsningar nu.
+; %s has no limits now.
+MSG_ST_S_IS_AN_ADMIN
+%s är admin.
+; %s is an admin.
+MSG_ST_S_IS_NO_ADMIN
+%s är inte admin längre.
+; %s is no admin now.
+MSG_ST_YOU_CANNOT_GIVE_THAT
+Du kan inte ge rättigheter du saknar.
+; You cannot give rights you have not.
+MSG_ST_CHANGING_THE_RIGHTS
+Ändrar rättigheterna...
+; Changing the rights...
+MSG_ST_CHANGING_THE_NAME
+Ändrar namnet...
+; Changing the name...
+MSG_ST_NAME_CHANGED
+Namnet ändrat
+; Name changed
+MSG_ST_READING_THE_DESCRIPTION
+Läser in beskrivningen...
+; Reading the description...
+MSG_ST_CHANGING_THE_DESCRIPTION
+Ändrar beskrivningen...
+; Changing the description...
+MSG_ST_DESCRIPTION_CHANGED
+Beskrivningen ändrad
+; Description changed
+MSG_ST_DESCRIPTION_TAKEN_AWAY
+Beskrivningen borttagen
+; Description taken away
+MSG_ST_SENDING_THE_PICTURE
+Skickar bilden...
+; Sending the picture...
+MSG_ST_PICTURE_CHANGED
+Bilden ändrad
+; Picture changed
+MSG_ST_TAKING_THE_PICTURE_AWAY
+Tar bort bilden...
+; Taking the picture away...
+MSG_ST_PICTURE_TAKEN_AWAY
+Bilden borttagen
+; Picture taken away
+MSG_ST_NOTHING_CHANGED
+Inget ändrades: det var redan så
+; Nothing changed: it was already so
+MSG_ST_ONLY_AN_ADMIN_MAY_CHANGE
+Bara en admin med den rättigheten får ändra
+; Only an admin with that right may change it
+MSG_ST_DESCRIPTION_TOO_LONG
+Beskrivningen är för lång: högst 255 tecken
+; Description too long: 255 letters at most
+MSG_ST_PICTURE_TOO_BIG
+För stor för en bild: högst 10 MiB
+; Too big for a picture: 10 MiB at most
+MSG_ST_NOT_A_PICTURE_S
+Ingen bild Telegram tar emot: %.40s
+; Not a picture Telegram takes: %.40s
+MSG_ST_PUTTING_THE_PICTURE_BACK
+Återställer den förra bilden...
+; Putting back the picture before...
+MSG_ST_PICTURE_PUT_BACK
+Den förra bilden är tillbaka
+; The picture before is back
+MSG_ST_NO_PICTURE_BEFORE
+Ingen bild före den här
+; No picture before this one
+MSG_ST_READING_THE_SETTINGS
+Läser in inställningarna...
+; Reading the settings...
+MSG_ST_CHANGING_THE_SETTING
+Ändrar inställningen...
+; Changing the setting...
+MSG_ST_SETTING_CHANGED
+Inställningen ändrad
+; Setting changed
+MSG_ST_LINK_TAKEN
+Länken är upptagen eller inte tillåten
+; That link is taken or not allowed
+MSG_ST_TOO_MANY_PUBLIC_LINKS
+Du har redan för många offentliga länkar
+; You already have too many public links
+MSG_ST_NO_GROUP_TO_LINK
+Ingen av dina grupper kan länkas
+; No group of yours can be linked
+MSG_ST_PICK_ONE_REACTION
+Välj minst en reaktion
+; Pick at least one reaction
+MSG_ST_READING_INVITE_LINKS
+Läser in inbjudningslänkarna...
+; Reading the invite links...
+MSG_ST_MAKING_THE_LINK
+Skapar länken...
+; Making the link...
+MSG_ST_LINK_REVOKED
+Länken återkallad
+; Link revoked
+MSG_ST_LINK_COPIED
+Länken kopierad
+; Link copied
+MSG_ST_READING_THE_REQUESTS
+Läser in förfrågningarna...
+; Reading the requests...
+MSG_ST_NO_JOIN_REQUESTS
+Ingen ber om att få gå med
+; Nobody is asking to join
+MSG_ST_REQUESTS_CLICK_ONE
+Förfrågningar: högerklicka för att svara
+; Requests: right-click one to answer it
+MSG_ST_ALL_ACCEPTED
+Alla som bad är inne
+; Everyone who asked is in
+MSG_ST_ALL_DECLINED
+Alla förfrågningar avvisade
+; All the requests turned away
+MSG_ST_S_IS_IN
+%s är inne
+; %s is in
+MSG_ST_S_TURNED_AWAY
+%s avvisad
+; %s turned away
+MSG_ST_READING_RECENT_ACTIONS
+Läser in de senaste åtgärderna...
+; Reading the recent actions...
+MSG_ST_MAKING_THE_GROUP
+Skapar gruppen...
+; Making the group...
+MSG_ST_MAKING_THE_CHANNEL
+Skapar kanalen...
+; Making the channel...
+MSG_ST_ADD_TO_S_HOW
+%s: kontaktens meny > Lägg till; ESC avslutar
+; %s: a contact's menu > Add; ESC ends
+MSG_ST_MADE_NOT_OPENED
+Skapad: Läs in chattlistan igen visar den.
+; Made: Reload chat list shows it.
+MSG_ST_TOO_MANY_GROUPS
+För många grupper och kanaler för att skapa en
+; Too many groups and channels to make one
+MSG_ST_ADDING_S
+Lägger till %s...
+; Adding %s...
+MSG_ST_S_ADDED
+%s tillagd.
+; %s added.
+MSG_ST_S_PRIVACY_NO_ADD
+%s låter få lägga till sig: skicka en länk
+; %s lets few add them: send a link
+MSG_ST_S_ALREADY_IN
+%s är redan med.
+; %s is already in.
+MSG_ST_S_NOT_MUTUAL
+%s måste ha dig bland sina kontakter först.
+; %s must have you among their contacts first.
+MSG_ST_GROUP_FULL
+Gruppen är full.
+; The group is full.
+MSG_ST_TOO_MANY_ADDED
+Telegram säger: inte fler nu, försök senare
+; Telegram says: no more for now, try later
+MSG_ST_READING_PRIVACY
+Läser in integritetsinställningarna...
+; Reading the privacy settings...
+MSG_ST_PICK_ALLOW
+En kontakts meny > Tillåt; ESC avslutar
+; A contact's menu > Allow; ESC ends
+MSG_ST_PICK_NEVER
+En kontakts meny > Aldrig; ESC avslutar
+; A contact's menu > Never; ESC ends
+MSG_ST_PRIVACY_SAVED
+Integriteten sparad.
+; Privacy saved.
+MSG_ST_PRIVACY_S_SAVED
+%s: sparad.
+; %s: saved.
+MSG_ST_PRIVACY_FULL
+Plats saknas för fler undantag här.
+; No room for more exceptions here.
+MSG_ST_PRIVACY_PREMIUM
+Bara Telegram Premium får ändra det här.
+; Only Telegram Premium may change this.
+MSG_ST_PRIVACY_TOO_MANY
+För många undantag för att ändra här.
+; Too many exceptions to change here.
+MSG_ST_S_UNBLOCKED
+%s avblockerad.
+; %s unblocked.
+MSG_ST_WEBSITE_ENDED
+Utloggad från webbplatsen.
+; Logged out of the website.
+MSG_ST_WEBSITES_ENDED
+Utloggad från alla webbplatser.
+; Logged out of every website.
+MSG_ST_2FA_DERIVING
+Skapar nyckeln: tar lång tid på en 68k
+; Making the key: on a 68k this takes long
+MSG_ST_2FA_MISMATCH
+De två lösenorden skiljer sig: inget ändrat.
+; The two passwords differ: nothing changed.
+MSG_ST_2FA_WRONG
+Fel lösenord: inget ändrat.
+; Wrong password: nothing changed.
+MSG_ST_2FA_SET
+Lösenord inställt.
+; Password set.
+MSG_ST_2FA_CHANGED
+Lösenord ändrat.
+; Password changed.
+MSG_ST_2FA_REMOVED
+Lösenord borttaget.
+; Password taken away.
+MSG_ST_2FA_EMAIL_SET
+E-post för återställning angiven.
+; Recovery email set.
+MSG_ST_2FA_EMAIL_LATER
+E-posten väntar på sin kod; se Säkerhet.
+; The email waits for its code; see Security.
+MSG_ST_2FA_CODE_WRONG
+Fel eller utgången kod.
+; Wrong or expired code.
+MSG_ST_2FA_UNKNOWN
+Telegram använder en nyare metod: uppdatera.
+; Telegram uses a newer method: update Amigram.
+MSG_ST_PASSCODE_SET
+Lösenkod inställd: Amigram frågar vid start.
+; Passcode set: Amigram asks for it at start.
+MSG_ST_PASSCODE_REMOVED
+Lösenkod borttagen.
+; Passcode taken away.
+MSG_ST_PASSCODE_WRONG
+Fel lösenkod: inget ändrat.
+; Wrong passcode: nothing changed.
+MSG_ST_PASSCODE_MISMATCH
+De två lösenkoderna skiljer sig: inget ändrat.
+; The two passcodes differ: nothing changed.
+MSG_ST_PASSCODE_NOT_SAVED
+Kunde inte skriva data/telegram-passcode.txt.
+; Could not write data/telegram-passcode.txt.
+MSG_ST_PREPARING_THE_PICTURE
+Förbereder bilden...
+; Preparing the picture...
+MSG_ST_NO_DATATYPE_READS_IT
+Ingen datatype kunde läsa bilden
+; No datatype could read that picture
+MSG_ST_USERNAME_TAKEN
+Användarnamnet är upptaget
+; That username is taken
+MSG_ST_USERNAME_INVALID
+Inte ett giltigt användarnamn
+; Not a valid username
+MSG_ST_USERNAME_CHANGED
+Användarnamnet ändrat
+; Username changed
+MSG_ST_BIRTHDAY_CHANGED
+Födelsedagen ändrad
+; Birthday changed
+MSG_ST_BIRTHDAY_INVALID
+Inte ett giltigt datum
+; Not a valid date
+MSG_ST_CHANNEL_CHANGED
+Personlig kanal ändrad
+; Personal channel changed
+MSG_ST_COLOR_CHANGED
+Namnfärgen ändrad
+; Name colour changed
+MSG_ST_NO_CHANNEL_OF_YOURS
+Ingen av dina kanaler finns i listan
+; No channel of yours in the list
+MSG_ST_NOT_ENOUGH_MEMORY
+Minnet räcker inte till den bilden
+; Not enough memory for that picture
+MSG_ST_SKIN_NOT_READ_S
+Skinnet förstods inte: %.24s
+; Skin not understood: %.24s
+MSG_ST_FONT_NOT_OPENED
+Typsnittet kunde inte öppnas
+; That font could not be opened
+MSG_ST_BACKGROUND_NOT_SHOWN
+Chattbakgrunden kunde inte visas
+; The chat background could not be shown
+MSG_ST_TEXT_PUT_ASIDE
+Texten lagd åt sidan: Ctrl+S tar tillbaka den
+; Text put aside: Ctrl+S brings it back
+MSG_ST_TEXT_BACK
+Texten som lades åt sidan är tillbaka
+; The text put aside is back
+MSG_ST_TEXTS_SWAPPED
+Texten bytt mot den som lades åt sidan
+; Text swapped with the one put aside
+MSG_ST_NOTHING_PUT_ASIDE
+Inget att lägga åt sidan
+; Nothing to put aside
+MSG_ST_LISTING_S
+Listar: %.30s
+; Listing: %.30s
+MSG_ST_NONE_OF_THOSE
+Inga i den här chatten
+; None in this chat
+MSG_ST_NO_CALLS
+Inga samtal
+; No calls
+MSG_W_DICE_TITLE
+Kasta
+; Throw
+MSG_W_DICE_INFO
+Telegram kastar: alla ser samma resultat
+; Telegram throws it: everyone sees the same
+MSG_W_DICE_DICE
+Tärning
+; Dice
+MSG_W_DICE_DARTS
+Pilkastning
+; Darts
+MSG_W_DICE_BASKET
+Basket
+; Basketball
+MSG_W_DICE_FOOTBALL
+Fotboll
+; Football
+MSG_W_DICE_BOWLING
+Bowling
+; Bowling
+MSG_W_DICE_SLOT
+Spelautomat
+; Slot machine
+MSG_W_SEND_A_CONTACT
+Skicka en kontakt
+; Send a contact
+MSG_W_CONTACT_NAME_PROMPT
+Personens namn, förnamn och efternamn
+; The person's name, first and last
+MSG_W_CONTACT_PHONE_PROMPT
+Telefonnummer, med landskod
+; Their phone number, with the country code
+MSG_W_NAME
+Namn
+; Name
+MSG_W_NUMBER
+Nummer
+; Number
+MSG_ST_THROWN
+Kastat: resultatet finns i chatten
+; Thrown: the result is in the chat
+MSG_ST_CONTACT_SENT
+Kontakten skickad
+; Contact sent
+MSG_ST_WRITE_A_PHONE
+Skriv numret med siffror, + först
+; Write the number in digits, + first
+MSG_W_MENU_GO_TO_DATE
+Gå till datum...
+; Go to date...
+MSG_W_CAL_TITLE
+Gå till datum
+; Go to date
+MSG_W_CAL_WEEKDAYS
+Må Ti On To Fr Lö Sö
+; Mo Tu We Th Fr Sa Su
+MSG_W_MENU_SAVED_FROM
+Sparat efter ursprung...
+; Saved by origin...
+MSG_W_SAVED_FROM_TITLE
+Sparat efter ursprung
+; Saved by origin
+MSG_W_SAVED_FROM_INFO
+Chattarna dina sparade meddelanden kommer från, nyast först:
+; The chats your saved messages came from, the newest first:
+MSG_ST_ONLY_IN_SAVED
+Öppna Sparade meddelanden först
+; Open Saved Messages first
+MSG_ST_NOTHING_SAVED_FROM
+Inget sparat från andra chattar
+; Nothing saved from other chats
+MSG_W_BOT_MENU_TITLE
+Botkommandon
+; Bot commands
+MSG_W_BOT_MENU_INFO
+Välj ett för att skicka det till boten:
+; Pick one to send it to the bot:
+MSG_ST_BOT_NO_COMMANDS
+Boten listar inga kommandon
+; This bot lists no commands
+MSG_RQ_MENU_KEYS
+Menytangenter
+; Menu keys
+MSG_W_KEYS_WHICH_MENU
+Vilken meny har posten?
+; Which menu has the item?
+MSG_W_KEYS_WHICH_ITEM
+Vilken post? Dess Amiga-tangent står bredvid.
+; Which item? Its Amiga key is beside it.
+MSG_W_KEYS_ASK
+Amiga-tangenten för \"%s\": en bokstav, en siffra eller ett tecken. Tomt för ingen, * för den ursprungliga.
+; The Amiga key for "%s": a letter, a digit or a sign. Empty for none, * for the one it came with.
+MSG_W_KEYS_FIELD
+Tangent
+; Key
+MSG_ST_KEYS_SAVED
+Menytangenterna sparade
+; Menu keys saved
+MSG_ST_KEYS_NOT_SAVED
+Kunde inte spara menytangenterna
+; Could not save the menu keys
+MSG_ST_KEYS_NOT_A_KEY
+Ingen tangent: en bokstav, siffra eller tecken
+; Not a key: a letter, a digit or a sign
+MSG_ST_KEYS_TAKEN
+\"%s\" lämnade ifrån sig Amiga+%s
+; "%s" gave up Amiga+%s
+MSG_UPDATE_RESTART_TEXT
+Amigram %s är installerat.\n\
+\n\
+Starta om Amigram nu för att använda det?\n\
+Den gamla versionen sparas som Amigram.old.
+MSG_UPDATE_RESTART_BUTTONS
+Starta om|Senare
+; Restart|Later
+MSG_ST_UPDATE_RESTART_FAILED
+Kunde inte starta om: starta Amigram själv
+; Could not restart: start Amigram yourself
+MSG_RQ_RESTART_STILL_OPEN
+Amigram före den här har inte stängts än.\n\
+Vänta på det lite längre?
+MSG_RQ_RESTART_WAIT_QUIT
+Vänta|Avsluta
+; Wait|Quit
+MSG_ST_ASKING_WHO_REACTED
+Frågar vem som reagerade...
+; Asking who reacted...

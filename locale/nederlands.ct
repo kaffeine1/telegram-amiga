@@ -1,4 +1,4 @@
-## version $VER: amigram.catalog 0.8 (08.12.2026)
+## version $VER: amigram.catalog 0.9 (12.12.2026)
 ## language nederlands
 ## codeset 4
 ; Amigram in het Nederlands. Elke tekst houdt de %s, %lu, %d van het Engels,
@@ -79,6 +79,18 @@ Contacten...
 MSG_MENU_PROFILE
 Mijn profiel...
 ; My profile...
+MSG_MENU_FOLDER_NEXT
+Volgende map
+; Next folder
+MSG_MENU_FOLDER_PREV
+Vorige map
+; Previous folder
+MSG_MENU_NEW_GROUP
+Nieuwe groep...
+; New group...
+MSG_MENU_NEW_CHANNEL
+Nieuw kanaal...
+; New channel...
 MSG_QR_STEP1
 1. Open Telegram op je telefoon
 ; 1. Open Telegram on your phone
@@ -1565,6 +1577,33 @@ Updates installeren zichzelf, als ondertekend
 MSG_ST_UPDATES_ARE_OFFERED_FIRST
 Updates worden eerst aangeboden
 ; Updates are offered before they install
+MSG_ST_NO_CHAT_FOLDERS
+Dit account heeft geen chatmappen
+; This account has no chat folders
+MSG_ST_READING_STICKERS
+Je stickers lezen...
+; Reading your stickers...
+MSG_ST_READING_GIFS
+Je GIF's lezen...
+; Reading your GIFs...
+MSG_ST_NO_STICKERS
+Dit account heeft geen recente stickers
+; This account has no recent stickers
+MSG_ST_STICKER_SENT
+Sticker verstuurd
+; Sticker sent
+MSG_ST_GIF_SENT
+GIF verstuurd
+; GIF sent
+MSG_ST_LOCATION_SENT
+Locatie verstuurd
+; Location sent
+MSG_ST_COULD_NOT_SEND_IT
+Kon het nu niet versturen
+; Could not send it now
+MSG_ST_WRITE_COORDINATES
+Schrijf breedte, lengte: 45.46, 9.19
+; Write it as latitude, longitude: 45.46, 9.19
 MSG_RQ_OK
 OK
 ; OK
@@ -1807,6 +1846,189 @@ Script voor nieuwe berichten
 MSG_RQ_CHOOSE_ANOTHER_NONE_CANCEL
 Andere kiezen...|Geen|Annuleren
 ; Choose another...|None|Cancel
+MSG_RQ_MEMBERS
+Leden
+; Members
+MSG_RQ_ALL_ADMINS_REMOVED_FIND_CANCEL
+Alle|Beheerders|Verwijderd|Zoeken...|Annuleren
+; All|Admins|Removed|Find...|Cancel
+MSG_RQ_DAY_WEEK_MONTH_CANCEL
+Een dag|Een week|Een maand|Annuleren
+; A day|A week|A month|Cancel
+MSG_RQ_DAY_WEEK_EVER_CANCEL
+Een dag|Een week|Voor altijd|Annuleren
+; A day|A week|For ever|Cancel
+MSG_RQ_MAKE_ADMIN_CANCEL
+Benoemen|Annuleren
+; Make admin|Cancel
+MSG_RQ_DISMISS_CANCEL
+Ontslaan|Annuleren
+; Dismiss|Cancel
+MSG_RQ_EDIT_GROUP
+Groep bewerken
+; Edit group
+MSG_RQ_EDIT_CHANNEL
+Kanaal bewerken
+; Edit channel
+MSG_RQ_EDIT_GROUP_BUTTONS
+Naam|Beschrijving|Afbeelding|Instellingen...|Uitnodigingen...|Annuleren
+; Name|Description|Picture|Settings...|Invites...|Cancel
+MSG_RQ_NEW_BEFORE_TAKE_AWAY_CANCEL
+Nieuwe afbeelding...|De vorige|Verwijderen|Annuleren
+; New picture...|The one before|Take it away|Cancel
+MSG_RQ_GROUP_SETTINGS
+Groepsinstellingen
+; Group settings
+MSG_RQ_CHANNEL_SETTINGS
+Kanaalinstellingen
+; Channel settings
+MSG_RQ_SET_SUPERGROUP
+Link|Rechten|Langzame modus|Reacties|Auto-wissen|Klaar
+; Link|Permissions|Slow mode|Reactions|Auto-delete|Done
+MSG_RQ_SET_BASIC_GROUP
+Rechten|Reacties|Auto-wissen|Klaar
+; Permissions|Reactions|Auto-delete|Done
+MSG_RQ_SET_CHANNEL
+Link|Reacties|Auto-wissen|Discussie|Handtekeningen|Klaar
+; Link|Reactions|Auto-delete|Discussion|Signatures|Done
+MSG_RQ_SLOW_MODE
+Langzame modus
+; Slow mode
+MSG_RQ_SLOW_MODE_CHOICES
+Uit|10 s|30 s|1 min|5 min|15 min|1 u|Annuleren
+; Off|10 s|30 s|1 min|5 min|15 min|1 h|Cancel
+MSG_RQ_AUTO_DELETE
+Auto-wissen
+; Auto-delete
+MSG_RQ_AUTO_DELETE_CHOICES
+Uit|1 dag|1 week|1 maand|Annuleren
+; Off|1 day|1 week|1 month|Cancel
+MSG_RQ_REACTIONS
+Reacties
+; Reactions
+MSG_RQ_REACTIONS_CHOICES
+Alle|Enkele...|Geen|Annuleren
+; All|Some...|None|Cancel
+MSG_RQ_INVITE_LINKS
+Uitnodigingslinks
+; Invite links
+MSG_RQ_INVITES_BUTTONS
+Nieuwe...|Tonen...|Intrekken...|Verzoeken...|Klaar
+; New...|Show...|Revoke...|Requests...|Done
+MSG_RQ_INVITES_BUTTONS_NONE
+Nieuwe...|Verzoeken...|Klaar
+; New...|Requests...|Done
+MSG_RQ_INVITE_EXPIRY_CHOICES
+Altijd|1 dag|1 week|1 maand|Annuleren
+; Always|1 day|1 week|1 month|Cancel
+MSG_RQ_INVITE_WHO_CHOICES
+Direct erin|Eerst vragen|Annuleren
+; Straight in|Ask first|Cancel
+MSG_RQ_INVITE_LIMIT_CHOICES
+Geen limiet|1|10|100|Annuleren
+; No limit|1|10|100|Cancel
+MSG_RQ_REVOKE_CANCEL
+Intrekken|Annuleren
+; Revoke|Cancel
+MSG_RQ_JOIN_REQUESTS
+Verzoeken om lid te worden
+; Join requests
+MSG_RQ_JOIN_CHOICES
+Tonen|Alles accepteren|Alles weigeren|Annuleren
+; Show|Accept all|Decline all|Cancel
+MSG_RQ_ACCEPT_ALL_CANCEL
+Alles accepteren|Annuleren
+; Accept all|Cancel
+MSG_RQ_DECLINE_ALL_CANCEL
+Alles weigeren|Annuleren
+; Decline all|Cancel
+MSG_RQ_RECENT_ACTIONS
+Recente acties
+; Recent actions
+MSG_RQ_LOG_BUTTONS_MORE
+Oudere|Filters...|Zoeken...|Sluiten
+; Older|Filters...|Search...|Close
+MSG_RQ_LOG_BUTTONS_START
+Nieuwste|Filters...|Zoeken...|Sluiten
+; Newest|Filters...|Search...|Close
+MSG_RQ_LOG_BUTTONS
+Filters...|Zoeken...|Sluiten
+; Filters...|Search...|Close
+MSG_RQ_PRIVACY
+Privacy
+; Privacy
+MSG_RQ_PRIVACY_BUTTONS
+Wijzigen...|Geblokkeerd...|Websites...|Sluiten
+; Change...|Blocked...|Websites...|Close
+MSG_RQ_EXCEPTIONS
+Uitzonderingen
+; Exceptions
+MSG_RQ_EXC_BUTTONS_ALL
+Nooit toestaan...|Uitzonderingen wissen|Klaar
+; Never allow...|Remove exceptions|Done
+MSG_RQ_EXC_BUTTONS_NOBODY
+Toestaan...|Uitzonderingen wissen|Klaar
+; Allow...|Remove exceptions|Done
+MSG_RQ_EXC_BUTTONS
+Toestaan...|Nooit toestaan...|Uitzonderingen wissen|Klaar
+; Allow...|Never allow...|Remove exceptions|Done
+MSG_RQ_BLOCKED
+Geblokkeerd
+; Blocked
+MSG_RQ_UNBLOCK_CLOSE
+Deblokkeren...|Sluiten
+; Unblock...|Close
+MSG_RQ_WEBSITES
+Verbonden websites
+; Connected websites
+MSG_RQ_WEBSITES_BUTTONS
+Uitloggen...|Overal uitloggen|Sluiten
+; Log out...|Log out all|Close
+MSG_RQ_LOG_OUT_ALL_CANCEL
+Overal uitloggen|Annuleren
+; Log out all|Cancel
+MSG_RQ_SECURITY
+Beveiliging
+; Security
+MSG_RQ_SECURITY_BUTTONS
+Wachtwoord...|Toegangscode...|Sluiten
+; Password...|Passcode...|Close
+MSG_RQ_PASSWORD
+Verificatie in twee stappen
+; Two-step verification
+MSG_RQ_SET_CANCEL
+Instellen...|Annuleren
+; Set...|Cancel
+MSG_RQ_2FA_BUTTONS
+Wijzigen...|Herstel-e-mail...|Verwijderen...|Annuleren
+; Change...|Recovery email...|Take away...|Cancel
+MSG_RQ_TAKE_AWAY_CANCEL
+Verwijderen|Annuleren
+; Take away|Cancel
+MSG_RQ_PASSCODE
+Toegangscode
+; Passcode
+MSG_RQ_PASSCODE_BUTTONS
+Wijzigen...|Verwijderen|Annuleren
+; Change...|Take away|Cancel
+MSG_RQ_CHANGE_PICTURE_CLOSE
+Wijzigen...|Afbeelding...|Sluiten
+; Change...|Picture...|Close
+MSG_RQ_LEFT_MIDDLE_RIGHT_CANCEL
+Links|Midden|Rechts|Annuleren
+; Left|Middle|Right|Cancel
+MSG_RQ_TOP_MIDDLE_BOTTOM_CANCEL
+Boven|Midden|Onder|Annuleren
+; Top|Middle|Bottom|Cancel
+MSG_RQ_CHOOSE_SCREEN_FONT_CANCEL
+Kiezen...|Schermfont|Annuleren
+; Choose...|Screen font|Cancel
+MSG_RQ_CHOOSE_NONE_CANCEL
+Kiezen...|Geen|Annuleren
+; Choose...|None|Cancel
+MSG_RQ_WHO_REACTED
+Wie reageerde
+; Who reacted
 MSG_ABOUT_TITLE
 Over Amigram
 ; About Amigram
@@ -2043,13 +2265,21 @@ MSG_W_BTN_FILE
 Bestand
 ; File
 MSG_W_BLOCK_THIS_PERSON
-Deze persoon op Telegram blokkeren?\n\n
+Deze persoon op Telegram blokkeren?\n\
+\n
 MSG_W_BLOCKED_CANNOT_WRITE
-\n\nHij of zij kan je niet meer schrijven en ziet niet\nwanneer je hier bent, op al je apparaten.\nDe chat blijft in je lijst.
+\n\
+\n\
+Hij of zij kan je niet meer schrijven en ziet niet\n\
+wanneer je hier bent, op al je apparaten.\n\
+De chat blijft in je lijst.
 MSG_W_ALREADY_BLOCKED
-Je hebt deze persoon al geblokkeerd:\n\n
+Je hebt deze persoon al geblokkeerd:\n\
+\n
 MSG_W_UNBLOCK_THEM
-\n\nBlokkering opheffen?
+\n\
+\n\
+Blokkering opheffen?
 MSG_W_THE_BUTTON_OPENS_THIS_LINK
 De knop opent deze link:\n\
 \n
@@ -2113,6 +2343,964 @@ MSG_W_LET_S_SEE_YOUR_PHONE
 MSG_W_NEW_MESSAGES_RUN_S
 Nieuwe berichten starten\n\
 %s
+MSG_W_SEND_A_LOCATION
+Locatie sturen
+; Send a location
+MSG_W_LOCATION_PROMPT
+Breedte, lengte in graden (zuid en west onder nul):
+; Latitude, longitude in degrees (south and west below zero):
+MSG_W_PLACE
+Plaats
+; Place
+MSG_W_WHICH_MEMBERS_OF_S
+Welke leden van %s?
+; Which members of %s?
+MSG_W_PART_OF_A_NAME_OR_USERNAME
+Een deel van een naam of een gebruikersnaam
+; Part of a name or a username
+MSG_W_NAME_FIELD
+Naam
+; Name
+MSG_W_FIND
+Zoeken
+; Find
+MSG_W_REMOVE_S_FROM_S
+%s uit %s verwijderen?
+; Remove %s from %s?
+MSG_W_KEEP_S_OUT_OF_S
+Hoe lang wordt %s buiten %s gehouden?
+; For how long is %s kept out of %s?
+MSG_W_HOW_LONG_DO_THE_LIMITS
+Hoe lang gelden de beperkingen voor %s?
+; How long do the limits on %s last?
+MSG_W_MAKE_S_ADMIN_OF_S
+%s beheerder van %s maken?
+; Make %s an admin of %s?
+MSG_W_TAKE_ADMIN_FROM_S
+De beheerdersrechten van %s afnemen?
+; Take the admin rights away from %s?
+MSG_W_RESTRICT
+Beperken
+; Restrict
+MSG_W_ADMIN_RIGHTS
+Beheerdersrechten
+; Admin rights
+MSG_W_WHAT_S_MAY_SEND
+Wat %s mag versturen:
+; What %s may send:
+MSG_W_WHAT_S_MAY_DO
+Wat %s als beheerder mag doen:
+; What %s may do as admin:
+MSG_W_SAVE
+Opslaan
+; Save
+MSG_W_R_TEXT
+Tekstberichten
+; Text messages
+MSG_W_R_PHOTOS
+Foto's
+; Photos
+MSG_W_R_VIDEOS
+Video's
+; Videos
+MSG_W_R_FILES
+Bestanden
+; Files
+MSG_W_R_VOICE
+Spraakberichten en muziek
+; Voice messages and music
+MSG_W_R_STICKERS
+Stickers en GIF's
+; Stickers and GIFs
+MSG_W_R_POLLS
+Peilingen
+; Polls
+MSG_W_R_LINKS
+Linkvoorbeelden
+; Link previews
+MSG_W_A_INFO
+De naam en afbeelding wijzigen
+; Change the name and picture
+MSG_W_A_POST
+Berichten plaatsen
+; Post messages
+MSG_W_A_EDIT
+Berichten van anderen bewerken
+; Edit others' messages
+MSG_W_A_DELETE
+Berichten van anderen verwijderen
+; Delete others' messages
+MSG_W_A_BAN
+Leden verwijderen en beperken
+; Remove and restrict members
+MSG_W_A_INVITE
+Mensen uitnodigen
+; Invite people
+MSG_W_A_PIN
+Berichten vastzetten
+; Pin messages
+MSG_W_A_TOPICS
+Onderwerpen beheren
+; Manage topics
+MSG_W_A_CALLS
+Videochats beheren
+; Manage video chats
+MSG_W_A_ANON
+Anoniem blijven
+; Stay anonymous
+MSG_W_A_ADMINS
+Andere beheerders benoemen
+; Make other admins
+MSG_W_ADMIN_TITLE_INFO
+Een titel naast de naam (mag leeg blijven)
+; A title beside the name (may stay empty)
+MSG_W_TITLE_FIELD
+Titel:
+; Title:
+MSG_W_CHANGE_WHAT_OF_S
+Wat wijzigen in %s?
+; What to change in %s?
+MSG_W_PICTURE_OF_S
+De afbeelding van %s:
+; The picture of %s:
+MSG_W_CHAT_NAME
+Naam
+; Name
+MSG_W_A_NEW_NAME_FOR_S
+Een nieuwe naam voor %s:
+; A new name for %s:
+MSG_W_CHAT_NAME_FIELD
+Naam
+; Name
+MSG_W_DESCRIPTION
+Beschrijving
+; Description
+MSG_W_DESCRIPTION_INFO
+Wat het over zichzelf zegt, maximaal 255 tekens (leeg verwijdert het):
+; What it says about itself, 255 letters at most (empty takes it away):
+MSG_W_DESCRIPTION_FIELD
+Tekst
+; Text
+MSG_W_A_PICTURE_FOR_S
+Een JPEG- of PNG-afbeelding voor %s
+; A JPEG or PNG picture for %s
+MSG_W_SETTINGS_OF_S
+Instellingen van %s:
+; Settings of %s:
+MSG_W_SET_PUBLIC_S
+Type: openbaar, t.me/%s
+; Type: public, t.me/%s
+MSG_W_SET_PRIVATE
+Type: privé
+; Type: private
+MSG_W_SET_PERMISSIONS_D_D
+Leden mogen %d van %d dingen
+; Members may do %d of %d things
+MSG_W_SET_SLOW_S
+Langzame modus: %s
+; Slow mode: %s
+MSG_W_SET_REACTIONS_S
+Reacties: %s
+; Reactions: %s
+MSG_W_SET_TTL_S
+Auto-wissen: %s
+; Auto-delete: %s
+MSG_W_SET_DISCUSSION_S
+Discussie: %s
+; Discussion: %s
+MSG_W_SET_SIGNATURES_S
+Handtekeningen: %s
+; Signatures: %s
+MSG_W_V_OFF
+uit
+; off
+MSG_W_V_ON
+aan
+; on
+MSG_W_V_ON_PROFILES
+aan, met een link naar het profiel
+; on, with a link to the profile
+MSG_W_V_ALL
+alle
+; all
+MSG_W_V_NONE
+geen
+; none
+MSG_W_V_D_CHOSEN
+%d gekozen
+; %d chosen
+MSG_W_V_NOT_KNOWN
+onbekend
+; not known
+MSG_W_V_NO_GROUP
+geen groep
+; no group
+MSG_W_V_LU_S
+%lu s
+; %lu s
+MSG_W_V_LU_MIN
+%lu min
+; %lu min
+MSG_W_V_LU_H
+%lu u
+; %lu h
+MSG_W_V_LU_DAYS
+%lu dagen
+; %lu days
+MSG_W_V_ONE_DAY
+1 dag
+; 1 day
+MSG_W_V_ONE_WEEK
+1 week
+; 1 week
+MSG_W_V_ONE_MONTH
+1 maand
+; 1 month
+MSG_W_PUBLIC_LINK
+Openbare link
+; Public link
+MSG_W_PUBLIC_LINK_INFO
+t.me/ en een naam van 5 tot 32 letters, cijfers of _ (leeg: privé)
+; t.me/ and a name of 5 to 32 letters, digits or _ (empty: private)
+MSG_W_PUBLIC_LINK_FIELD
+t.me/
+; t.me/
+MSG_W_PERMISSIONS
+Rechten
+; Permissions
+MSG_W_WHAT_MEMBERS_OF_S_MAY
+Wat de leden van %s mogen doen:
+; What the members of %s may do:
+MSG_W_SLOW_MODE_OF_S
+Hoe vaak mag elk lid van %s schrijven?\n\
+Nu: %s
+MSG_W_AUTO_DELETE_OF_S
+Na hoe lang worden de berichten van %s voor iedereen gewist?\n\
+Nu: %s
+MSG_W_REACTIONS_OF_S
+Welke reacties mogen in %s worden gebruikt?\n\
+Nu: %s
+MSG_W_REACTIONS_ALLOWED_IN_S
+Toegestane reacties in %s:
+; Reactions allowed in %s:
+MSG_W_DISCUSSION
+Discussiegroep
+; Discussion group
+MSG_W_DISCUSSION_OF_S
+Waar de reacties op de berichten van %s naartoe gaan:
+; Where the comments on the posts of %s go:
+MSG_W_SIGNATURES
+Handtekeningen
+; Signatures
+MSG_W_SIGNATURES_OF_S
+De berichten van %s:
+; The posts of %s:
+MSG_W_SIGN_POSTS
+Ondertekend met de naam van de beheerder
+; Signed with the admin's name
+MSG_W_SIGN_PROFILES
+Met een link naar het profiel
+; With a link to the profile
+MSG_W_INVITE_LINKS_OF_S
+Je uitnodigingslinks voor %s:
+; Your invite links to %s:
+MSG_W_NO_INVITE_LINKS
+Nog geen.
+; None yet.
+MSG_W_AND_LU_MORE
+en nog %lu
+; and %lu more
+MSG_W_INV_PERMANENT
+permanent
+; permanent
+MSG_W_INV_JOINED_LU
+%lu lid geworden
+; %lu joined
+MSG_W_INV_JOINED_LU_OF_LU
+%lu van %lu lid geworden
+; %lu of %lu joined
+MSG_W_INV_UNTIL_S
+tot %s
+; until %s
+MSG_W_INV_ASKS_FIRST
+vraagt eerst
+; asks first
+MSG_W_INV_LU_ASKING
+%lu vragen
+; %lu asking
+MSG_W_NEW_LINK_HOW_LONG_S
+Hoe lang werkt de nieuwe link naar %s?
+; How long does the new link to %s work?
+MSG_W_NEW_LINK_WHO
+Komen mensen er direct mee binnen, of vragen ze eerst een beheerder?
+; Do people come straight in with it, or ask an admin first?
+MSG_W_NEW_LINK_LIMIT
+Hoeveel mensen mogen er mee binnenkomen?
+; How many people may come in with it?
+MSG_W_WHICH_LINK
+Welke link?
+; Which link?
+MSG_W_REVOKE_S
+%s intrekken?\n\
+Niemand kan er nog mee binnenkomen.
+MSG_W_JOIN_REQUESTS_OF_S
+De verzoeken om lid te worden van %s:
+; The requests to join %s:
+MSG_W_ACCEPT_ALL_S
+Iedereen toelaten die lid wil worden van %s?
+; Let in everyone who asks to join %s?
+MSG_W_DECLINE_ALL_S
+Iedereen weigeren die lid wil worden van %s?
+; Turn away everyone who asks to join %s?
+MSG_W_INVITE_LINK
+Uitnodigingslink
+; Invite link
+MSG_W_COPY
+Kopiëren
+; Copy
+MSG_W_CLOSE
+Sluiten
+; Close
+MSG_W_RECENT_ACTIONS_IN_S
+Recente acties in %s
+; Recent actions in %s
+MSG_W_LOG_ONLY_SOME
+Alleen de soorten gekozen bij Filters.
+; Only the kinds chosen in Filters.
+MSG_W_LOG_LOOKING_FOR_S
+Zoeken naar: %s
+; Looking for: %s
+MSG_W_NO_RECENT_ACTIONS
+Geen acties in de laatste 48 uur.
+; No actions in the last 48 hours.
+MSG_W_NO_OLDER_ACTIONS
+Geen oudere acties.
+; No older actions.
+MSG_W_LOG_UNREADABLE
+Verderop staat een actie van een soort die deze versie niet kan tonen.
+; Further on is an action of a kind this version cannot show.
+MSG_W_LOG_FILTERS
+Filters
+; Filters
+MSG_W_LOG_SHOW_WHICH
+Welke acties tonen:
+; Which actions to show:
+MSG_W_LOG_F_JOIN
+Mensen die lid werden of vertrokken
+; People who joined or left
+MSG_W_LOG_F_BANS
+Verwijderde en beperkte leden
+; Removed and restricted members
+MSG_W_LOG_F_ADMINS
+Benoemde en ontslagen beheerders
+; Admins named and dismissed
+MSG_W_LOG_F_INFO
+Naam, afbeelding, beschrijving, link
+; Name, picture, description, link
+MSG_W_LOG_F_SETTINGS
+Instellingen
+; Settings
+MSG_W_LOG_F_PINNED
+Vastgezette berichten
+; Pinned messages
+MSG_W_LOG_F_EDITED
+Bewerkte berichten
+; Edited messages
+MSG_W_LOG_F_DELETED
+Verwijderde berichten
+; Deleted messages
+MSG_W_LOG_F_INVITES
+Uitnodigingslinks
+; Invite links
+MSG_W_LOG_F_CALLS
+Gesprekken
+; Calls
+MSG_W_LOG_F_OTHER
+Verstuurde berichten, onderwerpen, abonnementen
+; Messages sent, topics, subscriptions
+MSG_W_LOG_SEARCH
+De acties doorzoeken
+; Search the actions
+MSG_W_LOG_SEARCH_INFO
+Woorden om te zoeken (geen: alle acties):
+; Words to look for (none: every action):
+MSG_W_LOG_WORDS
+Woorden
+; Words
+MSG_W_LOG_FIND
+Zoeken
+; Search
+MSG_W_E_TITLE_S
+wijzigde de naam in \"%s\"
+; changed the name to "%s"
+MSG_W_E_ABOUT
+wijzigde de beschrijving
+; changed the description
+MSG_W_E_LINK_S
+stelde de openbare link t.me/%s in
+; set the public link t.me/%s
+MSG_W_E_LINK_OFF
+verwijderde de openbare link
+; took the public link away
+MSG_W_E_LINKS
+wijzigde de openbare links
+; changed the public links
+MSG_W_E_PHOTO
+wijzigde de afbeelding
+; changed the picture
+MSG_W_E_PHOTO_OFF
+verwijderde de afbeelding
+; took the picture away
+MSG_W_E_INVITES_ON
+liet leden mensen toevoegen
+; let members add people
+MSG_W_E_INVITES_OFF
+stopte het toevoegen van mensen door leden
+; stopped members adding people
+MSG_W_E_SIGN_ON
+zette handtekeningen aan
+; turned signatures on
+MSG_W_E_SIGN_OFF
+zette handtekeningen uit
+; turned signatures off
+MSG_W_E_PIN_S
+zette vast: %s
+; pinned: %s
+MSG_W_E_UNPIN_S
+maakte los: %s
+; unpinned: %s
+MSG_W_E_EDIT_S
+bewerkte een bericht: %s
+; edited a message: %s
+MSG_W_E_DELETE_S
+verwijderde een bericht: %s
+; deleted a message: %s
+MSG_W_E_JOINED
+werd lid
+; joined
+MSG_W_E_LEFT
+vertrok
+; left
+MSG_W_E_ADDED_S
+voegde %s toe
+; added %s
+MSG_W_E_REMOVED_S
+verwijderde %s
+; removed %s
+MSG_W_E_RESTRICTED_S
+beperkte %s
+; restricted %s
+MSG_W_E_LET_BACK_S
+liet %s weer toe
+; let %s back in
+MSG_W_E_UNRESTRICTED_S
+hief de beperkingen van %s op
+; lifted the restrictions on %s
+MSG_W_E_PROMOTED_S
+maakte %s beheerder
+; made %s an admin
+MSG_W_E_RIGHTS_S
+wijzigde de beheerdersrechten van %s
+; changed the admin rights of %s
+MSG_W_E_DISMISSED_S
+ontsloeg %s als beheerder
+; dismissed %s as admin
+MSG_W_E_STICKERS
+wijzigde de stickerset
+; changed the sticker set
+MSG_W_E_HISTORY_HIDDEN
+verborg de geschiedenis voor nieuwe leden
+; hid the history from new members
+MSG_W_E_HISTORY_SHOWN
+toonde de geschiedenis aan nieuwe leden
+; showed the history to new members
+MSG_W_E_PERMISSIONS
+wijzigde wat leden mogen doen
+; changed what members may do
+MSG_W_E_POLL_S
+stopte een peiling: %s
+; stopped a poll: %s
+MSG_W_E_DISCUSSION
+wijzigde de discussiegroep
+; changed the discussion group
+MSG_W_E_LOCATION
+wijzigde de locatie
+; changed the location
+MSG_W_E_SLOW_S
+stelde de langzame modus in op %s
+; set slow mode to %s
+MSG_W_E_SLOW_OFF
+zette de langzame modus uit
+; turned slow mode off
+MSG_W_E_CALL_START
+startte een gesprek
+; started a call
+MSG_W_E_CALL_END
+beëindigde het gesprek
+; ended the call
+MSG_W_E_CALL_MUTE_S
+dempte %s in het gesprek
+; muted %s in the call
+MSG_W_E_CALL_UNMUTE_S
+hief de demping van %s in het gesprek op
+; unmuted %s in the call
+MSG_W_E_CALL_VOLUME_S
+wijzigde het volume van %s
+; changed the volume of %s
+MSG_W_E_CALL_SETTINGS
+wijzigde de gespreksinstellingen
+; changed the call settings
+MSG_W_E_JOINED_LINK
+werd lid via een uitnodigingslink
+; joined with an invite link
+MSG_W_E_LINK_DELETED
+verwijderde een uitnodigingslink
+; deleted an invite link
+MSG_W_E_LINK_REVOKED_S
+trok de uitnodigingslink %s in
+; revoked the invite link %s
+MSG_W_E_LINK_EDITED
+bewerkte een uitnodigingslink
+; edited an invite link
+MSG_W_E_JOINED_ACCEPTED_S
+werd lid, toegelaten door %s
+; joined, let in by %s
+MSG_W_E_TTL_S
+stelde auto-wissen in op %s
+; set auto-delete to %s
+MSG_W_E_TTL_OFF
+zette auto-wissen uit
+; turned auto-delete off
+MSG_W_E_NOFWD_ON
+stopte het doorsturen en opslaan
+; stopped forwarding and saving
+MSG_W_E_NOFWD_OFF
+stond doorsturen en opslaan toe
+; allowed forwarding and saving
+MSG_W_E_SENT_S
+schreef: %s
+; wrote: %s
+MSG_W_E_REACTIONS
+wijzigde de toegestane reacties
+; changed the reactions allowed
+MSG_W_E_FORUM_ON
+zette onderwerpen aan
+; turned topics on
+MSG_W_E_FORUM_OFF
+zette onderwerpen uit
+; turned topics off
+MSG_W_E_TOPIC_NEW_S
+maakte het onderwerp \"%s\"
+; created the topic "%s"
+MSG_W_E_TOPIC_EDIT_S
+wijzigde het onderwerp \"%s\"
+; changed the topic "%s"
+MSG_W_E_TOPIC_DEL_S
+verwijderde het onderwerp \"%s\"
+; deleted the topic "%s"
+MSG_W_E_TOPIC_PIN_S
+zette het onderwerp \"%s\" vast
+; pinned the topic "%s"
+MSG_W_E_TOPIC_UNPIN
+maakte een onderwerp los
+; unpinned a topic
+MSG_W_E_ANTISPAM_ON
+zette anti-spam aan
+; turned anti-spam on
+MSG_W_E_ANTISPAM_OFF
+zette anti-spam uit
+; turned anti-spam off
+MSG_W_E_COLOR
+wijzigde de kleur
+; changed the colour
+MSG_W_E_WALLPAPER
+wijzigde de achtergrond
+; changed the background
+MSG_W_E_STATUS
+wijzigde de status
+; changed the status
+MSG_W_E_EMOJI_SET
+wijzigde de emojiset
+; changed the emoji set
+MSG_W_E_SIGNPROF_ON
+zette profielen in handtekeningen aan
+; turned profiles in signatures on
+MSG_W_E_SIGNPROF_OFF
+zette profielen in handtekeningen uit
+; turned profiles in signatures off
+MSG_W_E_SUB_S
+verlengde het abonnement van %s
+; extended the subscription of %s
+MSG_W_E_AUTOTR_ON
+zette automatisch vertalen aan
+; turned automatic translation on
+MSG_W_E_AUTOTR_OFF
+zette automatisch vertalen uit
+; turned automatic translation off
+MSG_W_E_SOMEONE
+iemand
+; someone
+MSG_W_NEW_GROUP
+Nieuwe groep
+; New group
+MSG_W_NEW_CHANNEL
+Nieuw kanaal
+; New channel
+MSG_W_NEW_GROUP_INFO
+De naam van de nieuwe groep (je kunt hem later wijzigen):
+; The name of the new group (you can change it later):
+MSG_W_NEW_CHANNEL_INFO
+De naam van het nieuwe kanaal (je kunt hem later wijzigen):
+; The name of the new channel (you can change it later):
+MSG_W_NEW_CHANNEL_ABOUT
+Een beschrijving, zichtbaar voor wie het kanaal bekijkt (mag leeg blijven):
+; A description, shown to who looks at the channel (it may stay empty):
+MSG_W_ABOUT_FIELD
+Beschrijving
+; Description
+MSG_W_MENU_PRIVACY
+Privacy...
+; Privacy...
+MSG_W_PRIVACY_HEAD
+Wie wat mag zien of doen:
+; Who may see or do what:
+MSG_W_PK_PHONE
+Telefoonnummer
+; Phone number
+MSG_W_PK_FIND
+Wie mij vindt via mijn nummer
+; Who finds me by my number
+MSG_W_PK_SEEN
+Laatst gezien en online
+; Last seen and online
+MSG_W_PK_PHOTO
+Profielfoto
+; Profile photo
+MSG_W_PK_BIO
+Bio
+; Bio
+MSG_W_PK_BIRTHDAY
+Verjaardag
+; Birthday
+MSG_W_PK_FORWARDS
+Doorgestuurde berichten
+; Forwarded messages
+MSG_W_PK_CALLS
+Gesprekken
+; Calls
+MSG_W_PK_P2P
+Peer-to-peer-gesprekken
+; Peer-to-peer calls
+MSG_W_PK_INVITES
+Uitnodigingen voor groepen
+; Invitations to groups
+MSG_W_PK_VOICE
+Spraakberichten
+; Voice messages
+MSG_W_PK_TTL
+Het account verwijderen
+; Deleting the account
+MSG_W_PV_ALL
+Iedereen
+; Everybody
+MSG_W_PV_CONTACTS
+Mijn contacten
+; My contacts
+MSG_W_PV_NOBODY
+Niemand
+; Nobody
+MSG_W_PV_CLOSE
+Goede vrienden
+; Close friends
+MSG_W_PV_UNREAD
+niet gelezen
+; not read
+MSG_W_PV_EXC_D_D
+ (-%d, +%d)
+;  (-%d, +%d)
+MSG_W_TTL_LINE_S
+Mijn account verwijderen bij afwezigheid van: %s
+; Delete my account if away for: %s
+MSG_W_V_LU_MONTHS
+%lu maanden
+; %lu months
+MSG_W_PRIVACY_WHICH
+Wat wijzigen:
+; What to change:
+MSG_W_PRIVACY_WHO_S
+Wie voor \"%s\":
+; Who for "%s":
+MSG_W_TTL_WHICH
+Het account verwijderen als het ongebruikt is gedurende:
+; Delete the account if unused for:
+MSG_W_EXC_HEAD_S_S
+%s: %s
+; %s: %s
+MSG_W_EXC_ALWAYS
+Altijd toegestaan:
+; Always allowed:
+MSG_W_EXC_NEVER
+Nooit toegestaan:
+; Never allowed:
+MSG_W_EXC_NONE
+niemand
+; no one
+MSG_W_EXC_GROUPS_D
+en de leden van %d groepen
+; and the members of %d groups
+MSG_W_BLOCKED_D
+Geblokkeerd: %d
+; Blocked: %d
+MSG_W_BLOCKED_NONE
+Je hebt niemand geblokkeerd.
+; You have blocked no one.
+MSG_W_BLOCKED_FIRST_D
+De eerste %d:
+; The first %d:
+MSG_W_UNBLOCK_WHO
+Wie deblokkeren:
+; Unblock whom:
+MSG_W_WEBSITES_HEAD
+Websites waarop je met Telegram bent ingelogd:
+; Websites you logged in to with Telegram:
+MSG_W_WEBSITES_NONE
+Geen website gebruikt je Telegram-account.
+; No website uses your Telegram account.
+MSG_W_WEBSITE_WHICH
+Bij welke uitloggen:
+; Log out of which:
+MSG_W_WEBSITES_ALL_Q
+Bij elke website uitloggen? Ze vragen je opnieuw in te loggen.
+; Log out of every website? They will ask you to log in again.
+MSG_W_MENU_SECURITY
+Beveiliging...
+; Security...
+MSG_W_2FA_ON
+Verificatie in twee stappen: aan
+; Two-step verification: on
+MSG_W_2FA_OFF
+Verificatie in twee stappen: uit
+; Two-step verification: off
+MSG_W_2FA_UNREAD
+Verificatie in twee stappen: niet gelezen
+; Two-step verification: not read
+MSG_W_2FA_HINT_S
+Hint: %s
+; Hint: %s
+MSG_W_2FA_RECOVERY_YES
+Herstel-e-mail: ingesteld
+; Recovery email: set
+MSG_W_2FA_RECOVERY_NO
+Herstel-e-mail: geen
+; Recovery email: none
+MSG_W_2FA_EMAIL_WAITS_S
+Een nieuwe herstel-e-mail wacht op zijn code: %s
+; A new recovery email waits for its code: %s
+MSG_W_2FA_RESET
+Er is een reset van het wachtwoord gevraagd.
+; A reset of the password was asked for.
+MSG_W_PASSCODE_ON
+Toegangscode bij start: aan
+; Passcode at start: on
+MSG_W_PASSCODE_OFF
+Toegangscode bij start: uit
+; Passcode at start: off
+MSG_W_PASSCODE_NOTE
+De toegangscode vergrendelt dit venster; hij versleutelt je bestanden niet.
+; The passcode locks this window; it does not encrypt your files.
+MSG_W_2FA_ASK_SET
+Een wachtwoord instellen dat Telegram vraagt als je op een nieuw apparaat inlogt?
+; Set a password Telegram asks for when you log in on a new device?
+MSG_W_2FA_ASK_CHANGE
+Wat met het wachtwoord doen:
+; What to do with the password:
+MSG_W_2FA_CURRENT
+Je huidige wachtwoord:
+; Your current password:
+MSG_W_2FA_NEW
+Het nieuwe wachtwoord:
+; The new password:
+MSG_W_2FA_REPEAT
+Hetzelfde wachtwoord nogmaals:
+; The same password again:
+MSG_W_2FA_HINT_ASK
+Een hint, getoond als erom gevraagd wordt (mag leeg zijn):
+; A hint, shown when it is asked for (may be empty):
+MSG_W_2FA_EMAIL_ASK
+Een herstel-e-mail, om weer binnen te komen als je het vergeet (mag leeg zijn):
+; A recovery email, to get back in if you forget it (may be empty):
+MSG_W_2FA_EMAIL_ONLY
+De herstel-e-mail:
+; The recovery email:
+MSG_W_2FA_EMAIL_CODE
+Telegram heeft een code naar dat adres gemaild: typ hem hier.
+; Telegram mailed a code to that address: type it here.
+MSG_W_2FA_TAKE_AWAY_Q
+Het wachtwoord verwijderen? Inloggen vraagt dan alleen nog de code.
+; Take the password away? Logging in will then need only the code.
+MSG_W_FIELD_PASSWORD
+Wachtwoord:
+; Password:
+MSG_W_FIELD_HINT
+Hint:
+; Hint:
+MSG_W_FIELD_EMAIL
+E-mail:
+; Email:
+MSG_W_FIELD_CODE
+Code:
+; Code:
+MSG_W_FIELD_PASSCODE
+Toegangscode:
+; Passcode:
+MSG_W_OK_WORD
+OK
+; OK
+MSG_W_PASSCODE_ASK_SET
+Bij elke start van Amigram om een toegangscode vragen?
+; Ask for a passcode each time Amigram starts?
+MSG_W_PASSCODE_ASK_CHANGE
+De toegangscode die Amigram bij de start vraagt:
+; The passcode Amigram asks for at start:
+MSG_W_PASSCODE_CURRENT
+De huidige toegangscode:
+; The current passcode:
+MSG_W_PASSCODE_NEW
+De nieuwe toegangscode:
+; The new passcode:
+MSG_W_PASSCODE_REPEAT
+Dezelfde toegangscode nogmaals:
+; The same passcode again:
+MSG_W_UNLOCK_INFO
+Amigram is vergrendeld. Typ de toegangscode:
+; Amigram is locked. Type the passcode:
+MSG_W_UNLOCK_WRONG
+Verkeerde toegangscode. Probeer opnieuw:
+; Wrong passcode. Try again:
+MSG_W_UNLOCK_OPEN
+Openen
+; Open
+MSG_W_PROFILE_MORE_S_S_S
+Gebruikersnaam: %s\n\
+Verjaardag: %s\n\
+Persoonlijk kanaal: %s
+MSG_W_PROFILE_NONE
+geen
+; none
+MSG_W_PROFILE_UNREAD
+niet gelezen
+; not read
+MSG_W_PROFILE_OTHER_CHANNEL
+een kanaal dat niet in de lijst staat
+; a channel not in the list
+MSG_W_WHAT_TO_CHANGE
+Wat in je profiel wijzigen:
+; What to change in your profile:
+MSG_W_PF_NAME
+Naam
+; Name
+MSG_W_PF_BIO
+Bio
+; Bio
+MSG_W_PF_USERNAME
+Gebruikersnaam
+; Username
+MSG_W_PF_BIRTHDAY
+Verjaardag
+; Birthday
+MSG_W_PF_CHANNEL
+Persoonlijk kanaal
+; Personal channel
+MSG_W_PF_COLOR
+Naamkleur
+; Name colour
+MSG_W_USERNAME_INFO
+Anderen vinden je als @naam: 5 tot 32 letters, cijfers of _. Leeg verwijdert het.
+; Others find you as @name: 5 to 32 letters, digits or _. Empty takes it away.
+MSG_W_BIRTHDAY_INFO
+Dag/maand, of dag/maand/jaar (bijv. 9/4/1987). Leeg verwijdert het.
+; Day/month, or day/month/year (e.g. 9/4/1987). Empty takes it away.
+MSG_W_BIRTHDAY_FIELD
+Datum
+; Date
+MSG_W_CHANNEL_INFO
+Het kanaal dat op je profiel staat: een van jou, openbaar.
+; The channel shown on your profile: one of yours, public.
+MSG_W_COLOR_INFO
+De kleur van je naam in groepen en antwoorden:
+; The colour of your name in groups and replies:
+MSG_W_COL_RED
+Rood
+; Red
+MSG_W_COL_ORANGE
+Oranje
+; Orange
+MSG_W_COL_VIOLET
+Paars
+; Violet
+MSG_W_COL_GREEN
+Groen
+; Green
+MSG_W_COL_CYAN
+Cyaan
+; Cyan
+MSG_W_COL_BLUE
+Blauw
+; Blue
+MSG_W_COL_PINK
+Roze
+; Pink
+MSG_W_A_PICTURE_OF_YOU
+Een afbeelding van jou
+; A picture of you
+MSG_W_CUT_SQUARE
+De afbeelding wordt vierkant bijgesneden. Welk deel houden?
+; The picture is cut square. Which part to keep?
+MSG_W_FONT_FOR_AMIGRAM
+Font voor lijst en berichten
+; Font for list and messages
+MSG_W_A_PICTURE_FOR_THE_CHATS
+Een afbeelding achter de berichten
+; A picture behind the messages
+MSG_W_MENU_MEDIA
+Media van de chat...
+; Media of the chat...
+MSG_W_MENU_PINNED_LIST
+Vastgezette berichten
+; Pinned messages
+MSG_W_MEDIA_TITLE
+Media van de chat
+; Media of the chat
+MSG_W_MEDIA_INFO
+Wat tonen, nieuwste eerst
+; What to list, newest first
+MSG_W_KIND_PHOTOS
+Foto's
+; Photos
+MSG_W_KIND_VIDEOS
+Video's
+; Videos
+MSG_W_KIND_FILES
+Bestanden
+; Files
+MSG_W_KIND_LINKS
+Links
+; Links
+MSG_W_KIND_VOICE
+Spraakberichten
+; Voice messages
+MSG_W_KIND_MUSIC
+Muziek
+; Music
+MSG_W_KIND_GIFS
+GIF's
+; GIFs
+MSG_W_CHOOSE
+Kiezen
+; Choose
+MSG_W_MENU_CALLS
+Gesprekken
+; Calls
 MSG_G_CHOOSE_DESTINATION
 Kies bestemming...
 ; Choose destination...
@@ -2626,6 +3814,138 @@ Verwijderd account
 MSG_G_OPEN_CHAT
 Chat openen
 ; Open chat
+MSG_G_FOLDER_BAND
+Map: %s
+; Folder: %s
+MSG_G_ALL_CHATS
+Alle chats
+; All chats
+MSG_G_STICKER
+Sticker...
+; Sticker...
+MSG_G_GIF
+GIF...
+; GIF...
+MSG_G_LOCATION
+Locatie...
+; Location...
+MSG_G_SEND_THIS_STICKER
+Deze sticker sturen
+; Send this sticker
+MSG_G_SEND_THIS_GIF
+Deze GIF sturen
+; Send this GIF
+MSG_G_STICKER_ITEM
+Sticker %d %s
+; Sticker %d %s
+MSG_G_GIF_ITEM
+GIF %d  %s
+; GIF %d  %s
+MSG_G_GIF_FROM_FILE
+Uit een bestand...
+; From a file...
+MSG_G_MEMBERS
+Leden...
+; Members...
+MSG_G_GROUPS_IN_COMMON
+Gedeelde groepen...
+; Groups in common...
+MSG_G_MEMBER_REMOVE
+Verwijderen...
+; Remove...
+MSG_G_MEMBER_BAN
+Tijdelijk weren...
+; Keep out for a time...
+MSG_G_MEMBER_RESTRICT
+Beperken...
+; Restrict...
+MSG_G_MEMBER_LET_BACK
+Weer toelaten
+; Let back in
+MSG_G_MEMBER_LIFT
+Beperkingen opheffen
+; Lift restrictions
+MSG_G_MEMBER_MAKE_ADMIN
+Beheerder maken...
+; Make admin...
+MSG_G_MEMBER_ADMIN_RIGHTS
+Beheerdersrechten...
+; Admin rights...
+MSG_G_MEMBER_DISMISS
+Beheerder ontslaan...
+; Dismiss admin...
+MSG_G_EDIT_GROUP
+Groep bewerken...
+; Edit group...
+MSG_G_EDIT_CHANNEL
+Kanaal bewerken...
+; Edit channel...
+MSG_ST_ASKING_WHETHER_YOU_MAY
+Telegram vragen of je het mag wijzigen...
+; Asking Telegram whether you may change it...
+MSG_G_MEMBER_ACCEPT
+Accepteren
+; Accept
+MSG_G_MEMBER_DECLINE
+Weigeren
+; Decline
+MSG_G_RECENT_ACTIONS
+Recente acties...
+; Recent actions...
+MSG_G_ADD_MEMBERS
+Leden toevoegen...
+; Add members...
+MSG_G_ADD_TO_S
+Toevoegen aan %s
+; Add to %s
+MSG_G_ALLOW_S
+Toestaan: %s
+; Allow: %s
+MSG_G_NEVER_S
+Nooit: %s
+; Never: %s
+MSG_SET_LOOK
+Uiterlijk
+; Look
+MSG_SET_SKIN
+Thema
+; Skin
+MSG_SET_FONT
+Font
+; Font
+MSG_SETV_SKIN_DARK
+Donker
+; Dark
+MSG_SETV_SKIN_LIGHT
+Licht
+; Light
+MSG_SETV_SKIN_SCREEN
+Schermkleuren
+; Screen colours
+MSG_SETV_SCREEN_FONT
+Schermfont
+; Screen font
+MSG_SET_CHAT_BACKGROUND
+Chatachtergrond...
+; Chat background...
+MSG_SETV_NO_BACKGROUND
+(geen)
+; (none)
+MSG_G_DICE
+Dobbelen...
+; Dice...
+MSG_SET_MENU_KEYS
+Menutoetsen...
+; Menu keys...
+MSG_SETV_KEYS_STANDARD
+Standaard
+; Standard
+MSG_SETV_KEYS_CHANGED
+%d gewijzigd
+; %d changed
+MSG_G_WHO_REACTED
+Wie reageerde...
+; Who reacted...
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -3319,6 +4639,51 @@ dit apparaat
 MSG_S_LANGUAGE_CODE
 nl
 ; en
+MSG_S_LBL_LOCATION_AT
+[Locatie %s]
+; [Location %s]
+MSG_S_ROLE_OWNER
+eigenaar
+; owner
+MSG_S_ROLE_ADMIN
+beheerder
+; admin
+MSG_S_ROLE_RESTRICTED
+beperkt
+; restricted
+MSG_S_ROLE_REMOVED
+verwijderd
+; removed
+MSG_S_ROLE_REQUESTED
+vraagt lid te worden
+; asks to join
+MSG_S_LBL_DICE_D
+[%s: %lu]
+; [%s: %lu]
+MSG_S_LBL_CONTACT_S
+[Contact: %s, %s]
+; [Contact: %s, %s]
+MSG_S_DICE_NAME_DICE
+Dobbelsteen
+; Dice
+MSG_S_DICE_NAME_DARTS
+Darts
+; Darts
+MSG_S_DICE_NAME_BASKET
+Basketbal
+; Basketball
+MSG_S_DICE_NAME_FOOTBALL
+Voetbal
+; Football
+MSG_S_DICE_NAME_BOWLING
+Bowlen
+; Bowling
+MSG_S_DICE_NAME_SLOT
+Gokkast
+; Slot machine
+MSG_S_REACTORS_LATEST
+De laatste %lu van %lu reacties.
+; The latest %lu of %lu reactions.
 MSG_T_CODE_IN_TELEGRAM
 Kijk in je andere Telegram-apps (mobiel/desktop/web) voor de code.
 ; Check your other Telegram apps (mobile/desktop/web) for the code.
@@ -4441,6 +5806,89 @@ Niet meer in je contacten.
 MSG_T_ONLY_A_PERSON_IN_CONTACTS
 Alleen een persoon kan in je contacten staan.
 ; Only a person can be in your contacts.
+MSG_T_HELP_FOLDERS
+  /folders       je chatmappen; /folder n toont er een
+;   /folders       your chat folders; /folder n shows one
+MSG_T_USE_FOLDER_N
+Gebruik /folder n, n zoals /folders ze nummert
+; Use /folder n, with n as /folders numbers them
+MSG_T_COULD_NOT_READ_THE_FOLDERS
+Kon de chatmappen nu niet lezen
+; Could not read the chat folders now
+MSG_T_NO_CHAT_FOLDERS
+Dit account heeft geen chatmappen.\n
+MSG_T_CHAT_FOLDERS
+Chatmappen:
+; Chat folders:
+MSG_T_FOLDER_N_SHOWS_ONE
+/folder n toont alleen zijn chats in /list.\n
+MSG_T_HELP_STICKER
+  /sticker [n]   je stickers; /sticker n stuurt er een
+;   /sticker [n]   your stickers; /sticker n sends one
+MSG_T_HELP_GIF
+  /gif [n]       je bewaarde GIF's; /gif n stuurt er een
+;   /gif [n]       your saved GIFs; /gif n sends one
+MSG_T_HELP_LOCATION
+  /location br, lg  stuurt een plaats, zoals 45.4642, 9.19
+;   /location lat, long  sends a place, as 45.4642, 9.19
+MSG_T_YOUR_STICKERS
+Je stickers:
+; Your stickers:
+MSG_T_YOUR_GIFS
+Je bewaarde GIF's:
+; Your saved GIFs:
+MSG_T_STICKER_N_SENDS
+/sticker n stuurt er een naar de open chat.\n
+MSG_T_GIF_N_SENDS
+/gif n stuurt er een naar de open chat.\n
+MSG_T_NO_STICKERS
+Geen favoriete of recente stickers op dit account.\n
+MSG_T_NO_GIFS
+Geen bewaarde GIF's op dit account.\n
+MSG_T_COULD_NOT_READ_THE_LIST
+Kon de lijst nu niet lezen
+; Could not read the list now
+MSG_T_USE_STICKER_N
+Gebruik /sticker n, n zoals /sticker ze nummert
+; Use /sticker n, with n as /sticker numbers them
+MSG_T_USE_GIF_N
+Gebruik /gif n, n zoals /gif ze nummert
+; Use /gif n, with n as /gif numbers them
+MSG_T_USE_LOCATION
+Gebruik /location breedte, lengte, zoals /location 45.4642, 9.19
+; Use /location latitude, longitude, as /location 45.4642, 9.19
+MSG_T_SENT
+Verstuurd.
+; Sent.
+MSG_T_COULD_NOT_SEND_IT
+Kon het nu niet versturen
+; Could not send it now
+MSG_T_MEMBERS
+Leden:\n
+MSG_T_GROUPS_IN_COMMON
+Gedeelde groepen:\n
+MSG_T_FIRST_MEMBERS
+(De eerste %lu van %lu: /members naam vindt de anderen.)\n
+MSG_T_NOBODY_THERE
+Niemand hier.\n
+MSG_T_NO_GROUPS_IN_COMMON
+Geen gedeelde groepen.\n
+MSG_T_ONLY_A_GROUP_HAS_MEMBERS
+Alleen een groep of kanaal heeft leden om te tonen.
+; Only a group or a channel has members to list.
+MSG_T_ONLY_A_PERSON_HAS_COMMON
+Gedeelde groepen horen bij een persoon: open eerst hun chat.
+; Groups in common are a person's: open their chat first.
+MSG_T_TELEGRAM_REFUSED_IT_S
+Telegram weigerde het: %s\n
+MSG_T_HELP_MEMBERS
+  /members        wie er in deze groep zit: /members admins, removed of een naam
+;   /members        who is in this group: /members admins, removed or a name
+MSG_T_HELP_COMMON
+  /common         de groepen die je deelt met de persoon van deze chat
+;   /common         the groups you share with this chat's person
+MSG_T_ONLY_AN_ADMIN_SEES_THAT
+Alleen een beheerder van de groep ziet dat.\n
 MSG_SET_LANGUAGE
 Taal...
 ; Language...
@@ -4451,17 +5899,24 @@ MSG_RQ_LANGUAGE
 Taal
 ; Language
 MSG_RQ_LANG_CHOOSE_IN_LOCALE
-Amigram spreekt de taal die in de Locale-voorkeuren\nis gekozen, en die vragen nu om Engels.\n\nKies daar je taal en kom dan hier terug\nom de vertaling op te halen.
-; Amigram speaks the language chosen in the Locale\npreferences, and they ask for English now.\n\nChoose your language there, then come back here\nto fetch its translation.
+Amigram spreekt de taal die in de Locale-voorkeuren\n\
+is gekozen, en die vragen nu om Engels.\n\
+\n\
+Kies daar je taal en kom dan hier terug\n\
+om de vertaling op te halen.
 MSG_RQ_LANG_FETCH
-De vertaling naar de taal van de Locale-voorkeuren\nophalen van %s?\n\nHij komt in Catalogs/ naast Amigram en is\nzichtbaar vanaf de volgende start.
-; Fetch the translation into the language of the\nLocale preferences from %s?\n\nIt goes in Catalogs/ next to Amigram and shows\nfrom the next start.
+De vertaling naar de taal van de Locale-voorkeuren\n\
+ophalen van %s?\n\
+\n\
+Hij komt in Catalogs/ naast Amigram en is\n\
+zichtbaar vanaf de volgende start.
 MSG_ST_FETCHING_THE_TRANSLATION
 Vertaling ophalen...
 ; Fetching the translation...
 MSG_RQ_LANG_INSTALLED
-De vertaling naar %s is geïnstalleerd.\n\nStop en start Amigram opnieuw om hem te zien.
-; The translation into %s is installed.\n\nQuit and start Amigram again to see it.
+De vertaling naar %s is geïnstalleerd.\n\
+\n\
+Stop en start Amigram opnieuw om hem te zien.
 MSG_ST_NO_TRANSLATION_INTO_YOUR_LANGUAGE
 Nog geen vertaling naar jouw taal
 ; No translation into your language yet
@@ -4501,144 +5956,6 @@ Tekenset: %s vanaf de volgende start
 MSG_ST_COULD_NOT_SAVE_CHARSET
 Kon de tekenset niet opslaan
 ; Could not save the character set
-MSG_G_FOLDER_BAND
-Map: %s
-; Folder: %s
-MSG_G_ALL_CHATS
-Alle chats
-; All chats
-MSG_MENU_FOLDER_NEXT
-Volgende map
-; Next folder
-MSG_MENU_FOLDER_PREV
-Vorige map
-; Previous folder
-MSG_ST_NO_CHAT_FOLDERS
-Dit account heeft geen chatmappen
-; This account has no chat folders
-MSG_T_HELP_FOLDERS
-  /folders       je chatmappen; /folder n toont er een
-;   /folders       your chat folders; /folder n shows one
-MSG_T_USE_FOLDER_N
-Gebruik /folder n, n zoals /folders ze nummert
-; Use /folder n, with n as /folders numbers them
-MSG_T_COULD_NOT_READ_THE_FOLDERS
-Kon de chatmappen nu niet lezen
-; Could not read the chat folders now
-MSG_T_NO_CHAT_FOLDERS
-Dit account heeft geen chatmappen.\n
-; This account has no chat folders.\n
-MSG_T_CHAT_FOLDERS
-Chatmappen:
-; Chat folders:
-MSG_T_FOLDER_N_SHOWS_ONE
-/folder n toont alleen zijn chats in /list.\n
-; /folder n shows only its chats in /list.\n
-MSG_S_LBL_LOCATION_AT
-[Locatie %s]
-; [Location %s]
-MSG_G_STICKER
-Sticker...
-; Sticker...
-MSG_G_GIF
-GIF...
-; GIF...
-MSG_G_LOCATION
-Locatie...
-; Location...
-MSG_G_SEND_THIS_STICKER
-Deze sticker sturen
-; Send this sticker
-MSG_G_SEND_THIS_GIF
-Deze GIF sturen
-; Send this GIF
-MSG_G_STICKER_ITEM
-Sticker %d %s
-; Sticker %d %s
-MSG_G_GIF_ITEM
-GIF %d  %s
-; GIF %d  %s
-MSG_G_GIF_FROM_FILE
-Uit een bestand...
-; From a file...
-MSG_ST_READING_STICKERS
-Je stickers lezen...
-; Reading your stickers...
-MSG_ST_READING_GIFS
-Je GIF's lezen...
-; Reading your GIFs...
-MSG_ST_NO_STICKERS
-Dit account heeft geen recente stickers
-; This account has no recent stickers
-MSG_ST_STICKER_SENT
-Sticker verstuurd
-; Sticker sent
-MSG_ST_GIF_SENT
-GIF verstuurd
-; GIF sent
-MSG_ST_LOCATION_SENT
-Locatie verstuurd
-; Location sent
-MSG_ST_COULD_NOT_SEND_IT
-Kon het nu niet versturen
-; Could not send it now
-MSG_ST_WRITE_COORDINATES
-Schrijf breedte, lengte: 45.46, 9.19
-; Write it as latitude, longitude: 45.46, 9.19
-MSG_W_SEND_A_LOCATION
-Locatie sturen
-; Send a location
-MSG_W_LOCATION_PROMPT
-Breedte, lengte in graden (zuid en west onder nul):
-; Latitude, longitude in degrees (south and west below zero):
-MSG_W_PLACE
-Plaats
-; Place
-MSG_T_HELP_STICKER
-  /sticker [n]   je stickers; /sticker n stuurt er een
-;   /sticker [n]   your stickers; /sticker n sends one
-MSG_T_HELP_GIF
-  /gif [n]       je bewaarde GIF's; /gif n stuurt er een
-;   /gif [n]       your saved GIFs; /gif n sends one
-MSG_T_HELP_LOCATION
-  /location br, lg  stuurt een plaats, zoals 45.4642, 9.19
-;   /location lat, long  sends a place, as 45.4642, 9.19
-MSG_T_YOUR_STICKERS
-Je stickers:
-; Your stickers:
-MSG_T_YOUR_GIFS
-Je bewaarde GIF's:
-; Your saved GIFs:
-MSG_T_STICKER_N_SENDS
-/sticker n stuurt er een naar de open chat.\n
-; /sticker n sends one to the open chat.\n
-MSG_T_GIF_N_SENDS
-/gif n stuurt er een naar de open chat.\n
-; /gif n sends one to the open chat.\n
-MSG_T_NO_STICKERS
-Geen favoriete of recente stickers op dit account.\n
-; No favourite or recent stickers on this account.\n
-MSG_T_NO_GIFS
-Geen bewaarde GIF's op dit account.\n
-; No saved GIFs on this account.\n
-MSG_T_COULD_NOT_READ_THE_LIST
-Kon de lijst nu niet lezen
-; Could not read the list now
-MSG_T_USE_STICKER_N
-Gebruik /sticker n, n zoals /sticker ze nummert
-; Use /sticker n, with n as /sticker numbers them
-MSG_T_USE_GIF_N
-Gebruik /gif n, n zoals /gif ze nummert
-; Use /gif n, with n as /gif numbers them
-MSG_T_USE_LOCATION
-Gebruik /location breedte, lengte, zoals /location 45.4642, 9.19
-; Use /location latitude, longitude, as /location 45.4642, 9.19
-MSG_T_SENT
-Verstuurd.
-; Sent.
-MSG_T_COULD_NOT_SEND_IT
-Kon het nu niet versturen
-; Could not send it now
 MSG_ST_LIST_TOO_BIG
 De lijst is te groot voor deze machine
 ; The list is too big for this machine
@@ -4648,3 +5965,464 @@ De lijst is te groot voor deze machine.
 MSG_ST_LINK_RETRY
 Verbinding weg: nieuwe poging (ESC breekt af)
 ; Connection lost: retrying (ESC cancels)
+MSG_ST_READING_THE_MEMBERS
+Leden lezen...
+; Reading the members...
+MSG_ST_NOBODY_THERE
+Niemand hier
+; Nobody there
+MSG_ST_MEMBERS_CLICK_ONE
+Leden: klik er een, ESC gaat terug
+; Members: click one, ESC goes back
+MSG_ST_FIRST_D_OF_LU_MEMBERS
+Eerste %d van %lu leden: klik, ESC terug
+; First %d of %lu members: click, ESC back
+MSG_ST_NO_GROUPS_IN_COMMON
+Geen gedeelde groepen
+; No groups in common
+MSG_ST_GROUPS_IN_COMMON_CLICK_ONE
+Gedeelde groepen: klik er een, ESC terug
+; Groups in common: click one, ESC back
+MSG_ST_ONLY_AN_ADMIN_SEES_THAT
+Alleen een beheerder van de groep ziet dat
+; Only an admin of the group sees that
+MSG_ST_S_IS_OUT
+%s is eruit.
+; %s is out.
+MSG_ST_S_IS_RESTRICTED
+%s heeft nu beperkingen.
+; %s has limits now.
+MSG_ST_S_MAY_COME_BACK
+%s mag terugkomen.
+; %s may come back.
+MSG_ST_S_HAS_NO_LIMITS
+%s heeft nu geen beperkingen.
+; %s has no limits now.
+MSG_ST_S_IS_AN_ADMIN
+%s is beheerder.
+; %s is an admin.
+MSG_ST_S_IS_NO_ADMIN
+%s is nu geen beheerder.
+; %s is no admin now.
+MSG_ST_YOU_CANNOT_GIVE_THAT
+Je kunt geen rechten geven die je niet hebt.
+; You cannot give rights you have not.
+MSG_ST_CHANGING_THE_RIGHTS
+Rechten wijzigen...
+; Changing the rights...
+MSG_ST_CHANGING_THE_NAME
+Naam wijzigen...
+; Changing the name...
+MSG_ST_NAME_CHANGED
+Naam gewijzigd
+; Name changed
+MSG_ST_READING_THE_DESCRIPTION
+Beschrijving lezen...
+; Reading the description...
+MSG_ST_CHANGING_THE_DESCRIPTION
+Beschrijving wijzigen...
+; Changing the description...
+MSG_ST_DESCRIPTION_CHANGED
+Beschrijving gewijzigd
+; Description changed
+MSG_ST_DESCRIPTION_TAKEN_AWAY
+Beschrijving verwijderd
+; Description taken away
+MSG_ST_SENDING_THE_PICTURE
+Afbeelding versturen...
+; Sending the picture...
+MSG_ST_PICTURE_CHANGED
+Afbeelding gewijzigd
+; Picture changed
+MSG_ST_TAKING_THE_PICTURE_AWAY
+Afbeelding verwijderen...
+; Taking the picture away...
+MSG_ST_PICTURE_TAKEN_AWAY
+Afbeelding verwijderd
+; Picture taken away
+MSG_ST_NOTHING_CHANGED
+Niets gewijzigd: het was al zo
+; Nothing changed: it was already so
+MSG_ST_ONLY_AN_ADMIN_MAY_CHANGE
+Alleen een beheerder met dat recht mag dit
+; Only an admin with that right may change it
+MSG_ST_DESCRIPTION_TOO_LONG
+Beschrijving te lang: maximaal 255 tekens
+; Description too long: 255 letters at most
+MSG_ST_PICTURE_TOO_BIG
+Te groot voor een afbeelding: max. 10 MiB
+; Too big for a picture: 10 MiB at most
+MSG_ST_NOT_A_PICTURE_S
+Geen afbeelding die Telegram accepteert: %.40s
+; Not a picture Telegram takes: %.40s
+MSG_ST_PUTTING_THE_PICTURE_BACK
+Vorige afbeelding terugzetten...
+; Putting back the picture before...
+MSG_ST_PICTURE_PUT_BACK
+De vorige afbeelding is terug
+; The picture before is back
+MSG_ST_NO_PICTURE_BEFORE
+Geen afbeelding vóór deze
+; No picture before this one
+MSG_ST_READING_THE_SETTINGS
+Instellingen lezen...
+; Reading the settings...
+MSG_ST_CHANGING_THE_SETTING
+Instelling wijzigen...
+; Changing the setting...
+MSG_ST_SETTING_CHANGED
+Instelling gewijzigd
+; Setting changed
+MSG_ST_LINK_TAKEN
+Die link is bezet of niet toegestaan
+; That link is taken or not allowed
+MSG_ST_TOO_MANY_PUBLIC_LINKS
+Je hebt al te veel openbare links
+; You already have too many public links
+MSG_ST_NO_GROUP_TO_LINK
+Geen groep van jou kan gekoppeld worden
+; No group of yours can be linked
+MSG_ST_PICK_ONE_REACTION
+Kies minstens een reactie
+; Pick at least one reaction
+MSG_ST_READING_INVITE_LINKS
+Uitnodigingslinks lezen...
+; Reading the invite links...
+MSG_ST_MAKING_THE_LINK
+Link maken...
+; Making the link...
+MSG_ST_LINK_REVOKED
+Link ingetrokken
+; Link revoked
+MSG_ST_LINK_COPIED
+Link gekopieerd
+; Link copied
+MSG_ST_READING_THE_REQUESTS
+Verzoeken lezen...
+; Reading the requests...
+MSG_ST_NO_JOIN_REQUESTS
+Niemand vraagt om lid te worden
+; Nobody is asking to join
+MSG_ST_REQUESTS_CLICK_ONE
+Verzoeken: klik rechts op een om te antwoorden
+; Requests: right-click one to answer it
+MSG_ST_ALL_ACCEPTED
+Iedereen die vroeg is toegelaten
+; Everyone who asked is in
+MSG_ST_ALL_DECLINED
+Alle verzoeken geweigerd
+; All the requests turned away
+MSG_ST_S_IS_IN
+%s is toegelaten
+; %s is in
+MSG_ST_S_TURNED_AWAY
+%s geweigerd
+; %s turned away
+MSG_ST_READING_RECENT_ACTIONS
+Recente acties lezen...
+; Reading the recent actions...
+MSG_ST_MAKING_THE_GROUP
+Groep maken...
+; Making the group...
+MSG_ST_MAKING_THE_CHANNEL
+Kanaal maken...
+; Making the channel...
+MSG_ST_ADD_TO_S_HOW
+%s: menu van contact > Toevoegen; ESC stopt
+; %s: a contact's menu > Add; ESC ends
+MSG_ST_MADE_NOT_OPENED
+Gemaakt: Chatlijst herladen toont het.
+; Made: Reload chat list shows it.
+MSG_ST_TOO_MANY_GROUPS
+Te veel groepen en kanalen om er een te maken
+; Too many groups and channels to make one
+MSG_ST_ADDING_S
+%s toevoegen...
+; Adding %s...
+MSG_ST_S_ADDED
+%s toegevoegd.
+; %s added.
+MSG_ST_S_PRIVACY_NO_ADD
+%s laat bijna niemand toevoegen: stuur een link
+; %s lets few add them: send a link
+MSG_ST_S_ALREADY_IN
+%s zit er al in.
+; %s is already in.
+MSG_ST_S_NOT_MUTUAL
+%s moet je eerst als contact hebben.
+; %s must have you among their contacts first.
+MSG_ST_GROUP_FULL
+De groep is vol.
+; The group is full.
+MSG_ST_TOO_MANY_ADDED
+Telegram zegt: even niet meer, later opnieuw
+; Telegram says: no more for now, try later
+MSG_ST_READING_PRIVACY
+Privacy-instellingen lezen...
+; Reading the privacy settings...
+MSG_ST_PICK_ALLOW
+Menu van contact > Toestaan; ESC stopt
+; A contact's menu > Allow; ESC ends
+MSG_ST_PICK_NEVER
+Menu van contact > Nooit; ESC stopt
+; A contact's menu > Never; ESC ends
+MSG_ST_PRIVACY_SAVED
+Privacy opgeslagen.
+; Privacy saved.
+MSG_ST_PRIVACY_S_SAVED
+%s: opgeslagen.
+; %s: saved.
+MSG_ST_PRIVACY_FULL
+Geen ruimte voor meer uitzonderingen.
+; No room for more exceptions here.
+MSG_ST_PRIVACY_PREMIUM
+Alleen Telegram Premium mag dit wijzigen.
+; Only Telegram Premium may change this.
+MSG_ST_PRIVACY_TOO_MANY
+Te veel uitzonderingen om hier te wijzigen.
+; Too many exceptions to change here.
+MSG_ST_S_UNBLOCKED
+%s gedeblokkeerd.
+; %s unblocked.
+MSG_ST_WEBSITE_ENDED
+Uitgelogd bij de website.
+; Logged out of the website.
+MSG_ST_WEBSITES_ENDED
+Uitgelogd bij elke website.
+; Logged out of every website.
+MSG_ST_2FA_DERIVING
+Sleutel maken: op een 68k duurt dit lang
+; Making the key: on a 68k this takes long
+MSG_ST_2FA_MISMATCH
+Wachtwoorden verschillen: niets gewijzigd.
+; The two passwords differ: nothing changed.
+MSG_ST_2FA_WRONG
+Verkeerd wachtwoord: niets gewijzigd.
+; Wrong password: nothing changed.
+MSG_ST_2FA_SET
+Wachtwoord ingesteld.
+; Password set.
+MSG_ST_2FA_CHANGED
+Wachtwoord gewijzigd.
+; Password changed.
+MSG_ST_2FA_REMOVED
+Wachtwoord verwijderd.
+; Password taken away.
+MSG_ST_2FA_EMAIL_SET
+Herstel-e-mail ingesteld.
+; Recovery email set.
+MSG_ST_2FA_EMAIL_LATER
+De e-mail wacht op zijn code; zie Beveiliging.
+; The email waits for its code; see Security.
+MSG_ST_2FA_CODE_WRONG
+Verkeerde of verlopen code.
+; Wrong or expired code.
+MSG_ST_2FA_UNKNOWN
+Nieuwere Telegram-methode: update Amigram.
+; Telegram uses a newer method: update Amigram.
+MSG_ST_PASSCODE_SET
+Toegangscode ingesteld: gevraagd bij de start
+; Passcode set: Amigram asks for it at start.
+MSG_ST_PASSCODE_REMOVED
+Toegangscode verwijderd.
+; Passcode taken away.
+MSG_ST_PASSCODE_WRONG
+Verkeerde toegangscode: niets gewijzigd.
+; Wrong passcode: nothing changed.
+MSG_ST_PASSCODE_MISMATCH
+Toegangscodes verschillen: niets gewijzigd.
+; The two passcodes differ: nothing changed.
+MSG_ST_PASSCODE_NOT_SAVED
+Kon data/telegram-passcode.txt niet schrijven.
+; Could not write data/telegram-passcode.txt.
+MSG_ST_PREPARING_THE_PICTURE
+Afbeelding voorbereiden...
+; Preparing the picture...
+MSG_ST_NO_DATATYPE_READS_IT
+Geen datatype kon die afbeelding lezen
+; No datatype could read that picture
+MSG_ST_USERNAME_TAKEN
+Die gebruikersnaam is bezet
+; That username is taken
+MSG_ST_USERNAME_INVALID
+Geen geldige gebruikersnaam
+; Not a valid username
+MSG_ST_USERNAME_CHANGED
+Gebruikersnaam gewijzigd
+; Username changed
+MSG_ST_BIRTHDAY_CHANGED
+Verjaardag gewijzigd
+; Birthday changed
+MSG_ST_BIRTHDAY_INVALID
+Geen geldige datum
+; Not a valid date
+MSG_ST_CHANNEL_CHANGED
+Persoonlijk kanaal gewijzigd
+; Personal channel changed
+MSG_ST_COLOR_CHANGED
+Naamkleur gewijzigd
+; Name colour changed
+MSG_ST_NO_CHANNEL_OF_YOURS
+Geen kanaal van jou in de lijst
+; No channel of yours in the list
+MSG_ST_NOT_ENOUGH_MEMORY
+Te weinig geheugen voor die afbeelding
+; Not enough memory for that picture
+MSG_ST_SKIN_NOT_READ_S
+Thema niet begrepen: %.24s
+; Skin not understood: %.24s
+MSG_ST_FONT_NOT_OPENED
+Dat font kon niet geopend worden
+; That font could not be opened
+MSG_ST_BACKGROUND_NOT_SHOWN
+De chatachtergrond kon niet getoond worden
+; The chat background could not be shown
+MSG_ST_TEXT_PUT_ASIDE
+Tekst opzijgezet: Ctrl+S haalt hem terug
+; Text put aside: Ctrl+S brings it back
+MSG_ST_TEXT_BACK
+De opzijgezette tekst is terug
+; The text put aside is back
+MSG_ST_TEXTS_SWAPPED
+Tekst gewisseld met de opzijgezette
+; Text swapped with the one put aside
+MSG_ST_NOTHING_PUT_ASIDE
+Niets om opzij te zetten
+; Nothing to put aside
+MSG_ST_LISTING_S
+Lijst: %.30s
+; Listing: %.30s
+MSG_ST_NONE_OF_THOSE
+Geen in deze chat
+; None in this chat
+MSG_ST_NO_CALLS
+Geen gesprekken
+; No calls
+MSG_W_DICE_TITLE
+Gooien
+; Throw
+MSG_W_DICE_INFO
+Telegram gooit het: iedereen ziet hetzelfde
+; Telegram throws it: everyone sees the same
+MSG_W_DICE_DICE
+Dobbelsteen
+; Dice
+MSG_W_DICE_DARTS
+Darts
+; Darts
+MSG_W_DICE_BASKET
+Basketbal
+; Basketball
+MSG_W_DICE_FOOTBALL
+Voetbal
+; Football
+MSG_W_DICE_BOWLING
+Bowlen
+; Bowling
+MSG_W_DICE_SLOT
+Gokkast
+; Slot machine
+MSG_W_SEND_A_CONTACT
+Een contact versturen
+; Send a contact
+MSG_W_CONTACT_NAME_PROMPT
+De naam van de persoon, voor- en achternaam
+; The person's name, first and last
+MSG_W_CONTACT_PHONE_PROMPT
+Hun telefoonnummer, met landcode
+; Their phone number, with the country code
+MSG_W_NAME
+Naam
+; Name
+MSG_W_NUMBER
+Nummer
+; Number
+MSG_ST_THROWN
+Gegooid: de uitslag staat in de chat
+; Thrown: the result is in the chat
+MSG_ST_CONTACT_SENT
+Contact verstuurd
+; Contact sent
+MSG_ST_WRITE_A_PHONE
+Schrijf het nummer in cijfers, + eerst
+; Write the number in digits, + first
+MSG_W_MENU_GO_TO_DATE
+Naar datum gaan...
+; Go to date...
+MSG_W_CAL_TITLE
+Naar datum gaan
+; Go to date
+MSG_W_CAL_WEEKDAYS
+Ma Di Wo Do Vr Za Zo
+; Mo Tu We Th Fr Sa Su
+MSG_W_MENU_SAVED_FROM
+Opgeslagen per herkomst...
+; Saved by origin...
+MSG_W_SAVED_FROM_TITLE
+Opgeslagen per herkomst
+; Saved by origin
+MSG_W_SAVED_FROM_INFO
+De chats waaruit je opgeslagen berichten kwamen, nieuwste eerst:
+; The chats your saved messages came from, the newest first:
+MSG_ST_ONLY_IN_SAVED
+Open eerst Opgeslagen berichten
+; Open Saved Messages first
+MSG_ST_NOTHING_SAVED_FROM
+Niets opgeslagen uit andere chats
+; Nothing saved from other chats
+MSG_W_BOT_MENU_TITLE
+Botcommando's
+; Bot commands
+MSG_W_BOT_MENU_INFO
+Kies er een om hem naar de bot te sturen:
+; Pick one to send it to the bot:
+MSG_ST_BOT_NO_COMMANDS
+Deze bot toont geen commando's
+; This bot lists no commands
+MSG_RQ_MENU_KEYS
+Menutoetsen
+; Menu keys
+MSG_W_KEYS_WHICH_MENU
+Welk menu heeft het item?
+; Which menu has the item?
+MSG_W_KEYS_WHICH_ITEM
+Welk item? Zijn Amiga-toets staat ernaast.
+; Which item? Its Amiga key is beside it.
+MSG_W_KEYS_ASK
+De Amiga-toets voor \"%s\": een letter, een cijfer of een teken. Leeg voor geen, * voor de oorspronkelijke.
+; The Amiga key for "%s": a letter, a digit or a sign. Empty for none, * for the one it came with.
+MSG_W_KEYS_FIELD
+Toets
+; Key
+MSG_ST_KEYS_SAVED
+Menutoetsen opgeslagen
+; Menu keys saved
+MSG_ST_KEYS_NOT_SAVED
+Kon de menutoetsen niet opslaan
+; Could not save the menu keys
+MSG_ST_KEYS_NOT_A_KEY
+Geen toets: een letter, een cijfer of een teken
+; Not a key: a letter, a digit or a sign
+MSG_ST_KEYS_TAKEN
+\"%s\" gaf Amiga+%s op
+; "%s" gave up Amiga+%s
+MSG_UPDATE_RESTART_TEXT
+Amigram %s is geïnstalleerd.\n\
+\n\
+Amigram nu opnieuw starten om het te gebruiken?\n\
+De oude versie blijft bewaard als Amigram.old.
+MSG_UPDATE_RESTART_BUTTONS
+Herstarten|Later
+; Restart|Later
+MSG_ST_UPDATE_RESTART_FAILED
+Herstarten mislukt: start Amigram zelf
+; Could not restart: start Amigram yourself
+MSG_RQ_RESTART_STILL_OPEN
+De Amigram van daarvoor is nog niet gesloten.\n\
+Nog even op hem wachten?
+MSG_RQ_RESTART_WAIT_QUIT
+Wachten|Stoppen
+; Wait|Quit
+MSG_ST_ASKING_WHO_REACTED
+Vragen wie reageerde...
+; Asking who reacted...
