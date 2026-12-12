@@ -268,6 +268,17 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   does not carry it.
 
 ### Fixed
+- The AmigaOS 3.x (68020+) build starts again on an A1200 with 8 MB of
+  fast RAM. It asked for 3.4 MB to load, a single 2 MB block among
+  them, and then a 1 MB stack, which such a machine no longer had in
+  one piece beside the binary ("not enough memory"). Now the statics
+  are split into one block per source file, the buffers needed only
+  now and then (an upload's parts, a download's write buffer, a photo's
+  head, AfA OS's text template, the crypto bench) are taken while in
+  use, and the stack is 512 KB, icons included: filled with a pattern
+  on a stock A1200, the GUI had used 24 KB of it at its deepest and a
+  key exchange 15 KB. The binary now asks for 3.2 MB. The other lanes
+  are unchanged.
 - Changing a group's name or description, or the profile's names and
   bio, no longer loses the emoji and the letters the window could not
   show. The field is filled with what an Amiga screen can draw, an emoji

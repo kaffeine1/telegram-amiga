@@ -11,5 +11,6 @@ platform, "-1"/"1" the program icon and "-2"/"2" the drawer icon:
   MOS/    PNG icons 64x64 with an icOn chunk, one state
   AROS/   PNG icons 48x47 (program) and 50x50 (drawer), two states
 
-The launcher fields (project type, DefaultTool Amigram, 1 MB stack)
+The launcher fields (project type, DefaultTool Amigram, 1 MB stack,
+less on the 68k lanes)
 are imposed by scripts/build-icons.sh, which writes assets/icons/<lane>/.

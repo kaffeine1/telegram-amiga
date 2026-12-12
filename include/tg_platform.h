@@ -19,6 +19,18 @@
 #define TG_PLATFORM_SAFE_STACK_SIZE 393216UL
 #define TG_PLATFORM_SAFE_STACK_MIN 327680UL
 #define TG_PLATFORM_SAFE_STACK_COOKIE "$STACK:393216"
+#elif defined(__m68k__)
+/* The 68020+ build. Measured on a stock A1200 (68EC020, OS 3.2) with the
+   whole stack filled with a pattern: the GUI with chats open and switched
+   used 24 KB at its deepest, a full DH key exchange 15 KB. The megabyte
+   dates from frames that held big arrays, since made static. 512 KB keeps
+   twenty times the measured peak for the system code that runs on our
+   stack (datatypes, ASL, layers), and gives back the half megabyte that an
+   8 MB machine no longer had in one piece beside the binary. The icons ask
+   for the same. */
+#define TG_PLATFORM_SAFE_STACK_SIZE 524288UL
+#define TG_PLATFORM_SAFE_STACK_MIN 458752UL
+#define TG_PLATFORM_SAFE_STACK_COOKIE "$STACK:524288"
 #else
 #define TG_PLATFORM_SAFE_STACK_SIZE 1048576UL
 #define TG_PLATFORM_SAFE_STACK_MIN 819200UL

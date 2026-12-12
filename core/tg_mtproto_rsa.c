@@ -4,6 +4,7 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/time.h>
 
@@ -11,6 +12,7 @@
 #include "tg_mtproto_bigint.h"
 #include "tg_mtproto_crypto.h"
 #include "tg_mtproto_rsa.h"
+#include "tg_rare_heap.h"
 
 #define TG_AES_BLOCK_SIZE 16U
 #define TG_RSA_DATA_PADDED_LENGTH 192U
@@ -2099,9 +2101,15 @@ static void tg_aes_bench_report(FILE *stream, const char *what,
    part: AES-256-IGE each way and the SHA-256 that checks every message
    key. No network, no files. A build with self-tests also times the forms
    the word forms replaced, on the same data. */
+#define TG_CRYPTO_BENCH_PART 32768U
+
 int tg_mtproto_crypto_bench(FILE *stream)
 {
-    static unsigned char buffer[32768];
+#if TG_RARE_ON_HEAP
+    unsigned char *buffer;
+#else
+    static unsigned char buffer[TG_CRYPTO_BENCH_PART];
+#endif
     unsigned char key[32];
     unsigned char iv[32];
     unsigned char digest[TG_MTPROTO_SHA256_LENGTH];
@@ -2113,8 +2121,15 @@ int tg_mtproto_crypto_bench(FILE *stream)
     if (stream == 0) {
         return 2;
     }
+#if TG_RARE_ON_HEAP
+    buffer = (unsigned char *)malloc(TG_CRYPTO_BENCH_PART);
+    if (buffer == 0) {
+        fprintf(stream, "crypto bench: no memory for a 32 KB part\n");
+        return 2;
+    }
+#endif
     parts = 32U;
-    for (i = 0U; i < sizeof(buffer); ++i) {
+    for (i = 0U; i < TG_CRYPTO_BENCH_PART; ++i) {
         buffer[i] = (unsigned char)((i * 7U) + 3U);
     }
     for (i = 0U; i < 32U; ++i) {
@@ -2125,38 +2140,38 @@ int tg_mtproto_crypto_bench(FILE *stream)
     fflush(stream);
     t0 = tg_aes_bench_clock_us();
     for (i = 0U; i < parts; ++i) {
-        tg_mtproto_aes256_ige_encrypt(buffer, sizeof(buffer), key, iv);
+        tg_mtproto_aes256_ige_encrypt(buffer, TG_CRYPTO_BENCH_PART, key, iv);
     }
     t1 = tg_aes_bench_clock_us();
     tg_aes_bench_report(stream, "encrypt", t0, t1, parts);
     t0 = tg_aes_bench_clock_us();
     for (i = 0U; i < parts; ++i) {
-        tg_mtproto_aes256_ige_decrypt(buffer, sizeof(buffer), key, iv);
+        tg_mtproto_aes256_ige_decrypt(buffer, TG_CRYPTO_BENCH_PART, key, iv);
     }
     t1 = tg_aes_bench_clock_us();
     tg_aes_bench_report(stream, "decrypt", t0, t1, parts);
     t0 = tg_aes_bench_clock_us();
     for (i = 0U; i < parts; ++i) {
-        tg_mtproto_sha256(buffer, sizeof(buffer), digest);
+        tg_mtproto_sha256(buffer, TG_CRYPTO_BENCH_PART, digest);
     }
     t1 = tg_aes_bench_clock_us();
     tg_aes_bench_report(stream, "sha256", t0, t1, parts);
 #if !defined(TG_NO_SELFTEST)
     t0 = tg_aes_bench_clock_us();
     for (i = 0U; i < parts; ++i) {
-        tg_mtproto_sha256_ref_blocks(buffer, sizeof(buffer));
+        tg_mtproto_sha256_ref_blocks(buffer, TG_CRYPTO_BENCH_PART);
     }
     t1 = tg_aes_bench_clock_us();
     tg_aes_bench_report(stream, "old sha256", t0, t1, parts);
     t0 = tg_aes_bench_clock_us();
     for (i = 0U; i < parts; ++i) {
-        tg_aes_ref_ige_encrypt(buffer, sizeof(buffer), key, iv);
+        tg_aes_ref_ige_encrypt(buffer, TG_CRYPTO_BENCH_PART, key, iv);
     }
     t1 = tg_aes_bench_clock_us();
     tg_aes_bench_report(stream, "old aes encrypt", t0, t1, parts);
     t0 = tg_aes_bench_clock_us();
     for (i = 0U; i < parts; ++i) {
-        tg_aes_ref_ige_decrypt(buffer, sizeof(buffer), key, iv);
+        tg_aes_ref_ige_decrypt(buffer, TG_CRYPTO_BENCH_PART, key, iv);
     }
     t1 = tg_aes_bench_clock_us();
     tg_aes_bench_report(stream, "old aes decrypt", t0, t1, parts);
@@ -2179,6 +2194,9 @@ int tg_mtproto_crypto_bench(FILE *stream)
     fprintf(stream, "crypto bench: old pq split %lu ms on average\n",
             (t1 - t0) / 8000UL);
     fflush(stream);
+#endif
+#if TG_RARE_ON_HEAP
+    free(buffer);
 #endif
     return 0;
 }

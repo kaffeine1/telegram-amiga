@@ -2406,6 +2406,16 @@ package_one() {
             ;;
     esac
 
+    # The 68020+ package asks for 512 KB of stack (see tg_platform.h); a
+    # binary built before that still wants the megabyte, which an 8 MB
+    # A1200 cannot give beside it.
+    if [ "$expected" = "amigaos3" ] && [ "$suffix" != "amigaos3-68000" ]; then
+        if ! strings "$binary" | grep -F '$STACK:524288' >/dev/null; then
+            echo "ERROR $platform: binary lacks the 512 KB stack cookie of the 68020+ lane; rebuild it" >&2
+            exit 1
+        fi
+    fi
+
     # The 68000 package must hold the low-memory text client: a 68000 build
     # with the window inside, or a tester's diagnostic build, looks the same
     # to `file` and would ship without a word.
@@ -2444,7 +2454,8 @@ package_one() {
 
     cp "$binary" "$dest/$APP_NAME"
     # Self-launching, script-free (papiosaur / Easy2Install suggestion). Two
-    # byte-identical flashless icons (DefaultTool = Amigram, Stack 1 MiB)
+    # byte-identical flashless icons (DefaultTool = Amigram, Stack 1 MiB;
+    # 512 KB on the 68020+ lane, 384 KB on the 68000 one)
     # both point at the one binary; the binary reads the WBStartup arg names and
     # picks GUI vs TUI. Amigram.info owns the binary itself -> GUI.
     # Amigram-TUI.info owns a 0-byte marker whose name carries "TUI" -> the

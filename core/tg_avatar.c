@@ -14,6 +14,7 @@
 #include <string.h>
 #include "tg_avatar.h"
 #include "tg_file.h"
+#include "tg_rare_heap.h"
 #include "../third_party/tjpgd/tjpgd.h"
 
 static const unsigned char tg_avatar_jpeg_header[623] = {
@@ -1725,11 +1726,18 @@ int tg_image_jpeg_orientation(const unsigned char *data, unsigned long len,
     return orientation;
 }
 
+#define TG_IMAGE_HEAD_READ (65536UL + 4UL)
+
 int tg_image_file_orientation(const char *path, int *sof_w, int *sof_h)
 {
-    static unsigned char head[65536 + 4];
+#if TG_RARE_ON_HEAP
+    unsigned char *head;
+#else
+    static unsigned char head[TG_IMAGE_HEAD_READ];
+#endif
     FILE *f;
     size_t got;
+    int orientation;
 
     if (sof_w != 0) {
         *sof_w = 0;
@@ -1740,9 +1748,22 @@ int tg_image_file_orientation(const char *path, int *sof_w, int *sof_h)
     if (path == 0 || (f = fopen(path, "rb")) == 0) {
         return 1;
     }
-    got = fread(head, 1, sizeof(head), f);
+#if TG_RARE_ON_HEAP
+    /* no memory: shown as it was stored, as for a file without EXIF */
+    head = (unsigned char *)malloc((size_t)TG_IMAGE_HEAD_READ);
+    if (head == 0) {
+        fclose(f);
+        return 1;
+    }
+#endif
+    got = fread(head, 1, (size_t)TG_IMAGE_HEAD_READ, f);
     fclose(f);
-    return tg_image_jpeg_orientation(head, (unsigned long)got, sof_w, sof_h);
+    orientation = tg_image_jpeg_orientation(head, (unsigned long)got, sof_w,
+                                            sof_h);
+#if TG_RARE_ON_HEAP
+    free(head);
+#endif
+    return orientation;
 }
 
 /* The picture turned upright: the same buffer for 1, otherwise a new one

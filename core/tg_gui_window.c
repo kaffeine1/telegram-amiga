@@ -17,6 +17,7 @@
 #include "tg_gui.h"
 #include "tg_qr.h"
 #include "tg_locale.h"
+#include "tg_rare_heap.h"
 #include "tg_charset.h"
 #include "tg_file.h"
 #include "tg_gui_session.h"
@@ -6808,7 +6809,12 @@ static int tg_gui_amiga_photo_image(tg_gui_backend *backend,
    a reusable 1-bit template, then submit it in one blit. */
 #define TG_GUI_AFA_TEMPLATE_BYTES 16384U
 #define TG_GUI_AFA_RUN_CHARS 512UL
+#if TG_RARE_ON_HEAP
+/* only AfA OS draws this way: the other 68k systems never take it */
+static UWORD *tg_gui_afa_template = 0;
+#else
 static UWORD tg_gui_afa_template[TG_GUI_AFA_TEMPLATE_BYTES / sizeof(UWORD)];
+#endif
 static unsigned long tg_gui_afa_template_blits;
 static unsigned long tg_gui_afa_template_chars;
 
@@ -6924,6 +6930,15 @@ static int tg_gui_amiga_blt_text_run(struct RastPort *rp, int x,
         template_bytes > TG_GUI_AFA_TEMPLATE_BYTES) {
         return 0;
     }
+#if TG_RARE_ON_HEAP
+    if (tg_gui_afa_template == 0) {
+        tg_gui_afa_template =
+            (UWORD *)malloc((size_t)TG_GUI_AFA_TEMPLATE_BYTES);
+        if (tg_gui_afa_template == 0) {
+            return 0;
+        }
+    }
+#endif
     template_data = (UBYTE *)tg_gui_afa_template;
     memset(template_data, 0, (size_t)template_bytes);
     cursor = 0;

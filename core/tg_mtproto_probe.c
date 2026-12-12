@@ -81,6 +81,7 @@
 #endif
 #include "tg_net.h"
 #include "tg_platform.h"
+#include "tg_rare_heap.h"
 #include "tg_api_default.h"
 
 /* What initConnection tells Telegram about us. The login notice and the
@@ -47658,6 +47659,36 @@ static void tg_mtproto_upload_caption(const char *caption)
 /* Open the file, size/limit checks, peer resolution, file_id. 0 = armed;
    != 0 = failed fast with the usual rc codes (1 generic, 2 too big, 3 file,
    5 empty). */
+/* The part buffers of an upload: static where memory is plenty, on the 68k
+   taken by upload_begin and given back by upload_end (see tg_rare_heap.h). */
+#define TG_GUI_UL_PART_BUF_SIZE ((unsigned long)TG_MTPROTO_QUERY_SEND_MAX)
+#define TG_GUI_UL_PART_QUERY_SIZE (TG_GUI_DL_CHUNK + 64UL)
+#if TG_RARE_ON_HEAP
+static unsigned char *tg_gui_ul_part_buf = 0;
+static unsigned char *tg_gui_ul_part_query = 0;
+
+static int tg_mtproto_upload_buffers_take(void)
+{
+    if (tg_gui_ul_part_buf == 0) {
+        tg_gui_ul_part_buf =
+            (unsigned char *)malloc((size_t)TG_GUI_UL_PART_BUF_SIZE);
+    }
+    if (tg_gui_ul_part_query == 0) {
+        tg_gui_ul_part_query =
+            (unsigned char *)malloc((size_t)TG_GUI_UL_PART_QUERY_SIZE);
+    }
+    return tg_gui_ul_part_buf != 0 && tg_gui_ul_part_query != 0;
+}
+
+static void tg_mtproto_upload_buffers_give_back(void)
+{
+    free(tg_gui_ul_part_buf);
+    free(tg_gui_ul_part_query);
+    tg_gui_ul_part_buf = 0;
+    tg_gui_ul_part_query = 0;
+}
+#endif
+
 static int tg_mtproto_upload_begin(const tg_mtproto_file_ctx *fc,
                                    const char *caption,
                                    const char *path, FILE *stream,
@@ -47806,6 +47837,17 @@ static int tg_mtproto_upload_begin(const tg_mtproto_file_ctx *fc,
         tg_gui_ul.quiet = 0;
         return 2;
     }
+#if TG_RARE_ON_HEAP
+    if (!tg_mtproto_upload_buffers_take()) {
+        sprintf(tg_mtproto_query_fail, "no memory for the upload buffers");
+        tg_mtproto_upload_buffers_give_back();
+        fclose(tg_gui_ul.f);
+        tg_gui_ul.f = 0;
+        tg_mtproto_close_quiet_stream(tg_gui_ul.quiet, stream);
+        tg_gui_ul.quiet = 0;
+        return 1;
+    }
+#endif
     tg_gui_ul.rc = 1; /* any early break below is a generic failure */
     tg_gui_ul.sync_next = 1; /* the first part opens the way, one alone */
     tg_gui_ul.active = 1;
@@ -47967,8 +48009,13 @@ static int tg_mtproto_upload_window_step(unsigned char *part_buf,
 static int tg_mtproto_upload_step(void)
 {
     /* holds a part's data, and in the window the wrapped query as well */
-    static unsigned char part_buf[TG_MTPROTO_QUERY_SEND_MAX];
-    static unsigned char part_query[TG_GUI_DL_CHUNK + 64UL];
+#if TG_RARE_ON_HEAP
+    unsigned char *part_buf = tg_gui_ul_part_buf;
+    unsigned char *part_query = tg_gui_ul_part_query;
+#else
+    static unsigned char part_buf[TG_GUI_UL_PART_BUF_SIZE];
+    static unsigned char part_query[TG_GUI_UL_PART_QUERY_SIZE];
+#endif
     /* the sendMedia: 512 bytes left a caption from about 140 to 420 bytes,
        depending on the file name, and a longer one failed to build after
        every part had gone up */
@@ -47982,6 +48029,11 @@ static int tg_mtproto_upload_step(void)
     if (!tg_gui_ul.active || tg_gui_ul.rc == 6) {
         return 0; /* idle, or cancelled: don't send more parts / the media */
     }
+#if TG_RARE_ON_HEAP
+    if (part_buf == 0 || part_query == 0) {
+        return 0; /* begin took them; without them there is nothing to send */
+    }
+#endif
     if (tg_gui_ul.part >= tg_gui_ul.parts) {
         /* Every part is up: attach them to the chat with the sendMedia. */
         unsigned long rand_hi, rand_lo;
@@ -48172,8 +48224,9 @@ static int tg_mtproto_upload_step(void)
     if (TG_GUI_UL_WINDOW > 1U && !tg_gui_ul.sync_next &&
         tg_gui_ul.win_drops < TG_GUI_UL_WINDOW_DROPS &&
         tg_mtproto_window_allowed(tg_gui_ul.fc.context)) {
-        return tg_mtproto_upload_window_step(part_buf, sizeof(part_buf),
-                                             part_query, sizeof(part_query));
+        return tg_mtproto_upload_window_step(
+            part_buf, TG_GUI_UL_PART_BUF_SIZE, part_query,
+            TG_GUI_UL_PART_QUERY_SIZE);
     }
     if (!tg_gui_ul.part_loaded) {
         tg_gui_ul.got = (unsigned long)fread(part_buf, 1, TG_GUI_DL_CHUNK,
@@ -48186,7 +48239,8 @@ static int tg_mtproto_upload_step(void)
         tg_gui_ul.part_loaded = 1;
         tg_gui_ul.part_retry = 0;
     }
-    tg_mtproto_tl_writer_init(&writer, part_query, sizeof(part_query));
+    tg_mtproto_tl_writer_init(&writer, part_query,
+                              TG_GUI_UL_PART_QUERY_SIZE);
     if ((tg_gui_ul.big_file
              ? tg_mtproto_build_upload_save_big_file_part(
                    &writer, tg_gui_ul.file_id_hi, tg_gui_ul.file_id_lo,
@@ -48281,6 +48335,9 @@ static int tg_mtproto_upload_end(void)
         tg_mtproto_close_quiet_stream(tg_gui_ul.quiet, tg_gui_ul.stream);
         tg_gui_ul.quiet = 0;
     }
+#if TG_RARE_ON_HEAP
+    tg_mtproto_upload_buffers_give_back();
+#endif
     tg_gui_ul.active = 0;
     return rc;
 }
@@ -48877,10 +48934,16 @@ static int tg_mtproto_download_begin_at(const tg_mtproto_file_ctx *fc,
            an 030 could HEAR the drive working through a download, which is
            what many small writes sound like (we write the real file as it
            arrives -- there is no temporary to move elsewhere). Best effort:
-           if the buffer cannot be set the transfer just runs as before. */
+           if the buffer cannot be set the transfer just runs as before.
+           On the 68k the runtime takes it from the heap and gives it back
+           at fclose, instead of holding 64 KB from load time. */
+#if TG_RARE_ON_HEAP
+        (void)setvbuf(tg_gui_dl.f, 0, _IOFBF, (size_t)TG_GUI_DL_WBUF);
+#else
         static char dl_wbuf[TG_GUI_DL_WBUF];
 
         (void)setvbuf(tg_gui_dl.f, dl_wbuf, _IOFBF, sizeof(dl_wbuf));
+#endif
     }
     if (tg_gui_dl.f == 0) {
         tg_mtproto_close_quiet_stream(tg_gui_dl.quiet, stream);

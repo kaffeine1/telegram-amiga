@@ -40,7 +40,8 @@
 
 /* Enough wrapped lines to render a full TG_GUI_MSG_TEXT_MAX message at a narrow
    bubble width. starts[]/lengths[] are stack arrays (~lines * 16 B per paint),
-   fine under the GUI launcher's 1 MB stack. Tiered to match the message buffer. */
+   2 KB at most, fine under the launcher stack (512 KB on the 68k). Tiered
+   to match the message buffer. */
 #if defined(__m68k__)
 #define TG_GUI_WRAP_MAX_LINES 128
 #else
