@@ -18957,9 +18957,12 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
             host, port, api_id, auth_file, dc_id_text, context, query,
             writer.length, &result, quiet, label, 600U);
         if (query_rc != 0) {
-            char qline[40];
+            char qline[96];
 
-            sprintf(qline, "hist: query fail rc=%d", query_rc);
+            /* the reason goes along: otherwise only the quiet stream had
+               it, and a failure seen on one machine alone said nothing */
+            sprintf(qline, "hist: query fail rc=%d %.63s", query_rc,
+                    tg_mtproto_query_fail);
             tg_gui_log(qline);
             tg_mtproto_close_quiet_stream(quiet, stream);
             return query_rc;
