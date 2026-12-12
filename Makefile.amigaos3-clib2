@@ -36,7 +36,12 @@ CFLAGS += -DTG_AMIGAOS3_NOIXEMUL=1
 # ULONG_MAX) after the system dirs so the chain resolves.
 GCC_INCLUDE_FIXED := $(shell $(CC) -print-file-name=include-fixed)
 CFLAGS += -idirafter $(GCC_INCLUDE_FIXED)
-LDFLAGS ?= -mcrt=clib2
+# Each object keeps its own BSS hunk: merged, the statics asked LoadSeg
+# for one block of 2 MB, which an A1200 with 8 MB of fast no longer had
+# free beside the code ("not enough memory" at load). Split, the biggest
+# is the session's (1.4 MB). Only .bss: the code stays one hunk, as it
+# was. ncrt0.o does not clear the BSS itself, LoadSeg does it per hunk.
+LDFLAGS ?= -mcrt=clib2 -Wl,--unique=.bss
 LDLIBS ?= -lamiga
 TARGET ?= build/amigaos3-clib2/Amigram
 
