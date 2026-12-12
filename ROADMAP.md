@@ -308,15 +308,21 @@ Features are therefore grouped by the work they share.
   under AmigaOS 3.2 (the window and the text client), and a Raspberry
   Pi 400 under AROS.
 - **0.9, groups run from the Amiga, privacy, profile and skins.**
-  Planned, started 2026-12-10. Everything a group's or a channel's
-  owner does on Telegram, done from the window (see "Planned for 0.9"
-  below): members and admins, rights and restrictions, name,
-  description and picture, public link, permissions, slow mode,
-  invite links with a QR code, join requests, recent actions, and new
-  groups and channels; the privacy settings with their exceptions,
-  the blocked list, connected websites, a local passcode, two-step
-  verification set up from here; the rest of one's own profile; and
-  skins, the window's colours and fonts in a file of their own.
+  RELEASED 2026-12-12. Everything a group's or a channel's owner does
+  on Telegram, done from the window (see "Planned for 0.9" below):
+  members and admins, rights and restrictions, name, description and
+  picture, public link, permissions, slow mode, invite links with a
+  QR code, join requests, recent actions, and new groups and
+  channels; the privacy settings with their exceptions, the blocked
+  list, connected websites, a local passcode, two-step verification
+  set up from here; the rest of one's own profile; and skins, the
+  window's colours and fonts in a file of their own. The 68k window
+  fits an A1200 with 8 MB of fast RAM again. All eleven languages
+  carry the new texts. Tried with a real account on a G5 under
+  MorphOS, a Vampire and a stock A1200 with 8 MB under AmigaOS 3.2,
+  and a Sam460 under AmigaOS 4.1, and in the AmigaOS 4 VM and the
+  AROS i386, x86_64 and aarch64 VMs. The small pictures of who
+  reacted, beside the reactions, are left for after.
 - **After the beta: skins.** Colours, fonts and more still to be
   defined. They touch every colour on screen, so they wait until the
   quiet cycle is over; see the section below. Translations came with
