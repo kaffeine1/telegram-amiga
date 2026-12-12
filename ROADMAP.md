@@ -375,9 +375,10 @@ needs, every constructor checked on layer 214. In the order of work:
     again by itself after an update ("Restart|Later", also when
     updates install by themselves, never on its own: the new
     program is started first and waits for a port the old one holds
-    until its files are written, before it opens the session).
+    until its files are written, before it opens the session), and
+    who reacted to a message (see "Who reacted" below).
 
-## Queued after 0.9: who reacted
+## Who reacted (moved into 0.9 on 2026-12-12)
 
 Asked by the owner on 2026-12-12: under a message, see who left each
 reaction, as the desktop client does with a small avatar beside the
@@ -391,6 +392,10 @@ clicked: names and reactions in a requester or the left column. If the
 small avatars cost too much on the 68k (pens, room in the bubble), the
 names on a click alone are the cheaper way, and stay in any case for
 the reactions beyond the few the message carries.
+
+The owner moved it into 0.9 the same day. Done first: Who reacted... in
+the message's menu, the whole list in a requester (c3ff1d2). The small
+avatars beside the reaction are the part left.
 
 ## The 0.5 list: what shipped and what is left over
 
