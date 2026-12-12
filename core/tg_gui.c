@@ -16387,7 +16387,15 @@ int tg_gui_self_test(void)
         ok_set = ok_set && strcmp(value, TG_STR(MSG_SETV_NO_BACKGROUND)) == 0;
         state.menu_keys = 3;
         tg_gui_settings_value(&state, TG_GUI_SET_KEYS, value, sizeof(value));
-        ok_set = ok_set && strcmp(value, "3 changed") == 0;
+        {
+            /* the catalog's words, not English: the self-tests run with
+               each catalog too */
+            char want[TG_GUI_NAME_MAX];
+
+            tg_locale_format(want, sizeof(want), TG_STR(MSG_SETV_KEYS_CHANGED),
+                             3);
+            ok_set = ok_set && strcmp(value, want) == 0;
+        }
         state.menu_keys = 0;
         tg_gui_settings_value(&state, TG_GUI_SET_KEYS, value, sizeof(value));
         ok_set = ok_set && strcmp(value, TG_STR(MSG_SETV_KEYS_STANDARD)) == 0 &&
