@@ -843,6 +843,25 @@ int tg_mtproto_poll_voters_text(const tg_mtproto_poll *poll,
                                 unsigned long width, char *out,
                                 unsigned long size, unsigned long *total);
 
+/* 0.9, who reacted to a message: messages.getMessageReactionsList for
+   the latest `limit` reactions of every kind, and the answer as text for
+   a requester, a line a reaction, "<emoji>  Anna, Bruno", UTF-8, lines
+   no longer than `width` characters (0 = as long as they come), and a
+   last line when Telegram holds more than it sent. Returns how many
+   reactions are in the text, -1 when the answer does not read; *total =
+   how many Telegram counts. */
+#define TG_MTPROTO_REACTORS_MAX 100
+tg_mtproto_tl_status tg_mtproto_build_messages_get_reactions_list(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long peer_id_hi, unsigned long peer_id_lo,
+    unsigned long access_hash_hi, unsigned long access_hash_lo,
+    int has_access_hash, unsigned long message_id, unsigned long limit);
+int tg_mtproto_reactors_text(const unsigned char *body,
+                             unsigned long body_length, unsigned long width,
+                             char *out, unsigned long size,
+                             unsigned long *total);
+#define TG_MTPROTO_REACTORS_LIST_CONSTRUCTOR 0x31bd492dUL
+
 /* A poll made here: messages.sendMedia#ac55d9c1 with
    inputMediaPoll#f94e5f1 and a new poll#58747131. `kind` says what it
    is: several answers allowed, votes that show who cast them, a quiz. A

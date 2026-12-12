@@ -1373,6 +1373,9 @@ int tg_gui_context_menu_measure(const tg_gui_state *state,
 int tg_gui_month_days(int year, int month);
 int tg_gui_month_first_weekday(int year, int month);
 #define TG_GUI_CTX_SEND_CONTACT (TG_GUI_CTX_CHAT_COMMON + 14)
+/* 0.9: Who reacted...: a message with reactions, where Telegram names
+   who left them */
+#define TG_GUI_CTX_WHO_REACTED (TG_GUI_CTX_CHAT_COMMON + 15)
 /* The index of the sidebar row "More results...", under the hits of a
    search inside a chat: no message has this id. */
 #define TG_GUI_MORE_HITS_INDEX 0xfffffffeUL

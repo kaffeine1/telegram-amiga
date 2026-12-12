@@ -9059,6 +9059,16 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
             labels[n] = TG_STR(MSG_G_COMMENTS);
             ids[n++] = TG_GUI_CTX_COMMENTS;
         }
+        /* Reactions Telegram puts names to (a group's, a person's): who
+           left them, from here. A channel's are counts alone. */
+        if (state->messages[state->ctx_msg].reactions.count > 0U &&
+            ((state->messages[state->ctx_msg].reactions.min &
+              TG_REACTIONS_NAMED) != 0U ||
+             (tg_gui_open_chat_row(state) != 0 &&
+              !tg_gui_open_chat_row(state)->is_group))) {
+            labels[n] = TG_STR(MSG_G_WHO_REACTED);
+            ids[n++] = TG_GUI_CTX_WHO_REACTED;
+        }
     }
     labels[n] = TG_STR(MSG_G_REPLY);
     ids[n] = TG_GUI_CTX_REPLY;

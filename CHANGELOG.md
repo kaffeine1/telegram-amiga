@@ -248,6 +248,11 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   closed and written its files before it reads anything; a public port
   of this one's tells it. After 30 seconds it asks whether to wait on.
   Amigram never restarts on its own.
+- Who reacted... in the menu of a message with reactions, where
+  Telegram names who left them (a person's chat, a group; a channel's
+  reactions are counts alone): a requester lists them, a line a
+  reaction, its emoji then the names, and how many Telegram holds when
+  it sent only the latest hundred (messages.getMessageReactionsList).
 
 ### Changed
 - About shows the author's logo, a cup of coffee with a circuit on it,

@@ -2023,6 +2023,9 @@ Scegli...|Carattere dello schermo|Annulla
 MSG_RQ_CHOOSE_NONE_CANCEL
 Scegli...|Nessuno|Annulla
 ; Choose...|None|Cancel
+MSG_RQ_WHO_REACTED
+Chi ha reagito
+; Who reacted
 MSG_ABOUT_TITLE
 Informazioni su Amigram
 ; About Amigram
@@ -3936,6 +3939,9 @@ Standard
 MSG_SETV_KEYS_CHANGED
 %d cambiati
 ; %d changed
+MSG_G_WHO_REACTED
+Chi ha reagito...
+; Who reacted...
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -4671,6 +4677,9 @@ Bowling
 MSG_S_DICE_NAME_SLOT
 Slot machine
 ; Slot machine
+MSG_S_REACTORS_LATEST
+Le ultime %lu reazioni di %lu.
+; The latest %lu of %lu reactions.
 MSG_T_CODE_IN_TELEGRAM
 Cerca il codice nelle altre app Telegram (telefono, desktop, web).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.
@@ -6410,3 +6419,6 @@ Aspettarlo ancora un po'?
 MSG_RQ_RESTART_WAIT_QUIT
 Aspetta|Esci
 ; Wait|Quit
+MSG_ST_ASKING_WHO_REACTED
+Chiedo chi ha reagito...
+; Asking who reacted...

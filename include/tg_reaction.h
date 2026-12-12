@@ -16,9 +16,14 @@ typedef struct tg_reaction {
 
 typedef struct tg_reactions {
     unsigned char count;
-    unsigned char min;
+    unsigned char min; /* TG_REACTIONS_MIN | TG_REACTIONS_NAMED */
     tg_reaction items[TG_REACTION_MAX];
 } tg_reactions;
+
+/* min's bits: a min update (no chosen order), and Telegram names who
+   reacted (can_see_list: getMessageReactionsList may be asked). */
+#define TG_REACTIONS_MIN 1U
+#define TG_REACTIONS_NAMED 2U
 
 unsigned long tg_reaction_codepoint(const tg_reaction *reaction);
 unsigned long tg_reaction_count(const tg_reaction *reaction);

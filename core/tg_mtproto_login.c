@@ -10500,7 +10500,8 @@ tg_mtproto_tl_status tg_mtproto_read_message_reactions(
         tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
         tg_read_vector_count(reader, &count) != TG_MTPROTO_TL_OK)
         return TG_MTPROTO_TL_INVALID_DATA;
-    parsed.min = (unsigned char)(flags & 1UL);
+    /* bit 0 min, bit 1 can_see_list (flags.2): who reacted may be asked */
+    parsed.min = (unsigned char)((flags & 1UL) | ((flags & 4UL) >> 1));
     for (i = 0UL; i < count; ++i) {
         if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK ||
             constructor != TG_REACTION_COUNT_CONSTRUCTOR ||
@@ -12253,6 +12254,201 @@ int tg_mtproto_poll_voters_text(const tg_mtproto_poll *poll,
     tg_poll_text_whole(out, size, n);
     return kept;
 }
+
+#if !defined(TG_NO_GUI) /* asked from a message's menu */
+/* messages.getMessageReactionsList#461b3f48 flags:# peer:InputPeer id:int
+   reaction:flags.0?Reaction offset:flags.1?string limit:int: who reacted
+   to a message, where Telegram names them (messageReactions'
+   can_see_list). Asked without a reaction and without an offset: the
+   latest `limit` of every reaction. The answer is
+   messages.messageReactionsList#31bd492d flags:# count:int
+   reactions:Vector<MessagePeerReaction> chats:Vector<Chat>
+   users:Vector<User> next_offset:flags.0?string, each
+   messagePeerReaction#8c79b63c flags:# big:flags.0?true
+   unread:flags.1?true my:flags.2?true peer_id:Peer date:int
+   reaction:Reaction. Layer 214. */
+#define TG_MESSAGES_GET_REACTIONS_LIST_CONSTRUCTOR 0x461b3f48UL
+#define TG_MESSAGE_PEER_REACTION_CONSTRUCTOR 0x8c79b63cUL
+
+tg_mtproto_tl_status tg_mtproto_build_messages_get_reactions_list(
+    tg_mtproto_tl_writer *writer,
+    unsigned long peer_constructor,
+    unsigned long peer_id_hi,
+    unsigned long peer_id_lo,
+    unsigned long access_hash_hi,
+    unsigned long access_hash_lo,
+    int has_access_hash,
+    unsigned long message_id,
+    unsigned long limit)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || message_id == 0UL || limit == 0UL) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(
+        writer, TG_MESSAGES_GET_REACTIONS_LIST_CONSTRUCTOR);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0UL); /* flags */
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_input_peer(writer, peer_constructor, peer_id_hi,
+                                     peer_id_lo, access_hash_hi,
+                                     access_hash_lo, has_access_hash);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, message_id);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, limit);
+    }
+    return status;
+}
+
+/* Who reacted, one line a reaction in the order Telegram lists them:
+   the emoji, two blanks, the names. */
+static struct {
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long cp;
+    unsigned char is_user;
+} tg_reactors[TG_MTPROTO_REACTORS_MAX];
+
+int tg_mtproto_reactors_text(const unsigned char *body,
+                             unsigned long body_length, unsigned long width,
+                             char *out, unsigned long size,
+                             unsigned long *total)
+{
+    tg_mtproto_tl_reader reader;
+    char name[TG_MTPROTO_POLL_VOTER_NAME_MAX];
+    char emoji[8];
+    char number[72];
+    unsigned long n = 0UL;
+    unsigned long flags;
+    unsigned long count = 0UL;
+    unsigned long listed = 0UL;
+    unsigned long i;
+    int kept = 0;
+    int lines = 0;
+    int k;
+    int v;
+
+    if (total != 0) {
+        *total = 0UL;
+    }
+    if (out == 0 || size == 0UL) {
+        return -1;
+    }
+    out[0] = '\0';
+    if (body == 0) {
+        return -1;
+    }
+    tg_mtproto_tl_reader_init(&reader, body, body_length);
+    if (tg_mtproto_tl_read_u32(&reader, &flags) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(&reader, &count) != TG_MTPROTO_TL_OK ||
+        tg_read_vector_count(&reader, &listed) != TG_MTPROTO_TL_OK ||
+        listed > 1000UL) {
+        return -1;
+    }
+    for (i = 0UL; i < listed; ++i) {
+        tg_mtproto_dialog_peer peer;
+        unsigned long constructor;
+        unsigned long item_flags;
+        unsigned long date;
+        unsigned long cp;
+
+        if (tg_mtproto_tl_read_u32(&reader, &constructor) !=
+                TG_MTPROTO_TL_OK ||
+            constructor != TG_MESSAGE_PEER_REACTION_CONSTRUCTOR ||
+            tg_mtproto_tl_read_u32(&reader, &item_flags) !=
+                TG_MTPROTO_TL_OK ||
+            tg_read_peer_ref(&reader, &peer) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(&reader, &date) != TG_MTPROTO_TL_OK ||
+            tg_read_reaction(&reader, &cp) != TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+        if (kept < TG_MTPROTO_REACTORS_MAX) {
+            tg_reactors[kept].id_hi = peer.id_hi;
+            tg_reactors[kept].id_lo = peer.id_lo;
+            tg_reactors[kept].cp = cp;
+            tg_reactors[kept].is_user =
+                peer.peer_constructor == TG_PEER_USER_CONSTRUCTOR;
+            ++kept;
+        }
+    }
+    if (total != 0) {
+        *total = count;
+    }
+    for (k = 0; k < kept; ++k) {
+        unsigned long col;
+        int named = 0;
+
+        for (v = 0; v < k && tg_reactors[v].cp != tg_reactors[k].cp; ++v) {
+        }
+        if (v < k) {
+            continue; /* that reaction has its line already */
+        }
+        /* custom, paid and compound emoji have no glyph here: a star */
+        if (tg_reactors[k].cp == 0UL ||
+            !tg_reaction_encode(tg_reactors[k].cp, emoji)) {
+            strcpy(emoji, "*");
+        }
+        if (lines++ > 0) {
+            tg_poll_text_add(out, size, &n, "\n");
+        }
+        tg_poll_text_add(out, size, &n, emoji);
+        col = 2UL; /* an emoji is drawn about two letters wide */
+        for (v = k; v < kept; ++v) {
+            unsigned long len;
+
+            if (tg_reactors[v].cp != tg_reactors[k].cp) {
+                continue;
+            }
+            if (!tg_reactors[v].is_user ||
+                !tg_mtproto_find_user_name(body, body_length,
+                                           tg_reactors[v].id_hi,
+                                           tg_reactors[v].id_lo, name,
+                                           sizeof(name))) {
+                tg_locale_format(name, sizeof(name), "%s",
+                                 tg_reactors[v].is_user
+                                     ? TG_STR_U8(MSG_S_POLL_SOMEONE)
+                                     : TG_STR_U8(MSG_S_POLL_A_CHANNEL));
+            }
+            tg_msg_sanitize_markers(name);
+            len = tg_poll_chars(name);
+            if (named) {
+                /* the names break between two of them, never inside one */
+                if (width != 0UL && col + 2UL + len > width) {
+                    tg_poll_text_add(out, size, &n, ",\n    ");
+                    col = 4UL;
+                } else {
+                    tg_poll_text_add(out, size, &n, ", ");
+                    col += 2UL;
+                }
+            } else {
+                tg_poll_text_add(out, size, &n, "  ");
+                col += 2UL;
+            }
+            tg_poll_text_add(out, size, &n, name);
+            col += len;
+            named = 1;
+        }
+    }
+    if (count > (unsigned long)kept) {
+        /* Telegram holds more than it sent */
+        if (lines > 0) {
+            tg_poll_text_add(out, size, &n, "\n");
+        }
+        tg_locale_format(number, sizeof(number),
+                         TG_STR_U8(MSG_S_REACTORS_LATEST),
+                         (unsigned long)kept, count);
+        tg_poll_text_add(out, size, &n, number);
+    }
+    tg_poll_text_whole(out, size, n);
+    return kept;
+}
+#endif
+
 
 #if !defined(TG_NO_GUI)
 /* A poll made here: messages.sendMedia#ac55d9c1 with
@@ -20234,6 +20430,103 @@ static int tg_poll_self_test(void)
             return 2;
         }
     }
+#if !defined(TG_NO_GUI)
+    {
+        /* Who reacted: asked without a reaction and without an offset;
+           the answer gives a line a reaction, first seen first, its
+           people after it; a channel and a user who did not come along
+           are told apart, a custom emoji is a star, and more held than
+           sent says so. */
+        static const unsigned char want[] = {
+            0x48, 0x3f, 0x1b, 0x46, 0x00, 0x00, 0x00, 0x00,
+            0xc9, 0x7e, 0xa0, 0x7d, 0x2a, 0x00, 0x00, 0x00,
+            0x64, 0x00, 0x00, 0x00
+        };
+        static unsigned char wire[512];
+        static char who[512];
+        static const struct {
+            unsigned long peer;
+            unsigned long id;
+            const char *emoji; /* 0: a custom emoji */
+        } r[5] = {
+            { TG_PEER_USER_CONSTRUCTOR, 0x11UL, "\xf0\x9f\x91\x8d" },
+            { TG_PEER_USER_CONSTRUCTOR, 0x22UL, "\xe2\x9d\xa4" },
+            { TG_PEER_USER_CONSTRUCTOR, 0x33UL, "\xf0\x9f\x91\x8d" },
+            { TG_PEER_CHANNEL_CONSTRUCTOR, 0x11UL, "\xe2\x9d\xa4" },
+            { TG_PEER_USER_CONSTRUCTOR, 0x22UL, 0 }
+        };
+        tg_mtproto_tl_writer w;
+        unsigned long total = 99UL;
+        unsigned long list_at;
+        int i;
+
+        tg_mtproto_tl_writer_init(&w, wire, sizeof(wire));
+        ok = tg_mtproto_build_messages_get_reactions_list(
+                 &w, TG_MTPROTO_PEER_SELF_CONSTRUCTOR, 0UL, 0UL, 0UL, 0UL, 0,
+                 42UL, 100UL) == TG_MTPROTO_TL_OK &&
+             w.length == sizeof(want) &&
+             memcmp(wire, want, sizeof(want)) == 0 &&
+             tg_mtproto_build_messages_get_reactions_list(
+                 &w, TG_MTPROTO_PEER_SELF_CONSTRUCTOR, 0UL, 0UL, 0UL, 0UL, 0,
+                 0UL, 100UL) != TG_MTPROTO_TL_OK;
+        tg_mtproto_tl_writer_init(&w, wire, sizeof(wire));
+        (void)tg_mtproto_tl_write_u32(&w, 1UL); /* next_offset follows */
+        (void)tg_mtproto_tl_write_u32(&w, 9UL);
+        (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+        (void)tg_mtproto_tl_write_u32(&w, 5UL);
+        list_at = w.length;
+        for (i = 0; i < 5; ++i) {
+            (void)tg_mtproto_tl_write_u32(&w, 0x8c79b63cUL);
+            (void)tg_mtproto_tl_write_u32(&w, i == 0 ? 4UL : 0UL); /* my */
+            (void)tg_mtproto_tl_write_u32(&w, r[i].peer);
+            (void)tg_mtproto_tl_write_u64(&w, 0UL, r[i].id);
+            (void)tg_mtproto_tl_write_u32(&w, 1700000000UL);
+            if (r[i].emoji != 0) {
+                (void)tg_mtproto_tl_write_u32(&w, 0x1b2286b8UL);
+                (void)tg_write_string(&w, r[i].emoji);
+            } else {
+                (void)tg_mtproto_tl_write_u32(&w, 0x8935fc73UL);
+                (void)tg_mtproto_tl_write_u64(&w, 1UL, 2UL);
+            }
+        }
+        (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+        (void)tg_mtproto_tl_write_u32(&w, 0UL); /* chats */
+        (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+        (void)tg_mtproto_tl_write_u32(&w, 2UL); /* users */
+        (void)tg_mtproto_tl_write_u32(&w, TG_USER_CONSTRUCTOR);
+        (void)tg_mtproto_tl_write_u32(&w, 2UL | 4UL);
+        (void)tg_mtproto_tl_write_u32(&w, 0UL);
+        (void)tg_mtproto_tl_write_u64(&w, 0UL, 0x11UL);
+        (void)tg_write_string(&w, "Anna");
+        (void)tg_write_string(&w, "Rossi");
+        (void)tg_mtproto_tl_write_u32(&w, TG_USER_CONSTRUCTOR);
+        (void)tg_mtproto_tl_write_u32(&w, 2UL);
+        (void)tg_mtproto_tl_write_u32(&w, 0UL);
+        (void)tg_mtproto_tl_write_u64(&w, 0UL, 0x22UL);
+        (void)tg_write_string(&w, "Br\xc3\xb9no");
+        (void)tg_write_string(&w, "next");
+        ok = ok &&
+             tg_mtproto_reactors_text(wire, w.length, 0UL, who, sizeof(who),
+                                      &total) == 5 &&
+             total == 9UL &&
+             strcmp(who, "\xf0\x9f\x91\x8d  Anna Rossi, someone\n"
+                         "\xe2\x9d\xa4  Br\xc3\xb9no, a channel\n"
+                         "*  Br\xc3\xb9no\n"
+                         "The latest 5 of 9 reactions.") == 0 &&
+             tg_mtproto_reactors_text(wire, w.length, 16UL, who, sizeof(who),
+                                      0) == 5 &&
+             strncmp(who, "\xf0\x9f\x91\x8d  Anna Rossi,\n    someone\n", 30U) ==
+                 0 &&
+             /* a list that stops short is no list */
+             tg_mtproto_reactors_text(wire, list_at + 12UL, 0UL, who,
+                                      sizeof(who), &total) == -1 &&
+             who[0] == '\0';
+        if (!ok) {
+            puts("login self-test: who reacted to a message");
+            return 2;
+        }
+    }
+#endif
     /* A short buffer cuts the text; a poll with no vote yet says what
        kind it is. */
     tg_mtproto_poll_text(p, text, 12UL);

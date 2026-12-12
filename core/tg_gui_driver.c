@@ -651,7 +651,7 @@ int tg_gui_driver_update_reactions(tg_gui_chat_driver *gui,
         message->reactions_unknown = 0U;
         /* A min update omits chosen_order. Preserve known ownership for the
            displayed ordinary emoji instead of making our highlight blink. */
-        if (next.min) {
+        if ((next.min & TG_REACTIONS_MIN) != 0U) {
             for (j = 0; j < next.count; ++j) {
                 unsigned long cp = tg_reaction_codepoint(&next.items[j]);
 

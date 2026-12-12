@@ -45337,6 +45337,80 @@ int tg_gui_session_poll_voters(unsigned long message_id,
     return 0;
 }
 
+/* Public, 0.9: who reacted to this message of the open chat, where
+   Telegram names them: a line a reaction with the names after it, in
+   the display's characters, lines no longer than `width`. 0 = `out`
+   holds it, 1 = Telegram refused (emsg says why), 2 = failed. */
+int tg_gui_session_reactors(unsigned long message_id, unsigned long width,
+                            char *out, unsigned long size, char *emsg,
+                            unsigned long emsg_size, FILE *stream)
+{
+    static unsigned char query[64];
+    static char utf8[4096];
+    static const char label[] = "mtproto messages.getMessageReactionsList";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long pc;
+    unsigned long ph;
+    unsigned long pl;
+    unsigned long ahh;
+    unsigned long ahl;
+    unsigned long prev_timeout;
+    int hah;
+    int rc;
+    FILE *quiet;
+
+    if (emsg != 0 && emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    if (out == 0 || size == 0UL) {
+        return 2;
+    }
+    out[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0 || message_id == 0UL ||
+        tg_gui_session_state.open_peer_constructor == 0UL) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_mtproto_load_peer_cache_peer(
+            tg_gui_session_state.peer_cache_file,
+            tg_gui_session_state.current_peer_index, &pc, &ph, &pl, &ahh,
+            &ahl, &hah, quiet, "reactors peer") != 0 ||
+        !tg_gui_draft_is_open_peer(pc, ph, pl)) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    rc = tg_mtproto_build_messages_get_reactions_list(
+             &writer, pc, ph, pl, ahh, ahl, hah, message_id,
+             (unsigned long)TG_MTPROTO_REACTORS_MAX) == TG_MTPROTO_TL_OK
+             ? tg_gui_session_peer_request(query, writer.length, &result,
+                                           label, emsg, emsg_size, quiet)
+             : 2;
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc == 0 &&
+        (result.result_constructor != TG_MTPROTO_REACTORS_LIST_CONSTRUCTOR ||
+         tg_mtproto_reactors_text(result.result_body,
+                                  result.result_body_length, width, utf8,
+                                  sizeof(utf8), 0) < 0)) {
+        rc = 2;
+    }
+    if (rc != 0) {
+        tg_gui_log(rc == 1 ? "reactions: Telegram did not name them"
+                           : "reactions: asking who reacted failed");
+        return rc;
+    }
+    tg_gui_driver_text_from_utf8(out, size, utf8);
+    tg_gui_log("reactions: who reacted read");
+    return 0;
+}
+
 #if !defined(TG_NO_GUI)
 /* Who read a message, as lines for a requester (UTF-8): the time of each
    reading (of today, or the day before it), two blanks, the name; newest

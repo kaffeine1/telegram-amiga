@@ -863,6 +863,9 @@ Messages
   is off until you turn it on.
 - On your own message in a group the menu has "Who read...": who read
   it and when. Telegram tells it in small groups, for a week.
+- On a message with reactions the menu has "Who reacted...": who left
+  each reaction. Telegram tells it in chats with a person and in
+  groups; a channel's reactions are counts alone.
 - A bot's buttons stand under its message, a row a line: [Yes] [No].
   "Buttons..." in the message's menu puts them in the menu's place;
   click one to press it. The bot's answer shows on the status line, or
@@ -1423,6 +1426,9 @@ Messaggi
 - Su un tuo messaggio in un gruppo il menu ha "Who read...": chi l'ha
   letto e quando. Telegram lo dice nei gruppi piccoli, per una
   settimana.
+- Su un messaggio con delle reazioni il menu ha "Who reacted...": chi
+  ha lasciato ogni reazione. Telegram lo dice nelle chat con una
+  persona e nei gruppi; le reazioni di un canale sono solo numeri.
 - I bottoni di un bot stanno sotto il suo messaggio, una riga per
   fila: [Yes] [No]. "Buttons..." nel menu del messaggio li mette al
   posto del menu; un clic ne preme uno. La risposta del bot compare

@@ -1396,6 +1396,8 @@ MSG_RQ_CHOOSE_SCREEN_FONT_CANCEL (729//)
 Choose...|Screen font|Cancel
 MSG_RQ_CHOOSE_NONE_CANCEL (730//)
 Choose...|None|Cancel
+MSG_RQ_WHO_REACTED (731//)
+Who reacted
 ; --- About, Support and Help (800-849) --------------------------------------
 MSG_ABOUT_TITLE (800//)
 About Amigram
@@ -2717,6 +2719,8 @@ MSG_SETV_KEYS_STANDARD (1512//)
 Standard
 MSG_SETV_KEYS_CHANGED (1513//)
 %d changed
+MSG_G_WHO_REACTED (1514//)
+Who reacted...
 ; --- what the session says (1600-1999) -------------------------------------
 MSG_S_LBL_PHOTO (1600//)
 [Photo]
@@ -3209,6 +3213,8 @@ MSG_S_DICE_NAME_BOWLING (1843//)
 Bowling
 MSG_S_DICE_NAME_SLOT (1844//)
 Slot machine
+MSG_S_REACTORS_LATEST (1845//)
+The latest %lu of %lu reactions.
 ; --- the text client (2000-3999) -------------------------------------------
 MSG_T_CODE_IN_TELEGRAM (2000//)
 Check your other Telegram apps (mobile/desktop/web) for the code.
@@ -4460,3 +4466,5 @@ The Amigram before this one has not closed yet.\n\
 Wait for it a little longer?
 MSG_RQ_RESTART_WAIT_QUIT (4151//)
 Wait|Quit
+MSG_ST_ASKING_WHO_REACTED (4152//)
+Asking who reacted...

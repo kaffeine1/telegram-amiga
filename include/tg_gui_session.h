@@ -902,6 +902,13 @@ int tg_gui_session_poll_voters(unsigned long message_id,
                                unsigned long poll_id_lo, unsigned long width,
                                char *out, unsigned long size, char *emsg,
                                unsigned long emsg_size, FILE *stream);
+/* 0.9: who reacted to a message of the open chat, where Telegram names
+   them: a line a reaction, its emoji then the names, as text in the
+   display's characters with lines no longer than `width`. 0 = `out`
+   holds it, 1 = Telegram refused (emsg says why), 2 = failed. */
+int tg_gui_session_reactors(unsigned long message_id, unsigned long width,
+                            char *out, unsigned long size, char *emsg,
+                            unsigned long emsg_size, FILE *stream);
 /* Stops the poll of a message of the open chat, for good: nobody votes
    after that, and the message shows the final results. 0 = done,
    1 = Telegram refused (emsg says why), 2 = failed. */

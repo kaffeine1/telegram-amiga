@@ -1323,6 +1323,8 @@
 #define MSG_RQ_CHOOSE_SCREEN_FONT_CANCEL_STR "Choose...|Screen font|Cancel"
 #define MSG_RQ_CHOOSE_NONE_CANCEL 730
 #define MSG_RQ_CHOOSE_NONE_CANCEL_STR "Choose...|None|Cancel"
+#define MSG_RQ_WHO_REACTED 731
+#define MSG_RQ_WHO_REACTED_STR "Who reacted"
 #define MSG_ABOUT_TITLE 800
 #define MSG_ABOUT_TITLE_STR "About Amigram"
 #define MSG_ABOUT_BODY 801
@@ -2559,6 +2561,8 @@
 #define MSG_SETV_KEYS_STANDARD_STR "Standard"
 #define MSG_SETV_KEYS_CHANGED 1513
 #define MSG_SETV_KEYS_CHANGED_STR "%d changed"
+#define MSG_G_WHO_REACTED 1514
+#define MSG_G_WHO_REACTED_STR "Who reacted..."
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601
@@ -3049,6 +3053,8 @@
 #define MSG_S_DICE_NAME_BOWLING_STR "Bowling"
 #define MSG_S_DICE_NAME_SLOT 1844
 #define MSG_S_DICE_NAME_SLOT_STR "Slot machine"
+#define MSG_S_REACTORS_LATEST 1845
+#define MSG_S_REACTORS_LATEST_STR "The latest %lu of %lu reactions."
 #define MSG_T_CODE_IN_TELEGRAM 2000
 #define MSG_T_CODE_IN_TELEGRAM_STR "Check your other Telegram apps (mobile/desktop/web) for the code."
 #define MSG_T_CODE_BY_SMS 2001
@@ -4265,8 +4271,10 @@
 #define MSG_RQ_RESTART_STILL_OPEN_STR "The Amigram before this one has not closed yet.\nWait for it a little longer?"
 #define MSG_RQ_RESTART_WAIT_QUIT 4151
 #define MSG_RQ_RESTART_WAIT_QUIT_STR "Wait|Quit"
+#define MSG_ST_ASKING_WHO_REACTED 4152
+#define MSG_ST_ASKING_WHO_REACTED_STR "Asking who reacted..."
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4151
+#define TG_STRINGS_ID_MAX 4152
 
 #endif
