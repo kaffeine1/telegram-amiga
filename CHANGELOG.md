@@ -8,6 +8,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 
 ## [Unreleased]
 
+## [0.9] - 2026-12-12
+
 ### Added
 - Members... in the menu of a group's or channel's row: all of them,
   the admins, the removed (an admin's list) or those whose name holds a
