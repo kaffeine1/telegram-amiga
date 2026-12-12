@@ -268,6 +268,14 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   does not carry it.
 
 ### Fixed
+- Changing a group's name or description, or the profile's names and
+  bio, no longer loses the emoji and the letters the window could not
+  show. The field is filled with what an Amiga screen can draw, an emoji
+  as its smiley (":D") and a word of another alphabet as "?", and that
+  went back to Telegram in place of the real text: a group's name kept
+  ":D" for good after " (prova)" was added and taken away. Now only the
+  part that was typed is sent new; what was left as it was stays as
+  Telegram had it, emoji and all.
 - A window on its own screen keeps the Workbench's colours in its frame
   and the screen's bar. The screen copied from the Workbench took its
   pen numbers but not its colours, so on a dressed-up Workbench

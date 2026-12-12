@@ -19689,6 +19689,202 @@ static void tg_mtproto_cache_text_to_display(const char *text,
     fclose(tmp);
 }
 
+#if !defined(TG_NO_GUI) && \
+    (TG_MTPROTO_DISPLAY_LATIN1 || !defined(TG_NO_SELFTEST))
+/* A name or description changed in a window comes back in the window's
+   Latin-1, where what the window could not show had been folded: an
+   emoji into ":D" or a word of another alphabet into "?". Sent like that,
+   the fold replaced the real text on Telegram (a group's name lost its
+   emoji when only " (prova)" was added to it, then taken away). Here what
+   the person did not touch stays as it was: the longest start and end of
+   the old UTF-8 whose view (the same view that filled the window) the new
+   text keeps, around the part that changed, which alone is converted.
+   0 = out filled, -1 = it does not fit (the caller converts it all). */
+typedef void (*tg_mtproto_text_view_fn)(const char *utf8, char *out,
+                                        unsigned long out_size);
+
+static unsigned long tg_mtproto_view_len(tg_mtproto_text_view_fn view,
+                                         const char *utf8, unsigned long n,
+                                         char *buf, unsigned long size)
+{
+    static char part[1024];
+
+    if (n >= sizeof(part)) {
+        n = sizeof(part) - 1UL;
+    }
+    memcpy(part, utf8, (size_t)n);
+    part[n] = '\0';
+    view(part, buf, size);
+    return (unsigned long)strlen(buf);
+}
+
+static int tg_mtproto_keep_unedited(const char *was_utf8,
+                                    const char *edited,
+                                    tg_mtproto_text_view_fn view, char *out,
+                                    unsigned long out_size)
+{
+    static unsigned long cut[512]; /* where each codepoint of was starts */
+    static char shown[1024];
+    static char middle[1024];
+    static char mid_utf8[2048];
+    unsigned long count = 0UL;
+    unsigned long i = 0UL;
+    unsigned long total;
+    unsigned long elen;
+    unsigned long lo, hi, kp, ks, ep, ee, n, m;
+    const char *mid;
+
+    if (was_utf8 == 0 || edited == 0 || view == 0 || out == 0 ||
+        out_size == 0UL) {
+        return -1;
+    }
+    total = (unsigned long)strlen(was_utf8);
+    elen = (unsigned long)strlen(edited);
+    if (total >= 1024UL || elen >= sizeof(middle)) {
+        return -1;
+    }
+    view(was_utf8, shown, sizeof(shown));
+    if (strcmp(shown, edited) == 0) {
+        if (total + 1UL > out_size) {
+            return -1;
+        }
+        memcpy(out, was_utf8, (size_t)total + 1U); /* untouched */
+        return 0;
+    }
+    while (was_utf8[i] != '\0') {
+        if (count >= sizeof(cut) / sizeof(cut[0]) - 1U) {
+            return -1;
+        }
+        cut[count++] = i;
+        (void)tg_mtproto_utf8_read_codepoint(was_utf8, &i);
+    }
+    cut[count] = total;
+    /* the start: the most codepoints whose view begins the new text */
+    lo = 0UL;
+    hi = count;
+    while (lo < hi) {
+        unsigned long k = (lo + hi + 1UL) / 2UL;
+
+        n = tg_mtproto_view_len(view, was_utf8, cut[k], shown, sizeof(shown));
+        if (n <= elen && memcmp(shown, edited, (size_t)n) == 0) {
+            lo = k;
+        } else {
+            hi = k - 1UL;
+        }
+    }
+    kp = lo;
+    /* a space at the seam goes with the change: a view shows a space
+       only before what follows it */
+    while (kp > 0UL && (was_utf8[cut[kp - 1UL]] == ' ' ||
+                        was_utf8[cut[kp - 1UL]] == '\t' ||
+                        was_utf8[cut[kp - 1UL]] == '\n')) {
+        --kp;
+    }
+    ep = tg_mtproto_view_len(view, was_utf8, cut[kp], shown, sizeof(shown));
+    /* the end, the same way, never over the start */
+    lo = kp;
+    hi = count;
+    while (lo < hi) {
+        unsigned long k = (lo + hi) / 2UL;
+
+        view(was_utf8 + cut[k], shown, sizeof(shown));
+        n = (unsigned long)strlen(shown);
+        if (n <= elen - ep &&
+            memcmp(shown, edited + elen - n, (size_t)n) == 0) {
+            hi = k;
+        } else {
+            lo = k + 1UL;
+        }
+    }
+    ks = lo;
+    while (ks < count && (was_utf8[cut[ks]] == ' ' ||
+                          was_utf8[cut[ks]] == '\t' ||
+                          was_utf8[cut[ks]] == '\n')) {
+        ++ks;
+    }
+    view(was_utf8 + cut[ks], shown, sizeof(shown));
+    ee = elen - (unsigned long)strlen(shown);
+    if (ee < ep) {
+        return -1;
+    }
+    memcpy(middle, edited + ep, (size_t)(ee - ep));
+    middle[ee - ep] = '\0';
+    mid = middle;
+#if TG_MTPROTO_DISPLAY_LATIN1
+    if (!tg_mtproto_latin1_to_utf8(middle, mid_utf8, sizeof(mid_utf8))) {
+        return -1;
+    }
+    mid = mid_utf8;
+#else
+    (void)mid_utf8;
+#endif
+    n = cut[kp];
+    m = (unsigned long)strlen(mid);
+    if (n + m + (total - cut[ks]) + 1UL > out_size) {
+        return -1;
+    }
+    memcpy(out, was_utf8, (size_t)n);
+    memcpy(out + n, mid, (size_t)m);
+    memcpy(out + n + m, was_utf8 + cut[ks], (size_t)(total - cut[ks]) + 1U);
+    return 0;
+}
+
+#if !defined(TG_NO_SELFTEST)
+/* For the self-test: a view that folds the grinning face as a Latin-1
+   window does, and leaves the rest. */
+static void tg_mtproto_keep_test_view(const char *utf8, char *out,
+                                      unsigned long out_size)
+{
+    unsigned long i = 0UL;
+    unsigned long o = 0UL;
+
+    while (utf8[i] != '\0' && o + 3UL < out_size) {
+        if (strncmp(utf8 + i, "\xf0\x9f\x98\x81", 4) == 0) {
+            out[o++] = ':';
+            out[o++] = 'D';
+            i += 4UL;
+        } else {
+            out[o++] = utf8[i++];
+        }
+    }
+    out[o] = '\0';
+}
+
+static int tg_mtproto_keep_unedited_self_test(void)
+{
+    static const char *const cases[][3] = {
+        { "Game Over!\xf0\x9f\x98\x81", "Game Over!:D (prova)",
+          "Game Over!\xf0\x9f\x98\x81 (prova)" },
+        { "Game Over!\xf0\x9f\x98\x81 (prova)", "Game Over!:D",
+          "Game Over!\xf0\x9f\x98\x81" },
+        { "Game Over!\xf0\x9f\x98\x81", "Game Over!:D",
+          "Game Over!\xf0\x9f\x98\x81" },
+        { "\xf0\x9f\x98\x81 Party \xf0\x9f\x98\x81", ":D Big party :D",
+          "\xf0\x9f\x98\x81 Big party \xf0\x9f\x98\x81" },
+        { "abc def", "abcdef", "abcdef" },
+        { "abc def", "abc  def", "abc  def" },
+        { "Game\xf0\x9f\x98\x81", "Game", "Game" },
+        { "\xf0\x9f\x98\x81 x", "y", "y" },
+        { "", "new", "new" },
+        { "aaa", "aaaa", "aaaa" },
+    };
+    static char out[256];
+    unsigned long k;
+
+    for (k = 0UL; k < sizeof(cases) / sizeof(cases[0]); ++k) {
+        if (tg_mtproto_keep_unedited(cases[k][0], cases[k][1],
+                                     tg_mtproto_keep_test_view, out,
+                                     sizeof(out)) != 0 ||
+            strcmp(out, cases[k][2]) != 0) {
+            fprintf(stderr, "keep unedited case %lu: %s\n", k, out);
+            return 1;
+        }
+    }
+    return 0;
+}
+#endif
+#endif /* !TG_NO_GUI, used */
+
 static char tg_chat_status_shown[64];
 
 static void tg_mtproto_chat_tui_status_draw(void)
@@ -28524,6 +28720,11 @@ int tg_mtproto_probe_self_test(void)
     if (tg_mtproto_notify_lines_self_test() != 0) {
         return 2;
     }
+#if !defined(TG_NO_GUI) && !defined(TG_NO_SELFTEST)
+    if (tg_mtproto_keep_unedited_self_test() != 0) {
+        return 2;
+    }
+#endif
 
     return 0;
 }
@@ -39215,6 +39416,19 @@ int tg_gui_session_contact_set(unsigned long peer_index, const char *first,
 
 #if !defined(TG_NO_GUI)
 /* Public: one's own names and bio, Latin-1 for the window. 0 = read. */
+/* The profile as the window was given it, in UTF-8 (read below): what
+   tg_gui_session_set_profile keeps where the person did not change it. */
+static char tg_gui_profile_was[3][256];
+
+#if TG_MTPROTO_DISPLAY_LATIN1
+/* The window's view of a profile field, for tg_mtproto_keep_unedited. */
+static void tg_gui_profile_view(const char *utf8, char *out,
+                                unsigned long out_size)
+{
+    tg_gui_driver_text_from_utf8(out, out_size, utf8);
+}
+#endif
+
 int tg_gui_session_profile(char *first, unsigned long first_size, char *last,
                            unsigned long last_size, char *about,
                            unsigned long about_size, FILE *stream)
@@ -39247,6 +39461,9 @@ int tg_gui_session_profile(char *first, unsigned long first_size, char *last,
     tg_gui_driver_text_from_utf8(first, first_size, u_first);
     tg_gui_driver_text_from_utf8(last, last_size, u_last);
     tg_gui_driver_text_from_utf8(about, about_size, u_about);
+    strcpy(tg_gui_profile_was[0], u_first);
+    strcpy(tg_gui_profile_was[1], u_last);
+    strcpy(tg_gui_profile_was[2], u_about);
     return 0;
 }
 
@@ -39268,16 +39485,26 @@ int tg_gui_session_set_profile(const char *first, const char *last,
         return 2;
     }
 #if TG_MTPROTO_DISPLAY_LATIN1
-    if (first != 0 && tg_mtproto_latin1_to_utf8(first, u_first,
-                                                sizeof(u_first))) {
+    /* what was not changed stays as Telegram has it */
+    if (first != 0 &&
+        (tg_mtproto_keep_unedited(tg_gui_profile_was[0], first,
+                                  tg_gui_profile_view, u_first,
+                                  sizeof(u_first)) == 0 ||
+         tg_mtproto_latin1_to_utf8(first, u_first, sizeof(u_first)))) {
         first = u_first;
     }
-    if (last != 0 && tg_mtproto_latin1_to_utf8(last, u_last,
-                                               sizeof(u_last))) {
+    if (last != 0 &&
+        (tg_mtproto_keep_unedited(tg_gui_profile_was[1], last,
+                                  tg_gui_profile_view, u_last,
+                                  sizeof(u_last)) == 0 ||
+         tg_mtproto_latin1_to_utf8(last, u_last, sizeof(u_last)))) {
         last = u_last;
     }
-    if (about != 0 && tg_mtproto_latin1_to_utf8(about, u_about,
-                                                sizeof(u_about))) {
+    if (about != 0 &&
+        (tg_mtproto_keep_unedited(tg_gui_profile_was[2], about,
+                                  tg_gui_profile_view, u_about,
+                                  sizeof(u_about)) == 0 ||
+         tg_mtproto_latin1_to_utf8(about, u_about, sizeof(u_about)))) {
         about = u_about;
     }
 #endif
@@ -40047,6 +40274,13 @@ int tg_gui_session_common_run(unsigned long peer_index, char *why,
 
 static void tg_gui_chat_avatar_renew(unsigned long id_hi, unsigned long id_lo);
 
+/* The name (what 1) or description (2) of the chat at this index as the
+   window was given it, in UTF-8: what tg_gui_session_chat_edit keeps of
+   it where the person did not change it (tg_mtproto_keep_unedited). */
+static char tg_gui_edit_was[1024];
+static unsigned long tg_gui_edit_was_peer;
+static int tg_gui_edit_was_what;
+
 /* Public: whether the peers file says this account may change the name,
    description and picture of the chat at this cache index (read from its
    chat object with the chat list): 1 a group, 2 a channel, 0 no, 3 a
@@ -40090,6 +40324,9 @@ int tg_gui_session_chat_can_edit(unsigned long peer_index, char *title,
                 tg_mtproto_copy_cache_field(utf8, sizeof(utf8),
                                             strstr(line, " title ") + 7, 0);
                 tg_mtproto_cache_text_to_display(utf8, title, title_size);
+                strcpy(tg_gui_edit_was, utf8);
+                tg_gui_edit_was_peer = peer_index;
+                tg_gui_edit_was_what = 1;
             }
             break;
         }
@@ -40270,6 +40507,9 @@ int tg_gui_session_chat_about(unsigned long peer_index, char *about,
         return -1;
     }
     tg_mtproto_cache_text_to_display(text, about, about_size);
+    strcpy(tg_gui_edit_was, text);
+    tg_gui_edit_was_peer = peer_index;
+    tg_gui_edit_was_what = 2;
     return 0;
 }
 
@@ -40307,7 +40547,13 @@ int tg_gui_session_chat_edit(unsigned long peer_index, int what,
         {
             static char u[800];
 
-            if (tg_mtproto_latin1_to_utf8(text_latin1, u, sizeof(u))) {
+            /* what was not changed stays as Telegram has it */
+            if ((tg_gui_edit_was_peer == peer_index &&
+                 tg_gui_edit_was_what == what &&
+                 tg_mtproto_keep_unedited(tg_gui_edit_was, text_latin1,
+                                          tg_mtproto_cache_text_to_display,
+                                          u, sizeof(u)) == 0) ||
+                tg_mtproto_latin1_to_utf8(text_latin1, u, sizeof(u))) {
                 strcpy(utf8, u);
             }
         }
