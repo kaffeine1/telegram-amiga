@@ -7242,53 +7242,75 @@ static ULONG tg_gui_amiga_rgb32(unsigned char component)
     return (c << 24) | (c << 16) | (c << 8) | c;
 }
 
-/* The own screen opens with SA_SharePens, so Intuition holds none of the
-   pens its frames, title bar and pointer are drawn with: to the colour
-   map they look free, and the first exact ObtainBestPen that wants a new
-   colour (an avatar, an emoji, a blend) took one and set its colour,
-   recolouring every window border and the screen's bar. Each of them is
-   held here, shared and with its colour untouched, while the screen
-   lives; ObtainBestPen can still share it when its colour is wanted. */
-static LONG tg_gui_own_screen_pens[NUMDRIPENS + 3];
+/* The own screen opens with SA_SharePens: Intuition holds the DrawInfo
+   pens shared and leaves every other pen free. On a dressed-up Workbench
+   (AmiKit) the window frames and the screen's bar are drawn by patches
+   with pens of their own, held on the Workbench but free on the clone,
+   and the first exact ObtainBestPen for a new colour (an avatar, an
+   emoji, a blend) took one and set it: the borders went yellow and the
+   bar purple while pictures arrived. So the clone holds, shared and with
+   its colour untouched, every pen the Workbench has in use: found by
+   asking each one there exclusively for an instant, without its colour
+   changed, and giving it straight back. ObtainBestPen can still share
+   a held pen when its colour is the one wanted. */
+static UBYTE tg_gui_own_screen_pens[256];
 static int tg_gui_own_screen_pen_count;
 
 static void tg_gui_own_screen_hold_pens(struct Screen *scr)
 {
     struct ColorMap *cmap = scr->ViewPort.ColorMap;
-    struct DrawInfo *dri = GetScreenDrawInfo(scr);
-    LONG want[NUMDRIPENS + 3];
-    int n = 0;
+    struct Screen *wb = LockPubScreen((CONST_STRPTR)"Workbench");
+    struct ColorMap *wbmap;
+    int count;
     int i;
-    int k;
 
     tg_gui_own_screen_pen_count = 0;
-    if (dri != 0) {
-        for (i = 0; i < (int)dri->dri_NumPens && i < NUMDRIPENS; ++i) {
-            want[n++] = (LONG)dri->dri_Pens[i];
-        }
-        FreeScreenDrawInfo(scr, dri);
+    if (wb == 0) {
+        return;
     }
-    for (i = 17; i <= 19; ++i) { /* the pointer's three colours */
-        want[n++] = (LONG)i;
+    wbmap = wb->ViewPort.ColorMap;
+    count = cmap != 0 && wbmap != 0 ? (int)cmap->Count : 0;
+    if (wbmap != 0 && (int)wbmap->Count < count) {
+        count = (int)wbmap->Count;
     }
-    for (i = 0; i < n; ++i) {
-        int seen = 0;
-        LONG got;
+    if (count > 256) {
+        count = 256;
+    }
+    /* The clone takes the Workbench's pen numbers but not its colours:
+       past the few of the Palette preferences it came up with the system's
+       default table (a purple bar, yellow frames on AmiKit). The whole
+       palette is copied first, before the screen is shown or drawn on. */
+    if (count > 0) {
+        static ULONG table[256 * 3 + 2];
 
-        if (cmap == 0 || want[i] < 0 || want[i] >= (LONG)cmap->Count) {
+        GetRGB32(wbmap, 0UL, (ULONG)count, table + 1);
+        table[0] = ((ULONG)count << 16) | 0UL;
+        table[(ULONG)count * 3UL + 1UL] = 0UL;
+        LoadRGB32(&scr->ViewPort, table);
+    }
+    /* at least 64 left free for the window's own colours: the low pens,
+       where frames and bars live, are held first */
+    for (i = 0; i < count && tg_gui_own_screen_pen_count < count - 64; ++i) {
+        LONG probe = (LONG)ObtainPen(wbmap, (ULONG)i, 0UL, 0UL, 0UL,
+                                     PEN_EXCLUSIVE | PEN_NO_SETCOLOR);
+
+        if (probe == (LONG)i) {
+            ReleasePen(wbmap, (ULONG)i); /* free on the Workbench */
             continue;
         }
-        for (k = 0; k < tg_gui_own_screen_pen_count; ++k) {
-            seen |= tg_gui_own_screen_pens[k] == want[i];
+        if ((LONG)ObtainPen(cmap, (ULONG)i, 0UL, 0UL, 0UL,
+                            PEN_NO_SETCOLOR) == (LONG)i) {
+            tg_gui_own_screen_pens[tg_gui_own_screen_pen_count++] =
+                (UBYTE)i;
         }
-        if (seen) {
-            continue;
-        }
-        got = (LONG)ObtainPen(cmap, (ULONG)want[i], 0UL, 0UL, 0UL,
-                              PEN_NO_SETCOLOR);
-        if (got == want[i]) {
-            tg_gui_own_screen_pens[tg_gui_own_screen_pen_count++] = got;
-        }
+    }
+    UnlockPubScreen(0, wb);
+    if (tg_gui_log_is_enabled()) {
+        char line[64];
+
+        sprintf(line, "window: own screen holds %d Workbench pens of %d",
+                tg_gui_own_screen_pen_count, count);
+        tg_gui_log(line);
     }
 }
 

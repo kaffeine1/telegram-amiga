@@ -263,6 +263,14 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   does not carry it.
 
 ### Fixed
+- A window on its own screen keeps the Workbench's colours in its frame
+  and the screen's bar. The screen copied from the Workbench took its
+  pen numbers but not its colours, so on a dressed-up Workbench
+  (AmiKit) the bar came up purple and the frames yellow from the
+  system's default table, and the pens the Workbench holds stood free
+  for an avatar or an emoji to take. The screen now gets the whole
+  palette of the Workbench before it shows, and holds the pens the
+  Workbench uses, leaving at least 64 for the window's own colours.
 - Texts added in a new version no longer stay English beside an older
   translation. locale.library takes any amigram.catalog, so a copy left
   in LOCALE:Catalogs by an older install, or the old catalog it still
