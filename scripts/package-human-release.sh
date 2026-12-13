@@ -187,6 +187,9 @@ fill_platform_text() {
     "AmigaOS 3.x") tui_icon=1; gui_icon=1 ;;
     *) tui_icon=0; gui_icon=1 ;;
     esac
+    # The two ARM packages explain themselves in README.txt and in the
+    # Aminet / AROS Archives readme; empty on every other platform.
+    arm_block_en=""
     # The WEBP datatype offered from the settings: on the systems it is
     # built for, and only when this release pins its files.
     webp_manual_en=""
@@ -607,6 +610,7 @@ vecchio cassetto si puo' togliere.
 - Qualche MB di RAM libera."
             tested_en="- Tested on a Raspberry Pi 400 and in QEMU (raspi3b)."
             tested_it="- Provato su un Raspberry Pi 400 e in QEMU (raspi3b)."
+            arm_this="Amigram-ARM64, for AROS built from 2026-08-22 to 2026-11-23"
         else
             req_en="- AROS for ARM64 (aarch64, ABIv1) on a Raspberry Pi 4, 400 or 5,
   built on 2026-11-24 or later, with its TCP/IP stack (AROSTCP)
@@ -623,7 +627,29 @@ vecchio cassetto si puo' togliere.
             tested_it="- Provato in QEMU (raspi3b) su un AROS compilato dai sorgenti del
   2026-12-13. Il pacchetto per i sistemi di prima e' stato provato su
   un Raspberry Pi 400."
+            arm_this="Amigram-ARM64-New, for AROS built on 2026-11-24 or later"
         fi
+        arm_block_en="WHICH ARM PACKAGE?
+------------------
+Amigram for AROS on ARM comes in two packages made from the same
+sources, Amigram-ARM64 and Amigram-ARM64-New. On 2026-11-24 AROS for
+ARM changed a structure of the system that every program uses: struct
+Task lost a field, and everything after it moved. A program built for
+an AROS of before that date stops with a Software Failure on a newer
+one, and a program built for a newer AROS can damage memory on an
+older one. Nothing else differs between the two packages.
+
+To see which one you need, type Version exec.library FULL in a Shell.
+The date in brackets (month/day/year) is the day your AROS was built:
+- before 11/24/26, for example the Raspberry Pi image of 2026-08-22:
+  Amigram-ARM64;
+- 11/24/26 or later, a nightly or an AROS built from the current
+  sources: Amigram-ARM64-New.
+
+This archive is $arm_this. The update from inside Amigram keeps each
+program on its own package.
+
+"
         which_en="- Two ARM packages. On 2026-11-24 AROS for ARM changed a structure
   of the system that every program uses (struct Task lost a field, so
   everything after it moved). A program built before that date does
@@ -705,7 +731,7 @@ $readme_programs
 
 $readme_start
 
-${coming_en}Manuals: Manual-EN.txt (English), Manuale-IT.txt (Italiano).
+${arm_block_en}${coming_en}Manuals: Manual-EN.txt (English), Manuale-IT.txt (Italiano).
 Changes: CHANGELOG.txt.
 
 Never share telegram-auth.bin: after the first login it holds your
@@ -2407,7 +2433,7 @@ $(aminet_features_text)
 
 $(aminet_start_text)
 
-${coming_block}WHAT IS NEW IN $VERSION
+${arm_block_en}${coming_block}WHAT IS NEW IN $VERSION
 $(printf '%*s' $((15 + ${#VERSION})) '' | tr ' ' '-')
 $(changelog_section_text)
 
