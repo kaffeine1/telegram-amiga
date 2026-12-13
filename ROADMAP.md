@@ -53,9 +53,9 @@ Open, each in its section below:
 
 - chat folders: on `main` for 0.8, read and chosen (see "Chat
   folders"); making and changing them stays on the phone;
-- sending stickers, GIFs and a location: on `main` for 0.8, from the
+- sending stickers, GIFs and a location: released in 0.8, from the
   paperclip and the text client (see "Planned: sending stickers"); the
-  panel of the sets is still open;
+  panel of the sets is planned for the release after 0.9;
 - for the version after the next one: group administration, voice in
   the window;
 - left over from the 0.5 list: more than the Archive's latest 32 chats;
@@ -402,6 +402,19 @@ the reactions beyond the few the message carries.
 The owner moved it into 0.9 the same day. Done first: Who reacted... in
 the message's menu, the whole list in a requester (c3ff1d2). The small
 avatars beside the reaction are the part left.
+
+## Planned for the next release: the sticker panel
+
+The owner's choice on 2026-12-13, after the 0.9 update was tried on
+the PiStorm: the release after 0.9 brings the panel with the sticker
+sets that 0.8 left open. 0.8 sends the favourite and recent stickers
+and the saved GIFs from the paperclip; the panel adds the user's sets,
+opened one at a time, with each machine shown what it can draw: the
+emoji grid on a stock 68020 or 68030, pictures decoded lazily on a
+68040, 68060, Vampire, PiStorm, PowerPC and AROS, nothing in the
+plain-68000 text client. The wire side, the per-processor rules and
+the memory limits are in "Planned: sending stickers" below; searching
+and adding sets come after the panel.
 
 ## The 0.5 list: what shipped and what is left over
 
@@ -1361,7 +1374,8 @@ reads as "[Location lat, long]". A file named .gif goes up as
 `image/gif` with `documentAttributeAnimated` and no `force_file`, as
 the phones send a GIF. The text client has /sticker [n], /gif [n] (the
 list read again once on FILE_REFERENCE_EXPIRED) and /location. What
-follows, the panel with the sets, is still the plan.
+follows, the panel with the sets, is planned for the release after
+0.9 (see "Planned for the next release: the sticker panel").
 
 Asked for on 2026-11-15, after it turned out that the other native
 client sends them since its 0.3.5 (a sticker panel beside the emoji,
