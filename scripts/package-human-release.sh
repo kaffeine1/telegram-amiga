@@ -646,8 +646,8 @@ The date in brackets (month/day/year) is the day your AROS was built:
 - 11/24/26 or later, a nightly or an AROS built from the current
   sources: Amigram-ARM64-New.
 
-This archive is $arm_this. The update from inside Amigram keeps each
-program on its own package.
+This archive: $arm_this.
+The update from inside Amigram keeps each program on its own package.
 
 "
         which_en="- Two ARM packages. On 2026-11-24 AROS for ARM changed a structure
