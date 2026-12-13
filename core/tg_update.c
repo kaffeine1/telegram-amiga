@@ -9,6 +9,11 @@
 #include <stdio.h>
 #include <string.h>
 
+#if defined(__AROS__) && defined(__aarch64__)
+#include <stddef.h>
+#include <exec/tasks.h>
+#endif
+
 #include "tg_update.h"
 #include "tg_update_key.h"
 #include "tg_mtproto_bigint.h"
@@ -317,7 +322,17 @@ const char *tg_update_lane(void)
 #elif defined(__MORPHOS__) || defined(__MORPHOS)
     return "morphos";
 #elif defined(__AROS__) && defined(__aarch64__)
-    return "aros-aarch64";
+    /* AROS for ARM changed struct Task on 2026-11-23: tc_SpinLock went
+       from its end, every struct Process field after it moved, and a
+       program built for one side does not start on the other. Built on
+       the new headers the struct ends at tc_UserData, so the program
+       asks for the package of the new systems. The name stays within the
+       15 characters a manifest's lane may have: a longer one would make
+       every client in the field refuse the whole manifest. */
+    return sizeof(struct Task) == offsetof(struct Task, tc_UserData) +
+                                      sizeof(APTR)
+               ? "aros-arm64-new"
+               : "aros-aarch64";
 #elif defined(__AROS__) && defined(__x86_64__)
     return "aros-x86_64";
 #elif defined(__AROS__)

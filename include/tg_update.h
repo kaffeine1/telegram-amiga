@@ -102,7 +102,9 @@ int tg_update_catalog_language(const unsigned char *data,
 
 /* The platform this build is for, as the manifest names it: "os3",
    "os3-68000", "os4", "morphos", "aros-i386", "aros-x86_64",
-   "aros-aarch64"; "host" elsewhere (nothing to update there). */
+   "aros-aarch64" (AROS for ARM built before 2026-11-24),
+   "aros-arm64-new" (built on 2026-11-24 or later); "host" elsewhere
+   (nothing to update there). At most TG_UPDATE_LANE_MAX - 1 letters. */
 const char *tg_update_lane(void);
 
 /* The manifest's file name for `version`: "Amigram-update-0.7.txt". */

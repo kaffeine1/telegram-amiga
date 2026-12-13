@@ -73,7 +73,8 @@ client. No private files.
 | MorphOS | PPC | [morphos-beta-0.9](https://github.com/kaffeine1/telegram-amiga/releases/tag/morphos-beta-0.9) |
 | AROS i386 (ABIv0) | x86 | [aros-i386-beta-0.9](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-i386-beta-0.9) |
 | AROS x86_64 | x86-64 | [aros-x86_64-beta-0.9](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-x86_64-beta-0.9) |
-| AROS aarch64 (Raspberry Pi) | ARM64 | [aros-aarch64-beta-0.9](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-aarch64-beta-0.9) |
+| AROS aarch64 (Raspberry Pi), AROS built 2026-08-22 to 2026-11-23 | ARM64 | [aros-aarch64-beta-0.9](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-aarch64-beta-0.9) |
+| AROS aarch64 (Raspberry Pi), AROS built 2026-11-24 or later | ARM64 | [aros-arm64-new-beta-0.9](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-arm64-new-beta-0.9) |
 
 All releases: <https://github.com/kaffeine1/telegram-amiga/releases>.
 
@@ -82,8 +83,13 @@ enough for the window); the plain-68000 package has the text client
 only, needs at least 4 MB of fast RAM, runs on a 68020 with 4 MB too,
 and wants its first login made on a faster Amiga or in an emulator. AROS i386 is the ABIv0 build and
 the one for most AROS systems. AROS x86_64 needs a system built from the
-current SDK (AROS One v0.38 will not run it). AROS aarch64 runs on the
-native image for the Raspberry Pi 4, 400 and 5 dated 2026-08-22 or later.
+current SDK (AROS One v0.38 will not run it). AROS aarch64, for the
+Raspberry Pi 4, 400 and 5, comes in two packages: on 2026-11-24 AROS for
+ARM changed a structure every program uses, and a program built for one
+side does not run on the other. The ARM64 package is for an AROS built
+from 2026-08-22 to 2026-11-23, ARM64-New for one built on 2026-11-24 or
+later. `Version exec.library FULL` in a Shell shows the date your AROS
+was built.
 
 ## Quick start
 

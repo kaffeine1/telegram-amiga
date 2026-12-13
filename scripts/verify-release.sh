@@ -79,6 +79,7 @@ verify "morphos-$CHANNEL-$VERSION"    "*morphos*"    build/morphos-cross/Amigram
 verify "aros-i386-$CHANNEL-$VERSION"  "*aros-i386*"  build/aros-i386-abiv0/Amigram "80386"
 verify "aros-x86_64-$CHANNEL-$VERSION" "*x86_64*"    build/aros-x86_64/Amigram     "x86-64"
 verify "aros-aarch64-$CHANNEL-$VERSION" "*aarch64*"  build/aros-aarch64/Amigram    "aarch64"
+verify "aros-arm64-new-$CHANNEL-$VERSION" "*arm64-new*" build/aros-arm64-new/Amigram "aarch64"
 verify "os3-68000-$CHANNEL-$VERSION"  "*amigaos3-68000*" build/amigaos3-68000-lowmem/Amigram "AmigaOS"
 
 LHA_BIN=${LHA_BIN:-"$HOME/amiga-dev/tools/lha-src/src/lha"}
@@ -118,11 +119,13 @@ else
     verify_lha "$AMINET_ROOT/Amigram-AROS.lha"   "aminet/Amigram-AROS.lha"   build/aros-i386-abiv0/Amigram       "80386"
     verify_lha "$AMINET_ROOT/Amigram-AROS64.lha" "aminet/Amigram-AROS64.lha" build/aros-x86_64/Amigram           "x86-64"
     verify_lha "$AMINET_ROOT/Amigram-ARM64.lha"  "aminet/Amigram-ARM64.lha"  build/aros-aarch64/Amigram          "aarch64"
+    verify_lha "$AMINET_ROOT/Amigram-ARM64-New.lha" "aminet/Amigram-ARM64-New.lha" build/aros-arm64-new/Amigram    "aarch64"
     verify_lha "$AMINET_ROOT/Amigram-68000.lha"  "aminet/Amigram-68000.lha"  build/amigaos3-68000-lowmem/Amigram "AmigaOS"
     verify_lha "$OS4DEPOT_ROOT/amigram.lha"      "os4depot/amigram.lha"      build/amigaos4/Amigram              "PowerPC"
     verify_lha "$AROSARCHIVES_ROOT/amigram.i386-aros.lha"       "arosarchives/amigram.i386-aros.lha"       build/aros-i386-abiv0/Amigram "80386"
     verify_lha "$AROSARCHIVES_ROOT/amigram.x86_64-aros-v11.lha" "arosarchives/amigram.x86_64-aros-v11.lha" build/aros-x86_64/Amigram     "x86-64"
     verify_lha "$AROSARCHIVES_ROOT/amigram.aarch64-aros.lha"    "arosarchives/amigram.aarch64-aros.lha"    build/aros-aarch64/Amigram    "aarch64"
+    verify_lha "$AROSARCHIVES_ROOT/amigram-new.aarch64-aros.lha" "arosarchives/amigram-new.aarch64-aros.lha" build/aros-arm64-new/Amigram "aarch64"
 fi
 
 if [ "$fail" = 0 ]; then

@@ -103,6 +103,11 @@ AROS_X86_64_BINARY=${AROS_X86_64_BINARY:-"$ROOT_DIR/build/aros-x86_64/Amigram"}
 # aarch64 (Raspberry Pi, ABIv1): built on the bench like the x86_64 lane, from
 # 6fbf9d0 straight out of make (no relink). Sixth package since 0.0.94.
 AROS_AARCH64_BINARY=${AROS_AARCH64_BINARY:-"$ROOT_DIR/build/aros-aarch64/Amigram"}
+# The same lane for the ARM systems built on 2026-11-24 or later: that day
+# AROS took tc_SpinLock out of struct Task and every program has to be
+# built again on the new headers (SYSROOT of an AROS of that date or
+# newer; see RELEASE_PROCEDURE). Seventh package since 0.9.
+AROS_ARM64_NEW_BINARY=${AROS_ARM64_NEW_BINARY:-"$ROOT_DIR/build/aros-arm64-new/Amigram"}
 
 # --- Aminet artifacts (.lha + .readme) --------------------------------------
 # Aminet requires a real LhA ENCODER (the Mac's lhasa is extract-only); we use
@@ -587,16 +592,66 @@ vecchio cassetto si puo' togliere.
   ricerca.
 - Schermo proprio: consigliato MorphOS 3.16 o piu' recente."
         ;;
-    "AROS aarch64")
+    "AROS aarch64"|"AROS aarch64 (new systems)")
         upload_limit="250 MiB"
-        req_en="- AROS for ARM64 (aarch64, ABIv1) on a Raspberry Pi 4, 400 or 5: the
-  native image of 2026-08-22 or newer, with its TCP/IP stack (AROSTCP)
-  running.
+        if [ "$1" = "AROS aarch64" ]; then
+            req_en="- AROS for ARM64 (aarch64, ABIv1) on a Raspberry Pi 4, 400 or 5,
+  built from 2026-08-22 to 2026-11-23, with its TCP/IP stack (AROSTCP)
+  running. For an AROS built on 2026-11-24 or later take the other ARM
+  package, Amigram-ARM64-New (see below).
 - A few MB of free RAM."
-        req_it="- AROS per ARM64 (aarch64, ABIv1) su un Raspberry Pi 4, 400 o 5:
-  l'immagine nativa del 2026-08-22 o piu' recente, con il suo stack
-  TCP/IP (AROSTCP) attivo.
+            req_it="- AROS per ARM64 (aarch64, ABIv1) su un Raspberry Pi 4, 400 o 5,
+  compilato fra il 2026-08-22 e il 2026-11-23, con il suo stack TCP/IP
+  (AROSTCP) attivo. Per un AROS compilato dal 2026-11-24 in poi serve
+  l'altro pacchetto ARM, Amigram-ARM64-New (vedi sotto).
 - Qualche MB di RAM libera."
+            tested_en="- Tested on a Raspberry Pi 400 and in QEMU (raspi3b)."
+            tested_it="- Provato su un Raspberry Pi 400 e in QEMU (raspi3b)."
+        else
+            req_en="- AROS for ARM64 (aarch64, ABIv1) on a Raspberry Pi 4, 400 or 5,
+  built on 2026-11-24 or later, with its TCP/IP stack (AROSTCP)
+  running. For an AROS built from 2026-08-22 to 2026-11-23 take the
+  other ARM package, Amigram-ARM64 (see below).
+- A few MB of free RAM."
+            req_it="- AROS per ARM64 (aarch64, ABIv1) su un Raspberry Pi 4, 400 o 5,
+  compilato dal 2026-11-24 in poi, con il suo stack TCP/IP (AROSTCP)
+  attivo. Per un AROS compilato fra il 2026-08-22 e il 2026-11-23 serve
+  l'altro pacchetto ARM, Amigram-ARM64 (vedi sotto).
+- Qualche MB di RAM libera."
+            tested_en="- Tested in QEMU (raspi3b) on an AROS built from the sources of
+  2026-12-13. The older package was tested on a Raspberry Pi 400."
+            tested_it="- Provato in QEMU (raspi3b) su un AROS compilato dai sorgenti del
+  2026-12-13. Il pacchetto per i sistemi di prima e' stato provato su
+  un Raspberry Pi 400."
+        fi
+        which_en="- Two ARM packages. On 2026-11-24 AROS for ARM changed a structure
+  of the system that every program uses (struct Task lost a field, so
+  everything after it moved). A program built before that date does
+  not start on a newer AROS and stops with a Software Failure, and a
+  program built after it can damage memory on an older AROS. Amigram
+  therefore comes twice: Amigram-ARM64 for AROS built from 2026-08-22
+  to 2026-11-23, Amigram-ARM64-New for AROS built on 2026-11-24 or
+  later. Nothing else differs between the two.
+- Which one you need: type Version exec.library FULL in a Shell. The
+  date in brackets is the day your AROS was built: before 11/24/26 take
+  Amigram-ARM64, 11/24/26 or later take Amigram-ARM64-New.
+- The update from inside Amigram keeps to the same package: each
+  program asks for the one built for its system."
+        which_it="- Due pacchetti ARM. Il 2026-11-24 AROS per ARM ha cambiato una
+  struttura del sistema che ogni programma usa (a struct Task e' stato
+  tolto un campo, e tutto quello che viene dopo si e' spostato). Un
+  programma compilato prima di quella data non parte su un AROS piu'
+  nuovo e si ferma con un Software Failure, e uno compilato dopo puo'
+  rovinare la memoria su un AROS piu' vecchio. Per questo Amigram esce
+  due volte: Amigram-ARM64 per AROS compilato fra il 2026-08-22 e il
+  2026-11-23, Amigram-ARM64-New per AROS compilato dal 2026-11-24 in
+  poi. Per il resto i due sono uguali.
+- Quale serve: scrivi Version exec.library FULL in una Shell. La data
+  fra parentesi e' il giorno in cui e' stato compilato il tuo AROS
+  (mese/giorno/anno): prima di 11/24/26 prendi Amigram-ARM64, da
+  11/24/26 in poi Amigram-ARM64-New.
+- L'aggiornamento da dentro Amigram resta sullo stesso pacchetto: ogni
+  programma chiede quello fatto per il suo sistema."
         notes_en="- Start the network before the client: the AROSTCP start script from a
   Shell or from S:User-Startup works better on the Pi images than the
   boot switch in the network preferences.
@@ -604,7 +659,9 @@ vecchio cassetto si puo' togliere.
   another computer, into any drawer on SYS:.
 - The client deletes and recreates each file it saves instead of
   rewriting it: the AROS FAT handler leaves a rewritten file empty.
-- Tested on a Raspberry Pi 400 and in QEMU (raspi3b)."
+$tested_en"
+        notes_en="$which_en
+$notes_en"
         notes_it="- Avvia la rete prima del client: sulle immagini per Pi lo script di
   avvio di AROSTCP, da una Shell o da S:User-Startup, funziona meglio
   dell'interruttore di avvio nelle preferenze di rete.
@@ -612,7 +669,9 @@ vecchio cassetto si puo' togliere.
   un altro computer, in un cassetto qualsiasi di SYS:.
 - Il client cancella e ricrea ogni file che salva invece di riscriverlo:
   il gestore FAT di AROS lascia vuoto un file riscritto.
-- Provato su un Raspberry Pi 400 e in QEMU (raspi3b)."
+$tested_it"
+        notes_it="$which_it
+$notes_it"
         ;;
     *)
         upload_limit="250 MiB"
@@ -2165,7 +2224,13 @@ aminet_meta() {
     # with the other AROS builds. The file name and Requires: say it is ARM.
     aros-aarch64) archtag="aarch64-aros"; archval="i386-aros"
                  lhaname="$APP_NAME-ARM64"
-                 requires="AROS aarch64 (ABIv1, Raspberry Pi 4/400/5) with AROSTCP" ;;
+                 requires="AROS aarch64 built 2026-08-22..11-23 (Raspberry Pi), AROSTCP" ;;
+    # The seventh package (0.9): the same program built on the AROS headers
+    # of 2026-11-24 or later, for the ARM systems built since then. Its
+    # first upload goes with AMINET_NEW=Amigram-ARM64-New.
+    aros-arm64-new) archtag="aarch64-aros"; archval="i386-aros"
+                 lhaname="$APP_NAME-ARM64-New"
+                 requires="AROS aarch64 built 2026-11-24 or later (Raspberry Pi), AROSTCP" ;;
     # The plain-68000 text client, on Aminet from 0.0.96 under its own name:
     # sharing the 68020 package's name would replace that one. Its first
     # upload (0.0.96) went with AMINET_NEW and no Replaces:.
@@ -2393,6 +2458,22 @@ package_one() {
         # refuses the pre-6fbf9d0 way of building the lane.
         aros-aarch64) echo "$file_output" | grep -q "ELF 64-bit LSB relocatable, ARM aarch64.*AROS" || { echo "Skipping $platform: $file_output" >&2; return 0; } ;;
         *) echo "Unknown expected type: $expected" >&2; exit 1 ;;
+    esac
+
+    # The two ARM packages hold programs that look alike to `file`: only
+    # the lane each asks the update for tells them apart (tg_update_lane:
+    # "aros-arm64-new" is in a program built on the headers of 2026-11-24
+    # or later). One in the other's package would not start, or would
+    # damage memory.
+    case "$suffix" in
+        aros-aarch64)
+            if strings "$binary" | grep -qx "aros-arm64-new"; then
+                echo "ERROR $platform: $binary is built for the new ARM systems (aros-arm64-new)" >&2; exit 1
+            fi ;;
+        aros-arm64-new)
+            if ! strings "$binary" | grep -qx "aros-arm64-new"; then
+                echo "ERROR $platform: $binary is not built on the AROS headers of 2026-11-24 or later" >&2; exit 1
+            fi ;;
     esac
 
     case "$expected" in
@@ -2641,6 +2722,7 @@ package_one "AmigaOS 4.x" "$AMIGAOS4_BINARY" "amigaos4" "amigaos4"
 package_one "AROS i386 ABIv0" "$AROS_I386_BINARY" "aros-i386" "aros-i386"
 package_one "AROS x86_64" "$AROS_X86_64_BINARY" "aros-x86_64" "aros-x86_64"
 package_one "AROS aarch64" "$AROS_AARCH64_BINARY" "aros-aarch64" "aros-aarch64"
+package_one "AROS aarch64 (new systems)" "$AROS_ARM64_NEW_BINARY" "aros-arm64-new" "aros-aarch64"
 package_one "AmigaOS 3.x (68000)" "$AMIGAOS3_68000_BINARY" "amigaos3-68000" "amigaos3"
 
 # --- checksums ---------------------------------------------------------------
@@ -2743,7 +2825,7 @@ write_arosarchives_pair() {
         awk 'flip { print } /^$/ && !flip { flip = 1 }' "$aa_readme"
     } > "$AROSARCHIVES_ROOT/${2}_lha.readme"
 }
-if [ "$AMINET" = "1" ] && { [ -f "$AMINET_ROOT/$APP_NAME-AROS.lha" ] || [ -f "$AMINET_ROOT/$APP_NAME-AROS64.lha" ] || [ -f "$AMINET_ROOT/$APP_NAME-ARM64.lha" ]; }; then
+if [ "$AMINET" = "1" ] && { [ -f "$AMINET_ROOT/$APP_NAME-AROS.lha" ] || [ -f "$AMINET_ROOT/$APP_NAME-AROS64.lha" ] || [ -f "$AMINET_ROOT/$APP_NAME-ARM64.lha" ] || [ -f "$AMINET_ROOT/$APP_NAME-ARM64-New.lha" ]; }; then
     mkdir -p "$AROSARCHIVES_ROOT"
     write_arosarchives_pair "$APP_NAME-AROS" "$app_lower.i386-aros" \
         "AROS i386 ABIv0 (AROS One, Icaros) with its TCP/IP stack"
@@ -2754,9 +2836,13 @@ if [ "$AMINET" = "1" ] && { [ -f "$AMINET_ROOT/$APP_NAME-AROS.lha" ] || [ -f "$A
     # 0.0.94 was its first upload (with "new"); from 0.0.95 on it replaces
     # network/chat/telegramamiga.aarch64-aros.lha like the other two.
     write_arosarchives_pair "$APP_NAME-ARM64" "$app_lower.aarch64-aros" \
-        "AROS aarch64 ABIv1 (Raspberry Pi 4, 400 and 5; native image of 2026-08-22 or newer) with its TCP/IP stack"
+        "AROS aarch64 ABIv1 built from 2026-08-22 to 2026-11-23 (Raspberry Pi 4, 400 and 5) with its TCP/IP stack; for AROS built on 2026-11-24 or later take $app_lower-new.aarch64-aros"
+    # Seventh package (0.9): first upload "new", without replaces:; from
+    # the next release on drop the "new" so it replaces itself.
+    write_arosarchives_pair "$APP_NAME-ARM64-New" "$app_lower-new.aarch64-aros" \
+        "AROS aarch64 ABIv1 built on 2026-11-24 or later (Raspberry Pi 4, 400 and 5) with its TCP/IP stack; for AROS built before take $app_lower.aarch64-aros" new
     echo
-    echo "AROS Archives pairs ready in: $AROSARCHIVES_ROOT (up to 3 x .lha + _lha.readme)"
+    echo "AROS Archives pairs ready in: $AROSARCHIVES_ROOT (up to 4 x .lha + _lha.readme)"
     echo "Submit: https://archives.arosworld.org/index.php?function=submit (web form,"
     echo "        no FTP); queue: index.php?function=uploads"
     echo "        Set f_passphrase on OUR uploads (value in SECRETS, never here):"

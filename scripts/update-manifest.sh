@@ -38,6 +38,21 @@ printf 'Amigram update 1\nversion %s\n' "$VERSION" > "$manifest.part"
 lane() { # $1 lane, $2 binary
     bin=$2
     [ -f "$bin" ] || { echo "missing $bin" >&2; exit 1; }
+    # A lane longer than 15 letters makes every client refuse the whole
+    # manifest (TG_UPDATE_LANE_MAX in include/tg_update.h).
+    [ "${#1}" -le 15 ] || { echo "lane $1: 15 letters at most" >&2; exit 1; }
+    # The two ARM programs look alike to everything but the name of the
+    # lane each asks for (tg_update_lane): the one built on the AROS
+    # headers of 2026-11-24 or later carries "aros-arm64-new".
+    case "$1" in
+    aros-aarch64)
+        if strings "$bin" | grep -qx "aros-arm64-new"; then
+            echo "$bin is built for the new ARM systems, not for aros-aarch64" >&2; exit 1
+        fi ;;
+    aros-arm64-new)
+        strings "$bin" | grep -qx "aros-arm64-new" || {
+            echo "$bin is not built on the new ARM headers" >&2; exit 1; } ;;
+    esac
     strings "$bin" | grep -q "Amigram $VERSION" || {
         echo "$bin does not say Amigram $VERSION" >&2; exit 1; }
     name="Amigram-$VERSION-$1"
@@ -53,6 +68,7 @@ lane morphos "${MORPHOS_BINARY:-build/morphos-cross/Amigram}"
 lane aros-i386 "${AROS_I386_BINARY:-build/aros-i386-abiv0/Amigram}"
 lane aros-x86_64 "${AROS_X86_64_BINARY:-build/aros-x86_64/Amigram}"
 lane aros-aarch64 "${AROS_AARCH64_BINARY:-build/aros-aarch64/Amigram}"
+lane aros-arm64-new "${AROS_ARM64_NEW_BINARY:-build/aros-arm64-new/Amigram}"
 
 # The translations: for each language its catalog (cat-<name>, for the
 # packages with the window) and the smaller one of the 68000 text client
@@ -98,8 +114,8 @@ done
 rm -rf "$OUT/.text"
 
 # The 0.7 clients read a manifest of 32 lines and 4095 bytes at most: a
-# longer one would leave them unable to update at all. Seven programs and
-# two catalogs a language: twelve languages at most, until the catalogs
+# longer one would leave them unable to update at all. Eight programs and
+# two catalogs a language: eleven languages at most, until the catalogs
 # move to a manifest of their own.
 lines=$(wc -l < "$manifest.part" | tr -d ' ')
 bytes=$(wc -c < "$manifest.part" | tr -d ' ')
