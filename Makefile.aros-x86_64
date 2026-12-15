@@ -29,6 +29,11 @@ SRC := src/main.c core/tg_app.c core/tg_bot.c core/tg_config.c core/tg_console.c
 # sources, passes the base as a plain argument and has its own libautoinit:
 # build that line with AROS_AUTOINIT_FIX=0.
 AROS_AUTOINIT_FIX ?= 1
+# The ELF header's EI_ABIVERSION byte (offset 8), written as an octal
+# escape: 013 is the 11 of the ABIv11 line, whose loader wants it. The
+# ABIv1 linker writes its own (1); build that line with
+# AROS_ELF_ABIVERSION= so the header says which line the program is for.
+AROS_ELF_ABIVERSION ?= 013
 ifeq ($(AROS_AUTOINIT_FIX),1)
 SRC += platforms/aros/tg_aros_autoinit.c
 endif
@@ -91,7 +96,9 @@ $(TARGET): $(SRC) $(HEADERS)
 	mkdir -p "$(dir $@)"
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) $(LDSTART) -o "$@" $(SRC) $(LDLIBS)
 	$(OBJCOPY) -R .got "$@"
-	printf '\013' | dd of="$@" bs=1 seek=8 conv=notrunc 2>/dev/null
+ifneq ($(AROS_ELF_ABIVERSION),)
+	printf '\$(AROS_ELF_ABIVERSION)' | dd of="$@" bs=1 seek=8 conv=notrunc 2>/dev/null
+endif
 	@strings "$@" | grep -F '$$STACK:1048576' >/dev/null || { \
 		echo "ERROR: $@ is missing the 1 MiB AmigaDOS stack cookie" >&2; \
 		rm -f "$@"; exit 1; \
