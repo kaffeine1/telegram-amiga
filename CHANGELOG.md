@@ -21,6 +21,15 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   built from 2026-08-22 to 2026-11-23. The update from inside Amigram
   keeps each program on its own package: the new one asks for the lane
   aros-arm64-new, chosen at build time from the layout of struct Task.
+- An eighth package, AROS64-ABIv1 (2026-12-15), for AROS on x86_64 of
+  the ABIv1 line, the current AROS sources: the nightlies and new
+  distributions such as AROS.games. The AROS64 package is built for
+  ABIv11, the base of AROS One x86_64, and the two lines differ in
+  structures every program uses (struct Library and struct MsgPort have
+  an SMP lock in ABIv1), so a program of one line does not run on the
+  other. Same sources, built on the AROS headers of 2026-12-13, for an
+  ABIv1 AROS built on 2026-11-24 or later. Its update lane is
+  aros-x86_64-v1, chosen at build time from the AROS headers.
 - Members... in the menu of a group's or channel's row: all of them,
   the admins, the removed (an admin's list) or those whose name holds a
   few letters, in the sidebar as the contacts stand there, each marked
