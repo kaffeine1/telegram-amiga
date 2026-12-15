@@ -728,7 +728,7 @@ $notes_it"
   attivo. Per AROS One x86_64 (ABIv11) serve Amigram-AROS64 (vedi
   sotto).
 - Qualche MB di RAM libera."
-            x64_this="Amigram-AROS64-ABIv1, for the ABIv1 line built on 2026-11-24 or later"
+            x64_this="Amigram-AROS64-ABIv1, ABIv1 built on 2026-11-24 or later"
             tested_en="- Tested in QEMU on an AROS pc-x86_64 built from the sources of
   2026-12-13.
 "
