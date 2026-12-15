@@ -13,6 +13,9 @@
 #include <stddef.h>
 #include <exec/tasks.h>
 #endif
+#if defined(__AROS__) && defined(__x86_64__)
+#include <exec/libraries.h>
+#endif
 
 #include "tg_update.h"
 #include "tg_update_key.h"
@@ -334,7 +337,16 @@ const char *tg_update_lane(void)
                ? "aros-arm64-new"
                : "aros-aarch64";
 #elif defined(__AROS__) && defined(__x86_64__)
+    /* Two AROS lines run on x86_64 and their programs do not mix: the
+       ABIv11 one (AROS One x64) and ABIv1, the current AROS sources, where
+       struct Library and struct MsgPort grew an SMP lock. Only the ABIv1
+       headers generate aros/config.h, which says __AROSPLATFORM_SMP__ on
+       x86_64; exec/libraries.h, included above, brings it in. */
+#if defined(__AROSPLATFORM_SMP__)
+    return "aros-x86_64-v1";
+#else
     return "aros-x86_64";
+#endif
 #elif defined(__AROS__)
     return "aros-i386";
 #elif defined(__amigaos3__) && defined(TG_NO_GUI)

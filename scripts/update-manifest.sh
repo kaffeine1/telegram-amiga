@@ -52,6 +52,14 @@ lane() { # $1 lane, $2 binary
     aros-arm64-new)
         strings "$bin" | grep -qx "aros-arm64-new" || {
             echo "$bin is not built on the new ARM headers" >&2; exit 1; } ;;
+    # The same for x86_64: the ABIv1 program carries "aros-x86_64-v1".
+    aros-x86_64)
+        if strings "$bin" | grep -qx "aros-x86_64-v1"; then
+            echo "$bin is built for x86_64 ABIv1, not for aros-x86_64 (ABIv11)" >&2; exit 1
+        fi ;;
+    aros-x86_64-v1)
+        strings "$bin" | grep -qx "aros-x86_64-v1" || {
+            echo "$bin is not built on the x86_64 ABIv1 headers" >&2; exit 1; } ;;
     esac
     strings "$bin" | grep -q "Amigram $VERSION" || {
         echo "$bin does not say Amigram $VERSION" >&2; exit 1; }
@@ -69,6 +77,7 @@ lane aros-i386 "${AROS_I386_BINARY:-build/aros-i386-abiv0/Amigram}"
 lane aros-x86_64 "${AROS_X86_64_BINARY:-build/aros-x86_64/Amigram}"
 lane aros-aarch64 "${AROS_AARCH64_BINARY:-build/aros-aarch64/Amigram}"
 lane aros-arm64-new "${AROS_ARM64_NEW_BINARY:-build/aros-arm64-new/Amigram}"
+lane aros-x86_64-v1 "${AROS_X86_64_V1_BINARY:-build/aros-x86_64-v1/Amigram}"
 
 # The translations: for each language its catalog (cat-<name>, for the
 # packages with the window) and the smaller one of the 68000 text client
@@ -114,7 +123,7 @@ done
 rm -rf "$OUT/.text"
 
 # The 0.7 clients read a manifest of 32 lines and 4095 bytes at most: a
-# longer one would leave them unable to update at all. Eight programs and
+# longer one would leave them unable to update at all. Nine programs and
 # two catalogs a language: eleven languages at most, until the catalogs
 # move to a manifest of their own.
 lines=$(wc -l < "$manifest.part" | tr -d ' ')

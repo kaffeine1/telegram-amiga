@@ -101,8 +101,8 @@ int tg_update_catalog_language(const unsigned char *data,
                                unsigned long out_size);
 
 /* The platform this build is for, as the manifest names it: "os3",
-   "os3-68000", "os4", "morphos", "aros-i386", "aros-x86_64",
-   "aros-aarch64" (AROS for ARM built before 2026-11-24),
+   "os3-68000", "os4", "morphos", "aros-i386", "aros-x86_64" (ABIv11),
+   "aros-x86_64-v1" (ABIv1, the current AROS sources), "aros-aarch64" (AROS for ARM built before 2026-11-24),
    "aros-arm64-new" (built on 2026-11-24 or later); "host" elsewhere
    (nothing to update there). At most TG_UPDATE_LANE_MAX - 1 letters. */
 const char *tg_update_lane(void);

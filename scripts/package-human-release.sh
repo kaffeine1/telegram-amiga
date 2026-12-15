@@ -108,6 +108,10 @@ AROS_AARCH64_BINARY=${AROS_AARCH64_BINARY:-"$ROOT_DIR/build/aros-aarch64/Amigram
 # built again on the new headers (SYSROOT of an AROS of that date or
 # newer; see RELEASE_PROCEDURE). Seventh package since 0.9.
 AROS_ARM64_NEW_BINARY=${AROS_ARM64_NEW_BINARY:-"$ROOT_DIR/build/aros-arm64-new/Amigram"}
+# x86_64 of the ABIv1 line (AROS master: the nightlies, AROS.games), built
+# on the bench with SYSROOT of an AROS of 2026-11-24 or newer. The ABIv11
+# line (AROS One x86_64) keeps AROS_X86_64_BINARY. Eighth package.
+AROS_X86_64_V1_BINARY=${AROS_X86_64_V1_BINARY:-"$ROOT_DIR/build/aros-x86_64-v1/Amigram"}
 
 # --- Aminet artifacts (.lha + .readme) --------------------------------------
 # Aminet requires a real LhA ENCODER (the Mac's lhasa is extract-only); we use
@@ -698,6 +702,78 @@ $notes_en"
 $tested_it"
         notes_it="$which_it
 $notes_it"
+        ;;
+    "AROS x86_64"|"AROS x86_64 (ABIv1)")
+        upload_limit="250 MiB"
+        if [ "$1" = "AROS x86_64" ]; then
+            req_en="- AROS for x86_64 of the ABIv11 line, such as AROS One x86_64, with
+  its TCP/IP stack (AROSTCP) running. For AROS of the ABIv1 line
+  (AROS.games, the nightlies) take Amigram-AROS64-ABIv1 (see below).
+- A few MB of free RAM."
+            req_it="- AROS per x86_64 della linea ABIv11, come AROS One x86_64, con il suo
+  stack TCP/IP (AROSTCP) attivo. Per un AROS della linea ABIv1
+  (AROS.games, le nightly) serve Amigram-AROS64-ABIv1 (vedi sotto).
+- Qualche MB di RAM libera."
+            x64_this="Amigram-AROS64, for the ABIv11 line (AROS One x86_64)"
+            tested_en=""
+            tested_it=""
+        else
+            req_en="- AROS for x86_64 of the ABIv1 line built on 2026-11-24 or later,
+  such as AROS.games or a nightly, with its TCP/IP stack (AROSTCP)
+  running. For AROS One x86_64 (ABIv11) take Amigram-AROS64 (see
+  below).
+- A few MB of free RAM."
+            req_it="- AROS per x86_64 della linea ABIv1 compilato dal 2026-11-24 in poi,
+  come AROS.games o una nightly, con il suo stack TCP/IP (AROSTCP)
+  attivo. Per AROS One x86_64 (ABIv11) serve Amigram-AROS64 (vedi
+  sotto).
+- Qualche MB di RAM libera."
+            x64_this="Amigram-AROS64-ABIv1, for the ABIv1 line built on 2026-11-24 or later"
+            tested_en="- Tested in QEMU on an AROS pc-x86_64 built from the sources of
+  2026-12-13.
+"
+            tested_it="- Provato in QEMU su un AROS pc-x86_64 compilato dai sorgenti del
+  2026-12-13.
+"
+        fi
+        arm_block_en="WHICH X86_64 PACKAGE?
+---------------------
+AROS for x86_64 comes in two lines whose programs do not mix: ABIv11,
+the base of AROS One x86_64, and ABIv1, built from the current AROS
+sources: the nightlies and new distributions such as AROS.games. Some
+structures of the system that every program uses differ between the
+two, so Amigram comes in two packages made from the same sources:
+- Amigram-AROS64 for the ABIv11 line (AROS One x86_64);
+- Amigram-AROS64-ABIv1 for the ABIv1 line built on 2026-11-24 or
+  later. That day struct Task changed once more, so an ABIv1 AROS
+  built before it needs updating first.
+A program of one line stops with a Software Failure on the other, or
+damages memory. To see the date your AROS was built, type
+Version exec.library FULL in a Shell (month/day/year).
+
+This archive: $x64_this.
+The update from inside Amigram keeps each program on its own package.
+
+"
+        which_en="- Two x86_64 packages. AROS for x86_64 comes in two lines whose
+  programs do not mix: ABIv11 (AROS One x86_64) and ABIv1, the current
+  AROS sources (the nightlies, AROS.games). Amigram-AROS64 is for
+  ABIv11, Amigram-AROS64-ABIv1 for ABIv1 built on 2026-11-24 or later.
+  A program of one line stops with a Software Failure on the other.
+- The update from inside Amigram keeps to the same package: each
+  program asks for the one built for its system."
+        which_it="- Due pacchetti x86_64. AROS per x86_64 esiste in due linee i cui
+  programmi non si mescolano: ABIv11 (AROS One x86_64) e ABIv1, i
+  sorgenti attuali di AROS (le nightly, AROS.games). Amigram-AROS64 e'
+  per ABIv11, Amigram-AROS64-ABIv1 per ABIv1 compilato dal 2026-11-24 in
+  poi. Un programma di una linea si ferma con un Software Failure
+  sull'altra.
+- L'aggiornamento da dentro Amigram resta sullo stesso pacchetto: ogni
+  programma chiede quello fatto per il suo sistema."
+        notes_en="$which_en
+${tested_en}- Start the network (AROSTCP) before the client."
+        notes_it="$which_it
+${tested_it}- Avvia la rete (AROSTCP) prima del client."
         ;;
     *)
         upload_limit="250 MiB"
@@ -2240,7 +2316,12 @@ aminet_meta() {
                  requires="AROS (i386) with a TCP/IP stack (AROSTCP)" ;;
     aros-x86_64) archtag="x86_64-aros";  archval="i386-aros"
                  lhaname="$APP_NAME-AROS64"
-                 requires="AROS (x86_64) with a TCP/IP stack (AROSTCP)" ;;
+                 requires="AROS x86_64 ABIv11 (AROS One x86_64), AROSTCP" ;;
+    # The eighth package: x86_64 of the ABIv1 line. Its first upload goes
+    # with AMINET_NEW=Amigram-AROS64-ABIv1.
+    aros-x86_64-v1) archtag="x86_64-aros"; archval="i386-aros"
+                 lhaname="$APP_NAME-AROS64-ABIv1"
+                 requires="AROS x86_64 ABIv1 built 2026-11-24 or later, AROSTCP" ;;
     # The ARM64 lane is an Aminet upload too since 0.0.95 (first one sent on
     # 2026-10-08). Aminet's architecture list has no ARM token (m68k-amigaos,
     # ppc-amigaos, ppc-morphos, i386-aros, i386-amithlon, ppc-warpup,
@@ -2500,6 +2581,15 @@ package_one() {
             if ! strings "$binary" | grep -qx "aros-arm64-new"; then
                 echo "ERROR $platform: $binary is not built on the AROS headers of 2026-11-24 or later" >&2; exit 1
             fi ;;
+        # the same for the two x86_64 lines (ABIv11 and ABIv1)
+        aros-x86_64)
+            if strings "$binary" | grep -qx "aros-x86_64-v1"; then
+                echo "ERROR $platform: $binary is built for x86_64 ABIv1 (aros-x86_64-v1)" >&2; exit 1
+            fi ;;
+        aros-x86_64-v1)
+            if ! strings "$binary" | grep -qx "aros-x86_64-v1"; then
+                echo "ERROR $platform: $binary is not built on the x86_64 ABIv1 headers" >&2; exit 1
+            fi ;;
     esac
 
     case "$expected" in
@@ -2749,6 +2839,7 @@ package_one "AROS i386 ABIv0" "$AROS_I386_BINARY" "aros-i386" "aros-i386"
 package_one "AROS x86_64" "$AROS_X86_64_BINARY" "aros-x86_64" "aros-x86_64"
 package_one "AROS aarch64" "$AROS_AARCH64_BINARY" "aros-aarch64" "aros-aarch64"
 package_one "AROS aarch64 (new systems)" "$AROS_ARM64_NEW_BINARY" "aros-arm64-new" "aros-aarch64"
+package_one "AROS x86_64 (ABIv1)" "$AROS_X86_64_V1_BINARY" "aros-x86_64-v1" "aros-x86_64"
 package_one "AmigaOS 3.x (68000)" "$AMIGAOS3_68000_BINARY" "amigaos3-68000" "amigaos3"
 
 # --- checksums ---------------------------------------------------------------
@@ -2851,12 +2942,16 @@ write_arosarchives_pair() {
         awk 'flip { print } /^$/ && !flip { flip = 1 }' "$aa_readme"
     } > "$AROSARCHIVES_ROOT/${2}_lha.readme"
 }
-if [ "$AMINET" = "1" ] && { [ -f "$AMINET_ROOT/$APP_NAME-AROS.lha" ] || [ -f "$AMINET_ROOT/$APP_NAME-AROS64.lha" ] || [ -f "$AMINET_ROOT/$APP_NAME-ARM64.lha" ] || [ -f "$AMINET_ROOT/$APP_NAME-ARM64-New.lha" ]; }; then
+if [ "$AMINET" = "1" ] && { [ -f "$AMINET_ROOT/$APP_NAME-AROS.lha" ] || [ -f "$AMINET_ROOT/$APP_NAME-AROS64.lha" ] || [ -f "$AMINET_ROOT/$APP_NAME-ARM64.lha" ] || [ -f "$AMINET_ROOT/$APP_NAME-ARM64-New.lha" ] || [ -f "$AMINET_ROOT/$APP_NAME-AROS64-ABIv1.lha" ]; }; then
     mkdir -p "$AROSARCHIVES_ROOT"
     write_arosarchives_pair "$APP_NAME-AROS" "$app_lower.i386-aros" \
         "AROS i386 ABIv0 (AROS One, Icaros) with its TCP/IP stack"
     write_arosarchives_pair "$APP_NAME-AROS64" "$app_lower.x86_64-aros-v11" \
-        "AROS x86_64 ABIv11 (AROS One x64) with its TCP/IP stack"
+        "AROS x86_64 ABIv11 (AROS One x64) with its TCP/IP stack; for the ABIv1 line take $app_lower.x86_64-aros"
+    # Eighth package: x86_64 ABIv1, the site's plain x86_64-aros suffix (its
+    # "-v11" marks the other line). First upload "new", without replaces:.
+    write_arosarchives_pair "$APP_NAME-AROS64-ABIv1" "$app_lower.x86_64-aros" \
+        "AROS x86_64 ABIv1 built on 2026-11-24 or later (AROS.games, nightlies) with its TCP/IP stack; for ABIv11 (AROS One x64) take $app_lower.x86_64-aros-v11" new
     # Sixth package since 0.0.94: the site already files ARM64 uploads under
     # the aarch64-aros suffix (pintp, commander_keen_4, super_trevor_land).
     # 0.0.94 was its first upload (with "new"); from 0.0.95 on it replaces
@@ -2868,7 +2963,7 @@ if [ "$AMINET" = "1" ] && { [ -f "$AMINET_ROOT/$APP_NAME-AROS.lha" ] || [ -f "$A
     write_arosarchives_pair "$APP_NAME-ARM64-New" "$app_lower-new.aarch64-aros" \
         "AROS aarch64 ABIv1 built on 2026-11-24 or later (Raspberry Pi 4, 400 and 5) with its TCP/IP stack; for AROS built before take $app_lower.aarch64-aros" new
     echo
-    echo "AROS Archives pairs ready in: $AROSARCHIVES_ROOT (up to 4 x .lha + _lha.readme)"
+    echo "AROS Archives pairs ready in: $AROSARCHIVES_ROOT (up to 5 x .lha + _lha.readme)"
     echo "Submit: https://archives.arosworld.org/index.php?function=submit (web form,"
     echo "        no FTP); queue: index.php?function=uploads"
     echo "        Set f_passphrase on OUR uploads (value in SECRETS, never here):"
