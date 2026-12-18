@@ -14,7 +14,13 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   stickers first, then each of the account's sets, a tab at a time
   between the band's arrows (Tab and Shift+Tab from the keyboard). A
   click on a sticker sends it, or the arrows and Return; Esc closes
-  the panel. Each sticker shows its emoji, a grid that costs nothing to
+  the panel. Where "Sticker pictures" is on and a WEBP datatype reads
+  them (a 68040 or faster, PowerPC, AROS), each sticker shows its
+  picture in a larger cell: the emoji stands in until the picture is
+  ready, the pictures are fetched a few at a time and decoded one at a
+  time when nothing is being typed, the cells in view first, and the
+  files stay in the photo cache so a set opens fast the second time.
+  Elsewhere each sticker shows its emoji, a grid that costs nothing to
   draw on any machine. The list of sets is kept in
   data/telegram-sticker-sets.txt with the hash Telegram gave for it,
   so an unchanged list costs one short answer, and a set is read only

@@ -2971,6 +2971,8 @@ static void tg_gui_av_slots_clear(void)
     tg_gui_av_evict = 0UL;
 }
 
+static void tg_gui_stk_free_all(void); /* the sticker panel's pictures */
+
 static void tg_gui_av_release_pool(struct ColorMap *cmap)
 {
     int i;
@@ -2985,6 +2987,8 @@ static void tg_gui_av_release_pool(struct ColorMap *cmap)
     tg_gui_av_pool_n = 0;
     tg_gui_av_cmap = 0;
     tg_gui_av_reset();
+    /* their pens were from this pool: made again from the disk cache */
+    tg_gui_stk_free_all();
 }
 
 /* Drops the cached pen grid for one peer so the next paint rebuilds it from
@@ -19589,6 +19593,298 @@ static int tg_gui_window_media_pick(tg_gui_state *state,
    the one the panel opens on next time. */
 static int tg_gui_window_sticker_last_tab;
 
+/* The panel's pictures (where "Sticker pictures" is on and a WEBP datatype
+   reads them): each sticker's still, fetched by the photo pipeline into
+   its usual cache on disk, read by the datatype and reduced to the cell
+   once, kept here as RGB (and pens on a screen of 256 colours or fewer).
+   The photo pipeline's own slots are a handful, for the chat's photos; a
+   panel shows dozens at once, so they live here, a slot each, made one at
+   a time at quiet moments, the cells in view first, and freed when the
+   panel closes (the disk cache makes the next opening fast). */
+#if defined(__m68k__)
+#define TG_GUI_STK_SLOTS 40
+#else
+#define TG_GUI_STK_SLOTS 120
+#endif
+#define TG_GUI_STK_GRID_MAX 72
+typedef struct tg_gui_stk_slot {
+    unsigned long id_hi;
+    unsigned long id_lo;
+    int state; /* 0 free, 1 ready, -1 could not be read */
+    int grid;
+    int pens_ok;
+    unsigned char *rgb; /* grid * grid * 3 */
+    unsigned char *pen; /* grid * grid, on demand */
+    unsigned long used;
+} tg_gui_stk_slot;
+static tg_gui_stk_slot tg_gui_stk_slots[TG_GUI_STK_SLOTS];
+static unsigned long tg_gui_stk_clock;
+static int tg_gui_stk_grid;    /* the cell's picture side, as last painted */
+static int tg_gui_stk_waiting; /* a painted cell had no picture yet */
+static int tg_gui_stk_any;     /* a slot was used since the last free */
+/* when each cell's still was first asked for; one that has not come after
+   this long is given up, so the rest are not held behind it */
+#define TG_GUI_STK_WAIT_SECONDS 30UL
+static time_t tg_gui_stk_asked_at[TG_GUI_STICKER_CELLS_MAX];
+
+static void tg_gui_stk_free_all(void)
+{
+    int i;
+
+    for (i = 0; i < TG_GUI_STK_SLOTS; ++i) {
+        free(tg_gui_stk_slots[i].rgb);
+        free(tg_gui_stk_slots[i].pen);
+        memset(&tg_gui_stk_slots[i], 0, sizeof(tg_gui_stk_slots[i]));
+    }
+    tg_gui_stk_waiting = 0;
+    tg_gui_stk_any = 0;
+}
+
+static tg_gui_stk_slot *tg_gui_stk_find(unsigned long id_hi,
+                                        unsigned long id_lo)
+{
+    int i;
+
+    for (i = 0; i < TG_GUI_STK_SLOTS; ++i) {
+        if (tg_gui_stk_slots[i].state != 0 &&
+            tg_gui_stk_slots[i].id_hi == id_hi &&
+            tg_gui_stk_slots[i].id_lo == id_lo) {
+            return &tg_gui_stk_slots[i];
+        }
+    }
+    return 0;
+}
+
+typedef struct tg_gui_stk_src {
+    const unsigned char *rgb;
+    int grid;
+} tg_gui_stk_src;
+
+static void tg_gui_stk_shade(const void *data, int w, int h, int x, int y,
+                             unsigned char *px)
+{
+    const tg_gui_stk_src *src = (const tg_gui_stk_src *)data;
+    const unsigned char *p =
+        src->rgb + (((y * src->grid) / h) * src->grid + (x * src->grid) / w) *
+                       3;
+
+    px[0] = p[0];
+    px[1] = p[1];
+    px[2] = p[2];
+}
+
+static int tg_gui_amiga_sticker_image(tg_gui_backend *backend,
+                                      unsigned long id_hi,
+                                      unsigned long id_lo, tg_gui_rect rect)
+{
+    tg_gui_amiga_ctx *ctx = (tg_gui_amiga_ctx *)backend->context;
+    tg_gui_stk_slot *slot;
+    tg_gui_stk_src src;
+    int x;
+    int y;
+
+    if (ctx == 0 || rect.w <= 0 || rect.h <= 0 || tg_gui_av_cmap == 0) {
+        return 0;
+    }
+    tg_gui_stk_grid = rect.w > TG_GUI_STK_GRID_MAX ? TG_GUI_STK_GRID_MAX
+                                                   : rect.w;
+    slot = tg_gui_stk_find(id_hi, id_lo);
+    if (slot == 0) {
+        tg_gui_stk_waiting = 1; /* the background turn makes it */
+        return 0;
+    }
+    if (slot->state != 1) {
+        return 0; /* could not be read: the emoji */
+    }
+    slot->used = ++tg_gui_stk_clock;
+    src.rgb = slot->rgb;
+    src.grid = slot->grid;
+    if (ctx->photo_truecolor &&
+        tg_gui_amiga_rgb_compose(ctx, rect, tg_gui_stk_shade, &src)) {
+        return 1;
+    }
+    if (!slot->pens_ok) {
+        unsigned long n = (unsigned long)slot->grid * (unsigned long)slot->grid;
+        unsigned long px;
+
+        if (slot->pen == 0) {
+            slot->pen = (unsigned char *)malloc((size_t)n);
+            if (slot->pen == 0) {
+                return 0;
+            }
+        }
+        for (px = 0UL; px < n; ++px) {
+            LONG p = tg_gui_av_pen_for(slot->rgb + px * 3UL);
+
+            if (p == -1) {
+                return 0;
+            }
+            slot->pen[px] = (unsigned char)p;
+        }
+        slot->pens_ok = 1;
+    }
+    for (y = 0; y < rect.h; ++y) {
+        int grid = slot->grid;
+        int sy = (y * grid) / rect.h;
+
+        x = 0;
+        while (x < rect.w) {
+            unsigned char p = slot->pen[sy * grid + (x * grid) / rect.w];
+            int run = x + 1;
+
+            while (run < rect.w &&
+                   slot->pen[sy * grid + ((run * grid) / rect.w)] == p) {
+                ++run;
+            }
+            SetAPen(ctx->rport, (LONG)p);
+            RectFill(ctx->rport, ctx->origin_x + rect.x + x,
+                     ctx->origin_y + rect.y + y,
+                     ctx->origin_x + rect.x + run - 1,
+                     ctx->origin_y + rect.y + y);
+            x = run;
+        }
+    }
+    return 1;
+}
+
+/* A slot for a picture: a free one, else the one least recently drawn. */
+static tg_gui_stk_slot *tg_gui_stk_claim(void)
+{
+    tg_gui_stk_slot *best = 0;
+    int i;
+
+    for (i = 0; i < TG_GUI_STK_SLOTS; ++i) {
+        if (tg_gui_stk_slots[i].state == 0) {
+            return &tg_gui_stk_slots[i];
+        }
+        if (best == 0 || tg_gui_stk_slots[i].used < best->used) {
+            best = &tg_gui_stk_slots[i];
+        }
+    }
+    free(best->rgb);
+    free(best->pen);
+    memset(best, 0, sizeof(*best));
+    return best;
+}
+
+/* One step of the panel's pictures, from a background turn: the first
+   cell in view without one asks the photo pipeline for its still (which
+   fetches it at its own pace) and, once the file is there, has it read
+   and reduced. 1 = a picture became ready (the panel is to be painted). */
+static int tg_gui_window_sticker_step(tg_gui_state *state)
+{
+    const tg_gui_rgb *back = &tg_gui_dark_pens[TG_GUI_PEN_SURFACE];
+    char path[96];
+    unsigned char *rgb = 0;
+    tg_gui_stk_slot *slot;
+    int first;
+    int last;
+    int k;
+    int w = 0;
+    int h = 0;
+    int grid = tg_gui_stk_grid;
+    int asked = 0;
+
+    if (!state->sticker_active || !state->sticker_pictures ||
+        !tg_gui_stk_waiting || grid <= 0) {
+        return 0;
+    }
+    /* the cells in view first, then the rest of the tab */
+    first = state->sticker_top *
+            (tg_gui_sticker_geom_cols > 0 ? tg_gui_sticker_geom_cols : 1);
+    if (first >= state->sticker_count) {
+        first = 0;
+    }
+    last = state->sticker_count;
+    for (k = 0; k < state->sticker_count; ++k) {
+        int cell = (first + k) % last;
+        unsigned long hi = state->sticker_id_hi[cell];
+        unsigned long lo = state->sticker_id_lo[cell];
+        int rc;
+
+        if ((hi == 0UL && lo == 0UL) || tg_gui_stk_find(hi, lo) != 0) {
+            continue;
+        }
+        rc = tg_gui_session_request_inline_photo(hi, lo);
+        if (rc != 2 && tg_gui_stk_asked_at[cell] == (time_t)0) {
+            tg_gui_stk_asked_at[cell] = time(0);
+        }
+        if (rc != 2 && tg_gui_stk_asked_at[cell] != (time_t)-1 &&
+            tg_gui_window_quiet_for(tg_gui_stk_asked_at[cell],
+                                    TG_GUI_STK_WAIT_SECONDS)) {
+            /* it does not come (no network, an error): the emoji */
+            state->sticker_id_hi[cell] = 0UL;
+            state->sticker_id_lo[cell] = 0UL;
+            continue;
+        }
+        if (rc != 2) {
+            /* on its way: the pipeline fetches it; a few are asked for
+               at once, so one that never comes does not hold the rest */
+            if (++asked >= 4) {
+                return 0;
+            }
+            continue;
+        }
+        slot = tg_gui_stk_claim();
+        tg_gui_stk_any = 1;
+        slot->id_hi = hi;
+        slot->id_lo = lo;
+        slot->used = ++tg_gui_stk_clock;
+        slot->state = -1;
+        if (tg_gui_session_photo_cache_path(path, sizeof(path), hi, lo, 0) ==
+                0 &&
+            tg_image_dt_decode_rgb(path,
+                                   ((unsigned long)back->r << 16) |
+                                       ((unsigned long)back->g << 8) |
+                                       (unsigned long)back->b,
+                                   &rgb, &w, &h) == 0 &&
+            w > 0 && h > 0) {
+            slot->rgb = (unsigned char *)malloc((size_t)grid * (size_t)grid *
+                                                3U);
+            if (slot->rgb != 0) {
+                /* the whole picture fitted in the square, its sides
+                   filled with the panel's colour */
+                int fw = w >= h ? grid : (w * grid) / h;
+                int fh = h >= w ? grid : (h * grid) / w;
+                unsigned char *fit;
+                int x;
+                int y;
+
+                fw = fw < 1 ? 1 : fw;
+                fh = fh < 1 ? 1 : fh;
+                for (x = 0; x < grid * grid; ++x) {
+                    slot->rgb[x * 3] = back->r;
+                    slot->rgb[x * 3 + 1] = back->g;
+                    slot->rgb[x * 3 + 2] = back->b;
+                }
+                fit = (unsigned char *)malloc((size_t)fw * (size_t)fh * 3U);
+                if (fit != 0 &&
+                    tg_image_scale_rgb_bilinear(rgb, w, h, fit, fw, fh) == 0) {
+                    for (y = 0; y < fh; ++y) {
+                        memcpy(slot->rgb + (((grid - fh) / 2 + y) * grid +
+                                            (grid - fw) / 2) * 3,
+                               fit + y * fw * 3, (size_t)fw * 3U);
+                    }
+                    slot->grid = grid;
+                    slot->state = 1;
+                }
+                free(fit);
+            }
+        }
+        free(rgb);
+        if (slot->state != 1) {
+            free(slot->rgb);
+            slot->rgb = 0;
+            tg_gui_log("stickers: a still was not read");
+        }
+        return slot->state == 1;
+    }
+    if (asked == 0) {
+        tg_gui_stk_waiting = 0; /* every cell has its picture, or tried */
+    }
+    return 0;
+}
+
 /* 1 when (x, y), in the window's inner coordinates, is over the sticker
    panel as last painted (its band included) */
 static int tg_gui_window_point_in_sticker_panel(const tg_gui_state *state,
@@ -19616,6 +19912,7 @@ static void tg_gui_window_sticker_load(tg_gui_state *state,
     int k;
 
     state->sticker_tab = tab;
+    state->sticker_pictures = 0;
     state->sticker_count = 0;
     state->sticker_total = 0UL;
     state->sticker_sel = 0;
@@ -19644,10 +19941,23 @@ static void tg_gui_window_sticker_load(tg_gui_state *state,
     if (n > TG_GUI_STICKER_CELLS_MAX) {
         n = TG_GUI_STICKER_CELLS_MAX;
     }
+    state->sticker_pictures = 0;
+    memset(tg_gui_stk_asked_at, 0, sizeof(tg_gui_stk_asked_at));
     for (k = 0; k < n; ++k) {
+        unsigned long sw;
+        unsigned long sh;
+
         tg_gui_session_sticker_alt(k, utf8, sizeof(utf8));
         tg_gui_sticker_set_label(state, k, utf8);
+        state->sticker_id_hi[k] = 0UL;
+        state->sticker_id_lo[k] = 0UL;
+        if (tg_gui_session_sticker_still(k, &state->sticker_id_hi[k],
+                                         &state->sticker_id_lo[k], &sw,
+                                         &sh)) {
+            state->sticker_pictures = 1;
+        }
     }
+    tg_gui_stk_waiting = state->sticker_pictures;
     state->sticker_count = n;
     state->sticker_total = total;
     state->sticker_note[0] = '\0';
@@ -25264,6 +25574,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
     backend.fill_pill = tg_gui_amiga_fill_pill;
     backend.popup_area = tg_gui_amiga_popup_area;
     backend.backdrop = tg_gui_amiga_backdrop;
+    backend.sticker_image = tg_gui_amiga_sticker_image;
     backend.round_bg = TG_GUI_PEN_WINDOW;
 
     mem_after = (unsigned long)AvailMem(MEMF_ANY);
@@ -29997,7 +30308,9 @@ static int tg_gui_run_window_once(tg_gui_state *state)
             pending = tg_gui_session_photo_pending() ||
                       tg_gui_photo_decode_pending(&viewer) ||
                       tg_gui_photo_cache_pending() ||
-                      tg_gui_window_avatar_pending();
+                      tg_gui_window_avatar_pending() ||
+                      (state->sticker_active && state->sticker_pictures &&
+                       tg_gui_stk_waiting);
             events_pending = tg_gui_window_user_events_pending(&ctx, &viewer);
             reason = TG_GUI_PHOTO_STALL_NONE;
             if (pending && !done) {
@@ -30048,6 +30361,17 @@ static int tg_gui_run_window_once(tg_gui_state *state)
            a context menu stalled behind one. A few at a time, only the chat
            list repaints; once the queue is done, one full paint (which waits
            for a typing pause) shows an avatar in the open chat's header. */
+        /* 1.0: the sticker panel's pictures, one at a time when nothing
+           is being typed; freed once the panel is closed */
+        if (state->sticker_active) {
+            if (photo_background_turn &&
+                tg_gui_window_quiet_for(last_input_time, 1UL) &&
+                tg_gui_window_sticker_step(state)) {
+                tg_gui_window_paint(state, &backend);
+            }
+        } else if (tg_gui_stk_any) {
+            tg_gui_stk_free_all();
+        }
         if (photo_background_turn && tg_gui_window_avatar_pending() &&
             !state->ctx_visible && !state->emoji_active &&
             !state->sticker_active && !state->mention_active &&

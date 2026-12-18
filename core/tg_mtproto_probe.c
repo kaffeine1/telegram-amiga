@@ -12745,6 +12745,55 @@ static int tg_media_list_kind = -1; /* what tg_media_list holds: 0 / 1 */
    and recent, k + 1 = the account's set k), what tg_media_send sends with
    geo 4. */
 static tg_mtproto_sticker_page tg_sticker_page;
+
+/* The panel's still of a sticker of the page, as the photo pipeline wants
+   a picture to fetch: the document's identity asked at the still's size.
+   0 when the page has no still for that document. */
+static tg_mtproto_photo_meta *tg_sticker_page_still(unsigned long id_hi,
+                                                    unsigned long id_lo)
+{
+    static tg_mtproto_photo_meta meta;
+    const tg_mtproto_document_meta *d;
+    const tg_mtproto_sticker_thumb *t;
+    unsigned long k;
+
+    for (k = 0UL; k < tg_sticker_page.count; ++k) {
+        d = &tg_sticker_page.docs[k];
+        t = &tg_sticker_page.thumbs[k];
+        if (d->id_hi != id_hi || d->id_lo != id_lo) {
+            continue;
+        }
+        if (t->type[0] == '\0' || t->size == 0UL || t->width == 0UL ||
+            t->height == 0UL || d->file_reference_len == 0UL ||
+            d->file_reference_len > TG_MTPROTO_FILE_REF_MAX) {
+            return 0;
+        }
+        memset(&meta, 0, sizeof(meta));
+        meta.has_photo = 1;
+        meta.from_document = 1;
+        meta.id_hi = d->id_hi;
+        meta.id_lo = d->id_lo;
+        meta.access_hash_hi = d->access_hash_hi;
+        meta.access_hash_lo = d->access_hash_lo;
+        meta.dc_id = d->dc_id;
+        meta.file_reference_len = d->file_reference_len;
+        memcpy(meta.file_reference, d->file_reference,
+               (size_t)d->file_reference_len);
+        memcpy(meta.thumb_type, t->type, sizeof(meta.thumb_type));
+        meta.thumb_type[sizeof(meta.thumb_type) - 1U] = '\0';
+        meta.width = t->width;
+        meta.height = t->height;
+        meta.size = t->size;
+        meta.variant_count = 1UL;
+        memcpy(meta.variants[0].type, meta.thumb_type,
+               sizeof(meta.variants[0].type));
+        meta.variants[0].width = t->width;
+        meta.variants[0].height = t->height;
+        meta.variants[0].size = t->size;
+        return &meta;
+    }
+    return 0;
+}
 #endif
 static int tg_media_list_fetch(const tg_media_conn *c, int gifs,
                                FILE *stream);
@@ -18400,6 +18449,12 @@ int tg_gui_session_request_inline_photo(unsigned long id_hi,
                  tg_gui_photo_canonical_cache_exists(id_hi, id_lo, 0);
     preview_ready = tg_gui_photo_thumb_cache_exists(id_hi, id_lo);
     photo = tg_gui_photo_catalog_find(id_hi, id_lo);
+#if !defined(TG_NO_GUI)
+    if (photo == 0) {
+        /* not a picture of the chat: a still of the sticker panel */
+        photo = tg_sticker_page_still(id_hi, id_lo);
+    }
+#endif
     if (!full_ready && photo != 0) {
         tg_gui_photo_queue_offer(photo, 0);
     }
@@ -36138,6 +36193,27 @@ int tg_gui_session_sticker_page(int tab, unsigned long *total, FILE *stream)
                      : tg_sticker_page.total;
     }
     return (int)tg_sticker_page.count;
+}
+
+int tg_gui_session_sticker_still(int k, unsigned long *id_hi,
+                                 unsigned long *id_lo, unsigned long *w,
+                                 unsigned long *h)
+{
+    const tg_mtproto_sticker_thumb *t;
+
+    if (!tg_gui_photo_inline_enabled || k < 0 ||
+        (unsigned long)k >= tg_sticker_page.count) {
+        return 0; /* without photos in the chat, none in the panel */
+    }
+    t = &tg_sticker_page.thumbs[k];
+    if (t->type[0] == '\0' || t->width == 0UL || t->height == 0UL) {
+        return 0;
+    }
+    *id_hi = tg_sticker_page.docs[k].id_hi;
+    *id_lo = tg_sticker_page.docs[k].id_lo;
+    *w = t->width;
+    *h = t->height;
+    return 1;
 }
 
 void tg_gui_session_sticker_alt(int k, char *out, unsigned long size)

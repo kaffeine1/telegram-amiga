@@ -495,6 +495,13 @@ int tg_gui_session_sticker_sets(FILE *stream);
 void tg_gui_session_sticker_set_title(int k, char *out, unsigned long size);
 int tg_gui_session_sticker_page(int tab, unsigned long *total, FILE *stream);
 void tg_gui_session_sticker_alt(int k, char *out, unsigned long size);
+/* 1 when sticker k of the page has a still to show (only where "Sticker
+   pictures" is on and a WEBP datatype reads it): its id, by which the
+   photo pipeline fetches it (tg_gui_session_request_inline_photo), and its
+   size. */
+int tg_gui_session_sticker_still(int k, unsigned long *id_hi,
+                                 unsigned long *id_lo, unsigned long *w,
+                                 unsigned long *h);
 int tg_gui_session_sticker_send(int k, char *emsg, unsigned long emsg_size,
                                 FILE *stream);
 int tg_gui_session_resend(unsigned long message_id, FILE *stream);

@@ -416,6 +416,11 @@ plain-68000 text client. The wire side, the per-processor rules and
 the memory limits are in "Planned: sending stickers" below; searching
 and adding sets come after the panel.
 
+Done on 2026-12-18: the sets, the panel over the composer and the
+pictures where the machine has them (see the CHANGELOG), tried in the
+AmigaOS 4 emulation with and without the WEBP datatype; the real
+machines are still to try it.
+
 ## Planned for 1.0: the release candidate
 
 The owner's choice on 2026-12-18: everything still open goes into

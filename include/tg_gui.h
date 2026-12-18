@@ -137,6 +137,11 @@ struct tg_gui_backend {
        window colour of the messages' area; 0 = none drawn. */
     int (*backdrop)(tg_gui_backend *backend, tg_gui_rect area);
     int round_bg;
+    /* OPTIONAL (1.0): a sticker panel cell's still, by the sticker's
+       document id, scaled into rect; 0 = not ready (the backend may then
+       start making it), and the cell shows the emoji. */
+    int (*sticker_image)(tg_gui_backend *backend, unsigned long id_hi,
+                         unsigned long id_lo, tg_gui_rect rect);
 };
 
 /* Sidebar capacity. Raised from 32 so a congested account shows far more of its
@@ -989,6 +994,12 @@ typedef struct tg_gui_state {
     char sticker_title[TG_GUI_NAME_MAX];
     char sticker_note[TG_GUI_NAME_MAX];
     char sticker_label[TG_GUI_STICKER_CELLS_MAX][TG_GUI_STICKER_LABEL_MAX];
+    /* where the panel shows pictures: each cell's document id (0 0 = no
+       still, the emoji then), and sticker_pictures set when any cell has
+       one, which makes the cells larger */
+    int sticker_pictures;
+    unsigned long sticker_id_hi[TG_GUI_STICKER_CELLS_MAX];
+    unsigned long sticker_id_lo[TG_GUI_STICKER_CELLS_MAX];
     int mention_start;
     char mention_items[TG_GUI_MENTION_MAX][TG_GUI_MENTION_LEN];
 
@@ -1063,6 +1074,7 @@ int tg_gui_sticker_hit(const tg_gui_state *state, int x, int y);
 void tg_gui_sticker_set_label(tg_gui_state *state, int k,
                               const char *alt_utf8);
 extern int tg_gui_sticker_geom_y; /* panel top as last painted */
+extern int tg_gui_sticker_geom_cols; /* its columns */
 void tg_gui_emoji_recent_load(tg_gui_state *state);
 void tg_gui_emoji_recent_save(const tg_gui_state *state);
 extern int tg_gui_emoji_geom_y; /* panel top as last painted (tests, hit checks) */

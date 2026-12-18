@@ -5976,6 +5976,7 @@ static int tg_gui_sticker_geom_w;
 static int tg_gui_sticker_geom_h;
 static int tg_gui_sticker_geom_lh;
 int tg_gui_sticker_geom_y = 0;
+int tg_gui_sticker_geom_cols = 0;
 
 #define TG_GUI_STICKER_ROWS_MAX 5
 static void tg_gui_popup_frame(tg_gui_backend *backend, int pen,
@@ -5989,6 +5990,10 @@ static void tg_gui_sticker_geometry(const tg_gui_state *state, int width,
     int room;
 
     geo->cell = (lh > TG_EMOJI_GLYPH_SIZE ? lh : TG_EMOJI_GLYPH_SIZE) + 8;
+    if (state->sticker_pictures) {
+        /* a picture wants more room than an emoji */
+        geo->cell = 2 * lh + 8 < 40 ? 40 : 2 * lh + 8;
+    }
     geo->x = sidebar_w + 8;
     geo->w = width - 16 - sidebar_w;
     geo->cols = (geo->w - 4) / geo->cell;
@@ -6211,6 +6216,7 @@ static void tg_gui_sticker_paint(const tg_gui_state *state,
         geo.y = 0;
     }
     tg_gui_sticker_geom_y = geo.y;
+    tg_gui_sticker_geom_cols = geo.cols;
     tg_gui_sticker_follow(st, &geo);
     tg_gui_popup_frame(backend, TG_GUI_PEN_ACCENT,
                        tg_gui_make_rect(geo.x - 1, geo.y - 1, geo.w + 2,
@@ -6265,6 +6271,16 @@ static void tg_gui_sticker_paint(const tg_gui_state *state,
         if (cell == state->sticker_sel && state->sticker_keyed) {
             backend->fill_rect(backend, TG_GUI_PEN_ACCENT,
                                tg_gui_make_rect(cx, cy, geo.cell, geo.cell));
+        }
+        if (state->sticker_pictures && backend->sticker_image != 0 &&
+            (state->sticker_id_hi[cell] != 0UL ||
+             state->sticker_id_lo[cell] != 0UL) &&
+            backend->sticker_image(backend, state->sticker_id_hi[cell],
+                                   state->sticker_id_lo[cell],
+                                   tg_gui_make_rect(cx + 3, cy + 3,
+                                                    geo.cell - 6,
+                                                    geo.cell - 6))) {
+            continue; /* its picture; the emoji until it is ready */
         }
         if (tg_gui_emoji_pair_at(label, (unsigned long)strlen(label), 0UL,
                                  &glyph) &&
@@ -14943,6 +14959,25 @@ static int tg_gui_keymap_self_test(void)
     return 0;
 }
 
+
+/* The sticker panel's picture hook for the self-test: the still of id_lo
+   tg_gui_test_sticker_ready is ready, the others are not. */
+static unsigned long tg_gui_test_sticker_ready;
+static int tg_gui_test_sticker_calls;
+static int tg_gui_test_sticker_side;
+
+static int tg_gui_test_sticker_image(tg_gui_backend *backend,
+                                     unsigned long id_hi,
+                                     unsigned long id_lo, tg_gui_rect rect)
+{
+    (void)backend;
+    (void)id_hi;
+    ++tg_gui_test_sticker_calls;
+    tg_gui_test_sticker_side = rect.w == rect.h ? rect.w : -1;
+    return tg_gui_test_sticker_ready != 0UL &&
+           id_lo == tg_gui_test_sticker_ready;
+}
+
 int tg_gui_self_test(void)
 {
     static tg_gui_state state; /* over half a megabyte on a 64-bit build: not on the stack */
@@ -18356,6 +18391,59 @@ int tg_gui_self_test(void)
                                     3) >= TG_GUI_HIT_STICKER_BASE) {
                 puts("gui self-test: a sticker note took a click");
                 return 2;
+            }
+            /* where pictures are on: larger cells, the backend asked for
+               each cell that has a still, its picture in place of the
+               emoji when ready, the emoji while it is not */
+            {
+                int plain_cell = sgeo.cell;
+                int glyphs_waiting;
+
+                state.sticker_note[0] = '\0';
+                state.sticker_count = 6;
+                state.sticker_sel = 0;
+                state.sticker_top = 0;
+                state.sticker_keyed = 0;
+                memset(state.sticker_id_hi, 0, sizeof(state.sticker_id_hi));
+                memset(state.sticker_id_lo, 0, sizeof(state.sticker_id_lo));
+                state.sticker_id_hi[0] = 7UL;
+                state.sticker_id_lo[0] = 1UL;
+                state.sticker_id_hi[2] = 7UL;
+                state.sticker_id_lo[2] = 3UL;
+                state.sticker_pictures = 1;
+                tg_gui_sticker_geometry(&state, 480, 320, 10, &sgeo);
+                backend.sticker_image = tg_gui_test_sticker_image;
+                tg_gui_test_sticker_ready = 0UL;
+                tg_gui_test_sticker_calls = 0;
+                memset(&st_record, 0, sizeof(st_record));
+                st_record.width = 480;
+                st_record.height = 320;
+                tg_gui_paint(&state, &backend);
+                glyphs_waiting = st_record.glyphs;
+                if (sgeo.cell < 40 || sgeo.cell <= plain_cell ||
+                    tg_gui_test_sticker_calls != 2 ||
+                    tg_gui_test_sticker_side != sgeo.cell - 6) {
+                    printf("gui self-test: sticker pictures cell %d (plain "
+                           "%d), %d asked, side %d\n", sgeo.cell, plain_cell,
+                           tg_gui_test_sticker_calls,
+                           tg_gui_test_sticker_side);
+                    return 2;
+                }
+                tg_gui_test_sticker_ready = 1UL;
+                tg_gui_test_sticker_calls = 0;
+                memset(&st_record, 0, sizeof(st_record));
+                st_record.width = 480;
+                st_record.height = 320;
+                tg_gui_paint(&state, &backend);
+                if (tg_gui_test_sticker_calls != 2 ||
+                    st_record.glyphs != glyphs_waiting - 1) {
+                    printf("gui self-test: a ready sticker picture %d "
+                           "glyphs (was %d), %d asked\n", st_record.glyphs,
+                           glyphs_waiting, tg_gui_test_sticker_calls);
+                    return 2;
+                }
+                backend.sticker_image = 0;
+                state.sticker_pictures = 0;
             }
             tg_gui_emoji_open(&state);
             if (state.sticker_active || !state.emoji_active) {
