@@ -58437,6 +58437,7 @@ int tg_gui_session_login_send_code(const char *phone, FILE *stream)
        that has no account: no network, any number takes any code */
     tg_gui_login_copy(tg_gui_session_state.login.phone,
                       sizeof(tg_gui_session_state.login.phone), phone);
+    tg_mtproto_sanitize_phone(tg_gui_session_state.login.phone);
     tg_gui_log("login: drill, no code sent");
     return TG_GUI_LOGIN_OK;
 #endif

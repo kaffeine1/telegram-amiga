@@ -2677,9 +2677,10 @@ accepted numbers of the form 99966XYYYY with a fixed code. Since early
 2026 they refuse every code (seen here on 2026-12-18 on test DC 1 and 2,
 and reported by other clients). The test server still reads auth.signUp
 and answers PHONE_CODE_INVALID without a right code, which checks the
-request; the window's screens have a drill build (TG_LOGIN_SIGNUP_DRILL:
-no network, canned terms, "Bad" as first name for a refused name); the
-live sign-up needs a real number without an account.
+request; the window's screens were looked at on the G5 with a drill build
+(TG_LOGIN_SIGNUP_DRILL: no network, canned terms, "Bad" as first name for
+a refused name) on 2026-12-18; the live sign-up needs a real number
+without an account.
 
 Two limits are not ours to lift. The code for a number with no account
 cannot arrive in the app, it has to come by SMS or by a call, and

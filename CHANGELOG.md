@@ -22,8 +22,10 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   2026 every code is refused there), so there was no live sign-up:
   the test server read auth.signUp and answered as it should without
   a right code, the text client's prompts were driven on the Mac, and
-  a drill build (TG_LOGIN_SIGNUP_DRILL, no network) shows the
-  window's screens.
+  a drill build (TG_LOGIN_SIGNUP_DRILL, no network) showed the
+  window's screens on MorphOS: the terms requester (with and without
+  a minimum age), the one without terms, the names, a refused name
+  and Cancel.
 - Voice messages heard in the window on AmigaOS 3.x, where
   opusfile.library (Aminet util/libs, the user's to install: it is not
   in the package) and AHI are there. Play on a voice message decodes
