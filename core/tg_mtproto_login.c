@@ -11087,6 +11087,11 @@ static tg_mtproto_tl_status tg_skip_common_message(
         tg_mtproto_tl_read_u32(reader, &scratch_lo) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
+    if ((flags2 & 4UL) != 0UL && /* effect:flags2.2?long */
+        tg_mtproto_tl_read_u64(reader, &scratch_hi, &scratch_lo) !=
+            TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
     if ((flags2 & 32UL) != 0UL &&
         tg_mtproto_tl_read_u32(reader, &scratch_lo) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
@@ -13947,6 +13952,11 @@ static tg_mtproto_tl_status tg_read_common_message_text(
     }
     if ((flags & (1UL << 30)) != 0UL &&
         tg_mtproto_tl_read_u32(reader, &scratch_lo) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_OK;
+    }
+    if ((flags2 & 4UL) != 0UL && /* effect:flags2.2?long */
+        tg_mtproto_tl_read_u64(reader, &scratch_hi, &scratch_lo) !=
+            TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_OK;
     }
     if ((flags2 & 32UL) != 0UL &&
@@ -24479,9 +24489,9 @@ static int tg_l236_write_message(tg_mtproto_tl_writer *w, int l236,
 
     W32(l236 ? TG_MESSAGE_CONSTRUCTOR_236 : TG_MESSAGE_CONSTRUCTOR);
     W32(1UL << 8);
-    W32(!l236 ? 0UL :
-        (1UL << 10) | (1UL << 11) | (1UL << 12) | (1UL << 19) |
-            (rich ? 1UL << 13 : 0UL));
+    W32(!l236 ? 4UL :
+        4UL | (1UL << 10) | (1UL << 11) | (1UL << 12) | (1UL << 19) |
+            (rich ? 1UL << 13 : 0UL)); /* both forms carry an effect */
     W32(id);
     W32(TG_PEER_USER_CONSTRUCTOR); W64(0UL, 7UL); /* from_id */
     if (l236) {
@@ -24493,6 +24503,7 @@ static int tg_l236_write_message(tg_mtproto_tl_writer *w, int l236,
     }
     W32(1700000000UL + id);
     WSTR(text);
+    W64(0x12345678UL, 0x9abcdef0UL); /* effect:flags2.2?long */
     if (l236) {
         W32(86400UL); /* schedule_repeat_period */
         WSTR("it");   /* summary_from_language */
