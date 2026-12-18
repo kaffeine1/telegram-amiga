@@ -416,6 +416,68 @@ plain-68000 text client. The wire side, the per-processor rules and
 the memory limits are in "Planned: sending stickers" below; searching
 and adding sets come after the panel.
 
+## Planned for 1.0: the release candidate
+
+The owner's choice on 2026-12-18: everything still open goes into
+1.0, then a release candidate with no new features. Done the way the
+rest of the client is (the window's own requesters, the left column,
+the Settings panel, the text client where a command makes sense, the
+plain 68000 package only with what its text client needs), every
+constructor checked on the layer it is sent on. In the order of work:
+
+1. The protocol layer: from 214 to the current one (233 at the time
+   of writing), first, since it touches every constructor the client
+   reads; each one checked on the new schema, then a full round on
+   all the lanes before anything else is built on top.
+2. The sticker panel (see "Planned for the next release" above).
+3. Voice messages heard in the window: opusfile.library and AHI where
+   they are installed, with a fallback to the player of today (see
+   "Planned: voice messages heard in the window").
+4. Creating an account from the client, with auth.signUp (see
+   "Planned: create an account from the client").
+5. Communities: the groups gathered under one, read and opened from
+   the list, and managed by their admins like the rest of a group.
+6. A group's appearance, what a group or channel's admins may set
+   beside its name and picture: first checked against the schema and
+   the desktop client, then built.
+7. Who reacted: the small avatars beside the reaction, from the
+   recent reactions the message already carries (the list on a click
+   is done).
+8. The Archive past its latest 32 chats.
+9. Videos: the resolution in the details, and playing while the
+   video still downloads.
+10. AmiUpdate on AmigaOS 4 (see "Planned: AmiUpdate on AmigaOS 4");
+    from 1.0 the version cookie reads 1.0 as well.
+11. A second font for Cyrillic beside a Latin one.
+12. The text client: a line longer than one message.
+13. The window moved to any public screen, beside the Workbench and
+    its own screen.
+14. Installed by the AROS package manager (the program in
+    SYS:Packages), the update notice points to PkgManager instead of
+    replacing the files itself.
+15. Music on MorphOS: MP3, FLAC and Ogg Vorbis files played through
+    Reggae.
+16. An AmigaGuide manual beside the text ones, in English and
+    Italian.
+
+Known faults to fix before the candidate:
+
+- without a network the login window's "Could not reach Telegram"
+  line covers step 3 of the QR code instructions;
+- on AROS x86_64 and aarch64 the first text typed after F5 is lost;
+- after a "Search Telegram" result outside the chosen folder the
+  chat's header shows the wrong chat.
+
+Parts of 0.9 to see working live before the candidate: the name's
+colour, the personal channel, the profile picture, unblocking, the
+connected websites, and creating a group (the test account may not).
+
+The candidate itself, as the 0.1 beta was: no new features, the
+adversarial review and the sanitizer round, a full round on real
+machines and in the VMs on all the lanes (the plain 68000 and the
+stock A1200 included), the README, the manuals and "Current Status"
+above brought up to date.
+
 ## The 0.5 list: what shipped and what is left over
 
 What a desktop user expects. Planned as 0.2 and shipped as 0.5 on
