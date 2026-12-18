@@ -865,6 +865,7 @@ static const char *tg_gui_markdown_for_send(const char *utf8);
 #endif
 /* Play's reach (a video, an animation, a voice message, an audio file). */
 static int tg_gui_doc_playable(const tg_mtproto_document_meta *doc);
+static int tg_gui_doc_play_kind(const tg_mtproto_document_meta *doc);
 /* Defer application until the receive call returns: an update can arrive
    during sendMessage, before the optimistic echo has entered the ring. */
 #define TG_CHAT_WEBPAGE_QUEUE_MAX 8U
@@ -19464,11 +19465,7 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
                                 TG_MTPROTO_PEER_USER_CONSTRUCTOR;
                 row.has_document = texts.messages[i].document.has_document;
                 row.playable =
-                    !tg_gui_doc_playable(&texts.messages[i].document) ? 0
-                    : texts.messages[i].document.kind ==
-                              TG_MTPROTO_DOC_KIND_VOICE
-                        ? 2
-                        : 1;
+                    tg_gui_doc_play_kind(&texts.messages[i].document);
                 row.resend_kind =
                     !texts.messages[i].document.has_document ? 0
                     : texts.messages[i].document.kind ==
@@ -43393,6 +43390,21 @@ static int tg_gui_doc_playable(const tg_mtproto_document_meta *doc)
             doc->kind == TG_MTPROTO_DOC_KIND_AUDIO);
 }
 
+/* How Play plays it: 0 not at all, 2 in the window (a voice message in
+   Opus, the only kind the window decodes), 1 with the system's player.
+   A voice message can come in another format: a bot sent one as MP3,
+   seen on a Vampire, and the window could not read it. */
+static int tg_gui_doc_play_kind(const tg_mtproto_document_meta *doc)
+{
+    if (!tg_gui_doc_playable(doc)) {
+        return 0;
+    }
+    return doc->kind == TG_MTPROTO_DOC_KIND_VOICE &&
+                   strncmp(doc->mime, "audio/ogg", 9) == 0
+               ? 2
+               : 1;
+}
+
 #if !defined(TG_NO_GUI)
 /* Online while the window is in front. Telegram sends "is typing" only to an
    account that is online (seen on the G5 on 2026-11-15: no typing at all
@@ -43667,9 +43679,28 @@ static int tg_gui_presence_self_test(void)
                 return 2;
             }
         }
+        /* in the window only an Opus voice message */
+        doc.kind = TG_MTPROTO_DOC_KIND_VOICE;
+        strcpy(doc.mime, "audio/ogg");
+        if (tg_gui_doc_play_kind(&doc) != 2) {
+            puts("gui session self-test: an Opus voice message not in the window");
+            return 2;
+        }
+        strcpy(doc.mime, "audio/mpeg");
+        if (tg_gui_doc_play_kind(&doc) != 1) {
+            puts("gui session self-test: an MP3 voice message in the window");
+            return 2;
+        }
+        doc.kind = TG_MTPROTO_DOC_KIND_AUDIO;
+        strcpy(doc.mime, "audio/ogg");
+        if (tg_gui_doc_play_kind(&doc) != 1) {
+            puts("gui session self-test: music in the window");
+            return 2;
+        }
         doc.kind = TG_MTPROTO_DOC_KIND_VOICE;
         doc.has_document = 0;
-        if (tg_gui_doc_playable(&doc) || tg_gui_doc_playable(0)) {
+        if (tg_gui_doc_playable(&doc) || tg_gui_doc_playable(0) ||
+            tg_gui_doc_play_kind(&doc) != 0) {
             puts("gui session self-test: no document, yet playable");
             return 2;
         }

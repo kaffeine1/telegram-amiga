@@ -13,13 +13,16 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   opusfile.library (Aminet util/libs, the user's to install: it is not
   in the package) and AHI are there. Play on a voice message decodes
   it a little at a time at the window's quiet moments, halved to 24 kHz
-  mono, into a ring of half-second blocks that go to ahi.device two at
-  a time without a gap. A 68040, a 68060 or a Vampire starts the sound
-  a second in and decodes while it plays; a 68020 or a 68030 decodes
+  mono, into a ring of two-second blocks that go to ahi.device two at
+  a time without a gap, so a slow repaint of a large window does not
+  leave the sound without its next block. A 68040, a 68060 or a Vampire
+  starts the sound a second in and decodes while it plays; a 68020 or a
+  68030 decodes
   first, as much as a quarter of the largest free block holds, with the
   status line counting, and plays a longer message in parts. Play,
   which then reads Stop, ends it, and opening another chat does too.
-  Without the library, or on the other systems, Play hands the file to
+  Without the library, on the other systems, or for a voice message
+  that is not Opus (a bot can send one as MP3), Play hands the file to
   the media player as before. `Amigram --voice-play <file>` plays one
   from the Shell and gives the times, to measure a machine.
 - The sticker panel. The paperclip's Sticker... opens it over the
