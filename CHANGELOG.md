@@ -27,6 +27,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   topic on another device no longer clears the whole chat's badge.
 
 ### Fixed
+- Without a network, the QR login screen wrote "Could not reach
+  Telegram" over step 3 of the instructions; it has its own line now.
 - A message sent with an effect (the animation picked when sending)
   was read 8 bytes short, and the rest of its page went wrong with it.
 

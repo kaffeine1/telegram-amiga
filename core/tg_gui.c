@@ -7769,8 +7769,9 @@ static void tg_gui_paint_login_qr(const tg_gui_state *state,
                          (unsigned long)strlen(state->login_qr), -1,
                          &tg_gui_qr) == 0;
     }
-    /* title, three steps, status, keys: six lines and their gaps */
-    text_h = 6 * lh + 28;
+    /* title, three steps, status, keys: six lines and their gaps; a
+       failure adds its reason's own line above what to do about it */
+    text_h = 6 * lh + 28 + (state->status_hint[0] != '\0' ? lh + 2 : 0);
     cells = (tg_gui_qr_ready ? tg_gui_qr.size : 37) + 2 * quiet;
     ratio = (state->pixel_ratio10 >= 5 && state->pixel_ratio10 <= 40)
                 ? state->pixel_ratio10
@@ -7832,14 +7833,16 @@ static void tg_gui_paint_login_qr(const tg_gui_state *state,
         y += lh + 2;
     }
     y += 4;
+    if (state->status_hint[0] != '\0') {
+        /* a failure: its reason on a line of its own under the steps (it
+           used to go one line up, over step 3), what to do under it */
+        tg_gui_draw_centered(backend, TG_GUI_PEN_TEXT_DIM, width, y,
+                             state->status);
+        y += lh + 2;
+    }
     tg_gui_draw_centered(backend, TG_GUI_PEN_ACCENT, width, y,
                          state->status_hint[0] != '\0' ? state->status_hint
                                                        : state->status);
-    if (state->status_hint[0] != '\0') {
-        /* a failure: its reason above, what to do instead of the keys */
-        tg_gui_draw_centered(backend, TG_GUI_PEN_TEXT_DIM, width, y - lh - 2,
-                             state->status);
-    }
     y += lh + 6;
     tg_gui_draw_centered(backend, TG_GUI_PEN_TEXT_DIM, width, y,
                          TG_STR(MSG_QR_KEYS));
@@ -19965,6 +19968,43 @@ int tg_gui_self_test(void)
             return 2;
         }
         draft->pixel_ratio10 = 0;
+        /* A failure (no network): its reason and what to do each on a line
+           of their own between step 3 and the keys, none over another, all
+           inside the smallest window. The reason used to go over step 3. */
+        {
+            static const char reason[] = "Could not reach Telegram";
+            static const char what[] = "Check the network, then press R";
+            int qlh = b.line_height(&b);
+
+            tg_gui_copy(draft->status, sizeof(draft->status), reason);
+            tg_gui_copy(draft->status_hint, sizeof(draft->status_hint),
+                        what);
+            memset(&rec, 0, sizeof(rec));
+            rec.width = 480;
+            rec.height = 320;
+            rec.min_x = rec.width;
+            rec.min_y = rec.height;
+            rec.watch_text[0] = TG_STR(MSG_QR_STEP3);
+            rec.watch_text[1] = reason;
+            rec.watch_text[2] = what;
+            rec.watch_text[3] = qkeys;
+            tg_gui_paint(draft, &b);
+            if (rec.watch_hits[0] != 1 || rec.watch_hits[1] != 1 ||
+                rec.watch_hits[2] != 1 || rec.watch_hits[3] != 1 ||
+                rec.watch_y[1] < rec.watch_y[0] + qlh ||
+                rec.watch_y[2] < rec.watch_y[1] + qlh ||
+                rec.watch_y[3] < rec.watch_y[2] + qlh ||
+                rec.watch_y[3] > rec.height || rec.max_y > rec.height) {
+                printf("gui self-test: QR failure lines step3 %d reason %d "
+                       "hint %d keys %d (lh %d, bottom %d)\n",
+                       rec.watch_y[0], rec.watch_y[1], rec.watch_y[2],
+                       rec.watch_y[3], qlh, rec.max_y);
+                return 2;
+            }
+            draft->status_hint[0] = '\0';
+            tg_gui_copy(draft->status, sizeof(draft->status),
+                        "Scan it with Telegram on your phone");
+        }
         /* Before the first code: a grey field, the keys still there. */
         draft->login_qr[0] = '\0';
         memset(&rec, 0, sizeof(rec));

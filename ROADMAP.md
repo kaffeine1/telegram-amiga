@@ -462,8 +462,6 @@ constructor checked on the layer it is sent on. In the order of work:
 
 Known faults to fix before the candidate:
 
-- without a network the login window's "Could not reach Telegram"
-  line covers step 3 of the QR code instructions;
 - on AROS x86_64 and aarch64 the first text typed after F5 is lost;
 - after a "Search Telegram" result outside the chosen folder the
   chat's header shows the wrong chat.
