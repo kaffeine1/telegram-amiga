@@ -86,8 +86,8 @@ typedef struct tg_mtproto_password_summary {
    by the users/chats scanners). Returns 1 and points into the store (valid
    until the slot is evicted -- copy or decode immediately), 0 = none. */
 /* --- F9 file sharing: document TL (layer 214, verified at-layer on TDLib
-   a8db5023 + core.telegram.org; sendMedia is #ac55d9c1 AT 214, NOT the live
-   #0330e77f -- the method changed after our layer) ------------------------ */
+   a8db5023 + core.telegram.org, and on 236, where sendMedia is #0330e77f;
+   it was #ac55d9c1 at 214) ------------------------------------------------ */
 #define TG_MTPROTO_FILE_REF_MAX 256U /* forwarded/saved files (e.g. a PDF in
         Saved Messages) carry references well past 64 bytes; dropping them left
         the file undownloadable */
@@ -276,7 +276,7 @@ tg_mtproto_tl_status tg_mtproto_build_upload_save_big_file_part(
     const unsigned char *data,
     unsigned long data_length);
 
-/* messages.sendMedia#ac55d9c1 with inputMediaUploadedDocument (force_file,
+/* messages.sendMedia#0330e77f with inputMediaUploadedDocument (force_file,
    filename attribute) and inputFile. caption is UTF-8, NULL/empty for none.
    random_id must be fresh. */
 tg_mtproto_tl_status tg_mtproto_build_messages_send_media_document(
@@ -296,8 +296,8 @@ tg_mtproto_tl_status tg_mtproto_build_messages_send_media_document(
     unsigned long random_id_hi,
     unsigned long random_id_lo);
 
-/* messages.sendMedia#ac55d9c1 with inputMediaUploadedPhoto#1e287d04 and a
-   small inputFile. Layer 214; JPEG validation happens before this writer.
+/* messages.sendMedia#0330e77f with inputMediaUploadedPhoto#7d8375da and a
+   small inputFile. Layer 236; JPEG validation happens before this writer.
    caption is UTF-8, NULL/empty for none. */
 tg_mtproto_tl_status tg_mtproto_build_messages_send_media_photo(
     tg_mtproto_tl_writer *writer,
@@ -318,7 +318,7 @@ tg_mtproto_tl_status tg_mtproto_build_messages_send_media_photo(
 /* Albums: several photos in one message. A photo goes up in parts as usual,
    messages.uploadMedia#14967978 turns the parts into a photo of ours that is
    in no chat yet, and one messages.sendMultiMedia#1bf89d74 names up to
-   TG_MTPROTO_ALBUM_MAX of them. Layer 214. */
+   TG_MTPROTO_ALBUM_MAX of them. Layer 236. */
 #define TG_MTPROTO_ALBUM_MAX 10U
 
 typedef struct tg_mtproto_album_photo {
@@ -866,8 +866,8 @@ int tg_mtproto_reactors_text(const unsigned char *body,
                              unsigned long *total);
 #define TG_MTPROTO_REACTORS_LIST_CONSTRUCTOR 0x31bd492dUL
 
-/* A poll made here: messages.sendMedia#ac55d9c1 with
-   inputMediaPoll#f94e5f1 and a new poll#58747131. `kind` says what it
+/* A poll made here: messages.sendMedia#0330e77f with
+   inputMediaPoll#883a4108 and a new poll#966e2dbf. `kind` says what it
    is: several answers allowed, votes that show who cast them, a quiz. A
    quiz has one right answer, `correct` (0 = the first), cannot allow
    several, and may carry `solution`, why that answer is the right one.
@@ -894,7 +894,7 @@ tg_mtproto_tl_status tg_mtproto_build_messages_send_media_poll(
     unsigned long random_id_hi,
     unsigned long random_id_lo);
 
-/* Stopping a poll: messages.editMessage#dfd14005 with nothing but the
+/* Stopping a poll: messages.editMessage#b106e66c with nothing but the
    media, the message's poll with its closed flag set. The question and
    the answers are not sent again: Telegram keeps the poll's own. */
 tg_mtproto_tl_status tg_mtproto_build_messages_edit_message_close_poll(
@@ -966,6 +966,11 @@ typedef struct tg_mtproto_updates_summary {
     int has_sent_message;
     tg_mtproto_web_page webpage;
 } tg_mtproto_updates_summary;
+
+/* The API layer every connection declares (invokeWithLayer around
+   initConnection): 236. Requests are built in its forms; the readers
+   also take the layer-214 forms of what they read. */
+#define TG_MTPROTO_CURRENT_LAYER 236UL
 
 tg_mtproto_tl_status tg_mtproto_build_invoke_with_layer(
     tg_mtproto_tl_writer *writer,
@@ -1123,7 +1128,7 @@ tg_mtproto_tl_status tg_mtproto_build_account_update_profile(
     tg_mtproto_tl_writer *writer, const char *first, const char *last,
     const char *about);
 /* A person put in this account's contacts under a name, or renamed
-   there (contacts.addContact#e8f463d0; a first name is needed; with
+   there (contacts.addContact#d9ba2e54; a first name is needed; with
    share_phone they see this account's number too, flags.0), or taken
    out (contacts.deleteContacts#96a0e00). Both answer with Updates. */
 tg_mtproto_tl_status tg_mtproto_build_contacts_add_contact(
@@ -1217,8 +1222,8 @@ tg_mtproto_tl_status tg_mtproto_build_channels_edit_banned(
     unsigned long user_id_lo, unsigned long user_hash_hi,
     unsigned long user_hash_lo, unsigned long banned_flags,
     unsigned long until_date);
-/* channels.editAdmin#d33c8902: an admin's rights (flags 0 = no admin any
-   more) and title (rank, may be empty). */
+/* channels.editAdmin#9a98ad68: an admin's rights (flags 0 = no admin any
+   more) and title (rank; NULL or empty sends none, rank:flags.0 clear). */
 tg_mtproto_tl_status tg_mtproto_build_channels_edit_admin(
     tg_mtproto_tl_writer *writer, unsigned long channel_id_hi,
     unsigned long channel_id_lo, unsigned long channel_hash_hi,
@@ -1674,11 +1679,13 @@ tg_mtproto_tl_status tg_mtproto_build_messages_get_history_peer_dated(
    A supergroup can be a forum: its messages live in topics, each with a
    title, a colour and its own thread. A topic is named by the id of the
    message that opened it; General is topic 1, and its messages carry no
-   reply header at all. Layer 214 (TDLib 9581c743097a): the topic methods
-   are still in channels.*, a topic's thread (General's too) is
-   messages.getReplies on that id, and a message goes into a topic with the
-   topic as inputReplyToMessage.reply_to_msg_id (core.telegram.org/api/forum;
-   a reply inside it names the topic in top_msg_id). */
+   reply header at all. Layer 236: the topic methods are messages.*, the
+   group named by an InputPeer (they were channels.* with an InputChannel
+   at 214; the builders keep their names). A topic's thread (General's
+   too) is messages.getReplies on that id, and a message goes into a topic
+   with the topic as inputReplyToMessage.reply_to_msg_id
+   (core.telegram.org/api/forum; a reply inside it names the topic in
+   top_msg_id). */
 #define TG_MTPROTO_TOPIC_GENERAL 1UL
 #define TG_MTPROTO_TOPIC_TITLE_MAX 128U
 /* messages.messages#8c718e87: what the topics' newest messages read as
@@ -1716,10 +1723,11 @@ typedef struct tg_mtproto_forum_topic_list {
     tg_mtproto_forum_topic topics[TG_MTPROTO_TOPICS_MAX];
 } tg_mtproto_forum_topic_list;
 
-/* channels.getForumTopics#de560d1 flags:# channel:InputChannel
-   q:flags.0?string offset_date:int offset_id:int offset_topic:int limit:int
-   = messages.ForumTopics; the first page asks with zeros, newest activity
-   first. */
+/* messages.getForumTopics#c68c219a flags:# peer:InputPeer
+   q:flags.0?string icon_emoji_id:flags.1?long closed:flags.2?Bool
+   offset_date:int offset_id:int offset_topic:int limit:int
+   = messages.ForumTopics, the group as an inputPeerChannel; the first page
+   asks with zeros, newest activity first. */
 tg_mtproto_tl_status tg_mtproto_build_channels_get_forum_topics(
     tg_mtproto_tl_writer *writer,
     unsigned long channel_id_hi,
@@ -1733,8 +1741,8 @@ tg_mtproto_tl_status tg_mtproto_build_channels_get_forum_topics(
    chats:Vector<Chat> users:Vector<User> pts:int. forumTopicDeleted is
    left out; a topic the reader cannot walk to its end (a draft it does
    not know) is kept and the walk goes on from the next topic. */
-/* channels.createForumTopic#f40c0224 (a topic named title, random_id the
-   pair given) and channels.editForumTopic#f4dfa185 (title 0 keeps the
+/* messages.createForumTopic#2f98c3d5 (a topic named title, random_id the
+   pair given) and messages.editForumTopic#cecc1134 (title 0 keeps the
    name; closed -1 keeps the state, 0 opens the topic, 1 closes it). */
 tg_mtproto_tl_status tg_mtproto_build_channels_create_forum_topic(
     tg_mtproto_tl_writer *writer,
@@ -2355,7 +2363,7 @@ void tg_mtproto_send_set_clear_draft(int on);
 /* The text messages sent from now on carry silent:flags.5 (no sound on
    the other side) until this is called again with 0. */
 void tg_mtproto_send_set_silent(int on);
-/* schedule_date:flags.10 of messages.sendMessage (layer 214): the sends
+/* schedule_date:flags.10 of messages.sendMessage: the sends
    that follow wait on Telegram until `when` (Unix time) before they go;
    0 = they go at once. Set for the sends that follow, until cleared. */
 void tg_mtproto_send_set_schedule(unsigned long when);
@@ -2685,7 +2693,7 @@ tg_mtproto_tl_status tg_mtproto_build_messages_send_peer(
     unsigned long random_id_hi,
     unsigned long random_id_lo);
 
-/* messages.forwardMessages#978928ca (layer 214), flags=0: several messages
+/* messages.forwardMessages#13704a7c (layer 236), flags=0: several messages
    of one chat in one request, in the order given, a random id each. Both
    endpoints use the same peer-constructor convention as send/getHistory. */
 tg_mtproto_tl_status tg_mtproto_build_messages_forward_messages(
@@ -2726,7 +2734,7 @@ tg_mtproto_tl_status tg_mtproto_build_messages_forward_message(
     unsigned long to_access_hash_lo,
     int to_has_access_hash);
 
-/* messages.editMessage#dfd14005: edit an own message's text (flags.11 message,
+/* messages.editMessage#b106e66c: edit an own message's text (flags.11 message,
    peer, id, message). */
 /* Avatar v2: upload.getFile of a peer's small (160px) profile photo via the
    inputPeerPhotoFileLocation shortcut. offset is a TL long (hi word 0). */

@@ -6355,7 +6355,8 @@ static int tg_mtproto_build_initialized_query(tg_mtproto_tl_writer *writer,
     initialized_length = writer->length;
 
     tg_mtproto_tl_writer_init(writer, layered_hdr, sizeof(layered_hdr));
-    status = tg_mtproto_build_invoke_with_layer(writer, 214UL,
+    status = tg_mtproto_build_invoke_with_layer(writer,
+                                                TG_MTPROTO_CURRENT_LAYER,
                                                 init_hdr,
                                                 initialized_length);
     if (status != TG_MTPROTO_TL_OK) {
@@ -7196,8 +7197,8 @@ static int tg_mtproto_auth_send_code_run(const char *host,
     query_length = writer.length;
     tg_mtproto_tl_writer_init(&writer, wrapped_query,
                               sizeof(tg_mtproto_send_code_wrapped));
-    if (tg_mtproto_build_invoke_with_layer(&writer, 214UL, initialized_query,
-                                           query_length) !=
+    if (tg_mtproto_build_invoke_with_layer(&writer, TG_MTPROTO_CURRENT_LAYER,
+                                           initialized_query, query_length) !=
         TG_MTPROTO_TL_OK) {
         tg_mtproto_close_auth_context(&context);
         fprintf(stream, "%s: invoke-layer-build-failed\n", label);
@@ -7464,8 +7465,8 @@ int tg_mtproto_auth_sign_in(const char *host,
     }
     query_length = writer.length;
     tg_mtproto_tl_writer_init(&writer, wrapped_query, sizeof(wrapped_query));
-    if (tg_mtproto_build_invoke_with_layer(&writer, 214UL, initialized_query,
-                                           query_length) !=
+    if (tg_mtproto_build_invoke_with_layer(&writer, TG_MTPROTO_CURRENT_LAYER,
+                                           initialized_query, query_length) !=
         TG_MTPROTO_TL_OK) {
         tg_mtproto_close_auth_context(&context);
         fprintf(stream, "%s: invoke-layer-build-failed\n", label);
@@ -7627,8 +7628,8 @@ int tg_mtproto_auth_qr_step(const char *host,
     }
     query_length = writer.length;
     tg_mtproto_tl_writer_init(&writer, wrapped_query, sizeof(wrapped_query));
-    if (tg_mtproto_build_invoke_with_layer(&writer, 214UL, initialized_query,
-                                           query_length) !=
+    if (tg_mtproto_build_invoke_with_layer(&writer, TG_MTPROTO_CURRENT_LAYER,
+                                           initialized_query, query_length) !=
         TG_MTPROTO_TL_OK) {
         tg_mtproto_close_auth_context(&context);
         fprintf(stream, "%s: invoke-layer-build-failed\n", label);
@@ -7806,8 +7807,8 @@ int tg_mtproto_auth_resend_code(const char *host,
     }
     query_length = writer.length;
     tg_mtproto_tl_writer_init(&writer, wrapped_query, sizeof(wrapped_query));
-    if (tg_mtproto_build_invoke_with_layer(&writer, 214UL, initialized_query,
-                                           query_length) !=
+    if (tg_mtproto_build_invoke_with_layer(&writer, TG_MTPROTO_CURRENT_LAYER,
+                                           initialized_query, query_length) !=
         TG_MTPROTO_TL_OK) {
         tg_mtproto_close_auth_context(&context);
         fprintf(stream, "%s: invoke-layer-build-failed\n", label);
@@ -8011,8 +8012,8 @@ int tg_mtproto_auth_sign_up(const char *host,
     }
     query_length = writer.length;
     tg_mtproto_tl_writer_init(&writer, wrapped_query, sizeof(wrapped_query));
-    if (tg_mtproto_build_invoke_with_layer(&writer, 214UL, initialized_query,
-                                           query_length) !=
+    if (tg_mtproto_build_invoke_with_layer(&writer, TG_MTPROTO_CURRENT_LAYER,
+                                           initialized_query, query_length) !=
         TG_MTPROTO_TL_OK) {
         tg_mtproto_close_auth_context(&context);
         fprintf(stream, "%s: invoke-layer-build-failed\n", label);

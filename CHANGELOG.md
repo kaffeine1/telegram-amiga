@@ -8,6 +8,28 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 
 ## [Unreleased]
 
+### Added
+- Service lines for what layer 236 reports: the group's ownership
+  handed to someone, or about to be; a bot invited; joining a group
+  through its community; a suggested birthday. In every catalog.
+
+### Changed
+- Amigram speaks layer 236 of the Telegram API instead of 214. Every
+  answer is read in both forms, so nothing changes for the person
+  using it: messages, chat lists, drafts, polls, bot buttons, members
+  and profiles read as before, and what is sent (messages, edits,
+  replies, drafts, photos, polls and quizzes, forum topics, an admin's
+  title, the name colour, contacts and translation) goes in the new
+  form. What the new layer adds and Amigram does not show yet reads
+  as before or as [Media]: a photo's live clip, a dice's game outcome,
+  a poll answer with a picture, widgets and video streams. Members now
+  read their own title, not only admins. A message read inside a forum
+  topic on another device no longer clears the whole chat's badge.
+
+### Fixed
+- A message sent with an effect (the animation picked when sending)
+  was read 8 bytes short, and the rest of its page went wrong with it.
+
 ## [0.9] - 2026-12-12
 
 ### Added
