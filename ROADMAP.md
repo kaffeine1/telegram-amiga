@@ -425,7 +425,7 @@ the Settings panel, the text client where a command makes sense, the
 plain 68000 package only with what its text client needs), every
 constructor checked on the layer it is sent on. In the order of work:
 
-1. The protocol layer: from 214 to the current one (233 at the time
+1. The protocol layer: from 214 to the current one (236 at the time
    of writing), first, since it touches every constructor the client
    reads; each one checked on the new schema, then a full round on
    all the lanes before anything else is built on top.
