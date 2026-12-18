@@ -3956,6 +3956,9 @@ Suosikit ja viimeisimmät
 MSG_G_STICKERS_NONE
 Tässä sarjassa ei ole tarroja
 ; No stickers in this set
+MSG_G_STOP
+Pysäytä
+; Stop
 MSG_S_LBL_PHOTO
 [Kuva]
 ; [Photo]
@@ -6475,3 +6478,21 @@ Odota|Lopeta
 MSG_ST_ASKING_WHO_REACTED
 Kysytään, kuka reagoi...
 ; Asking who reacted...
+MSG_ST_VOICE_DECODING_LU
+Valmistellaan ääniviestiä... %lu%%
+; Getting the voice message ready... %lu%%
+MSG_ST_VOICE_PLAYING
+Ääniviesti soi: Pysäytä löytyy sen valikosta
+; Playing the voice message: Stop is in its menu
+MSG_ST_VOICE_ENDED
+Ääniviesti kuunneltu
+; Voice message played
+MSG_ST_VOICE_NOT_READ
+Ääniviestiä ei voitu lukea
+; The voice message could not be read
+MSG_ST_VOICE_NO_MEMORY
+Muisti ei riitä ääniviestin soittamiseen
+; Not enough memory for the voice message
+MSG_ST_VOICE_TOO_LONG
+Ääniviesti on liian pitkä soitettavaksi
+; Voice message too long to play here

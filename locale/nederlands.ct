@@ -3958,6 +3958,9 @@ Favorieten en recent
 MSG_G_STICKERS_NONE
 Geen stickers in deze set
 ; No stickers in this set
+MSG_G_STOP
+Stop
+; Stop
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -6474,3 +6477,21 @@ Wachten|Stoppen
 MSG_ST_ASKING_WHO_REACTED
 Vragen wie reageerde...
 ; Asking who reacted...
+MSG_ST_VOICE_DECODING_LU
+Spraakbericht wordt klaargezet... %lu%%
+; Getting the voice message ready... %lu%%
+MSG_ST_VOICE_PLAYING
+Spraakbericht speelt (Stop in het menu)
+; Playing the voice message: Stop is in its menu
+MSG_ST_VOICE_ENDED
+Spraakbericht afgespeeld
+; Voice message played
+MSG_ST_VOICE_NOT_READ
+Het spraakbericht kon niet gelezen worden
+; The voice message could not be read
+MSG_ST_VOICE_NO_MEMORY
+Te weinig geheugen voor het spraakbericht
+; Not enough memory for the voice message
+MSG_ST_VOICE_TOO_LONG
+Spraakbericht te lang om hier af te spelen
+; Voice message too long to play here

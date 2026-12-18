@@ -3955,6 +3955,9 @@ Favoritter og seneste
 MSG_G_STICKERS_NONE
 Ingen klistermærker i denne pakke
 ; No stickers in this set
+MSG_G_STOP
+Stop
+; Stop
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -6471,3 +6474,21 @@ Vent|Afslut
 MSG_ST_ASKING_WHO_REACTED
 Spørger, hvem der har reageret...
 ; Asking who reacted...
+MSG_ST_VOICE_DECODING_LU
+Gør talebeskeden klar... %lu%%
+; Getting the voice message ready... %lu%%
+MSG_ST_VOICE_PLAYING
+Afspiller talebeskeden: Stop findes i dens menu
+; Playing the voice message: Stop is in its menu
+MSG_ST_VOICE_ENDED
+Talebesked afspillet
+; Voice message played
+MSG_ST_VOICE_NOT_READ
+Talebeskeden kunne ikke læses
+; The voice message could not be read
+MSG_ST_VOICE_NO_MEMORY
+Ikke nok hukommelse til talebeskeden
+; Not enough memory for the voice message
+MSG_ST_VOICE_TOO_LONG
+Talebeskeden er for lang til at afspilles her
+; Voice message too long to play here

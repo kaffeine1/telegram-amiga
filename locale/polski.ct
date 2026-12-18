@@ -3956,6 +3956,9 @@ Ulubione i ostatnie
 MSG_G_STICKERS_NONE
 Brak naklejek w tym zestawie
 ; No stickers in this set
+MSG_G_STOP
+Zatrzymaj
+; Stop
 MSG_S_LBL_PHOTO
 [Zdjęcie]
 ; [Photo]
@@ -6472,3 +6475,21 @@ Czekaj|Zakończ
 MSG_ST_ASKING_WHO_REACTED
 Pytam, kto zareagował...
 ; Asking who reacted...
+MSG_ST_VOICE_DECODING_LU
+Przygotowuję wiadomość głosową... %lu%%
+; Getting the voice message ready... %lu%%
+MSG_ST_VOICE_PLAYING
+Odtwarzam wiadomość głosową (Zatrzymaj w menu)
+; Playing the voice message: Stop is in its menu
+MSG_ST_VOICE_ENDED
+Wiadomość głosowa odtworzona
+; Voice message played
+MSG_ST_VOICE_NOT_READ
+Nie udało się odczytać wiadomości głosowej
+; The voice message could not be read
+MSG_ST_VOICE_NO_MEMORY
+Za mało pamięci, by odtworzyć wiadomość głosową
+; Not enough memory for the voice message
+MSG_ST_VOICE_TOO_LONG
+Wiadomość głosowa za długa, by ją tu odtworzyć
+; Voice message too long to play here

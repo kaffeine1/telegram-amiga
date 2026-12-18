@@ -19464,7 +19464,11 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
                                 TG_MTPROTO_PEER_USER_CONSTRUCTOR;
                 row.has_document = texts.messages[i].document.has_document;
                 row.playable =
-                    tg_gui_doc_playable(&texts.messages[i].document);
+                    !tg_gui_doc_playable(&texts.messages[i].document) ? 0
+                    : texts.messages[i].document.kind ==
+                              TG_MTPROTO_DOC_KIND_VOICE
+                        ? 2
+                        : 1;
                 row.resend_kind =
                     !texts.messages[i].document.has_document ? 0
                     : texts.messages[i].document.kind ==

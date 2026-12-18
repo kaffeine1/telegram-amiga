@@ -15183,17 +15183,133 @@ static void tg_gui_window_play_path(tg_gui_state *state,
     tg_gui_window_paint(state, backend);
 }
 
+/* 1.0: the voice message Play started at its download's end goes to the
+   window's own player, not to the media player. */
+static int tg_gui_play_voice = 0;
+/* the chat it was started in: opening another one stops it */
+static unsigned long tg_gui_voice_peer_hi = 0UL;
+static unsigned long tg_gui_voice_peer_lo = 0UL;
+static int tg_gui_voice_shown = -1; /* what the status line last said */
+
+/* A voice message heard in the window (tg_voice_*): 1 = it started, or
+   the status line says why not; 0 = there is no opusfile.library or no
+   AHI here, and the caller hands the file to the media player. */
+static int tg_gui_window_voice_begin(tg_gui_state *state,
+                                     tg_gui_backend *backend,
+                                     const char *path,
+                                     unsigned long message_id)
+{
+    int rc = tg_voice_start(path, message_id);
+    char line[96];
+
+    if (rc == TG_VOICE_NO_LIBRARY || rc == TG_VOICE_NO_AHI) {
+        tg_gui_log(rc == TG_VOICE_NO_AHI ? "voice: no ahi.device"
+                                         : "voice: no opusfile.library");
+        return 0;
+    }
+    if (rc == TG_VOICE_OK) {
+        state->voice_playing_id = message_id;
+        tg_gui_voice_peer_hi = state->open_chat_valid
+                                   ? state->open_chat.peer_id_hi : 0UL;
+        tg_gui_voice_peer_lo = state->open_chat_valid
+                                   ? state->open_chat.peer_id_lo : 0UL;
+        tg_gui_voice_shown = 0;
+        tg_locale_format(line, sizeof(line),
+                         TG_STR(MSG_ST_VOICE_DECODING_LU), 0UL);
+        tg_gui_log("voice: started");
+    } else {
+        tg_gui_window_copy(line, sizeof(line),
+                           rc == TG_VOICE_NO_MEMORY
+                               ? TG_STR(MSG_ST_VOICE_NO_MEMORY)
+                               : rc == TG_VOICE_TOO_BIG
+                                     ? TG_STR(MSG_ST_VOICE_TOO_LONG)
+                                     : TG_STR(MSG_ST_VOICE_NOT_READ));
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status), line);
+    tg_gui_window_paint(state, backend);
+    return 1;
+}
+
+static void tg_gui_window_voice_end(tg_gui_state *state)
+{
+    tg_voice_stop();
+    (void)tg_voice_poll(); /* the news of the stop is not told */
+    state->voice_playing_id = 0UL;
+    tg_gui_voice_shown = -1;
+}
+
+/* One turn of the voice message: a slice of decoding, the blocks to the
+   sound device, and the status line when it says something new. */
+static void tg_gui_window_voice_step(tg_gui_state *state,
+                                     tg_gui_backend *backend)
+{
+    char line[96];
+    int r;
+
+    if (state->open_chat_valid &&
+        (state->open_chat.peer_id_hi != tg_gui_voice_peer_hi ||
+         state->open_chat.peer_id_lo != tg_gui_voice_peer_lo)) {
+        tg_gui_window_voice_end(state); /* another chat was opened */
+        return;
+    }
+    r = tg_voice_poll();
+    line[0] = '\0';
+    if (r == TG_VOICE_DECODING) {
+        int pct = tg_voice_percent();
+
+        if (tg_gui_voice_shown >= 0 && pct >= tg_gui_voice_shown + 5) {
+            tg_gui_voice_shown = pct;
+            tg_locale_format(line, sizeof(line),
+                             TG_STR(MSG_ST_VOICE_DECODING_LU),
+                             (unsigned long)pct);
+        }
+    } else if (r == TG_VOICE_PLAYING) {
+        if (tg_gui_voice_shown != 1000) {
+            tg_gui_voice_shown = 1000;
+            tg_gui_window_copy(line, sizeof(line),
+                               TG_STR(MSG_ST_VOICE_PLAYING));
+        }
+    } else if (r == TG_VOICE_IDLE) {
+        state->voice_playing_id = 0UL; /* stopped elsewhere */
+        tg_gui_voice_shown = -1;
+    } else {
+        tg_gui_window_copy(line, sizeof(line),
+                           r == TG_VOICE_FAILED
+                               ? TG_STR(MSG_ST_VOICE_NOT_READ)
+                               : TG_STR(MSG_ST_VOICE_ENDED));
+        tg_gui_log(r == TG_VOICE_FAILED ? "voice: not decoded"
+                                        : "voice: played");
+        state->voice_playing_id = 0UL;
+        tg_gui_voice_shown = -1;
+    }
+    if (line[0] != '\0') {
+        tg_gui_window_copy(state->status, sizeof(state->status), line);
+        tg_gui_window_paint_status(state, backend);
+    }
+}
+
 /* Play on a video, voice or audio message: at once when its file is here,
-   else after the download it starts now. */
+   else after the download it starts now. A voice message (`voice`) plays
+   in the window where it can; Play on the one playing stops it. */
 static void tg_gui_window_video_play(tg_gui_state *state,
                                      tg_gui_backend *backend,
-                                     unsigned long message_id)
+                                     unsigned long message_id, int voice)
 {
     char path[200];
     int drc;
 
+    if (voice && message_id == state->voice_playing_id) {
+        tg_gui_window_voice_end(state);
+        state->status[0] = '\0';
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    voice = voice && tg_voice_available();
     if (tg_gui_session_saved_path(message_id, path, sizeof(path))) {
-        tg_gui_window_play_path(state, backend, path);
+        if (!voice ||
+            !tg_gui_window_voice_begin(state, backend, path, message_id)) {
+            tg_gui_window_play_path(state, backend, path);
+        }
     } else if (tg_gui_session_transfer_busy()) {
         tg_gui_window_copy(state->status, sizeof(state->status),
                            TG_STR(MSG_ST_A_TRANSFER_IS_ALREADY_RUNNING));
@@ -15201,6 +15317,7 @@ static void tg_gui_window_video_play(tg_gui_state *state,
     } else if ((drc = tg_gui_session_transfer_start_download(message_id,
                                                              stdout)) == 0) {
         tg_gui_play_after = message_id;
+        tg_gui_play_voice = voice;
         tg_gui_window_copy(state->status, sizeof(state->status),
                            TG_STR(MSG_ST_DOWNLOADING_TO_PLAY_ESC_CANCELS));
         tg_gui_window_paint(state, backend);
@@ -25862,11 +25979,12 @@ static int tg_gui_run_window_once(tg_gui_state *state)
             wait_mask |= (ULONG)tg_platform_gui_drop_sigmask();
             wait_mask |= wbn_mask;
             wait_mask |= tg_gui_rexx_sigmask();
+            wait_mask |= tg_voice_sigmask(); /* a voice block was heard */
             /* 0.0.8 1b: while a transfer is active the loop must not sleep --
                each turn drains events, then pumps ONE chunk/part below. The
                network RPC inside the step paces the loop, so this is not a
                busy spin. */
-            if (!tg_gui_session_transfer_busy()) {
+            if (!tg_gui_session_transfer_busy() && !tg_voice_wants_cpu()) {
                 TG_GUI_PHASE("wait");
                 wake_signals = Wait(wait_mask);
                 TG_GUI_PHASE("woke");
@@ -25877,6 +25995,9 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                 (wake_signals & (1UL << timer_port->mp_SigBit)) != 0UL) {
                 photo_tick = 1;
             }
+        }
+        if (state->voice_playing_id != 0UL) {
+            tg_gui_window_voice_step(state, &backend);
         }
         TG_GUI_PHASE("arexx");
         /* ARexx commands, the window open. */
@@ -28537,7 +28658,8 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                     } else if (it == TG_GUI_CTX_FILE_PLAY && m != 0 &&
                                m->has_document && m->playable &&
                                m->id != 0UL) {
-                        tg_gui_window_video_play(state, &backend, m->id);
+                        tg_gui_window_video_play(state, &backend, m->id,
+                                                 m->playable == 2);
                     } else if ((it == TG_GUI_CTX_FILE_OPEN ||
                                 it == TG_GUI_CTX_FILE_SHOW) &&
                                m != 0 && m->has_document && m->id != 0UL) {
@@ -30270,10 +30392,16 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                     }
                     if (tdir != 2 && tg_gui_play_after != 0UL) {
                         /* the download Play started: now it plays */
+                        unsigned long played = tg_gui_play_after;
+
                         tg_gui_play_after = 0UL;
-                        if (trc == 0 && saved[0] != '\0') {
+                        if (trc == 0 && saved[0] != '\0' &&
+                            (!tg_gui_play_voice ||
+                             !tg_gui_window_voice_begin(state, &backend,
+                                                        saved, played))) {
                             tg_gui_window_play_path(state, &backend, saved);
                         }
+                        tg_gui_play_voice = 0;
                     }
                 }
             }

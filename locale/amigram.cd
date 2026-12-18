@@ -2729,6 +2729,8 @@ MSG_G_STICKERS_RECENT (1515//)
 Favourite and recent
 MSG_G_STICKERS_NONE (1516//)
 No stickers in this set
+MSG_G_STOP (1517//)
+Stop
 ; --- what the session says (1600-1999) -------------------------------------
 MSG_S_LBL_PHOTO (1600//)
 [Photo]
@@ -4500,3 +4502,15 @@ MSG_RQ_RESTART_WAIT_QUIT (4151//)
 Wait|Quit
 MSG_ST_ASKING_WHO_REACTED (4152//)
 Asking who reacted...
+MSG_ST_VOICE_DECODING_LU (4153//)
+Getting the voice message ready... %lu%%
+MSG_ST_VOICE_PLAYING (4154//)
+Playing the voice message: Stop is in its menu
+MSG_ST_VOICE_ENDED (4155//)
+Voice message played
+MSG_ST_VOICE_NOT_READ (4156//)
+The voice message could not be read
+MSG_ST_VOICE_NO_MEMORY (4157//)
+Not enough memory for the voice message
+MSG_ST_VOICE_TOO_LONG (4158//)
+Voice message too long to play here

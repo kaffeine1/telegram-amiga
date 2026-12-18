@@ -4813,6 +4813,9 @@ int tg_app_run(int argc, char **argv)
         return tg_mtproto_crypto_bench(stdout);
     }
 
+    if (config.voice_play_file != 0) {
+        return tg_voice_cli(config.voice_play_file, stdout);
+    }
     if (config.media_bench_dir != 0) {
         return tg_app_media_bench(config.media_bench_dir, stdout);
     }

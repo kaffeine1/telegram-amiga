@@ -5,7 +5,288 @@
 
 #include "tg_notify.h"
 #include "tg_platform.h"
+#include <stdio.h>
 #include <string.h>
+
+/* ---- 1.0: a voice message heard in the window (see tg_notify.h) ----
+   The ring is plain C, the same on every system, so the host's self-test
+   runs it: the Opus decoder's 48 kHz frames come in, downmixed to mono
+   and halved to 24 kHz by averaging each pair, and go out in blocks of
+   half a second, at most TG_VOICE_QUEUE of them with the sound device. A
+   block is, in order from `head`: with the device (`queued`), decoded
+   (`ready`), then the one being filled. */
+#define TG_VOICE_RATE 24000UL
+#define TG_VOICE_BLOCK 12000 /* samples of 24 kHz: half a second */
+#define TG_VOICE_BLOCKS_MAX 64
+#define TG_VOICE_QUEUE 2
+
+typedef struct tg_voice_ring {
+    short *pcm; /* blocks * TG_VOICE_BLOCK samples */
+    int blocks;
+    int len[TG_VOICE_BLOCKS_MAX];
+    int head;
+    int queued;
+    int ready;
+    int fill_pos;  /* samples in the block being filled */
+    int prebuffer; /* decoded blocks wanted before the sound starts */
+    int started;
+    int done;      /* the decoder has given all it has */
+    int odd;       /* a 48 kHz sample waits for its pair */
+    long odd_sum;
+} tg_voice_ring;
+
+static void tg_voice_ring_init(tg_voice_ring *r, short *pcm, int blocks,
+                               int prebuffer)
+{
+    memset(r, 0, sizeof(*r));
+    r->pcm = pcm;
+    r->blocks = blocks;
+    r->prebuffer = prebuffer < 1 ? 1 : (prebuffer > blocks ? blocks
+                                                            : prebuffer);
+}
+
+/* How many 48 kHz frames the ring still takes. */
+static long tg_voice_ring_room48(const tg_voice_ring *r)
+{
+    long samples = (long)(r->blocks - r->queued - r->ready) *
+                       (long)TG_VOICE_BLOCK -
+                   (long)r->fill_pos;
+
+    return samples <= 0L ? 0L : samples * 2L - (long)r->odd;
+}
+
+/* `frames` frames of `channels` interleaved samples; the caller keeps
+   within tg_voice_ring_room48. */
+static void tg_voice_ring_push(tg_voice_ring *r, const short *in,
+                               long frames, int channels)
+{
+    long i;
+
+    for (i = 0L; i < frames; ++i) {
+        long v = (long)in[i * (long)channels];
+        int fb;
+
+        if (channels > 1) {
+            v = (v + (long)in[i * (long)channels + 1L]) / 2L;
+        }
+        if (!r->odd) {
+            r->odd_sum = v;
+            r->odd = 1;
+            continue;
+        }
+        r->odd = 0;
+        if (r->queued + r->ready >= r->blocks) {
+            return; /* full: never past the block the device plays */
+        }
+        fb = (r->head + r->queued + r->ready) % r->blocks;
+        r->pcm[(long)fb * TG_VOICE_BLOCK + r->fill_pos] =
+            (short)((r->odd_sum + v) / 2L);
+        if (++r->fill_pos == TG_VOICE_BLOCK) {
+            r->len[fb] = TG_VOICE_BLOCK;
+            ++r->ready;
+            r->fill_pos = 0;
+        }
+    }
+}
+
+/* The decoder has no more: the part block counts as decoded. */
+static void tg_voice_ring_finish(tg_voice_ring *r)
+{
+    if (r->fill_pos > 0 && r->queued + r->ready < r->blocks) {
+        int fb = (r->head + r->queued + r->ready) % r->blocks;
+
+        r->len[fb] = r->fill_pos;
+        ++r->ready;
+    }
+    r->fill_pos = 0;
+    r->odd = 0;
+    r->done = 1;
+}
+
+/* The next block for the sound device, or -1: none decoded, the device
+   has enough, or the sound waits for the ring to fill (at the start, and
+   again when the decoder fell behind). */
+static int tg_voice_ring_take(tg_voice_ring *r)
+{
+    int b;
+
+    if (r->ready == 0 || r->queued >= TG_VOICE_QUEUE) {
+        return -1;
+    }
+    if (!r->started) {
+        if (!r->done && r->ready < r->prebuffer) {
+            return -1; /* the prebuffer is at most the ring: it fills */
+        }
+        r->started = 1;
+    }
+    b = (r->head + r->queued) % r->blocks;
+    --r->ready;
+    ++r->queued;
+    return b;
+}
+
+/* The oldest block with the device has been heard. */
+static void tg_voice_ring_played(tg_voice_ring *r)
+{
+    if (r->queued <= 0) {
+        return;
+    }
+    --r->queued;
+    r->head = (r->head + 1) % r->blocks;
+    if (r->queued == 0 && r->ready == 0 && !r->done) {
+        r->started = 0; /* ran dry: fill again before the sound goes on */
+    }
+}
+
+static int tg_voice_ring_over(const tg_voice_ring *r)
+{
+    return r->done && r->queued == 0 && r->ready == 0;
+}
+
+/* Feeds `frames` 48 kHz frames of a ramp (sample i of the message is i,
+   both channels) as a decoder would, as far as the ring takes them. */
+static long tg_voice_test_feed(tg_voice_ring *r, long *next, long frames,
+                               int channels)
+{
+    static short chunk[2 * 960];
+    long fed = 0L;
+
+    while (fed < frames) {
+        long n = frames - fed;
+        long room = tg_voice_ring_room48(r);
+        long i;
+
+        if (n > 960L) {
+            n = 960L;
+        }
+        if (n > room) {
+            n = room;
+        }
+        if (n <= 0L) {
+            break;
+        }
+        for (i = 0L; i < n; ++i) {
+            short v = (short)((*next + i) % 30000L);
+
+            chunk[i * channels] = v;
+            if (channels > 1) {
+                chunk[i * channels + 1] = v;
+            }
+        }
+        tg_voice_ring_push(r, chunk, n, channels);
+        *next += n;
+        fed += n;
+    }
+    return fed;
+}
+
+int tg_voice_self_test(void)
+{
+    static short pcm[4 * TG_VOICE_BLOCK];
+    tg_voice_ring r;
+    long next = 0L;
+    long fed;
+    int b;
+
+    /* A 68020: the whole ring first. 3.5 blocks of stereo: nothing goes
+       before the end, then the blocks in order, two at a time, the last
+       one half long, each sample the mean of its pair. */
+    tg_voice_ring_init(&r, pcm, 4, 4);
+    fed = tg_voice_test_feed(&r, &next, 7L * TG_VOICE_BLOCK, 2);
+    if (fed != 7L * TG_VOICE_BLOCK || r.ready != 3 ||
+        r.fill_pos != TG_VOICE_BLOCK / 2 || tg_voice_ring_take(&r) != -1) {
+        puts("voice self-test: the ring before the end");
+        return 2;
+    }
+    tg_voice_ring_finish(&r);
+    if (r.ready != 4 || r.len[3] != TG_VOICE_BLOCK / 2 ||
+        tg_voice_ring_room48(&r) != 0L ||
+        pcm[5] != (short)((10 + 11) / 2) ||
+        pcm[TG_VOICE_BLOCK + 1] !=
+            (short)(((2L * TG_VOICE_BLOCK + 2L) +
+                     (2L * TG_VOICE_BLOCK + 3L)) / 2L)) {
+        puts("voice self-test: the ring's samples");
+        return 2;
+    }
+    if (tg_voice_ring_take(&r) != 0 || tg_voice_ring_take(&r) != 1 ||
+        tg_voice_ring_take(&r) != -1) {
+        puts("voice self-test: two blocks with the device");
+        return 2;
+    }
+    tg_voice_ring_played(&r);
+    if (tg_voice_ring_take(&r) != 2 || tg_voice_ring_over(&r)) {
+        puts("voice self-test: the next block after one heard");
+        return 2;
+    }
+    tg_voice_ring_played(&r);
+    tg_voice_ring_played(&r);
+    if (tg_voice_ring_take(&r) != 3) {
+        puts("voice self-test: the last block");
+        return 2;
+    }
+    tg_voice_ring_played(&r);
+    if (!tg_voice_ring_over(&r)) {
+        puts("voice self-test: the end not seen");
+        return 2;
+    }
+
+    /* A 68040: one second in, then the sound; a decoder that falls behind
+       stops it until a second is there again, and a mono stream fills
+       the ring as a stereo one does. */
+    next = 0L;
+    tg_voice_ring_init(&r, pcm, 4, 2);
+    (void)tg_voice_test_feed(&r, &next, 2L * TG_VOICE_BLOCK, 1);
+    if (tg_voice_ring_take(&r) != -1) {
+        puts("voice self-test: started before a second was there");
+        return 2;
+    }
+    (void)tg_voice_test_feed(&r, &next, 2L * TG_VOICE_BLOCK, 1);
+    if ((b = tg_voice_ring_take(&r)) != 0 || tg_voice_ring_take(&r) != 1) {
+        puts("voice self-test: not started after a second");
+        return 2;
+    }
+    tg_voice_ring_played(&r);
+    tg_voice_ring_played(&r);
+    if (r.started || tg_voice_ring_room48(&r) != 8L * TG_VOICE_BLOCK) {
+        puts("voice self-test: a dry ring did not wait");
+        return 2;
+    }
+    (void)tg_voice_test_feed(&r, &next, 2L * TG_VOICE_BLOCK, 1);
+    if (tg_voice_ring_take(&r) != -1) {
+        puts("voice self-test: went on with half a second");
+        return 2;
+    }
+    (void)tg_voice_test_feed(&r, &next, 2L * TG_VOICE_BLOCK, 1);
+    if (tg_voice_ring_take(&r) != 2) {
+        puts("voice self-test: did not go on after a second");
+        return 2;
+    }
+    /* full: the block with the device is never written over */
+    fed = tg_voice_test_feed(&r, &next, 20L * TG_VOICE_BLOCK, 1);
+    if (r.queued + r.ready != 4 || tg_voice_ring_room48(&r) != 0L ||
+        fed != 2L * 2L * TG_VOICE_BLOCK) {
+        printf("voice self-test: a full ring took %ld frames\n", fed);
+        return 2;
+    }
+    /* a decoder that ignores the room still never writes over the
+       block the device plays */
+    {
+        static short loud[2 * 960];
+        short heard = pcm[(long)r.head * TG_VOICE_BLOCK + 7L];
+        int k;
+
+        for (k = 0; k < 2 * 960; ++k) {
+            loud[k] = 31000;
+        }
+        tg_voice_ring_push(&r, loud, 960L, 2);
+        if (pcm[(long)r.head * TG_VOICE_BLOCK + 7L] != heard ||
+            r.queued + r.ready != 4 || r.fill_pos != 0) {
+            puts("voice self-test: wrote over the block being heard");
+            return 2;
+        }
+    }
+    return 0;
+}
 
 #if (defined(__amigaos3__) || defined(__amigaos4__) || \
      defined(__MORPHOS__) || defined(__AROS__)) && !defined(TG_LOWMEM)
@@ -655,9 +936,396 @@ const char *tg_notify_sound_news(void)
 
 void tg_notify_sound_shutdown(void)
 {
+    tg_voice_shutdown();
     tg_notify_sound_stop();
     tg_notify_chime_reap(1);
 }
+
+#if defined(__amigaos3__)
+/* The voice player of a 68k: opusfile.library, opened when it is there
+   (version 1, 3-clause BSD, by its own author on Aminet), called through
+   the register macros of the NDK; the offsets are its SFD's (bias 30). */
+#include <exec/execbase.h>
+#include <inline/macros.h>
+
+struct Library *OpusFileBase = 0;
+
+#define TG_OP_OPEN_MEMORY(d, n, e) \
+    LP3(0x24, void *, op_open_memory, const unsigned char *, d, a0, \
+        unsigned long, n, d0, int *, e, a1, struct Library *, OpusFileBase)
+#define TG_OP_FREE(f) \
+    LP1NR(0x48, op_free, void *, f, a0, struct Library *, OpusFileBase)
+#define TG_OP_PCM_TOTAL(f, l, r) \
+    LP3NR(0x9c, op_pcm_total_ptr, void *, f, a0, int, l, d0, \
+          unsigned long *, r, a1, struct Library *, OpusFileBase)
+#define TG_OP_READ_STEREO(f, p, n) \
+    LP3(0xd2, int, op_read_stereo, void *, f, a0, short *, p, a1, int, n, \
+        d0, struct Library *, OpusFileBase)
+#define TG_OP_HOLE (-3)
+
+/* A voice message is about 2 KB a second: this is half an hour. */
+#define TG_VOICE_FILE_MAX (4UL * 1024UL * 1024UL)
+#define TG_VOICE_READ_FRAMES 5760L /* 120 ms: the most one read gives */
+
+static struct {
+    unsigned long id; /* 0: nothing playing */
+    unsigned char *file;
+    void *of;
+    tg_voice_ring ring;
+    short *buf; /* one read, stereo */
+    struct MsgPort *port;
+    struct AHIRequest *io[TG_VOICE_QUEUE];
+    int oldest;   /* the request that went first */
+    unsigned long total48;
+    unsigned long decoded48;
+    int news;     /* TG_VOICE_ENDED or _FAILED, told once */
+} tg_voice;
+
+int tg_voice_available(void)
+{
+    if (OpusFileBase == 0) {
+        /* asked again each time: it may have been installed since */
+        OpusFileBase = OpenLibrary((CONST_STRPTR)"opusfile.library", 1);
+    }
+    return OpusFileBase != 0;
+}
+
+void tg_voice_stop(void)
+{
+    int i;
+
+    for (i = 0; i < TG_VOICE_QUEUE; ++i) {
+        int k = (tg_voice.oldest + i) % TG_VOICE_QUEUE;
+
+        if (i < tg_voice.ring.queued && tg_voice.io[k] != 0) {
+            AbortIO((struct IORequest *)tg_voice.io[k]);
+            (void)WaitIO((struct IORequest *)tg_voice.io[k]);
+        }
+    }
+    if (tg_voice.io[0] != 0) {
+        if (tg_voice.io[0]->ahir_Std.io_Device != 0) {
+            CloseDevice((struct IORequest *)tg_voice.io[0]);
+        }
+        tg_notify_chime_request_free((struct IORequest *)tg_voice.io[0]);
+    }
+    if (tg_voice.io[1] != 0) {
+        FreeVec(tg_voice.io[1]); /* a copy of the first */
+    }
+    if (tg_voice.port != 0) {
+        tg_notify_chime_port_free(tg_voice.port);
+    }
+    if (tg_voice.of != 0) {
+        TG_OP_FREE(tg_voice.of);
+    }
+    if (tg_voice.file != 0) {
+        FreeVec(tg_voice.file);
+    }
+    if (tg_voice.ring.pcm != 0) {
+        FreeVec(tg_voice.ring.pcm);
+    }
+    if (tg_voice.buf != 0) {
+        FreeVec(tg_voice.buf);
+    }
+    i = tg_voice.news;
+    memset(&tg_voice, 0, sizeof(tg_voice));
+    tg_voice.news = i;
+}
+
+/* The whole file in memory, as op_open_memory wants it. */
+static int tg_voice_load(const char *path, unsigned long *len_out)
+{
+    BPTR fh = Open((CONST_STRPTR)path, MODE_OLDFILE);
+    LONG len;
+
+    if (fh == 0) {
+        return TG_VOICE_BAD_FILE;
+    }
+    (void)Seek(fh, 0, OFFSET_END);
+    len = Seek(fh, 0, OFFSET_BEGINNING);
+    if (len <= 0L) {
+        Close(fh);
+        return TG_VOICE_BAD_FILE;
+    }
+    if ((unsigned long)len > TG_VOICE_FILE_MAX) {
+        Close(fh);
+        return TG_VOICE_TOO_BIG;
+    }
+    tg_voice.file = (unsigned char *)AllocVec((ULONG)len, MEMF_ANY);
+    if (tg_voice.file == 0) {
+        Close(fh);
+        return TG_VOICE_NO_MEMORY;
+    }
+    if (Read(fh, tg_voice.file, len) != len) {
+        Close(fh);
+        return TG_VOICE_BAD_FILE;
+    }
+    Close(fh);
+    *len_out = (unsigned long)len;
+    return TG_VOICE_OK;
+}
+
+int tg_voice_start(const char *path, unsigned long message_id)
+{
+    unsigned long len = 0UL;
+    unsigned long total[2];
+    unsigned long need;
+    int err = 0;
+    int fast;
+    int blocks;
+    int rc;
+
+    tg_voice_stop();
+    tg_voice.news = TG_VOICE_IDLE;
+    if (!tg_voice_available()) {
+        return TG_VOICE_NO_LIBRARY;
+    }
+    rc = tg_voice_load(path, &len);
+    if (rc != TG_VOICE_OK) {
+        tg_voice_stop();
+        return rc;
+    }
+    tg_voice.of = TG_OP_OPEN_MEMORY(tg_voice.file, len, &err);
+    if (tg_voice.of == 0) {
+        tg_voice_stop();
+        return TG_VOICE_BAD_FILE;
+    }
+    total[0] = total[1] = 0UL;
+    TG_OP_PCM_TOTAL(tg_voice.of, -1, total);
+    tg_voice.total48 = total[0] == 0UL ? total[1] : 0xFFFFFFFFUL;
+    /* A 68040 or faster decodes while it plays: four seconds of ring.
+       Slower ones decode before they play, as much as a quarter of the
+       largest free block holds, and play a longer message in parts. */
+    fast = (SysBase->AttnFlags & (AFF_68040 | AFF_68060)) != 0;
+    if (fast) {
+        blocks = 8;
+    } else {
+        unsigned long largest = AvailMem(MEMF_ANY | MEMF_LARGEST);
+
+        blocks = (int)(largest / 4UL / (2UL * TG_VOICE_BLOCK));
+        if (blocks > TG_VOICE_BLOCKS_MAX) {
+            blocks = TG_VOICE_BLOCKS_MAX;
+        }
+    }
+    need = tg_voice.total48 / 2UL / (unsigned long)TG_VOICE_BLOCK + 1UL;
+    if (tg_voice.total48 != 0UL && (unsigned long)blocks > need) {
+        blocks = (int)need; /* a short message takes what it needs */
+    }
+    if (blocks < 3) {
+        blocks = 3;
+    }
+    tg_voice.ring.pcm = (short *)AllocVec(
+        (ULONG)blocks * (ULONG)TG_VOICE_BLOCK * 2UL, MEMF_PUBLIC);
+    tg_voice.buf = (short *)AllocVec((ULONG)TG_VOICE_READ_FRAMES * 4UL,
+                                     MEMF_ANY);
+    if (tg_voice.ring.pcm == 0 || tg_voice.buf == 0) {
+        tg_voice_stop();
+        return TG_VOICE_NO_MEMORY;
+    }
+    tg_voice_ring_init(&tg_voice.ring, tg_voice.ring.pcm, blocks,
+                       fast ? 2 : blocks);
+    tg_voice.port = tg_notify_chime_port();
+    if (tg_voice.port != 0) {
+        tg_voice.io[0] = (struct AHIRequest *)tg_notify_chime_request(
+            tg_voice.port, (ULONG)sizeof(struct AHIRequest));
+    }
+    if (tg_voice.io[0] == 0) {
+        tg_voice_stop();
+        return TG_VOICE_NO_MEMORY;
+    }
+    tg_voice.io[0]->ahir_Version = 4;
+    if (OpenDevice((CONST_STRPTR)AHINAME, AHI_DEFAULT_UNIT,
+                   (struct IORequest *)tg_voice.io[0], 0) != 0) {
+        tg_voice.io[0]->ahir_Std.io_Device = 0;
+        tg_voice_stop();
+        return TG_VOICE_NO_AHI;
+    }
+    tg_voice.io[1] = (struct AHIRequest *)AllocVec(
+        (ULONG)sizeof(struct AHIRequest), MEMF_PUBLIC);
+    if (tg_voice.io[1] == 0) {
+        tg_voice_stop();
+        return TG_VOICE_NO_MEMORY;
+    }
+    CopyMem(tg_voice.io[0], tg_voice.io[1],
+            (ULONG)sizeof(struct AHIRequest));
+    tg_voice.id = message_id;
+    return TG_VOICE_OK;
+}
+
+/* Decodes for about two ticks, or until the ring is full. */
+static void tg_voice_decode_some(void)
+{
+    struct DateStamp begin;
+
+    DateStamp(&begin);
+    while (!tg_voice.ring.done) {
+        long room = tg_voice_ring_room48(&tg_voice.ring);
+        int n;
+
+        if (room <= 0L) {
+            break;
+        }
+        if (room > TG_VOICE_READ_FRAMES) {
+            room = TG_VOICE_READ_FRAMES;
+        }
+        n = TG_OP_READ_STEREO(tg_voice.of, tg_voice.buf, (int)room * 2);
+        if (n == TG_OP_HOLE) {
+            continue; /* a gap in the stream: the decoder goes on */
+        }
+        if (n <= 0) {
+            if (n < 0 && tg_voice.decoded48 == 0UL) {
+                tg_voice.news = TG_VOICE_FAILED;
+            }
+            tg_voice_ring_finish(&tg_voice.ring);
+            break;
+        }
+        tg_voice_ring_push(&tg_voice.ring, tg_voice.buf, (long)n, 2);
+        tg_voice.decoded48 += (unsigned long)n;
+        if (tg_notify_ticks_since(&begin) >= 2L ||
+            tg_notify_ticks_since(&begin) < 0L) {
+            break;
+        }
+    }
+}
+
+int tg_voice_poll(void)
+{
+    int b;
+
+    if (tg_voice.id == 0UL) {
+        b = tg_voice.news;
+        tg_voice.news = TG_VOICE_IDLE;
+        return b;
+    }
+    while (tg_voice.ring.queued > 0 &&
+           CheckIO((struct IORequest *)tg_voice.io[tg_voice.oldest]) != 0) {
+        (void)WaitIO((struct IORequest *)tg_voice.io[tg_voice.oldest]);
+        tg_voice_ring_played(&tg_voice.ring);
+        tg_voice.oldest = (tg_voice.oldest + 1) % TG_VOICE_QUEUE;
+    }
+    if (tg_voice.news == TG_VOICE_FAILED) {
+        tg_voice_stop();
+        return tg_voice_poll();
+    }
+    tg_voice_decode_some();
+    for (;;) {
+        int slot = (tg_voice.oldest + tg_voice.ring.queued) % TG_VOICE_QUEUE;
+        struct AHIRequest *io = tg_voice.io[slot];
+
+        b = tg_voice_ring_take(&tg_voice.ring);
+        if (b < 0) {
+            break;
+        }
+        io->ahir_Std.io_Command = CMD_WRITE;
+        io->ahir_Std.io_Data = (APTR)(tg_voice.ring.pcm +
+                                      (long)b * TG_VOICE_BLOCK);
+        io->ahir_Std.io_Length = (ULONG)tg_voice.ring.len[b] * 2UL;
+        io->ahir_Std.io_Offset = 0;
+        io->ahir_Type = AHIST_M16S;
+        io->ahir_Frequency = TG_VOICE_RATE;
+        io->ahir_Volume = 0x10000;
+        io->ahir_Position = 0x8000;
+        /* the second follows the first without a gap */
+        io->ahir_Link = tg_voice.ring.queued > 1
+                            ? tg_voice.io[(slot + 1) % TG_VOICE_QUEUE]
+                            : 0;
+        SendIO((struct IORequest *)io);
+    }
+    if (tg_voice_ring_over(&tg_voice.ring)) {
+        if (tg_voice.news != TG_VOICE_FAILED) {
+            tg_voice.news = TG_VOICE_ENDED;
+        }
+        tg_voice_stop();
+        return tg_voice_poll();
+    }
+    return tg_voice.ring.started ? TG_VOICE_PLAYING : TG_VOICE_DECODING;
+}
+
+unsigned long tg_voice_message(void)
+{
+    return tg_voice.id;
+}
+
+int tg_voice_percent(void)
+{
+    unsigned long per = tg_voice.total48 / 100UL + 1UL;
+    unsigned long p = tg_voice.decoded48 / per;
+
+    return tg_voice.ring.done ? 100 : (int)(p > 99UL ? 99UL : p);
+}
+
+int tg_voice_wants_cpu(void)
+{
+    return tg_voice.id != 0UL && !tg_voice.ring.done &&
+           tg_voice_ring_room48(&tg_voice.ring) > 0L;
+}
+
+unsigned long tg_voice_sigmask(void)
+{
+    return tg_voice.port != 0 ? 1UL << tg_voice.port->mp_SigBit : 0UL;
+}
+
+int tg_voice_cli(const char *path, FILE *out)
+{
+    static const char *why[] = {
+        "", "no opusfile.library (Aminet util/libs/opusfile.lha)",
+        "no ahi.device", "not enough memory", "not an Ogg Opus file",
+        "too big"
+    };
+    struct DateStamp begin;
+    long first = -1L;
+    int rc;
+    int r;
+
+    DateStamp(&begin);
+    rc = tg_voice_start(path, 1UL);
+    if (rc != TG_VOICE_OK) {
+        fprintf(out, "voice: %s\n", why[rc]);
+        tg_voice_shutdown();
+        return 1;
+    }
+    fprintf(out, "voice: %lu samples at 48 kHz, %d blocks of half a "
+                 "second, %s\n", tg_voice.total48, tg_voice.ring.blocks,
+            tg_voice.ring.prebuffer < tg_voice.ring.blocks
+                ? "decoded while it plays" : "decoded first");
+    for (;;) {
+        r = tg_voice_poll();
+        if (r == TG_VOICE_PLAYING && first < 0L) {
+            first = tg_notify_ticks_since(&begin);
+            fprintf(out, "voice: first sound after %ld ms\n", first * 20L);
+        }
+        if (r != TG_VOICE_DECODING && r != TG_VOICE_PLAYING) {
+            break;
+        }
+        if (!tg_voice_wants_cpu()) {
+            if ((Wait(tg_voice_sigmask() | SIGBREAKF_CTRL_C) &
+                 SIGBREAKF_CTRL_C) != 0UL) {
+                fprintf(out, "voice: stopped\n");
+                tg_voice_shutdown();
+                return 1;
+            }
+        } else if ((SetSignal(0UL, SIGBREAKF_CTRL_C) &
+                    SIGBREAKF_CTRL_C) != 0UL) {
+            fprintf(out, "voice: stopped\n");
+            tg_voice_shutdown();
+            return 1;
+        }
+    }
+    fprintf(out, "voice: %s after %ld ms\n",
+            r == TG_VOICE_FAILED ? "not decoded" : "played",
+            tg_notify_ticks_since(&begin) * 20L);
+    tg_voice_shutdown();
+    return r == TG_VOICE_FAILED ? 1 : 0;
+}
+
+void tg_voice_shutdown(void)
+{
+    tg_voice_stop();
+    if (OpusFileBase != 0) {
+        CloseLibrary(OpusFileBase);
+        OpusFileBase = 0;
+    }
+}
+#endif /* __amigaos3__ */
 
 #else
 
@@ -691,3 +1359,59 @@ void tg_notify_sound_shutdown(void)
 
 #endif
 
+#if !defined(__amigaos3__) || defined(TG_LOWMEM)
+/* No opusfile.library for these systems: Play hands a voice message to
+   the media player, as it does a video. */
+int tg_voice_available(void)
+{
+    return 0;
+}
+
+int tg_voice_start(const char *path, unsigned long message_id)
+{
+    (void)path;
+    (void)message_id;
+    return TG_VOICE_NO_LIBRARY;
+}
+
+void tg_voice_stop(void)
+{
+}
+
+int tg_voice_poll(void)
+{
+    return TG_VOICE_IDLE;
+}
+
+unsigned long tg_voice_message(void)
+{
+    return 0UL;
+}
+
+int tg_voice_percent(void)
+{
+    return 0;
+}
+
+int tg_voice_wants_cpu(void)
+{
+    return 0;
+}
+
+unsigned long tg_voice_sigmask(void)
+{
+    return 0UL;
+}
+
+void tg_voice_shutdown(void)
+{
+}
+
+int tg_voice_cli(const char *path, FILE *out)
+{
+    (void)path;
+    fprintf(out, "voice: this build plays voice messages through the "
+                 "media player\n");
+    return 1;
+}
+#endif

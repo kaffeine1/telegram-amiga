@@ -520,7 +520,9 @@ typedef struct tg_gui_message {
                                           Send this GIF */
     int playable;                      /* a video, an animation, a voice
                                           message or an audio file: its
-                                          menu offers Play */
+                                          menu offers Play (2: a voice
+                                          message, which a 68k with
+                                          opusfile.library plays itself) */
     int has_photo;                     /* 0.0.9: inline photo metadata present */
     int photo_ready;                   /* cached JPEG is ready for the backend */
     int photo_only;                    /* hide the synthetic label once drawn */
@@ -906,6 +908,9 @@ typedef struct tg_gui_state {
     /* The menu's message carries a file that a download from here saved
        and that is still on disk: Open and Show in drawer, not Download. */
     int ctx_file_saved;
+    /* 1.0: the voice message playing in the window (0 = none): its menu
+       offers Stop in Play's place */
+    unsigned long voice_playing_id;
     unsigned long ctx_hidden_count; /* the chat's hidden messages */
     int ctx_react; /* the React chooser replaces the message menu */
     /* Several messages are being selected, to delete or forward them

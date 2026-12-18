@@ -194,6 +194,30 @@ fill_platform_text() {
     "AmigaOS 3.x") tui_icon=1; gui_icon=1 ;;
     *) tui_icon=0; gui_icon=1 ;;
     esac
+    # 1.0: voice messages heard in the window, only where opusfile.library
+    # exists (68k); a sentence of the manuals' Play item.
+    voice_en=""
+    voice_it=""
+    if [ "$1" = "AmigaOS 3.x" ]; then
+        voice_en="
+  On this Amiga a voice message plays in the window itself when
+  opusfile.library (Aminet util/libs/opusfile.lha: the build for your
+  processor goes in LIBS:) and AHI are installed. A 68040, a 68060 or a
+  Vampire starts it within a second; a 68020 or a 68030 gets it ready
+  first, the status line counting, and plays a long one in parts. Play,
+  which then reads Stop, ends it, and so does opening another chat.
+  Without the library Play hands it on as above. To time your machine,
+  from a Shell: Amigram --voice-play <file.ogg>."
+        voice_it="
+  Su questo Amiga un messaggio vocale suona nella finestra stessa se
+  sono installati opusfile.library (Aminet util/libs/opusfile.lha: la
+  versione per il tuo processore va in LIBS:) e AHI. Un 68040, un 68060
+  o un Vampire lo fanno partire entro un secondo; un 68020 o un 68030
+  lo preparano prima, con la riga di stato che conta, e ne suonano uno
+  lungo a pezzi. Play, che allora diventa Stop, lo ferma, e cosi'
+  aprire un'altra chat. Senza la libreria Play lo passa come sopra. Per
+  misurare la tua macchina, da Shell: Amigram --voice-play <file.ogg>."
+    fi
     # The two ARM packages explain themselves in README.txt and in the
     # Aminet / AROS Archives readme; empty on every other platform.
     arm_block_en=""
@@ -1235,7 +1259,7 @@ Files
   opened by itself, by the program chosen with "Settings > Media
   player..." (MPlayer, for instance, which also plays voice messages)
   or, with none chosen, by the Workbench, with whatever the system has
-  for it. Once the file is here, Play takes Open's place.
+  for it. Once the file is here, Play takes Open's place.$voice_en
 - Send a file with "Send file..." (Amiga+F), or by dropping its icon
   on the window: up to $upload_limit on this build. "Send photo..."
   (Amiga+P) sends a JPEG or PNG as a photo, and a dropped picture asks
@@ -1812,7 +1836,7 @@ File
   da solo, dal programma scelto con "Settings > Media player..."
   (MPlayer, per esempio, che suona anche i vocali) o, se non ne hai
   scelto uno, dal Workbench, con quello che il sistema usa per quel
-  tipo di file. Quando il file c'e' gia', Play prende il posto di Open.
+  tipo di file. Quando il file c'e' gia', Play prende il posto di Open.$voice_it
 - Manda un file con "Send file..." (Amiga+F) o trascinandone l'icona
   sulla finestra: fino a $upload_limit su questa build. "Send photo..."
   (Amiga+P) manda un JPEG o un PNG come foto, e un'immagine trascinata

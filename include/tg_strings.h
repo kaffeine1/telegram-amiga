@@ -2571,6 +2571,8 @@
 #define MSG_G_STICKERS_RECENT_STR "Favourite and recent"
 #define MSG_G_STICKERS_NONE 1516
 #define MSG_G_STICKERS_NONE_STR "No stickers in this set"
+#define MSG_G_STOP 1517
+#define MSG_G_STOP_STR "Stop"
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601
@@ -4305,8 +4307,20 @@
 #define MSG_RQ_RESTART_WAIT_QUIT_STR "Wait|Quit"
 #define MSG_ST_ASKING_WHO_REACTED 4152
 #define MSG_ST_ASKING_WHO_REACTED_STR "Asking who reacted..."
+#define MSG_ST_VOICE_DECODING_LU 4153
+#define MSG_ST_VOICE_DECODING_LU_STR "Getting the voice message ready... %lu%%"
+#define MSG_ST_VOICE_PLAYING 4154
+#define MSG_ST_VOICE_PLAYING_STR "Playing the voice message: Stop is in its menu"
+#define MSG_ST_VOICE_ENDED 4155
+#define MSG_ST_VOICE_ENDED_STR "Voice message played"
+#define MSG_ST_VOICE_NOT_READ 4156
+#define MSG_ST_VOICE_NOT_READ_STR "The voice message could not be read"
+#define MSG_ST_VOICE_NO_MEMORY 4157
+#define MSG_ST_VOICE_NO_MEMORY_STR "Not enough memory for the voice message"
+#define MSG_ST_VOICE_TOO_LONG 4158
+#define MSG_ST_VOICE_TOO_LONG_STR "Voice message too long to play here"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4152
+#define TG_STRINGS_ID_MAX 4158
 
 #endif

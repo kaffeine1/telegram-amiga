@@ -3955,6 +3955,9 @@ Favoriter och senaste
 MSG_G_STICKERS_NONE
 Inga klistermärken i den här samlingen
 ; No stickers in this set
+MSG_G_STOP
+Stoppa
+; Stop
 MSG_S_LBL_PHOTO
 [Foto]
 ; [Photo]
@@ -6471,3 +6474,21 @@ Vänta|Avsluta
 MSG_ST_ASKING_WHO_REACTED
 Frågar vem som reagerade...
 ; Asking who reacted...
+MSG_ST_VOICE_DECODING_LU
+Förbereder röstmeddelandet... %lu%%
+; Getting the voice message ready... %lu%%
+MSG_ST_VOICE_PLAYING
+Spelar röstmeddelandet (Stoppa i menyn)
+; Playing the voice message: Stop is in its menu
+MSG_ST_VOICE_ENDED
+Röstmeddelandet uppspelat
+; Voice message played
+MSG_ST_VOICE_NOT_READ
+Röstmeddelandet kunde inte läsas
+; The voice message could not be read
+MSG_ST_VOICE_NO_MEMORY
+För lite minne för röstmeddelandet
+; Not enough memory for the voice message
+MSG_ST_VOICE_TOO_LONG
+Röstmeddelandet är för långt för att spelas
+; Voice message too long to play here

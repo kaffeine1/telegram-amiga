@@ -6,6 +6,8 @@
 #ifndef TG_NOTIFY_H
 #define TG_NOTIFY_H
 
+#include <stdio.h>
+
 /* Shared by the window and the text client; no window state is needed. */
 #define TG_NOTIFY_OFF 0
 #define TG_NOTIFY_TITLE 1
@@ -85,5 +87,42 @@ const char *tg_notify_sound_why(void);
 const char *tg_notify_sound_news(void);
 void tg_notify_sound_poll(void);
 void tg_notify_sound_shutdown(void);
+
+/* 1.0: a voice message heard in the window. On a 68k (the GUI build)
+   with opusfile.library (Aminet util/libs, opened when it is there, never
+   shipped) and AHI: the file is decoded a little at a time at the
+   window's quiet moments, halved to 24 kHz mono, into a ring of half
+   second blocks that go to ahi.device two at a time. A 68040, a 68060 or
+   a Vampire starts the sound one second in and decodes while it plays; a
+   68020 or 68030 decodes first, as much as memory allows, and plays a
+   long message in parts. Everywhere else tg_voice_available says no and
+   Play hands the file to the media player as before. Start says why it
+   did not start; poll does one slice of work and says where it is;
+   wants_cpu asks the loop not to sleep while there is decoding to do;
+   sigmask is the signal the sound device answers on. */
+#define TG_VOICE_OK 0
+#define TG_VOICE_NO_LIBRARY 1
+#define TG_VOICE_NO_AHI 2
+#define TG_VOICE_NO_MEMORY 3
+#define TG_VOICE_BAD_FILE 4
+#define TG_VOICE_TOO_BIG 5
+#define TG_VOICE_IDLE 0
+#define TG_VOICE_DECODING 1  /* nothing heard yet, or filling again */
+#define TG_VOICE_PLAYING 2
+#define TG_VOICE_ENDED 3     /* once, at the end of the message */
+#define TG_VOICE_FAILED 4    /* once: the file could not be decoded */
+int tg_voice_available(void);
+int tg_voice_start(const char *path, unsigned long message_id);
+void tg_voice_stop(void);
+int tg_voice_poll(void);
+unsigned long tg_voice_message(void); /* the message playing, 0 = none */
+int tg_voice_percent(void);           /* how much is decoded, 0..100 */
+int tg_voice_wants_cpu(void);
+unsigned long tg_voice_sigmask(void);
+void tg_voice_shutdown(void);
+int tg_voice_self_test(void);         /* the ring, on any host */
+/* --voice-play <file>: the same player from the Shell, with its times
+   (to the first sound, and in all), to measure a machine. 0 = heard. */
+int tg_voice_cli(const char *path, FILE *out);
 
 #endif

@@ -552,6 +552,12 @@ int tg_config_parse(tg_config *config, int argc, char **argv)
             config->run_mtproto_2fa_bench = 1;
         } else if (strcmp(argv[i], "--mtproto-crypto-bench") == 0) {
             config->run_mtproto_crypto_bench = 1;
+        } else if (strcmp(argv[i], "--voice-play") == 0) {
+            if (i + 1 >= argc) {
+                return 1;
+            }
+            config->voice_play_file = argv[i + 1];
+            i += 1;
         } else if (strcmp(argv[i], "--media-bench") == 0) {
             if (i + 1 >= argc) {
                 return 1;

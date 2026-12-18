@@ -1424,6 +1424,14 @@ The rest is ordinary: one message plays at a time, opening another chat
 stops it, and the play control shows only where AHI and the library are
 there.
 
+Done on 2026-12-18, as above, with Play and Stop in the message's menu
+(the control on the bubble itself is left for later) and the sound
+halved to 24 kHz mono, which keeps a 68020's buffer at 48 KB a second.
+Tried with the self-tests and built on every lane; not yet heard: the
+library is a program from outside, so the first run is the owner's, on
+a real machine or in the AmigaOS 4 emulation, with
+`Amigram --voice-play` and then a voice message in a chat.
+
 ## Planned: sending stickers
 
 On `main` for 0.8, the short way: the paperclip's Sticker... reads

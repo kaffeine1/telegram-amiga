@@ -9505,7 +9505,9 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
             /* A video or a sound plays: downloaded first when it is not
                here yet, then handed to the player of the settings, or to
                the Workbench. It takes Open's place once the file is here. */
-            labels[n] = TG_STR(MSG_G_PLAY);
+            labels[n] = m->id != 0UL && m->id == state->voice_playing_id
+                            ? TG_STR(MSG_G_STOP)
+                            : TG_STR(MSG_G_PLAY);
             ids[n] = TG_GUI_CTX_FILE_PLAY;
             ++n;
         }
@@ -14994,6 +14996,7 @@ int tg_gui_self_test(void)
         tg_gui_notify_policy_self_test() != 0 ||
         tg_gui_notify_override_self_test() != 0 ||
         tg_gui_notify_queue_self_test() != 0 ||
+        tg_voice_self_test() != 0 ||
         tg_gui_notify_menu_self_test() != 0 ||
         tg_gui_chat_drop_self_test() != 0 ||
         tg_gui_archive_band_self_test() != 0 ||
@@ -15788,6 +15791,27 @@ int tg_gui_self_test(void)
                     return 2;
                 }
             }
+            /* the voice message playing: Stop in Play's place, the same
+               item; another message keeps Play */
+            state.messages[0].playable = 2;
+            state.voice_playing_id = 124UL;
+            count = tg_gui_context_items(&state, labels, ids);
+            for (i = 0; i < count && ids[i] != TG_GUI_CTX_FILE_PLAY; ++i) {
+            }
+            if (i >= count || strcmp(labels[i], TG_STR(MSG_G_STOP)) != 0) {
+                puts("gui self-test: the voice message playing has no Stop");
+                return 2;
+            }
+            state.voice_playing_id = 125UL;
+            count = tg_gui_context_items(&state, labels, ids);
+            for (i = 0; i < count && ids[i] != TG_GUI_CTX_FILE_PLAY; ++i) {
+            }
+            if (i >= count || strcmp(labels[i], TG_STR(MSG_G_PLAY)) != 0) {
+                puts("gui self-test: Stop on a voice message not playing");
+                return 2;
+            }
+            state.voice_playing_id = 0UL;
+            state.messages[0].playable = 1;
             /* A GIF someone sent: Send this GIF, still within the longest */
             state.messages[0].is_own = 0;
             state.messages[0].resend_kind = 2;
