@@ -2725,6 +2725,10 @@ MSG_SETV_KEYS_CHANGED (1513//)
 %d changed
 MSG_G_WHO_REACTED (1514//)
 Who reacted...
+MSG_G_STICKERS_RECENT (1515//)
+Favourite and recent
+MSG_G_STICKERS_NONE (1516//)
+No stickers in this set
 ; --- what the session says (1600-1999) -------------------------------------
 MSG_S_LBL_PHOTO (1600//)
 [Photo]

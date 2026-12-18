@@ -8057,7 +8057,7 @@ static void tg_gui_window_paint_caret(const tg_gui_state *state,
            modes whose dirty geometry is wider. */
         if (state->mode == TG_GUI_MODE_CHAT && !state->search_active &&
             !state->mention_active && !state->ctx_visible &&
-            !state->emoji_active) {
+            !state->emoji_active && !state->sticker_active) {
             int input_h;
             int sidebar_w;
             int content_h;
@@ -19583,6 +19583,150 @@ static int tg_gui_window_media_pick(tg_gui_state *state,
     return rc == 0;
 }
 
+/* The sticker panel (1.0), opened by the paperclip's Sticker...: the
+   favourite and recent stickers first, then each of the account's sets,
+   a tab at a time, read when the tab is shown. The tab last looked at is
+   the one the panel opens on next time. */
+static int tg_gui_window_sticker_last_tab;
+
+/* 1 when (x, y), in the window's inner coordinates, is over the sticker
+   panel as last painted (its band included) */
+static int tg_gui_window_point_in_sticker_panel(const tg_gui_state *state,
+                                                const tg_gui_amiga_ctx *c,
+                                                tg_gui_backend *backend,
+                                                int x, int y)
+{
+    int sidebar_w;
+
+    if (!state->sticker_active) {
+        return 0;
+    }
+    sidebar_w = tg_gui_sidebar_w(c->inner_w);
+    return x >= sidebar_w && y >= tg_gui_sticker_geom_y &&
+           y < c->inner_h - (c->line_h + 6) -
+                   tg_gui_input_layout_height(state, backend);
+}
+
+static void tg_gui_window_sticker_load(tg_gui_state *state,
+                                       tg_gui_backend *backend, int tab)
+{
+    static char utf8[TG_GUI_NAME_MAX * 2];
+    unsigned long total = 0UL;
+    int n;
+    int k;
+
+    state->sticker_tab = tab;
+    state->sticker_count = 0;
+    state->sticker_total = 0UL;
+    state->sticker_sel = 0;
+    state->sticker_keyed = 0;
+    state->sticker_top = 0;
+    if (tab == 0) {
+        tg_gui_window_copy(state->sticker_title, sizeof(state->sticker_title),
+                           TG_STR(MSG_G_STICKERS_RECENT));
+    } else {
+        tg_gui_session_sticker_set_title(tab - 1, utf8, sizeof(utf8));
+        tg_gui_driver_text_from_utf8(state->sticker_title,
+                                     sizeof(state->sticker_title), utf8);
+    }
+    tg_gui_window_copy(state->sticker_note, sizeof(state->sticker_note),
+                       TG_STR(MSG_ST_READING_STICKERS));
+    tg_gui_window_paint(state, backend);
+    n = tg_gui_session_sticker_page(tab, &total, stdout);
+    if (n <= 0) {
+        tg_gui_window_copy(state->sticker_note, sizeof(state->sticker_note),
+                           n == -2  ? TG_STR(MSG_ST_LIST_TOO_BIG)
+                           : n < 0  ? TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM)
+                           : tab == 0 ? TG_STR(MSG_ST_NO_STICKERS)
+                                      : TG_STR(MSG_G_STICKERS_NONE));
+        return;
+    }
+    if (n > TG_GUI_STICKER_CELLS_MAX) {
+        n = TG_GUI_STICKER_CELLS_MAX;
+    }
+    for (k = 0; k < n; ++k) {
+        tg_gui_session_sticker_alt(k, utf8, sizeof(utf8));
+        tg_gui_sticker_set_label(state, k, utf8);
+    }
+    state->sticker_count = n;
+    state->sticker_total = total;
+    state->sticker_note[0] = '\0';
+}
+
+static void tg_gui_window_sticker_open(tg_gui_state *state,
+                                       tg_gui_backend *backend)
+{
+    int sets;
+
+    if (!tg_gui_session_is_open() ||
+        tg_gui_session_current_peer_index() == 0UL) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_OPEN_A_CHAT_FIRST));
+        return;
+    }
+    tg_gui_sticker_open(state);
+    state->search_active = 0;
+    state->msg_search_active = 0;
+    state->in_sel_active = 0;
+    state->sticker_tabs = 1;
+    state->sticker_count = 0;
+    state->sticker_title[0] = '\0';
+    tg_gui_window_copy(state->sticker_note, sizeof(state->sticker_note),
+                       TG_STR(MSG_ST_READING_STICKERS));
+    tg_gui_window_paint(state, backend);
+    sets = tg_gui_session_sticker_sets(stdout);
+    state->sticker_tabs = 1 + (sets > 0 ? sets : 0);
+    if (tg_gui_window_sticker_last_tab >= state->sticker_tabs) {
+        tg_gui_window_sticker_last_tab = 0;
+    }
+    tg_gui_window_sticker_load(state, backend,
+                               tg_gui_window_sticker_last_tab);
+}
+
+/* the previous (-1) or the next (1) tab, round the ends */
+static void tg_gui_window_sticker_tab(tg_gui_state *state,
+                                      tg_gui_backend *backend, int delta)
+{
+    int tabs = state->sticker_tabs > 0 ? state->sticker_tabs : 1;
+
+    if (tabs < 2) {
+        return;
+    }
+    tg_gui_window_sticker_last_tab =
+        ((state->sticker_tab + delta) % tabs + tabs) % tabs;
+    tg_gui_window_sticker_load(state, backend,
+                               tg_gui_window_sticker_last_tab);
+}
+
+/* The sticker in cell k goes to the open chat and the panel goes away so
+   the chat shows it. 1 = sent. */
+static int tg_gui_window_sticker_send(tg_gui_state *state,
+                                      tg_gui_backend *backend, int k)
+{
+    char why[48];
+    char line[96];
+    int rc;
+
+    if (k < 0 || k >= state->sticker_count) {
+        return 0;
+    }
+    (void)backend;
+    rc = tg_gui_session_sticker_send(k, why, sizeof(why), stdout);
+    if (rc == 1) {
+        tg_locale_format(line, sizeof(line),
+                         TG_STR(MSG_ST_TELEGRAM_REFUSED_48S), why);
+        tg_gui_window_copy(state->status, sizeof(state->status), line);
+        return 0;
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       rc != 0 ? TG_STR(MSG_ST_COULD_NOT_SEND_IT)
+                               : TG_STR(MSG_ST_STICKER_SENT));
+    if (rc == 0) {
+        tg_gui_sticker_close(state);
+    }
+    return rc == 0;
+}
+
 /* Location...: a place typed as "latitude, longitude" in degrees goes to
    the open chat as a point on Telegram's map. 1 = sent. */
 static int tg_gui_window_location(tg_gui_state *state, tg_gui_amiga_ctx *ctx)
@@ -26100,6 +26244,28 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                    cancels, BACKSPACE deletes. While the '@' mention popup is
                    up, RETURN/TAB insert the highlighted username instead (the
                    NEXT return sends) and ESC only closes the popup. */
+                if (state->sticker_active &&
+                    (msg_code == 27 || msg_code == 9 ||
+                     ((msg_code == 13 || msg_code == 10) &&
+                      state->sticker_keyed))) {
+                    /* The sticker panel owns ESC (it closes), TAB (the
+                       next set, Shift the previous) and, once the arrows
+                       have shown the highlight, ENTER (that sticker goes);
+                       without a highlight ENTER sends the text as usual. */
+                    if (msg_code == 27) {
+                        tg_gui_sticker_close(state);
+                    } else if (msg_code == 9) {
+                        tg_gui_window_sticker_tab(
+                            state, &backend,
+                            (msg_qual & (IEQUALIFIER_LSHIFT |
+                                         IEQUALIFIER_RSHIFT)) != 0 ? -1 : 1);
+                    } else if (tg_gui_window_sticker_send(
+                                   state, &backend, state->sticker_sel)) {
+                        session_dirty = 1;
+                    }
+                    tg_gui_window_paint(state, &backend);
+                    continue;
+                }
                 if (state->emoji_active && !state->emoji_keyed &&
                     (msg_code == 13 || msg_code == 10) &&
                     (msg_qual &
@@ -26379,6 +26545,16 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                 }
             } else if (msg_class == IDCMP_RAWKEY &&
                        (msg_code == 0x7A || msg_code == 0x7B) &&
+                       state->mode == TG_GUI_MODE_CHAT &&
+                       state->sticker_active &&
+                       tg_gui_window_point_in_sticker_panel(
+                           state, &ctx, &backend, (int)mouse_x - ctx.origin_x,
+                           (int)mouse_y - ctx.origin_y)) {
+                /* The wheel over the sticker panel scrolls its rows. */
+                tg_gui_sticker_scroll(state, msg_code == 0x7A ? -1 : 1);
+                tg_gui_window_paint(state, &backend);
+            } else if (msg_class == IDCMP_RAWKEY &&
+                       (msg_code == 0x7A || msg_code == 0x7B) &&
                        state->mode == TG_GUI_MODE_CHAT) {
                 /* Mouse wheel (NewMouse RAWKEY 0x7A up / 0x7B down): scroll the
                    panel under the pointer. The up-transition arrives as
@@ -26459,6 +26635,14 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                     (void)tg_gui_mention_move(state,
                                               msg_code == 0x4C ? -1 : 1, 1);
                     tg_gui_window_paint_caret(state, &backend);
+                } else if (state->sticker_active &&
+                           (msg_code == 0x4C || msg_code == 0x4D ||
+                            msg_code == 0x4E || msg_code == 0x4F)) {
+                    /* The sticker panel walks its grid with the arrows. */
+                    tg_gui_sticker_move(state,
+                                        msg_code == 0x4F ? -1 : msg_code == 0x4E ? 1 : 0,
+                                        msg_code == 0x4C ? -1 : msg_code == 0x4D ? 1 : 0);
+                    tg_gui_window_paint(state, &backend);
                 } else if (state->emoji_active &&
                            (msg_code == 0x4C || msg_code == 0x4D ||
                             msg_code == 0x4E || msg_code == 0x4F)) {
@@ -28531,10 +28715,11 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         tg_gui_window_send_later(state, &ctx, &backend);
                     } else if (it == TG_GUI_CTX_SCHEDULED) {
                         tg_gui_window_scheduled(state, &backend, ctx.line_h);
-                    } else if (it == TG_GUI_CTX_STICKER ||
-                               it == TG_GUI_CTX_GIF) {
-                        tg_gui_window_media(state, &backend, ctx.line_h,
-                                            it == TG_GUI_CTX_GIF);
+                    } else if (it == TG_GUI_CTX_STICKER) {
+                        /* 1.0: the panel with the sets, over the composer */
+                        tg_gui_window_sticker_open(state, &backend);
+                    } else if (it == TG_GUI_CTX_GIF) {
+                        tg_gui_window_media(state, &backend, ctx.line_h, 1);
                     } else if (it == TG_GUI_CTX_LOCATION) {
                         tg_gui_window_paint(state, &backend);
                         if (tg_gui_window_location(state, &ctx)) {
@@ -28817,7 +29002,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                 } else if (msg_code == SELECTDOWN &&
                            tg_gui_session_is_open() &&
                            !state->ctx_visible && !state->emoji_active &&
-                           !state->pick_mode &&
+                           !state->sticker_active && !state->pick_mode &&
                            !state->forward_pick_active &&
                            tg_gui_share_hit(state, hx, hy) >= 0) {
                     /* 0.9 step 12: a channel post's share button picks
@@ -28834,7 +29019,8 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                            hy >= state->mb_y &&
                            hy < state->mb_y + state->mb_h &&
                            tg_gui_session_is_open() &&
-                           !state->ctx_visible && !state->emoji_active) {
+                           !state->ctx_visible && !state->emoji_active &&
+                           !state->sticker_active) {
                     /* The "@" button: the oldest unread message that
                        mentions the user, shown as a search hit is. */
                     int mrc;
@@ -28860,7 +29046,8 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                            hy >= state->pin_y &&
                            hy < state->pin_y + state->pin_h &&
                            tg_gui_session_is_open() &&
-                           !state->ctx_visible && !state->emoji_active) {
+                           !state->ctx_visible && !state->emoji_active &&
+                           !state->sticker_active) {
                     /* The pinned bar: show the chat around that message,
                        highlighted, as a search hit is shown. */
                     int prc;
@@ -28972,7 +29159,25 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                        0.0.93 field round: the smiley and the cells answered
                        only the right button, this code sat in the MENUDOWN
                        branch). */
-                    if (hit >= TG_GUI_HIT_EMOJI_BASE) {
+                    if (hit >= TG_GUI_HIT_STICKER_PREV) {
+                        /* The sticker panel: a band arrow changes the tab,
+                           a cell sends its sticker. */
+                        if (hit == TG_GUI_HIT_STICKER_PREV ||
+                            hit == TG_GUI_HIT_STICKER_NEXT) {
+                            tg_gui_window_sticker_tab(
+                                state, &backend,
+                                hit == TG_GUI_HIT_STICKER_PREV ? -1 : 1);
+                        } else {
+                            state->sticker_sel = hit - TG_GUI_HIT_STICKER_BASE;
+                            if (tg_gui_window_sticker_send(
+                                    state, &backend, state->sticker_sel)) {
+                                session_dirty = 1;
+                            }
+                        }
+                        last_key_time = time(0);
+                        tg_gui_window_paint(state, &backend);
+                        continue;
+                    } else if (hit >= TG_GUI_HIT_EMOJI_BASE) {
                         /* A cell of the panel: insert that glyph and keep
                            the panel open for the next one. */
                         state->emoji_sel = hit - TG_GUI_HIT_EMOJI_BASE;
@@ -29027,6 +29232,11 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         /* Any other press puts the panel away and then acts
                            as usual (a caret click keeps it). */
                         tg_gui_emoji_close(state);
+                    }
+                    if (state->sticker_active && hit != TG_GUI_HIT_INPUT &&
+                        tg_gui_window_point_in_sticker_panel(
+                            state, &ctx, &backend, hx, hy) == 0) {
+                        tg_gui_sticker_close(state); /* the same */
                     }
                     if (hit <= TG_GUI_HIT_PHOTO_BASE) {
                         int mi = TG_GUI_HIT_PHOTO_BASE - hit;
@@ -29840,7 +30050,8 @@ static int tg_gui_run_window_once(tg_gui_state *state)
            for a typing pause) shows an avatar in the open chat's header. */
         if (photo_background_turn && tg_gui_window_avatar_pending() &&
             !state->ctx_visible && !state->emoji_active &&
-            !state->mention_active && !state->search_active &&
+            !state->sticker_active && !state->mention_active &&
+            !state->search_active &&
             tg_gui_window_quiet_for(last_input_time,
                                     TG_GUI_AV_IDLE_SECONDS)) {
             if (tg_gui_window_avatar_step()) {
@@ -29867,7 +30078,8 @@ static int tg_gui_run_window_once(tg_gui_state *state)
             !ctx.photo_resize_active && !tg_gui_window_avatar_pending() &&
             state->mode == TG_GUI_MODE_CHAT && !state->composing &&
             !state->ctx_visible && !state->emoji_active &&
-            !state->mention_active && !state->search_active &&
+            !state->sticker_active && !state->mention_active &&
+            !state->search_active &&
             tg_gui_session_link_failures() == 0UL &&
             tg_gui_window_quiet_for(last_input_time,
                                     TG_GUI_AV_IDLE_SECONDS) &&

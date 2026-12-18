@@ -2567,6 +2567,10 @@
 #define MSG_SETV_KEYS_CHANGED_STR "%d changed"
 #define MSG_G_WHO_REACTED 1514
 #define MSG_G_WHO_REACTED_STR "Who reacted..."
+#define MSG_G_STICKERS_RECENT 1515
+#define MSG_G_STICKERS_RECENT_STR "Favourite and recent"
+#define MSG_G_STICKERS_NONE 1516
+#define MSG_G_STICKERS_NONE_STR "No stickers in this set"
 #define MSG_S_LBL_PHOTO 1600
 #define MSG_S_LBL_PHOTO_STR "[Photo]"
 #define MSG_S_LBL_FILE 1601

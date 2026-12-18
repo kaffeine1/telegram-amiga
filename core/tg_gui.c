@@ -32,6 +32,7 @@
     (TG_GUI_ATTACH_BUTTON_W + ((state)->bot_menu ? TG_GUI_BOT_BUTTON_W : 0))
 #define TG_GUI_INPUT_TEXT_PAD 6 /* equal air above and below the glyph block */
 #include "tg_gui_session.h" /* tg_gui_log: crash-safe first-paint trail */
+#include "tg_gui_driver.h"  /* the sticker panel's labels from UTF-8 */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -5741,6 +5742,7 @@ void tg_gui_emoji_open(tg_gui_state *state)
     if (state->emoji_recent_count == 0) {
         tg_gui_emoji_recent_load(state);
     }
+    state->sticker_active = 0; /* the two panels share the place */
     state->emoji_active = 1;
     state->emoji_sel = 0;
     state->emoji_keyed = 0;
@@ -5952,6 +5954,354 @@ void tg_gui_emoji_recent_save(const tg_gui_state *state)
     fclose(f);
 }
 
+/* --- the sticker panel (1.0) ----------------------------------------------
+   Where the emoji panel sits: a band with the tab's name between two
+   arrows (the previous and the next tab), then a grid of the tab's
+   stickers, a few rows at a time, scrolled to keep the highlight in view.
+   Each sticker shows its emoji: a grid that costs nothing to draw on any
+   machine. */
+typedef struct tg_gui_sticker_geom {
+    int cell;
+    int cols;
+    int rows;       /* rows in view */
+    int rows_total; /* rows of the whole tab */
+    int band_h;
+    int x;
+    int y;
+    int w;
+    int h;
+} tg_gui_sticker_geom;
+
+static int tg_gui_sticker_geom_w;
+static int tg_gui_sticker_geom_h;
+static int tg_gui_sticker_geom_lh;
+int tg_gui_sticker_geom_y = 0;
+
+#define TG_GUI_STICKER_ROWS_MAX 5
+static void tg_gui_popup_frame(tg_gui_backend *backend, int pen,
+                               tg_gui_rect rect);
+
+static void tg_gui_sticker_geometry(const tg_gui_state *state, int width,
+                                    int height, int lh,
+                                    tg_gui_sticker_geom *geo)
+{
+    int sidebar_w = tg_gui_sidebar_w(width);
+    int room;
+
+    geo->cell = (lh > TG_EMOJI_GLYPH_SIZE ? lh : TG_EMOJI_GLYPH_SIZE) + 8;
+    geo->x = sidebar_w + 8;
+    geo->w = width - 16 - sidebar_w;
+    geo->cols = (geo->w - 4) / geo->cell;
+    if (geo->cols < 4) {
+        geo->cols = 4;
+    }
+    if (geo->cols > 16) {
+        geo->cols = 16;
+    }
+    geo->w = geo->cols * geo->cell + 4;
+    geo->band_h = lh + 6;
+    geo->rows_total = (state->sticker_count + geo->cols - 1) / geo->cols;
+    if (geo->rows_total < 1) {
+        geo->rows_total = 1;
+    }
+    geo->rows = geo->rows_total;
+    if (geo->rows > TG_GUI_STICKER_ROWS_MAX) {
+        geo->rows = TG_GUI_STICKER_ROWS_MAX;
+    }
+    /* never taller than the window minus the composer and header */
+    room = (height - 3 * lh - 24 - geo->band_h) / geo->cell;
+    if (geo->rows > room) {
+        geo->rows = room > 1 ? room : 1;
+    }
+    geo->h = geo->band_h + geo->rows * geo->cell + 4;
+    geo->y = height - (lh + 12) - geo->h - 2;
+    if (geo->y < 0) {
+        geo->y = 0;
+    }
+}
+
+/* the geometry the user is looking at */
+static void tg_gui_sticker_geometry_seen(const tg_gui_state *state,
+                                         tg_gui_sticker_geom *geo)
+{
+    tg_gui_sticker_geometry(
+        state, tg_gui_sticker_geom_w > 0 ? tg_gui_sticker_geom_w : 640,
+        tg_gui_sticker_geom_h > 0 ? tg_gui_sticker_geom_h : 256,
+        tg_gui_sticker_geom_lh > 0 ? tg_gui_sticker_geom_lh : 8, geo);
+    if (tg_gui_sticker_geom_w > 0) {
+        geo->y = tg_gui_sticker_geom_y;
+    }
+}
+
+/* keeps sticker_top so that the highlighted row is in view */
+static void tg_gui_sticker_follow(tg_gui_state *state,
+                                  const tg_gui_sticker_geom *geo)
+{
+    int row = state->sticker_sel / geo->cols;
+
+    if (row < state->sticker_top) {
+        state->sticker_top = row;
+    }
+    if (row >= state->sticker_top + geo->rows) {
+        state->sticker_top = row - geo->rows + 1;
+    }
+    if (state->sticker_top > geo->rows_total - geo->rows) {
+        state->sticker_top = geo->rows_total - geo->rows;
+    }
+    if (state->sticker_top < 0) {
+        state->sticker_top = 0;
+    }
+}
+
+void tg_gui_sticker_open(tg_gui_state *state)
+{
+    if (state == 0) {
+        return;
+    }
+    state->emoji_active = 0;
+    state->mention_active = 0;
+    state->mention_count = 0;
+    state->composing = 1; /* the keys go to the panel, as with the emoji */
+    state->sticker_active = 1;
+    state->sticker_sel = 0;
+    state->sticker_keyed = 0;
+    state->sticker_top = 0;
+}
+
+void tg_gui_sticker_close(tg_gui_state *state)
+{
+    if (state != 0) {
+        state->sticker_active = 0;
+    }
+}
+
+void tg_gui_sticker_move(tg_gui_state *state, int dx, int dy)
+{
+    tg_gui_sticker_geom geo;
+    int target;
+
+    if (state == 0 || !state->sticker_active || state->sticker_count <= 0) {
+        return;
+    }
+    if (!state->sticker_keyed) {
+        state->sticker_keyed = 1;
+    } else {
+        tg_gui_sticker_geometry_seen(state, &geo);
+        target = state->sticker_sel + dx + dy * geo.cols;
+        if (dy != 0 && (target < 0 || target >= state->sticker_count)) {
+            target = state->sticker_sel; /* no row there */
+        }
+        if (target < 0) {
+            target = 0;
+        }
+        if (target >= state->sticker_count) {
+            target = state->sticker_count - 1;
+        }
+        state->sticker_sel = target;
+    }
+    tg_gui_sticker_geometry_seen(state, &geo);
+    tg_gui_sticker_follow(state, &geo);
+}
+
+void tg_gui_sticker_scroll(tg_gui_state *state, int rows)
+{
+    tg_gui_sticker_geom geo;
+
+    if (state == 0 || !state->sticker_active) {
+        return;
+    }
+    tg_gui_sticker_geometry_seen(state, &geo);
+    state->sticker_top += rows;
+    if (state->sticker_top > geo.rows_total - geo.rows) {
+        state->sticker_top = geo.rows_total - geo.rows;
+    }
+    if (state->sticker_top < 0) {
+        state->sticker_top = 0;
+    }
+}
+
+int tg_gui_sticker_hit(const tg_gui_state *state, int x, int y)
+{
+    tg_gui_sticker_geom geo;
+    int cell;
+
+    if (state == 0 || !state->sticker_active || tg_gui_sticker_geom_w <= 0) {
+        return -1;
+    }
+    tg_gui_sticker_geometry_seen(state, &geo);
+    if (x < geo.x || x >= geo.x + geo.w || y < geo.y ||
+        y >= geo.y + geo.h) {
+        return -1;
+    }
+    if (y < geo.y + geo.band_h) {
+        if (x < geo.x + geo.band_h + 4) {
+            return TG_GUI_HIT_STICKER_PREV;
+        }
+        if (x >= geo.x + geo.w - geo.band_h - 4) {
+            return TG_GUI_HIT_STICKER_NEXT;
+        }
+        return -1;
+    }
+    if (state->sticker_note[0] != '\0' || x < geo.x + 2 ||
+        x >= geo.x + 2 + geo.cols * geo.cell ||
+        y < geo.y + geo.band_h + 2 ||
+        y >= geo.y + geo.band_h + 2 + geo.rows * geo.cell) {
+        return -1;
+    }
+    cell = (state->sticker_top + (y - geo.y - geo.band_h - 2) / geo.cell) *
+               geo.cols +
+           (x - geo.x - 2) / geo.cell;
+    return cell < state->sticker_count ? TG_GUI_HIT_STICKER_BASE + cell : -1;
+}
+
+void tg_gui_sticker_set_label(tg_gui_state *state, int k,
+                              const char *alt_utf8)
+{
+    char latin[48];
+    char *label;
+    unsigned long n;
+
+    if (state == 0 || k < 0 || k >= TG_GUI_STICKER_CELLS_MAX) {
+        return;
+    }
+    label = state->sticker_label[k];
+    label[0] = '\0';
+    if (alt_utf8 == 0 || alt_utf8[0] == '\0') {
+        return;
+    }
+    tg_gui_driver_text_from_utf8(latin, sizeof(latin), alt_utf8);
+    if (tg_gui_emoji_pair_at(latin, (unsigned long)strlen(latin), 0UL, 0)) {
+        label[0] = latin[0]; /* the glyph is all the cell needs */
+        label[1] = latin[1];
+        label[2] = '\0';
+        return;
+    }
+    /* no glyph: the emoticon or the first letters, whole */
+    for (n = 0UL; latin[n] != '\0' && latin[n] != ' ' &&
+                  n + 1UL < TG_GUI_STICKER_LABEL_MAX;
+         ++n) {
+        label[n] = latin[n];
+    }
+    label[n] = '\0';
+}
+
+static void tg_gui_sticker_paint(const tg_gui_state *state,
+                                 tg_gui_backend *backend, int width,
+                                 int height, int lh, int box_top)
+{
+    tg_gui_state *st = (tg_gui_state *)state;
+    tg_gui_sticker_geom geo;
+    char band[TG_GUI_NAME_MAX + 24];
+    int base;
+    int tw;
+    int i;
+
+    if (!state->sticker_active) {
+        return;
+    }
+    tg_gui_sticker_geom_w = width;
+    tg_gui_sticker_geom_h = height;
+    tg_gui_sticker_geom_lh = lh;
+    tg_gui_sticker_geometry(state, width, height, lh, &geo);
+    geo.y = box_top - geo.h - 2;
+    if (state->reply_to_id != 0UL) {
+        geo.y -= (lh + 4 + TG_GUI_REPLY_LIFT);
+    }
+    if (geo.y < 0) {
+        geo.y = 0;
+    }
+    tg_gui_sticker_geom_y = geo.y;
+    tg_gui_sticker_follow(st, &geo);
+    tg_gui_popup_frame(backend, TG_GUI_PEN_ACCENT,
+                       tg_gui_make_rect(geo.x - 1, geo.y - 1, geo.w + 2,
+                                        geo.h + 2));
+    backend->fill_rect(backend, TG_GUI_PEN_SURFACE,
+                       tg_gui_make_rect(geo.x, geo.y, geo.w, geo.h));
+    /* the band: < name (count) > */
+    base = geo.y + 3 + lh - 2;
+    if (state->sticker_tabs > 1) {
+        backend->draw_text(backend, TG_GUI_PEN_ACCENT, geo.x + 6, base, "<",
+                           1UL);
+        backend->draw_text(backend, TG_GUI_PEN_ACCENT,
+                           geo.x + geo.w - 6 -
+                               backend->text_width(backend, ">", 1UL),
+                           base, ">", 1UL);
+    }
+    if (state->sticker_note[0] == '\0' &&
+        state->sticker_total > (unsigned long)state->sticker_count) {
+        sprintf(band, "%.*s (%d/%lu)", TG_GUI_NAME_MAX - 1,
+                state->sticker_title, state->sticker_count,
+                state->sticker_total % 100000UL);
+    } else {
+        sprintf(band, "%.*s", TG_GUI_NAME_MAX - 1, state->sticker_title);
+    }
+    tw = backend->text_width(backend, band, (unsigned long)strlen(band));
+    if (tw > geo.w - 2 * geo.band_h - 8) {
+        tw = geo.w - 2 * geo.band_h - 8;
+    }
+    tg_gui_draw_clipped(backend, TG_GUI_PEN_TEXT, geo.x + (geo.w - tw) / 2,
+                        base, band, geo.w - 2 * geo.band_h - 8);
+    backend->fill_rect(backend, TG_GUI_PEN_ACCENT,
+                       tg_gui_make_rect(geo.x + 2, geo.y + geo.band_h - 1,
+                                        geo.w - 4, 1));
+    if (state->sticker_note[0] != '\0') {
+        /* reading, nothing there, or could not read */
+        tg_gui_draw_clipped(backend, TG_GUI_PEN_TEXT_DIM, geo.x + 8,
+                            geo.y + geo.band_h + 2 + (geo.cell + lh) / 2 - 2,
+                            state->sticker_note, geo.w - 16);
+        return;
+    }
+    for (i = 0; i < geo.rows * geo.cols; ++i) {
+        int cell = state->sticker_top * geo.cols + i;
+        int cx = geo.x + 2 + (i % geo.cols) * geo.cell;
+        int cy = geo.y + geo.band_h + 2 + (i / geo.cols) * geo.cell;
+        const char *label;
+        unsigned long glyph;
+
+        if (cell >= state->sticker_count) {
+            break;
+        }
+        label = state->sticker_label[cell];
+        if (cell == state->sticker_sel && state->sticker_keyed) {
+            backend->fill_rect(backend, TG_GUI_PEN_ACCENT,
+                               tg_gui_make_rect(cx, cy, geo.cell, geo.cell));
+        }
+        if (tg_gui_emoji_pair_at(label, (unsigned long)strlen(label), 0UL,
+                                 &glyph) &&
+            backend->glyph_image != 0 &&
+            backend->glyph_image(backend, glyph, cx + 4, cy + 4,
+                                 geo.cell - 8)) {
+            continue;
+        }
+        if (label[0] != '\0' && (unsigned char)label[0] >= 0x20U &&
+            (unsigned char)label[0] < 0x80U) {
+            tg_gui_draw_clipped(backend, TG_GUI_PEN_TEXT, cx + 2,
+                                cy + (geo.cell + lh) / 2 - 2, label,
+                                geo.cell - 4);
+        } else {
+            backend->fill_rect(backend, TG_GUI_PEN_TEXT,
+                               tg_gui_make_rect(cx + geo.cell / 2 - 1,
+                                                cy + geo.cell / 2 - 1, 2, 2));
+        }
+    }
+    if (geo.rows_total > geo.rows) {
+        /* where the rows in view are in the whole tab */
+        int track = geo.rows * geo.cell;
+        int thumb = (track * geo.rows) / geo.rows_total;
+        int at;
+
+        if (thumb < 6) {
+            thumb = 6;
+        }
+        at = ((track - thumb) * state->sticker_top) /
+             (geo.rows_total - geo.rows);
+        backend->fill_rect(backend, TG_GUI_PEN_TEXT_DIM,
+                           tg_gui_make_rect(geo.x + geo.w - 3,
+                                            geo.y + geo.band_h + 2 + at, 2,
+                                            thumb));
+    }
+}
+
 /* Record exactly the opaque area that can cover a directly replayed photo. */
 static void tg_gui_popup_frame(tg_gui_backend *backend, int pen,
                                 tg_gui_rect rect)
@@ -6097,6 +6447,7 @@ static void tg_gui_paint_popups_at(const tg_gui_state *state,
         }
     }
     tg_gui_emoji_paint(state, backend, width, height, lh, box_top);
+    tg_gui_sticker_paint(state, backend, width, height, lh, box_top);
 }
 
 /* Draws just the bottom composer row: the input box (now wrapped to multiple
@@ -7463,6 +7814,13 @@ int tg_gui_hit_test(const tg_gui_state *state, int width, int height, int lh,
     int content_h;
     int input_h;
 
+    if (state != 0 && state->sticker_active) {
+        int shit = tg_gui_sticker_hit(state, x, y);
+
+        if (shit >= 0) {
+            return shit;
+        }
+    }
     if (state != 0 && state->emoji_active) {
         int ecell = tg_gui_emoji_cell_at(state, width, lh, x, y);
 
@@ -10172,7 +10530,8 @@ int tg_gui_paint_header_area(const tg_gui_state *state,
     int header_h;
 
     if (state == 0 || backend == 0 || state->mode != TG_GUI_MODE_CHAT ||
-        state->ctx_visible || state->emoji_active || state->mention_active) {
+        state->ctx_visible || state->emoji_active || state->sticker_active ||
+        state->mention_active) {
         return 0;
     }
     width = backend->width(backend);
@@ -17871,6 +18230,143 @@ int tg_gui_self_test(void)
             state.input[0] = '\0';
             state.input_caret = 0;
             state.emoji_recent_count = 0;
+            backend.context = &record;
+        }
+
+        /* 1.0: the sticker panel. 120 stickers of a set cut at 120 of 150:
+           the band says so between its arrows, a few rows show, the first
+           arrow only shows the highlight, the rows follow it down, the
+           wheel scrolls, a click names its cell or arrow, and a note in
+           place of the grid takes no clicks. */
+        {
+            tg_gui_record st_record;
+            tg_gui_sticker_geom sgeo;
+            int k;
+            int hit;
+            int sx;
+            int sy;
+
+            state.composing = 0;
+            tg_gui_emoji_open(&state);
+            tg_gui_sticker_open(&state);
+            if (!state.sticker_active || state.emoji_active ||
+                !state.composing) {
+                puts("gui self-test: sticker panel open");
+                return 2;
+            }
+            for (k = 0; k < TG_GUI_STICKER_CELLS_MAX; ++k) {
+                tg_gui_sticker_set_label(&state, k,
+                                         (k % 2) == 0 ? "\xf0\x9f\x98\x80"
+                                                      : "ok fine");
+            }
+            if (!tg_gui_emoji_pair_at(state.sticker_label[0],
+                                      strlen(state.sticker_label[0]), 0UL,
+                                      0) ||
+                strcmp(state.sticker_label[1], "ok") != 0) {
+                puts("gui self-test: sticker labels");
+                return 2;
+            }
+            state.sticker_count = TG_GUI_STICKER_CELLS_MAX;
+            state.sticker_total = 150UL;
+            state.sticker_tabs = 3;
+            state.sticker_note[0] = '\0';
+            tg_gui_copy(state.sticker_title, sizeof(state.sticker_title),
+                        "Cats");
+            memset(&st_record, 0, sizeof(st_record));
+            st_record.width = 480;
+            st_record.height = 320;
+            st_record.min_x = st_record.width;
+            st_record.min_y = st_record.height;
+            st_record.watch_text[0] = "Cats (120/150)";
+            backend.context = &st_record;
+            tg_gui_paint(&state, &backend);
+            tg_gui_sticker_geometry(&state, 480, 320, 10, &sgeo);
+            if (st_record.watch_hits[0] != 1 || st_record.glyphs < 10 ||
+                st_record.min_x < 0 || st_record.max_x > 480 ||
+                st_record.min_y < 0 || st_record.max_y > 320 ||
+                sgeo.rows >= sgeo.rows_total || sgeo.rows < 1) {
+                printf("gui self-test: sticker panel band %d, %d glyphs, "
+                       "rows %d of %d\n", st_record.watch_hits[0],
+                       st_record.glyphs, sgeo.rows, sgeo.rows_total);
+                return 2;
+            }
+            sx = tg_gui_sidebar_w(480) + 8;
+            sy = tg_gui_sticker_geom_y;
+            if (tg_gui_hit_test(&state, 480, 320, 10, sx + 2 + 3,
+                                sy + sgeo.band_h + 2 + 3) !=
+                    TG_GUI_HIT_STICKER_BASE ||
+                tg_gui_hit_test(&state, 480, 320, 10,
+                                sx + 2 + sgeo.cell + 3,
+                                sy + sgeo.band_h + 2 + sgeo.cell + 3) !=
+                    TG_GUI_HIT_STICKER_BASE + sgeo.cols + 1 ||
+                tg_gui_hit_test(&state, 480, 320, 10, sx + 3, sy + 3) !=
+                    TG_GUI_HIT_STICKER_PREV ||
+                tg_gui_hit_test(&state, 480, 320, 10, sx + sgeo.w - 3,
+                                sy + 3) != TG_GUI_HIT_STICKER_NEXT) {
+                puts("gui self-test: sticker panel hits");
+                return 2;
+            }
+            tg_gui_sticker_move(&state, 0, 1);
+            if (!state.sticker_keyed || state.sticker_sel != 0) {
+                puts("gui self-test: first sticker arrow");
+                return 2;
+            }
+            for (k = 0; k < sgeo.rows + 1; ++k) {
+                tg_gui_sticker_move(&state, 0, 1);
+            }
+            tg_gui_sticker_move(&state, 1, 0);
+            if (state.sticker_sel != (sgeo.rows + 1) * sgeo.cols + 1 ||
+                state.sticker_top != 2) {
+                printf("gui self-test: sticker rows follow (sel %d, top %d)\n",
+                       state.sticker_sel, state.sticker_top);
+                return 2;
+            }
+            /* the highlighted cell, scrolled, is still the one a click
+               finds where it is drawn */
+            tg_gui_paint(&state, &backend);
+            hit = tg_gui_hit_test(
+                &state, 480, 320, 10, sx + 2 + sgeo.cell + 3,
+                tg_gui_sticker_geom_y + sgeo.band_h + 2 +
+                    (sgeo.rows - 1) * sgeo.cell + 3);
+            if (hit != TG_GUI_HIT_STICKER_BASE + state.sticker_sel) {
+                printf("gui self-test: scrolled sticker hit %d (sel %d)\n",
+                       hit, state.sticker_sel);
+                return 2;
+            }
+            tg_gui_sticker_scroll(&state, 100);
+            if (state.sticker_top != sgeo.rows_total - sgeo.rows) {
+                puts("gui self-test: sticker wheel down");
+                return 2;
+            }
+            tg_gui_sticker_scroll(&state, -100);
+            /* a row that is not full: down from above it stays put */
+            state.sticker_count = sgeo.cols + 1;
+            state.sticker_sel = 3;
+            tg_gui_sticker_move(&state, 0, 1);
+            if (state.sticker_sel != 3 || state.sticker_top != 0) {
+                printf("gui self-test: sticker down past the end (sel %d)\n",
+                       state.sticker_sel);
+                return 2;
+            }
+            tg_gui_copy(state.sticker_note, sizeof(state.sticker_note),
+                        "Reading your stickers...");
+            tg_gui_paint(&state, &backend);
+            if (tg_gui_hit_test(&state, 480, 320, 10, sx + 2 + 3,
+                                tg_gui_sticker_geom_y + sgeo.band_h + 2 +
+                                    3) >= TG_GUI_HIT_STICKER_BASE) {
+                puts("gui self-test: a sticker note took a click");
+                return 2;
+            }
+            tg_gui_emoji_open(&state);
+            if (state.sticker_active || !state.emoji_active) {
+                puts("gui self-test: the emoji panel did not take the place");
+                return 2;
+            }
+            tg_gui_emoji_close(&state);
+            state.sticker_note[0] = '\0';
+            state.sticker_count = 0;
+            state.sticker_total = 0UL;
+            state.composing = 0;
             backend.context = &record;
         }
 

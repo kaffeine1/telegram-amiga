@@ -3949,6 +3949,12 @@ MSG_SETV_KEYS_CHANGED
 MSG_G_WHO_REACTED
 Qui a réagi...
 ; Who reacted...
+MSG_G_STICKERS_RECENT
+Favoris et récents
+; Favourite and recent
+MSG_G_STICKERS_NONE
+Aucun sticker dans ce pack
+; No stickers in this set
 MSG_S_LBL_PHOTO
 [Photo]
 ; [Photo]

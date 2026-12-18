@@ -9,6 +9,18 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 ## [Unreleased]
 
 ### Added
+- The sticker panel. The paperclip's Sticker... opens it over the
+  composer, where the emoji panel sits: the favourite and recent
+  stickers first, then each of the account's sets, a tab at a time
+  between the band's arrows (Tab and Shift+Tab from the keyboard). A
+  click on a sticker sends it, or the arrows and Return; Esc closes
+  the panel. Each sticker shows its emoji, a grid that costs nothing to
+  draw on any machine. The list of sets is kept in
+  data/telegram-sticker-sets.txt with the hash Telegram gave for it,
+  so an unchanged list costs one short answer, and a set is read only
+  when its tab is shown; a sticker whose file reference has expired is
+  sent again after its set is read once more. On the 68k a set longer
+  than 60 stickers shows its first 60, elsewhere 120.
 - Service lines for what layer 236 reports: the group's ownership
   handed to someone, or about to be; a bot invited; joining a group
   through its community; a suggested birthday. In every catalog.

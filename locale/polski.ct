@@ -3950,6 +3950,12 @@ zmienione: %d
 MSG_G_WHO_REACTED
 Kto zareagował...
 ; Who reacted...
+MSG_G_STICKERS_RECENT
+Ulubione i ostatnie
+; Favourite and recent
+MSG_G_STICKERS_NONE
+Brak naklejek w tym zestawie
+; No stickers in this set
 MSG_S_LBL_PHOTO
 [Zdjęcie]
 ; [Photo]

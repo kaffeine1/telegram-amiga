@@ -174,6 +174,12 @@ struct tg_gui_backend {
 #define TG_GUI_EMOJI_PER_PREFIX 93UL /* 0x21..0x7E minus '@' */
 #define TG_GUI_EMOJI_MAX (2UL * TG_GUI_EMOJI_PER_PREFIX)
 #define TG_GUI_EMOJI_RECENT_MAX 12
+/* The sticker panel (1.0): the stickers of one tab at most (the session's
+   page holds as many, fewer on the 68k), and each cell's label: its emoji
+   as the window draws text (an emoji pair when the sheet has the glyph,
+   else an emoticon). */
+#define TG_GUI_STICKER_CELLS_MAX 120
+#define TG_GUI_STICKER_LABEL_MAX 8
 /* 1 when a pair starts at text[i] (i < len), with its glyph index in *index. */
 int tg_gui_emoji_pair_at(const char *text, unsigned long len, unsigned long i,
                          unsigned long *index);
@@ -965,6 +971,24 @@ typedef struct tg_gui_state {
     int emoji_keyed;
     int emoji_recent_count;
     unsigned short emoji_recent[12];
+    /* The sticker panel (see tg_gui_sticker_open), where the emoji panel
+       sits, the two never open together. sticker_tab 0 = favourite and
+       recent stickers, k = the account's set k - 1, of sticker_tabs;
+       sticker_count cells, the set sticker_total long (more when the page
+       was cut); sticker_top the first row in view; sticker_note what the
+       band says instead of the grid while it is being read or could not
+       be (empty = the grid). Filled by the window from the session. */
+    int sticker_active;
+    int sticker_tab;
+    int sticker_tabs;
+    int sticker_count;
+    unsigned long sticker_total;
+    int sticker_sel;
+    int sticker_keyed;
+    int sticker_top;
+    char sticker_title[TG_GUI_NAME_MAX];
+    char sticker_note[TG_GUI_NAME_MAX];
+    char sticker_label[TG_GUI_STICKER_CELLS_MAX][TG_GUI_STICKER_LABEL_MAX];
     int mention_start;
     char mention_items[TG_GUI_MENTION_MAX][TG_GUI_MENTION_LEN];
 
@@ -1025,6 +1049,20 @@ int tg_gui_emoji_pick(tg_gui_state *state);
 /* Cell under (x, y) in the panel's own coordinates, or -1. */
 int tg_gui_emoji_cell_at(const tg_gui_state *state, int width, int lh,
                          int x, int y);
+/* The sticker panel: open and close it (opening closes the emoji panel),
+   move the highlight (the first arrow only shows it, as in the emoji
+   panel; the rows in view follow it), scroll by rows (the wheel), and the
+   cell, or a band arrow (TG_GUI_HIT_STICKER_PREV / _NEXT), under (x, y) as
+   last painted: TG_GUI_HIT_STICKER_BASE + cell, or -1. set_label fills
+   cell k from the sticker's emoji in UTF-8. */
+void tg_gui_sticker_open(tg_gui_state *state);
+void tg_gui_sticker_close(tg_gui_state *state);
+void tg_gui_sticker_move(tg_gui_state *state, int dx, int dy);
+void tg_gui_sticker_scroll(tg_gui_state *state, int rows);
+int tg_gui_sticker_hit(const tg_gui_state *state, int x, int y);
+void tg_gui_sticker_set_label(tg_gui_state *state, int k,
+                              const char *alt_utf8);
+extern int tg_gui_sticker_geom_y; /* panel top as last painted */
 void tg_gui_emoji_recent_load(tg_gui_state *state);
 void tg_gui_emoji_recent_save(const tg_gui_state *state);
 extern int tg_gui_emoji_geom_y; /* panel top as last painted (tests, hit checks) */
@@ -1082,6 +1120,11 @@ int tg_gui_input_layout_height(const tg_gui_state *state,
 /* Emoji picker cells: TG_GUI_HIT_EMOJI_BASE + cell. Positive on purpose: the
    message and photo ranges are negative and their dispatch tests "<=". */
 #define TG_GUI_HIT_EMOJI_BASE 1000
+/* The sticker panel: its band's arrows (the previous and the next tab)
+   and its cells, TG_GUI_HIT_STICKER_BASE + cell; above every emoji cell. */
+#define TG_GUI_HIT_STICKER_PREV 4998
+#define TG_GUI_HIT_STICKER_NEXT 4999
+#define TG_GUI_HIT_STICKER_BASE 5000
 /* Transcript message pick: message i -> (TG_GUI_HIT_MESSAGE_BASE - i). */
 #define TG_GUI_HIT_MESSAGE_BASE (-100)
 /* Photo pick: message i -> (TG_GUI_HIT_PHOTO_BASE - i). */
