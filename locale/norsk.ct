@@ -3298,6 +3298,12 @@ Velg
 MSG_W_MENU_CALLS
 Samtaler
 ; Calls
+MSG_W_E_RANK_SS
+ga %s tittelen \"%s\"
+; gave %s the title \"%s\"
+MSG_W_E_RANK_OFF_S
+fjernet tittelen fra %s
+; took the title from %s
 MSG_G_CHOOSE_DESTINATION
 Velg mottaker...
 ; Choose destination...

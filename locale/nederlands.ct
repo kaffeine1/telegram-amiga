@@ -3301,6 +3301,12 @@ Kiezen
 MSG_W_MENU_CALLS
 Gesprekken
 ; Calls
+MSG_W_E_RANK_SS
+gaf %s de titel \"%s\"
+; gave %s the title \"%s\"
+MSG_W_E_RANK_OFF_S
+nam de titel van %s af
+; took the title from %s
 MSG_G_CHOOSE_DESTINATION
 Kies bestemming...
 ; Choose destination...

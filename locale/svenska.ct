@@ -3298,6 +3298,12 @@ Välj
 MSG_W_MENU_CALLS
 Samtal
 ; Calls
+MSG_W_E_RANK_SS
+gav %s titeln \"%s\"
+; gave %s the title \"%s\"
+MSG_W_E_RANK_OFF_S
+tog bort titeln från %s
+; took the title from %s
 MSG_G_CHOOSE_DESTINATION
 Välj mottagare...
 ; Choose destination...

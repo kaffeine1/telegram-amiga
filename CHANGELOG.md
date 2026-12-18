@@ -12,6 +12,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 - Service lines for what layer 236 reports: the group's ownership
   handed to someone, or about to be; a bot invited; joining a group
   through its community; a suggested birthday. In every catalog.
+- The admin log reads a member's title given or taken ("gave Ann the
+  title "Chief""), and a colour picked from a gift, which ended the
+  page before. In every catalog.
 
 ### Changed
 - Amigram speaks layer 236 of the Telegram API instead of 214. Every

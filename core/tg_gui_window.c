@@ -17806,6 +17806,14 @@ static void tg_gui_log_what(char *out, unsigned long size,
     case 0x183040d3UL: plain = TG_STR(MSG_W_E_JOINED); break;
     case 0xf89777f2UL: plain = TG_STR(MSG_W_E_LEFT); break;
     case 0xe31c34d8UL: with = TG_STR(MSG_W_E_ADDED_S); arg = whom; break;
+    case 0x5806b4ecUL: /* EditRank: the member's title, given or taken */
+        if (text[0] != '\0') {
+            tg_locale_format(out, size, TG_STR(MSG_W_E_RANK_SS), whom, text);
+            return;
+        }
+        with = TG_STR(MSG_W_E_RANK_OFF_S);
+        arg = whom;
+        break;
     case 0xe6d83d7eUL: /* ToggleBan: by the roles before and after */
         arg = whom;
         with = e->after == TG_MTPROTO_ROLE_REMOVED

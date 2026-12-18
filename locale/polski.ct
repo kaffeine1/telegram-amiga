@@ -3299,6 +3299,12 @@ Wybierz
 MSG_W_MENU_CALLS
 Połączenia
 ; Calls
+MSG_W_E_RANK_SS
+nadał(a) użytkownikowi %s tytuł \"%s\"
+; gave %s the title \"%s\"
+MSG_W_E_RANK_OFF_S
+odebrał(a) tytuł użytkownikowi %s
+; took the title from %s
 MSG_G_CHOOSE_DESTINATION
 Wybierz odbiorcę...
 ; Choose destination...

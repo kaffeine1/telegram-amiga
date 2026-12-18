@@ -3298,6 +3298,12 @@ Escolher
 MSG_W_MENU_CALLS
 Chamadas
 ; Calls
+MSG_W_E_RANK_SS
+deu a %s o título \"%s\"
+; gave %s the title \"%s\"
+MSG_W_E_RANK_OFF_S
+tirou o título a %s
+; took the title from %s
 MSG_G_CHOOSE_DESTINATION
 Escolher destino...
 ; Choose destination...

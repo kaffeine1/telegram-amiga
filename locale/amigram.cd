@@ -2289,6 +2289,10 @@ MSG_W_CHOOSE (1295//)
 Choose
 MSG_W_MENU_CALLS (1296//)
 Calls
+MSG_W_E_RANK_SS (1297//)
+gave %s the title \"%s\"
+MSG_W_E_RANK_OFF_S (1298//)
+took the title from %s
 ; --- painted texts (1300-1599) ---------------------------------------------
 MSG_G_CHOOSE_DESTINATION (1300//)
 Choose destination...

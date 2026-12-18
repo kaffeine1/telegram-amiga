@@ -3302,6 +3302,12 @@ Wählen
 MSG_W_MENU_CALLS
 Anrufe
 ; Calls
+MSG_W_E_RANK_SS
+hat %s den Titel \"%s\" gegeben
+; gave %s the title \"%s\"
+MSG_W_E_RANK_OFF_S
+hat %s den Titel entzogen
+; took the title from %s
 MSG_G_CHOOSE_DESTINATION
 Ziel wählen...
 ; Choose destination...

@@ -2133,6 +2133,10 @@
 #define MSG_W_CHOOSE_STR "Choose"
 #define MSG_W_MENU_CALLS 1296
 #define MSG_W_MENU_CALLS_STR "Calls"
+#define MSG_W_E_RANK_SS 1297
+#define MSG_W_E_RANK_SS_STR "gave %s the title \"%s\""
+#define MSG_W_E_RANK_OFF_S 1298
+#define MSG_W_E_RANK_OFF_S_STR "took the title from %s"
 #define MSG_G_CHOOSE_DESTINATION 1300
 #define MSG_G_CHOOSE_DESTINATION_STR "Choose destination..."
 #define MSG_G_FIND_IN_THIS_CHAT 1301

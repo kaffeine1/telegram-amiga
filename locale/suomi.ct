@@ -3299,6 +3299,12 @@ Valitse
 MSG_W_MENU_CALLS
 Puhelut
 ; Calls
+MSG_W_E_RANK_SS
+antoi käyttäjälle %s tittelin \"%s\"
+; gave %s the title \"%s\"
+MSG_W_E_RANK_OFF_S
+poisti käyttäjän %s tittelin
+; took the title from %s
 MSG_G_CHOOSE_DESTINATION
 Valitse kohde...
 ; Choose destination...

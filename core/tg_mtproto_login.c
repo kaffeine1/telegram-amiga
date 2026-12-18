@@ -17496,15 +17496,57 @@ static tg_mtproto_tl_status tg_admin_member(tg_mtproto_tl_reader *r,
     return TG_MTPROTO_TL_OK;
 }
 
-/* PeerColor: peerColor#b54b5acf flags color:.0?int bg_emoji:.1?long */
+/* PeerColor: peerColor#b54b5acf flags color:.0?int bg_emoji:.1?long;
+   peerColorCollectible#b9c0639a flags collectible_id gift_emoji_id
+   background_emoji_id:long accent_color:int colors:Vector<int>
+   dark_accent_color:.0?int dark_colors:.1?Vector<int> (a colour from a
+   gift); inputPeerColorCollectible#b8ea86a9 collectible_id:long */
+static tg_mtproto_tl_status tg_admin_skip_ints(tg_mtproto_tl_reader *r)
+{
+    unsigned long count;
+    unsigned long i;
+    unsigned long v;
+
+    if (tg_read_vector_count(r, &count) != TG_MTPROTO_TL_OK ||
+        count > 64UL) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    for (i = 0UL; i < count; ++i) {
+        if (tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
 static tg_mtproto_tl_status tg_admin_skip_color(tg_mtproto_tl_reader *r)
 {
     unsigned long ctor;
     unsigned long flags;
     unsigned long v;
 
-    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
-        ctor != 0xb54b5acfUL ||
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (ctor == 0xb8ea86a9UL) {
+        return tg_mtproto_tl_read_u64(r, &v, &v);
+    }
+    if (ctor == 0xb9c0639aUL) {
+        if (tg_mtproto_tl_read_u32(r, &flags) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u64(r, &v, &v) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u64(r, &v, &v) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u64(r, &v, &v) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK ||
+            tg_admin_skip_ints(r) != TG_MTPROTO_TL_OK ||
+            ((flags & 1UL) != 0UL &&
+             tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) ||
+            ((flags & 2UL) != 0UL &&
+             tg_admin_skip_ints(r) != TG_MTPROTO_TL_OK)) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        return TG_MTPROTO_TL_OK;
+    }
+    if (ctor != 0xb54b5acfUL ||
         tg_mtproto_tl_read_u32(r, &flags) != TG_MTPROTO_TL_OK ||
         ((flags & 1UL) != 0UL &&
          tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) ||
@@ -17792,6 +17834,14 @@ static int tg_admin_action(tg_mtproto_tl_reader *r, unsigned long a,
         break;
     case 0xe31c34d8UL: /* ParticipantInvite participant */
         ok = tg_admin_member(r, e, &role) == TG_MTPROTO_TL_OK;
+        break;
+    case 0x5806b4ecUL: /* ParticipantEditRank user_id prev_rank new_rank:
+                          the member's title, the new one kept */
+        ok = tg_mtproto_tl_read_u64(r, &e->target_hi, &e->target_lo) ==
+                 TG_MTPROTO_TL_OK &&
+             tg_skip_string(r) == TG_MTPROTO_TL_OK &&
+             tg_read_string_copy(r, e->text, sizeof(e->text)) ==
+                 TG_MTPROTO_TL_OK;
         break;
     case 0xe6d83d7eUL: /* ParticipantToggleBan prev new */
     case 0xd5676710UL: /* ParticipantToggleAdmin prev new */
@@ -25169,6 +25219,35 @@ static int tg_members_self_test(void)
                  log.names[1].id_lo == 42UL &&
                  tg_mtproto_parse_admin_log(0x12345678UL, buf, w.length,
                                             &log) == 0;
+            /* 1.0: a member's title given, then a colour changed from
+               the plain kind to one from a gift (dark colours too), then
+               a title taken away: none of them ends the page */
+            tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+            W32(TG_VECTOR_CONSTRUCTOR); W32(3UL);
+            W32(0x1fad68cdUL); W64(0UL, 200UL); W32(2000UL); W64(0UL, 41UL);
+            W32(0x5806b4ecUL); W64(0UL, 42UL); WSTR(""); WSTR("Chief");
+            W32(0x1fad68cdUL); W64(0UL, 199UL); W32(1999UL); W64(0UL, 41UL);
+            W32(0x5796e780UL);
+            W32(0xb54b5acfUL); W32(1UL); W32(5UL);
+            W32(0xb9c0639aUL); W32(3UL); W64(0UL, 1UL); W64(0UL, 2UL);
+            W64(0UL, 3UL); W32(0x112233UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(2UL); W32(1UL); W32(2UL);
+            W32(0x445566UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(1UL); W32(3UL);
+            W32(0x1fad68cdUL); W64(0UL, 198UL); W32(1998UL); W64(0UL, 41UL);
+            W32(0x5806b4ecUL); W64(0UL, 42UL); WSTR("Chief"); WSTR("");
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            ok = ok &&
+                 tg_mtproto_parse_admin_log(0xed8af74dUL, buf, w.length,
+                                            &log) == 1 &&
+                 log.count == 3 && !log.partial &&
+                 log.events[0].action == 0x5806b4ecUL &&
+                 log.events[0].target_lo == 42UL &&
+                 strcmp(log.events[0].text, "Chief") == 0 &&
+                 log.events[1].action == 0x5796e780UL &&
+                 log.events[2].text[0] == '\0' &&
+                 log.events[2].target_lo == 42UL;
         }
         /* 0.9 step 7: a supergroup made, a person added to a supergroup
            and to a basic group, and the answer read from its end */

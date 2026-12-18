@@ -3298,6 +3298,12 @@ Vælg
 MSG_W_MENU_CALLS
 Opkald
 ; Calls
+MSG_W_E_RANK_SS
+gav %s titlen \"%s\"
+; gave %s the title \"%s\"
+MSG_W_E_RANK_OFF_S
+fjernede titlen fra %s
+; took the title from %s
 MSG_G_CHOOSE_DESTINATION
 Vælg modtager...
 ; Choose destination...
