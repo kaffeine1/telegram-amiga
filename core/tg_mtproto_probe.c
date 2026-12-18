@@ -211,6 +211,12 @@ static const char *tg_tui_text(const char *latin1)
 #define TG_MTPROTO_CHECK_PASSWORD_INVALID 6
 /* auth.recoverPassword: the email code was wrong or has expired. */
 #define TG_MTPROTO_RECOVERY_CODE_INVALID 9
+/* auth.signIn: the code is right and the number has no account; the terms
+   to accept are in tg_mtproto_sign_up_terms_now. auth.signUp: Telegram
+   refused the first or the last name. */
+#define TG_MTPROTO_SIGN_IN_SIGN_UP 11
+#define TG_MTPROTO_SIGN_UP_BAD_NAME 12
+static tg_mtproto_sign_up_terms tg_mtproto_sign_up_terms_now;
 /* auth.exportLoginToken / auth.importLoginToken outcomes
    (tg_mtproto_auth_qr_step): signed in, a token to show, or the datacenter
    to import the token on. TG_MTPROTO_SIGN_IN_PASSWORD_NEEDED comes from it
@@ -7535,9 +7541,18 @@ int tg_mtproto_auth_sign_in(const char *host,
     }
     if (result.result_constructor ==
             0x44747e9aUL) {
+        /* the code was right and no account stands behind the number: the
+           terms come with the answer, for the step that creates one */
+        if (tg_mtproto_parse_sign_up_terms(
+                result.result_body, result.result_body_length,
+                &tg_mtproto_sign_up_terms_now) != TG_MTPROTO_TL_OK) {
+            memset(&tg_mtproto_sign_up_terms_now, 0,
+                   sizeof(tg_mtproto_sign_up_terms_now));
+        }
+        strcpy(tg_mtproto_query_fail, "SIGN_UP_REQUIRED");
         fprintf(stream, "%s: signup-required; run --mtproto-auth-sign-up\n",
                 label);
-        return 2;
+        return TG_MTPROTO_SIGN_IN_SIGN_UP;
     }
     tg_mtproto_future_token_note(result.result_body,
                                  result.result_body_length);
@@ -7935,6 +7950,38 @@ int tg_mtproto_auth_resend_code_file(const char *host,
                                        dc_id_text, stream);
 }
 
+/* help.acceptTermsOfService on the key in auth_file, once the account
+   exists: the official apps send it right after auth.signUp. 0 = taken. */
+static int tg_mtproto_accept_terms(const char *host,
+                                   const char *port,
+                                   const char *api_id_text,
+                                   const char *auth_file,
+                                   const char *dc_id_text,
+                                   const char *terms_id,
+                                   FILE *stream)
+{
+    unsigned char query[TG_MTPROTO_TERMS_ID_MAX + 16];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    static const char label[] = "mtproto help.acceptTermsOfService";
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_help_accept_terms(&writer, terms_id) !=
+        TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    if (tg_mtproto_send_saved_query(host, port, api_id_text, auth_file,
+                                    dc_id_text, query, writer.length,
+                                    &result, stream, label) != 0) {
+        return 2;
+    }
+    if (result.result_constructor != 0x997275b5UL) { /* boolTrue */
+        (void)tg_mtproto_print_rpc_error(label, &result, stream);
+        return 2;
+    }
+    return 0;
+}
+
 int tg_mtproto_auth_sign_up(const char *host,
                             const char *port,
                             const char *api_id_text,
@@ -8021,8 +8068,9 @@ int tg_mtproto_auth_sign_up(const char *host,
         return 2;
     }
 
-    if (tg_mtproto_send_encrypted_query(&context, wrapped_query, writer.length,
-                                        &result, stream, label) != 0) {
+    if (tg_mtproto_send_encrypted_query_login(&context, wrapped_query,
+                                              writer.length, &result, stream,
+                                              label) != 0) {
         tg_mtproto_close_auth_context(&context);
         return 2;
     }
@@ -8037,8 +8085,27 @@ int tg_mtproto_auth_sign_up(const char *host,
     }
 
     if (result.result_constructor == TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
+        char up_error[64];
+        long up_error_code;
+
         if (!tg_mtproto_print_rpc_error(label, &result, stream)) {
             fprintf(stream, "%s: rpc-error-parse-failed\n", label);
+        }
+        if (tg_mtproto_parse_rpc_error(result.result_body - 4U,
+                                       result.result_body_length + 4U,
+                                       &up_error_code, up_error,
+                                       sizeof(up_error)) ==
+            TG_MTPROTO_TL_OK) {
+            sprintf(tg_mtproto_query_fail, "%.63s", up_error);
+            if (strcmp(up_error, "FIRSTNAME_INVALID") == 0 ||
+                strcmp(up_error, "LASTNAME_INVALID") == 0) {
+                return TG_MTPROTO_SIGN_UP_BAD_NAME;
+            }
+            if (strcmp(up_error, "PHONE_CODE_INVALID") == 0 ||
+                strcmp(up_error, "PHONE_CODE_EMPTY") == 0 ||
+                strcmp(up_error, "PHONE_CODE_EXPIRED") == 0) {
+                return TG_MTPROTO_SIGN_IN_CODE_INVALID;
+            }
         }
         return 2;
     }
@@ -8058,9 +8125,41 @@ int tg_mtproto_auth_sign_up(const char *host,
     tg_mtproto_future_token_note(result.result_body,
                                  result.result_body_length);
 
+#ifdef TG_MTPROTO_DIAG
     fprintf(stream, "%s: signed up\n", label);
     fprintf(stream, "%s: auth state updated\n", label);
+#endif
     return 0;
+}
+
+/* The account made with the names (UTF-8) on the key that signed in with
+   the code, then the terms that came with "no account" accepted, as the
+   official apps do. A refusal of the terms does not undo the account: it
+   only goes to the log. 0 = the account exists and the key is in it. */
+static int tg_mtproto_sign_up_and_accept(const char *host,
+                                         const char *port,
+                                         const char *api_id_text,
+                                         const char *auth_file,
+                                         const char *phone_number,
+                                         const char *code_hash_file,
+                                         const char *first_name,
+                                         const char *last_name,
+                                         const char *dc_id_text,
+                                         FILE *stream)
+{
+    int rc = tg_mtproto_auth_sign_up(host, port, api_id_text, auth_file,
+                                     phone_number, code_hash_file,
+                                     first_name, last_name, dc_id_text,
+                                     stream);
+
+    if (rc == 0 && tg_mtproto_sign_up_terms_now.has_terms &&
+        tg_mtproto_accept_terms(host, port, api_id_text, auth_file,
+                                dc_id_text, tg_mtproto_sign_up_terms_now.id,
+                                stream) != 0) {
+        fputs("mtproto help.acceptTermsOfService: not taken (the account "
+              "works)\n", stream);
+    }
+    return rc;
 }
 
 int tg_mtproto_auth_get_config(const char *host,
@@ -8941,6 +9040,139 @@ static int tg_mtproto_login_qr_console(const char *host,
     return rc == 1 ? 1 : 2;
 }
 
+/* Text from Telegram (UTF-8) for the console: as it is on a UTF-8 one,
+   letters outside Latin-1 as '?' on an Amiga console. */
+static void tg_mtproto_console_utf8(const char *utf8, char *out,
+                                    unsigned long size)
+{
+    unsigned long n = 0UL;
+    const unsigned char *p = (const unsigned char *)utf8;
+
+    if (out == 0 || size == 0UL) {
+        return;
+    }
+#if TG_MTPROTO_DISPLAY_LATIN1
+    if (tg_console_ui_charset() == TG_UI_CHARSET_LATIN1) {
+        while (*p != 0U && n + 1UL < size) {
+            unsigned long cp = *p++;
+            int more = 0;
+
+            if (cp >= 0xF0UL) {
+                cp &= 0x07UL;
+                more = 3;
+            } else if (cp >= 0xE0UL) {
+                cp &= 0x0FUL;
+                more = 2;
+            } else if (cp >= 0xC0UL) {
+                cp &= 0x1FUL;
+                more = 1;
+            } else if (cp >= 0x80UL) {
+                cp = (unsigned long)'?'; /* a stray continuation byte */
+            }
+            while (more-- > 0 && (*p & 0xC0U) == 0x80U) {
+                cp = (cp << 6) | (unsigned long)(*p++ & 0x3FU);
+            }
+            out[n++] = cp < 256UL ? (char)cp : '?';
+        }
+        out[n] = '\0';
+        return;
+    }
+#endif
+    while (*p != 0U && n + 1UL < size) {
+        out[n++] = (char)*p++;
+    }
+    out[n] = '\0';
+}
+
+/* After a right code for a number with no account: the terms Telegram
+   sent, the answer to them, the names, then auth.signUp. 0 = the account
+   exists and this key is signed in to it; 2 = given up or failed. */
+static int tg_mtproto_console_sign_up(const char *host,
+                                      const char *port,
+                                      const char *api_id,
+                                      const char *auth_file,
+                                      const char *phone,
+                                      const char *code_hash_file,
+                                      const char *dc_id_text,
+                                      FILE *stream,
+                                      const char *label)
+{
+    static char shown[TG_MTPROTO_TERMS_TEXT_MAX];
+    static char first[160];
+    static char last[160];
+    static char first8[320];
+    static char last8[320];
+    char answer[16];
+    int rc;
+
+    fputs(TG_TSTR(MSG_T_NO_ACCOUNT_YET), stream);
+    if (tg_mtproto_sign_up_terms_now.has_terms) {
+        fputs(TG_TSTR(MSG_T_TERMS_FOLLOW), stream);
+        tg_mtproto_console_utf8(tg_mtproto_sign_up_terms_now.text, shown,
+                                sizeof(shown));
+        fprintf(stream, "\n%s\n\n", shown);
+        if (tg_mtproto_sign_up_terms_now.min_age > 0L) {
+            char age[128];
+
+            tg_locale_format(age, sizeof(age), TG_STR(MSG_G_MIN_AGE_LU),
+                             (unsigned long)
+                                 tg_mtproto_sign_up_terms_now.min_age);
+            fprintf(stream, "%s\n\n", tg_tui_text(age));
+        }
+    }
+    if (tg_mtproto_prompt_line(tg_mtproto_sign_up_terms_now.has_terms
+                                   ? TG_TSTR(MSG_T_ACCEPT_TERMS)
+                                   : TG_TSTR(MSG_T_CREATE_ACCOUNT),
+                               answer, sizeof(answer), 0, stream,
+                               label) != 0 ||
+        /* "yes" written out, as /logout yes and /update yes */
+        !((answer[0] == 'y' || answer[0] == 'Y') &&
+          (answer[1] == 'e' || answer[1] == 'E') &&
+          (answer[2] == 's' || answer[2] == 'S') && answer[3] == '\0')) {
+        fputs(TG_TSTR(MSG_T_NO_ACCOUNT_CREATED), stream);
+        return 2;
+    }
+    for (;;) {
+        if (tg_mtproto_prompt_line(TG_TSTR(MSG_T_FIRST_NAME), first,
+                                   sizeof(first), 0, stream, label) != 0 ||
+            first[0] == '\0') {
+            fputs(TG_TSTR(MSG_T_NO_ACCOUNT_CREATED), stream);
+            return 2;
+        }
+        if (tg_mtproto_prompt_line(TG_TSTR(MSG_T_LAST_NAME), last,
+                                   sizeof(last), 0, stream, label) != 0) {
+            fputs(TG_TSTR(MSG_T_NO_ACCOUNT_CREATED), stream);
+            return 2;
+        }
+        strcpy(first8, first);
+        strcpy(last8, last);
+#if TG_MTPROTO_DISPLAY_LATIN1
+        if (tg_console_ui_charset() == TG_UI_CHARSET_LATIN1) {
+            (void)tg_mtproto_latin1_to_utf8(first, first8, sizeof(first8));
+            (void)tg_mtproto_latin1_to_utf8(last, last8, sizeof(last8));
+        }
+#endif
+        fputs(TG_TSTR(MSG_T_CREATING_ACCOUNT), stream);
+        fflush(stream);
+        tg_mtproto_query_fail[0] = '\0';
+        rc = tg_mtproto_sign_up_and_accept(host, port, api_id, auth_file,
+                                           phone, code_hash_file, first8,
+                                           last8, dc_id_text, stream);
+        if (rc == 0) {
+            memset(&tg_mtproto_sign_up_terms_now, 0,
+                   sizeof(tg_mtproto_sign_up_terms_now));
+            fputs(TG_TSTR(MSG_T_ACCOUNT_CREATED), stream);
+            return 0;
+        }
+        if (rc != TG_MTPROTO_SIGN_UP_BAD_NAME) {
+            tg_mtproto_print_login_failure(stream);
+            fputs(TG_TSTR(MSG_T_NO_ACCOUNT_CREATED), stream);
+            return 2;
+        }
+        fputs(TG_TSTR(MSG_T_NAME_REFUSED), stream);
+    }
+}
+
 int tg_mtproto_auth_login_wizard_file(const char *host,
                                       const char *port,
                                       const char *dc_id_text,
@@ -9184,6 +9416,17 @@ int tg_mtproto_auth_login_wizard_file(const char *host,
             fputs(TG_TSTR(MSG_T_TELEGRAM_LOGIN_CODE_RECEIVED), stream);
         } else if (rc == TG_MTPROTO_SIGN_IN_CODE_INVALID) {
             fputs(TG_TSTR(MSG_T_THAT_CODE_WAS_NOT_ACCEPTED_CHECK), stream);
+        }
+    }
+    if (rc == TG_MTPROTO_SIGN_IN_SIGN_UP) {
+        /* a right code, and no account behind the number: one can be
+           made here, as in the official apps */
+        rc = tg_mtproto_console_sign_up(current_host, port, api_id,
+                                        auth_file, phone, code_hash_file,
+                                        current_dc_id_text, stream, label);
+        if (rc != 0) {
+            tg_mtproto_secure_zero(phone, sizeof(phone));
+            return 2;
         }
     }
 password_step:
@@ -47990,6 +48233,12 @@ static void tg_mtproto_login_failure_text(const char *raw, char *line,
          TG_LG(MSG_ST_LG_NO_ACCOUNT, MSG_S_LGH_CREATE_ON_PHONE)},
         {"PHONE_NUMBER_APP_SIGNUP_FORBIDDEN",
          TG_LG(MSG_ST_LG_NO_ACCOUNT, MSG_S_LGH_CREATE_ON_PHONE)},
+        {"FIRSTNAME_INVALID",
+         TG_LG(MSG_ST_LG_NAME_REFUSED, MSG_S_LGH_NAME_LETTERS)},
+        {"LASTNAME_INVALID",
+         TG_LG(MSG_ST_LG_NAME_REFUSED, MSG_S_LGH_NAME_LETTERS)},
+        {"PHONE_NUMBER_OCCUPIED",
+         TG_LG(MSG_ST_LG_NUMBER_TAKEN, MSG_S_LGH_SIGN_IN_AGAIN)},
         {"PASSWORD_HASH_INVALID",
          TG_LG(MSG_ST_LG_WRONG_PASSWORD, MSG_S_LGH_TWO_STEP)},
         {"AUTH_RESTART",
@@ -58183,6 +58432,14 @@ int tg_gui_session_login_send_code(const char *phone, FILE *stream)
         return TG_GUI_LOGIN_ERROR;
     }
     tg_gui_login_step_begin();
+#if defined(TG_LOGIN_SIGNUP_DRILL)
+    /* a build for looking at the new-account screens without a number
+       that has no account: no network, any number takes any code */
+    tg_gui_login_copy(tg_gui_session_state.login.phone,
+                      sizeof(tg_gui_session_state.login.phone), phone);
+    tg_gui_log("login: drill, no code sent");
+    return TG_GUI_LOGIN_OK;
+#endif
     if (tg_mtproto_load_api_credentials(tg_gui_session_state.login.api_file,
                                         api_id, sizeof(api_id), api_hash,
                                         sizeof(api_hash), stream, label) != 0) {
@@ -58412,6 +58669,25 @@ int tg_gui_session_login_sign_in(const char *code, FILE *stream)
         return TG_GUI_LOGIN_ERROR;
     }
     tg_gui_login_step_begin();
+#if defined(TG_LOGIN_SIGNUP_DRILL)
+    memset(&tg_mtproto_sign_up_terms_now, 0,
+           sizeof(tg_mtproto_sign_up_terms_now));
+    if (code[0] != '0') { /* a code starting with 0: no terms sent */
+        tg_mtproto_sign_up_terms_now.has_terms = 1;
+        strcpy(tg_mtproto_sign_up_terms_now.id, "{\"drill\":1}");
+        strcpy(tg_mtproto_sign_up_terms_now.text,
+               "Drill text standing in for Telegram's terms, about as long "
+               "as theirs. Signing up means you agree not to:\n\n"
+               "- send spam or scam people with the service;\n"
+               "- promote violence in public bots, groups or channels;\n"
+               "- post illegal content in public bots, groups or "
+               "channels.\n\nThe terms may be updated later (caf\xc3\xa9, "
+               "\xe2\x82\xac 100%).");
+        tg_mtproto_sign_up_terms_now.min_age = code[0] == '1' ? 16L : 0L;
+    }
+    tg_gui_log("login: drill, no account");
+    return TG_GUI_LOGIN_SIGN_UP;
+#endif
     prev_timeout = tg_net_connect_timeout_seconds();
     tg_net_set_connect_timeout_seconds(45UL);
     /* Quiet stream + pacing, as in send_code: no raw CON: output on MorphOS. */
@@ -58424,7 +58700,8 @@ int tg_gui_session_login_sign_in(const char *code, FILE *stream)
                                  tg_gui_session_state.login.code_hash_file, code,
                                  tg_gui_session_state.login.dc_id_text, quiet);
     tg_gui_log("login: sign_in done");
-    if (rc != 0 && rc != TG_MTPROTO_SIGN_IN_PASSWORD_NEEDED) {
+    if (rc != 0 && rc != TG_MTPROTO_SIGN_IN_PASSWORD_NEEDED &&
+        rc != TG_MTPROTO_SIGN_IN_SIGN_UP) {
         tg_gui_login_step_failed(quiet, stream);
     }
     tg_mtproto_close_quiet_stream(quiet, stream);
@@ -58432,12 +58709,111 @@ int tg_gui_session_login_sign_in(const char *code, FILE *stream)
     if (rc == 0) {
         return TG_GUI_LOGIN_OK;
     }
+    if (rc == TG_MTPROTO_SIGN_IN_SIGN_UP) {
+        tg_gui_log(tg_mtproto_sign_up_terms_now.has_terms
+                       ? "login: no account yet, terms to accept"
+                       : "login: no account yet");
+        return TG_GUI_LOGIN_SIGN_UP;
+    }
     if (rc == TG_MTPROTO_SIGN_IN_PASSWORD_NEEDED) {
         return TG_GUI_LOGIN_NEED_2FA;
     }
     if (rc == TG_MTPROTO_SIGN_IN_CODE_INVALID) {
         /* An expired code is no typing error: retyping it cannot work, a new
            code has to be asked for. */
+        return strcmp(tg_mtproto_query_fail, "PHONE_CODE_EXPIRED") == 0
+                   ? TG_GUI_LOGIN_CODE_EXPIRED
+                   : TG_GUI_LOGIN_BAD_CODE;
+    }
+    return TG_GUI_LOGIN_ERROR;
+}
+
+const char *tg_gui_session_login_terms(void)
+{
+    return tg_mtproto_sign_up_terms_now.has_terms
+               ? tg_mtproto_sign_up_terms_now.text
+               : "";
+}
+
+long tg_gui_session_login_terms_min_age(void)
+{
+    return tg_mtproto_sign_up_terms_now.has_terms
+               ? tg_mtproto_sign_up_terms_now.min_age
+               : 0L;
+}
+
+int tg_gui_session_login_sign_up(const char *first_name,
+                                 const char *last_name, FILE *stream)
+{
+    static char first8[160];
+    static char last8[160];
+    unsigned long prev_timeout;
+    FILE *quiet;
+    int rc;
+
+    if (!tg_gui_session_state.login.active || first_name == 0 ||
+        first_name[0] == '\0' || stream == 0) {
+        return TG_GUI_LOGIN_ERROR;
+    }
+    tg_gui_login_step_begin();
+    if (last_name == 0) {
+        last_name = "";
+    }
+    /* Latin-1 from the window, UTF-8 for Telegram */
+    tg_gui_login_copy(first8, sizeof(first8), first_name);
+    tg_gui_login_copy(last8, sizeof(last8), last_name);
+#if TG_MTPROTO_DISPLAY_LATIN1
+    (void)tg_mtproto_latin1_to_utf8(first_name, first8, sizeof(first8));
+    (void)tg_mtproto_latin1_to_utf8(last_name, last8, sizeof(last8));
+#endif
+#if defined(TG_LOGIN_SIGNUP_DRILL)
+    {
+        char line[200];
+
+        sprintf(line, "login: drill, names [%.60s] [%.60s]", first8,
+                last8);
+        tg_gui_log(line);
+    }
+    strcpy(tg_mtproto_query_fail, strcmp(first_name, "Bad") == 0
+                                      ? "FIRSTNAME_INVALID"
+                                      : "PHONE_NUMBER_OCCUPIED");
+    tg_mtproto_login_failure_text(
+        tg_mtproto_query_fail, tg_gui_session_state.login.last_error,
+        sizeof(tg_gui_session_state.login.last_error),
+        tg_gui_session_state.login.last_hint,
+        sizeof(tg_gui_session_state.login.last_hint));
+    return strcmp(first_name, "Bad") == 0 ? TG_GUI_LOGIN_BAD_NAME
+                                          : TG_GUI_LOGIN_CODE_EXPIRED;
+#endif
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(45UL);
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    tg_gui_log("login: sign_up start");
+    rc = tg_mtproto_sign_up_and_accept(
+        tg_gui_session_state.login.host, "443",
+        tg_gui_session_state.login.api_id, tg_gui_session_state.login.key_file,
+        tg_gui_session_state.login.phone,
+        tg_gui_session_state.login.code_hash_file, first8, last8,
+        tg_gui_session_state.login.dc_id_text, quiet);
+    tg_gui_log("login: sign_up done");
+    if (rc != 0) {
+        tg_gui_login_step_failed(quiet, stream);
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    if (rc == 0) {
+        memset(&tg_mtproto_sign_up_terms_now, 0,
+               sizeof(tg_mtproto_sign_up_terms_now));
+        return TG_GUI_LOGIN_OK;
+    }
+    if (rc == TG_MTPROTO_SIGN_UP_BAD_NAME) {
+        return TG_GUI_LOGIN_BAD_NAME;
+    }
+    if (strcmp(tg_mtproto_query_fail, "PHONE_NUMBER_OCCUPIED") == 0) {
+        /* made meanwhile, elsewhere: back to the number, to sign in */
+        return TG_GUI_LOGIN_CODE_EXPIRED;
+    }
+    if (rc == TG_MTPROTO_SIGN_IN_CODE_INVALID) {
         return strcmp(tg_mtproto_query_fail, "PHONE_CODE_EXPIRED") == 0
                    ? TG_GUI_LOGIN_CODE_EXPIRED
                    : TG_GUI_LOGIN_BAD_CODE;

@@ -292,10 +292,17 @@ fruttuosi.
 "
     gui_entry_it="- Amigram: il client a finestra (Intuition/GadTools). Doppio click.
 "
-    account_en="You need a Telegram account. The client cannot create one: make it
-first with the official app on a phone."
-    account_it="Ti serve un account Telegram. Il client non sa crearne uno: fallo
-prima con l'app ufficiale su un telefono."
+    account_en="You need a Telegram account. The official app on a phone is the
+surest way to make one. Amigram can make it too: type a number with
+no account and the code Telegram sends it, accept Telegram's terms
+and give a name. Telegram does not always send that code to clients
+other than its own apps, and it watches new accounts made from them."
+    account_it="Ti serve un account Telegram. Il modo piu' sicuro per farlo e' l'app
+ufficiale su un telefono. Amigram sa crearlo anche lui: scrivi un
+numero senza account e il codice che Telegram gli manda, accetta i
+termini di Telegram e dai un nome. Telegram non sempre manda quel
+codice ai client che non sono le sue app, e tiene d'occhio gli
+account nuovi fatti da questi."
     login_steps_en="2. The window shows a QR code (the text client shows it in a small
    window of its own on the Workbench screen). On your phone open
    Telegram, go to Settings > Devices > Link Desktop Device and point the

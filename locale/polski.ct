@@ -3708,8 +3708,8 @@ MSG_G_INTRO_NOTE
 Klient API Telegrama, część ekosystemu Telegrama
 ; A Telegram API client, part of the Telegram ecosystem
 MSG_G_ACCOUNT_NOTE
-Nie masz konta? Załóż je w oficjalnej aplikacji Telegram
-; No account yet? Create one in the official Telegram app
+Nie masz konta? Wpisz numer, aby je utworzyć
+; No account yet? Type your number to create one
 MSG_G_LOGIN_KEYS
 ENTER potwierdza   ESC kończy
 ; ENTER confirms   ESC quits
@@ -6493,3 +6493,81 @@ Za mało pamięci, by odtworzyć wiadomość głosową
 MSG_ST_VOICE_TOO_LONG
 Wiadomość głosowa za długa, by ją tu odtworzyć
 ; Voice message too long to play here
+MSG_ST_NEW_ACCOUNT_FIRST
+Nowe konto: wpisz swoje imię
+; New account: type your first name
+MSG_ST_NEW_ACCOUNT_LAST
+Teraz nazwisko (może zostać puste)
+; Now the last name (it can stay empty)
+MSG_G_NEW_ACCOUNT_NOTE
+Inni widzą to imię; możesz je potem zmienić
+; Others see this name; you can change it later
+MSG_ST_TYPE_FIRST_NAME
+Najpierw wpisz imię
+; Type a first name first
+MSG_ST_CREATING_ACCOUNT
+Tworzę konto...
+; Creating the account...
+MSG_ST_ACCOUNT_CREATED
+Konto utworzone: otwieram twoje czaty
+; Account created: opening your chats
+MSG_RQ_NEW_ACCOUNT
+Nowe konto
+; New account
+MSG_RQ_NO_ACCOUNT_TERMS
+Żadne konto Telegram nie używa jeszcze tego numeru.\nAby utworzyć je tutaj, zaakceptuj warunki korzystania z Telegrama:\n\n%s
+; No Telegram account uses this number yet.\nTo create one here, accept Telegram's terms of service:\n\n%s
+MSG_RQ_NO_ACCOUNT_CREATE
+Żadne konto Telegram nie używa jeszcze tego numeru.\nUtworzyć je tutaj?
+; No Telegram account uses this number yet.\nCreate one here?
+MSG_RQ_ACCEPT_CANCEL
+Akceptuję|Anuluj
+; Accept|Cancel
+MSG_RQ_CREATE_CANCEL
+Utwórz|Anuluj
+; Create|Cancel
+MSG_ST_LG_NAME_REFUSED
+Telegram nie przyjął tego imienia
+; Telegram did not accept that name
+MSG_S_LGH_NAME_LETTERS
+Użyj liter, najwyżej 64
+; Use letters, at most 64 of them
+MSG_ST_LG_NUMBER_TAKEN
+Ten numer ma już konto
+; This number already has an account
+MSG_S_LGH_SIGN_IN_AGAIN
+Zacznij od nowa i zaloguj się nowym kodem
+; Start again and sign in with a new code
+MSG_G_MIN_AGE_LU
+Akceptując potwierdzasz, że masz co najmniej %lu lat.
+; By accepting you confirm you are at least %lu years old.
+MSG_T_NO_ACCOUNT_YET
+Żadne konto Telegram nie używa jeszcze tego numeru: możesz je tu utworzyć.\n
+; No Telegram account uses this number yet: you can create one here.\n
+MSG_T_TERMS_FOLLOW
+Warunki korzystania z Telegrama:\n
+; Telegram's terms of service:\n
+MSG_T_ACCEPT_TERMS
+Wpisz yes, aby je zaakceptować i utworzyć konto: 
+; Type yes to accept them and create the account: 
+MSG_T_CREATE_ACCOUNT
+Wpisz yes, aby utworzyć konto: 
+; Type yes to create the account: 
+MSG_T_FIRST_NAME
+Imię (puste przerywa): 
+; First name (empty to give up): 
+MSG_T_LAST_NAME
+Nazwisko (może zostać puste): 
+; Last name (it can stay empty): 
+MSG_T_ACCOUNT_CREATED
+Konto utworzone.\n
+; Account created.\n
+MSG_T_NAME_REFUSED
+Telegram nie przyjął tego imienia: spróbuj innego.\n
+; Telegram did not accept that name: try another one.\n
+MSG_T_NO_ACCOUNT_CREATED
+Nie utworzono konta.\n
+; No account created.\n
+MSG_T_CREATING_ACCOUNT
+Tworzę konto...\n
+; Creating the account...\n

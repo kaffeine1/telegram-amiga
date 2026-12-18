@@ -2406,7 +2406,7 @@
 #define MSG_G_INTRO_NOTE 1433
 #define MSG_G_INTRO_NOTE_STR "A Telegram API client, part of the Telegram ecosystem"
 #define MSG_G_ACCOUNT_NOTE 1434
-#define MSG_G_ACCOUNT_NOTE_STR "No account yet? Create one in the official Telegram app"
+#define MSG_G_ACCOUNT_NOTE_STR "No account yet? Type your number to create one"
 #define MSG_G_LOGIN_KEYS 1435
 #define MSG_G_LOGIN_KEYS_STR "ENTER confirms   ESC quits"
 #define MSG_G_NO_CODE_PRESS_S 1436
@@ -4319,8 +4319,60 @@
 #define MSG_ST_VOICE_NO_MEMORY_STR "Not enough memory for the voice message"
 #define MSG_ST_VOICE_TOO_LONG 4158
 #define MSG_ST_VOICE_TOO_LONG_STR "Voice message too long to play here"
+#define MSG_ST_NEW_ACCOUNT_FIRST 4159
+#define MSG_ST_NEW_ACCOUNT_FIRST_STR "New account: type your first name"
+#define MSG_ST_NEW_ACCOUNT_LAST 4160
+#define MSG_ST_NEW_ACCOUNT_LAST_STR "Now the last name (it can stay empty)"
+#define MSG_G_NEW_ACCOUNT_NOTE 4161
+#define MSG_G_NEW_ACCOUNT_NOTE_STR "Others see this name; you can change it later"
+#define MSG_ST_TYPE_FIRST_NAME 4162
+#define MSG_ST_TYPE_FIRST_NAME_STR "Type a first name first"
+#define MSG_ST_CREATING_ACCOUNT 4163
+#define MSG_ST_CREATING_ACCOUNT_STR "Creating the account..."
+#define MSG_ST_ACCOUNT_CREATED 4164
+#define MSG_ST_ACCOUNT_CREATED_STR "Account created: opening your chats"
+#define MSG_RQ_NEW_ACCOUNT 4165
+#define MSG_RQ_NEW_ACCOUNT_STR "New account"
+#define MSG_RQ_NO_ACCOUNT_TERMS 4166
+#define MSG_RQ_NO_ACCOUNT_TERMS_STR "No Telegram account uses this number yet.\nTo create one here, accept Telegram's terms of service:\n\n%s"
+#define MSG_RQ_NO_ACCOUNT_CREATE 4167
+#define MSG_RQ_NO_ACCOUNT_CREATE_STR "No Telegram account uses this number yet.\nCreate one here?"
+#define MSG_RQ_ACCEPT_CANCEL 4168
+#define MSG_RQ_ACCEPT_CANCEL_STR "Accept|Cancel"
+#define MSG_RQ_CREATE_CANCEL 4169
+#define MSG_RQ_CREATE_CANCEL_STR "Create|Cancel"
+#define MSG_ST_LG_NAME_REFUSED 4170
+#define MSG_ST_LG_NAME_REFUSED_STR "Telegram did not accept that name"
+#define MSG_S_LGH_NAME_LETTERS 4171
+#define MSG_S_LGH_NAME_LETTERS_STR "Use letters, at most 64 of them"
+#define MSG_ST_LG_NUMBER_TAKEN 4172
+#define MSG_ST_LG_NUMBER_TAKEN_STR "This number already has an account"
+#define MSG_S_LGH_SIGN_IN_AGAIN 4173
+#define MSG_S_LGH_SIGN_IN_AGAIN_STR "Start again and sign in with a new code"
+#define MSG_G_MIN_AGE_LU 4174
+#define MSG_G_MIN_AGE_LU_STR "By accepting you confirm you are at least %lu years old."
+#define MSG_T_NO_ACCOUNT_YET 4175
+#define MSG_T_NO_ACCOUNT_YET_STR "No Telegram account uses this number yet: you can create one here.\n"
+#define MSG_T_TERMS_FOLLOW 4176
+#define MSG_T_TERMS_FOLLOW_STR "Telegram's terms of service:\n"
+#define MSG_T_ACCEPT_TERMS 4177
+#define MSG_T_ACCEPT_TERMS_STR "Type yes to accept them and create the account: "
+#define MSG_T_CREATE_ACCOUNT 4178
+#define MSG_T_CREATE_ACCOUNT_STR "Type yes to create the account: "
+#define MSG_T_FIRST_NAME 4179
+#define MSG_T_FIRST_NAME_STR "First name (empty to give up): "
+#define MSG_T_LAST_NAME 4180
+#define MSG_T_LAST_NAME_STR "Last name (it can stay empty): "
+#define MSG_T_ACCOUNT_CREATED 4181
+#define MSG_T_ACCOUNT_CREATED_STR "Account created.\n"
+#define MSG_T_NAME_REFUSED 4182
+#define MSG_T_NAME_REFUSED_STR "Telegram did not accept that name: try another one.\n"
+#define MSG_T_NO_ACCOUNT_CREATED 4183
+#define MSG_T_NO_ACCOUNT_CREATED_STR "No account created.\n"
+#define MSG_T_CREATING_ACCOUNT 4184
+#define MSG_T_CREATING_ACCOUNT_STR "Creating the account...\n"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4158
+#define TG_STRINGS_ID_MAX 4184
 
 #endif

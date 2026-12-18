@@ -1304,6 +1304,8 @@ void tg_gui_session_close(void);
 #define TG_GUI_LOGIN_QR_WAIT      7 /* a QR code is on screen -- ask again soon */
 #define TG_GUI_LOGIN_SIGNED_IN    8 /* signed in without a code (a future auth token) */
 #define TG_GUI_LOGIN_NO_RECOVERY  9 /* the account has no recovery email */
+#define TG_GUI_LOGIN_SIGN_UP     10 /* code right, no account: offer one */
+#define TG_GUI_LOGIN_BAD_NAME    11 /* Telegram refused the name */
 
 /* Stores the file paths the login + the eventual session need. Call once before
    entering a login screen (paths must outlive the session). */
@@ -1318,6 +1320,18 @@ int tg_gui_session_login_send_code(const char *phone, FILE *stream);
    activate); TG_GUI_LOGIN_NEED_2FA = ask for the password; TG_GUI_LOGIN_BAD_CODE
    = re-prompt. */
 int tg_gui_session_login_sign_in(const char *code, FILE *stream);
+
+/* After TG_GUI_LOGIN_SIGN_UP: the terms of service Telegram sent with
+   "no account" (UTF-8, "" when it sent none), the age they ask to confirm
+   (0 = none), and auth.signUp with the names typed in the window (Latin-1;
+   the last may be empty), then the terms accepted. TG_GUI_LOGIN_OK =
+   signed in to the new account (call activate); TG_GUI_LOGIN_BAD_NAME =
+   ask the names again; TG_GUI_LOGIN_CODE_EXPIRED = back to the number for
+   a new code (the code expired, or the number got an account meanwhile). */
+const char *tg_gui_session_login_terms(void);
+long tg_gui_session_login_terms_min_age(void);
+int tg_gui_session_login_sign_up(const char *first_name,
+                                 const char *last_name, FILE *stream);
 
 /* Asks Telegram to send the pending code by its next route (auth.resendCode),
    for a code that never arrived inside the app. TG_GUI_LOGIN_OK = sent again

@@ -8756,6 +8756,98 @@ static void tg_gui_window_login_failed(tg_gui_state *state,
 
 static LONG tg_gui_amiga_easyreq_args(struct Window *win,
                                       struct EasyStruct *es);
+static LONG tg_gui_amiga_easyreq_cancel_args(struct Window *win,
+                                             struct EasyStruct *es);
+
+/* Telegram's terms in a requester: lines broken at the last space before
+   `width` letters, so a long paragraph does not make it wider than the
+   screen. */
+static void tg_gui_window_wrap(char *text, unsigned long width)
+{
+    unsigned long col = 0UL;
+    char *space = 0;
+    char *p;
+
+    for (p = text; *p != '\0'; ++p) {
+        if (*p == '\n') {
+            col = 0UL;
+            space = 0;
+            continue;
+        }
+        if (*p == ' ') {
+            space = p;
+        }
+        if (++col > width && space != 0) {
+            *space = '\n';
+            col = (unsigned long)(p - space);
+            space = 0;
+        }
+    }
+}
+
+/* The code was right and no account stands behind the number: Telegram's
+   terms, and the choice of making one here. Accept turns to the name; Cancel
+   goes back to the number. */
+static void tg_gui_window_login_offer_account(tg_gui_state *state,
+                                              tg_gui_backend *backend)
+{
+    static char terms[TG_MTPROTO_TERMS_TEXT_MAX];
+    static char text[TG_MTPROTO_TERMS_TEXT_MAX + 512];
+    const tg_gui_amiga_ctx *actx =
+        (const tg_gui_amiga_ctx *)backend->context;
+    const char *t = tg_gui_session_login_terms();
+    long age = tg_gui_session_login_terms_min_age();
+    struct EasyStruct es;
+    LONG pick;
+
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    es.es_Title = (APTR)TG_STR(MSG_RQ_NEW_ACCOUNT);
+    if (t[0] != '\0') {
+        tg_gui_driver_text_from_utf8(terms, sizeof(terms), t);
+        tg_gui_window_wrap(terms, 64UL);
+        tg_locale_format(text, sizeof(text), TG_STR(MSG_RQ_NO_ACCOUNT_TERMS),
+                         terms);
+        if (age > 0L) {
+            unsigned long n = (unsigned long)strlen(text);
+
+            if (n + 2UL < sizeof(text)) {
+                strcpy(text + n, "\n\n");
+                tg_locale_format(text + n + 2UL, sizeof(text) - n - 2UL,
+                                 TG_STR(MSG_G_MIN_AGE_LU),
+                                 (unsigned long)age);
+            }
+        }
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_ACCEPT_CANCEL);
+    } else {
+        tg_gui_window_copy(text, sizeof(text),
+                           TG_STR(MSG_RQ_NO_ACCOUNT_CREATE));
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_CREATE_CANCEL);
+    }
+    es.es_TextFormat = (APTR)text;
+    pick = tg_gui_amiga_easyreq_cancel_args(actx != 0 ? actx->window : 0,
+                                            &es);
+    state->input[0] = '\0';
+    state->status_hint[0] = '\0';
+    if (pick == 1L) {
+        tg_gui_log("login: new account, names next");
+        state->mode = TG_GUI_MODE_LOGIN_NAME;
+        state->login_first_name[0] = '\0';
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_NEW_ACCOUNT_FIRST));
+        tg_gui_window_copy(state->status_hint, sizeof(state->status_hint),
+                           TG_STR(MSG_G_NEW_ACCOUNT_NOTE));
+    } else {
+        tg_gui_log("login: no account made");
+        state->mode = TG_GUI_MODE_LOGIN_PHONE;
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_LG_NO_ACCOUNT));
+        tg_gui_window_copy(state->status_hint, sizeof(state->status_hint),
+                           TG_STR(MSG_G_ACCOUNT_NOTE));
+        tg_gui_window_copy(state->input, sizeof(state->input),
+                           tg_gui_session_login_phone());
+    }
+}
 
 /* The password screen's own line under the field: how to get a code
    when the password is forgotten. A failure's hint keeps the line. */
@@ -8999,14 +9091,34 @@ static void tg_gui_window_login_key(tg_gui_state *state, UWORD code,
        loop if they ever land on the 2FA screen. A real 2FA account just gets a
        harmless "password-invalid" and re-prompts. */
     if ((state->mode == TG_GUI_MODE_LOGIN_PHONE ||
-         state->mode == TG_GUI_MODE_LOGIN_CODE) &&
+         state->mode == TG_GUI_MODE_LOGIN_CODE ||
+         state->mode == TG_GUI_MODE_LOGIN_NAME) &&
         state->input[0] == '\0') {
-        if (state->mode == TG_GUI_MODE_LOGIN_PHONE) {
+        if (state->mode == TG_GUI_MODE_LOGIN_NAME) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_TYPE_FIRST_NAME));
+        } else if (state->mode == TG_GUI_MODE_LOGIN_PHONE) {
             tg_gui_window_copy(state->status, sizeof(state->status),
                                TG_STR(MSG_ST_ENTER_YOUR_PHONE_COUNTRY_CODE));
         } else {
             tg_gui_window_login_code_prompt(state);
         }
+        state->cursor_on = 1;
+        *caret_ticks = 0;
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+
+    if (state->mode == TG_GUI_MODE_LOGIN_NAME) {
+        /* the first name is kept, the field turns to the last name */
+        tg_gui_window_copy(state->login_first_name,
+                           sizeof(state->login_first_name), state->input);
+        state->input[0] = '\0';
+        state->mode = TG_GUI_MODE_LOGIN_SURNAME;
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_NEW_ACCOUNT_LAST));
+        tg_gui_window_copy(state->status_hint, sizeof(state->status_hint),
+                           TG_STR(MSG_G_NEW_ACCOUNT_NOTE));
         state->cursor_on = 1;
         *caret_ticks = 0;
         tg_gui_window_paint(state, backend);
@@ -9063,6 +9175,8 @@ static void tg_gui_window_login_key(tg_gui_state *state, UWORD code,
             tg_gui_window_login_2fa_hint(state);
             tg_gui_window_copy(state->status, sizeof(state->status),
                                TG_STR(MSG_ST_2FA_PASSWORD_ENTER_IF_YOU));
+        } else if (rc == TG_GUI_LOGIN_SIGN_UP) {
+            tg_gui_window_login_offer_account(state, backend);
         } else if (rc == TG_GUI_LOGIN_CODE_EXPIRED) {
             tg_gui_window_login_code_expired(state);
         } else if (rc == TG_GUI_LOGIN_BAD_CODE) {
@@ -9070,6 +9184,39 @@ static void tg_gui_window_login_key(tg_gui_state *state, UWORD code,
             state->mode = TG_GUI_MODE_LOGIN_CODE;
         } else {
             tg_gui_window_login_failed(state, TG_STR(MSG_W_ERROR_TRY_THE_CODE_AGAIN));
+        }
+    } else if (state->mode == TG_GUI_MODE_LOGIN_SURNAME) {
+        static char last[160]; /* Telegram keeps 64 letters */
+        int rc;
+
+        tg_gui_window_copy(last, sizeof(last), state->input);
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_CREATING_ACCOUNT));
+        tg_gui_window_paint(state, backend);
+        rc = tg_gui_session_login_sign_up(state->login_first_name, last,
+                                          stdout);
+        state->input[0] = '\0';
+        if (rc == TG_GUI_LOGIN_OK) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_ACCOUNT_CREATED));
+            state->status_hint[0] = '\0';
+            tg_gui_window_paint(state, backend);
+            tg_gui_window_login_finish(state);
+        } else if (rc == TG_GUI_LOGIN_BAD_NAME) {
+            /* back to the first name, as typed, to change either */
+            tg_gui_window_login_failed(state,
+                                       TG_STR(MSG_ST_LG_NAME_REFUSED));
+            state->mode = TG_GUI_MODE_LOGIN_NAME;
+            tg_gui_window_copy(state->input, sizeof(state->input),
+                               state->login_first_name);
+        } else if (rc == TG_GUI_LOGIN_CODE_EXPIRED ||
+                   rc == TG_GUI_LOGIN_BAD_CODE) {
+            tg_gui_window_login_code_expired(state);
+        } else {
+            /* the last name stays in the field: ENTER tries again */
+            tg_gui_window_login_failed(state,
+                                       TG_STR(MSG_W_NO_ANSWER_FROM_TELEGRAM));
+            tg_gui_window_copy(state->input, sizeof(state->input), last);
         }
     } else if (state->login_recovery) {
         /* the code from the recovery email */

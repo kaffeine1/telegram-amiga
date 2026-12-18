@@ -476,6 +476,8 @@ int tg_gui_mute_mark_width(int lh);
 #define TG_GUI_MODE_LOGIN_CODE  2 /* enter the login code */
 #define TG_GUI_MODE_LOGIN_2FA   3 /* enter the 2FA password (masked) */
 #define TG_GUI_MODE_LOGIN_QR    4 /* scan a QR code with the phone */
+#define TG_GUI_MODE_LOGIN_NAME  5 /* a new account: its first name */
+#define TG_GUI_MODE_LOGIN_SURNAME 6 /* a new account: its last name */
 
 /* Outgoing read state for the receipt mark; 0/none on incoming messages. */
 #define TG_GUI_READ_NONE 0
@@ -680,6 +682,8 @@ typedef struct tg_gui_state {
     int login_recovery; /* the password screen takes the email's recovery
                            code instead of the password */
     char login_qr[256]; /* the link the login QR code carries, "" = none yet */
+    char login_first_name[72]; /* a new account's first name, kept while
+                                  the last name is typed */
     /* How much taller than wide the screen's pixels are, times ten: 20 on a
        hires screen without interlace (PAL 640x256), 10 or 0 = square. The
        QR code draws its modules that much lower, so it shows square. */

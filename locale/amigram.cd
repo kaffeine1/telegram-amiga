@@ -2563,7 +2563,7 @@ Not sent: too many messages, wait %lu s
 MSG_G_INTRO_NOTE (1433//)
 A Telegram API client, part of the Telegram ecosystem
 MSG_G_ACCOUNT_NOTE (1434//)
-No account yet? Create one in the official Telegram app
+No account yet? Type your number to create one
 MSG_G_LOGIN_KEYS (1435//)
 ENTER confirms   ESC quits
 MSG_G_NO_CODE_PRESS_S (1436//)
@@ -4514,3 +4514,55 @@ MSG_ST_VOICE_NO_MEMORY (4157//)
 Not enough memory for the voice message
 MSG_ST_VOICE_TOO_LONG (4158//)
 Voice message too long to play here
+MSG_ST_NEW_ACCOUNT_FIRST (4159//)
+New account: type your first name
+MSG_ST_NEW_ACCOUNT_LAST (4160//)
+Now the last name (it can stay empty)
+MSG_G_NEW_ACCOUNT_NOTE (4161//)
+Others see this name; you can change it later
+MSG_ST_TYPE_FIRST_NAME (4162//)
+Type a first name first
+MSG_ST_CREATING_ACCOUNT (4163//)
+Creating the account...
+MSG_ST_ACCOUNT_CREATED (4164//)
+Account created: opening your chats
+MSG_RQ_NEW_ACCOUNT (4165//)
+New account
+MSG_RQ_NO_ACCOUNT_TERMS (4166//)
+No Telegram account uses this number yet.\nTo create one here, accept Telegram's terms of service:\n\n%s
+MSG_RQ_NO_ACCOUNT_CREATE (4167//)
+No Telegram account uses this number yet.\nCreate one here?
+MSG_RQ_ACCEPT_CANCEL (4168//)
+Accept|Cancel
+MSG_RQ_CREATE_CANCEL (4169//)
+Create|Cancel
+MSG_ST_LG_NAME_REFUSED (4170//)
+Telegram did not accept that name
+MSG_S_LGH_NAME_LETTERS (4171//)
+Use letters, at most 64 of them
+MSG_ST_LG_NUMBER_TAKEN (4172//)
+This number already has an account
+MSG_S_LGH_SIGN_IN_AGAIN (4173//)
+Start again and sign in with a new code
+MSG_G_MIN_AGE_LU (4174//)
+By accepting you confirm you are at least %lu years old.
+MSG_T_NO_ACCOUNT_YET (4175//)
+No Telegram account uses this number yet: you can create one here.\n
+MSG_T_TERMS_FOLLOW (4176//)
+Telegram's terms of service:\n
+MSG_T_ACCEPT_TERMS (4177//)
+Type yes to accept them and create the account: 
+MSG_T_CREATE_ACCOUNT (4178//)
+Type yes to create the account: 
+MSG_T_FIRST_NAME (4179//)
+First name (empty to give up): 
+MSG_T_LAST_NAME (4180//)
+Last name (it can stay empty): 
+MSG_T_ACCOUNT_CREATED (4181//)
+Account created.\n
+MSG_T_NAME_REFUSED (4182//)
+Telegram did not accept that name: try another one.\n
+MSG_T_NO_ACCOUNT_CREATED (4183//)
+No account created.\n
+MSG_T_CREATING_ACCOUNT (4184//)
+Creating the account...\n

@@ -280,6 +280,7 @@ typedef struct tg_config {
  * Initializes config with platform defaults and all test flags disabled.
  */
 void tg_config_init(tg_config *config);
+int tg_config_self_test(void);
 
 /**
  * In-place upgrade cleanup: removes the pre-0.0.6 leftovers (telegram-test,

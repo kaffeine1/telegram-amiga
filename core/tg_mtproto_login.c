@@ -997,6 +997,105 @@ tg_mtproto_tl_status tg_mtproto_build_auth_sign_up(
     return status;
 }
 
+#define TG_HELP_TERMS_OF_SERVICE_CONSTRUCTOR 0x780a0310UL
+#define TG_DATA_JSON_CONSTRUCTOR 0x7d748d04UL
+#define TG_HELP_ACCEPT_TERMS_CONSTRUCTOR 0xee72f79aUL
+
+/* auth.authorizationSignUpRequired#44747e9a flags:#
+   terms_of_service:flags.0?help.TermsOfService, and inside it
+   help.termsOfService#780a0310 flags:# popup:flags.0?true id:DataJSON
+   text:string entities:Vector<MessageEntity> min_age_confirm:flags.1?int.
+   The entities (links in the text) are not kept, so min_age_confirm, which
+   comes after them, is read only when the vector is empty. */
+tg_mtproto_tl_status tg_mtproto_parse_sign_up_terms(
+    const unsigned char *body,
+    unsigned long length,
+    tg_mtproto_sign_up_terms *terms)
+{
+    tg_mtproto_tl_reader reader;
+    tg_mtproto_tl_status status;
+    unsigned long flags;
+    unsigned long tos_flags;
+    unsigned long value;
+
+    if (terms == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    memset(terms, 0, sizeof(*terms));
+    if (body == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    tg_mtproto_tl_reader_init(&reader, body, length);
+    status = tg_mtproto_tl_read_u32(&reader, &flags);
+    if (status != TG_MTPROTO_TL_OK || (flags & 1UL) == 0UL) {
+        return status;
+    }
+    status = tg_mtproto_tl_read_u32(&reader, &value);
+    if (status == TG_MTPROTO_TL_OK &&
+        value != TG_HELP_TERMS_OF_SERVICE_CONSTRUCTOR) {
+        status = TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_read_u32(&reader, &tos_flags);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_read_u32(&reader, &value);
+        if (status == TG_MTPROTO_TL_OK &&
+            value != TG_DATA_JSON_CONSTRUCTOR) {
+            status = TG_MTPROTO_TL_INVALID_DATA;
+        }
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        int cut = 0;
+
+        status = tg_read_string_copy_cut(&reader, terms->id,
+                                         sizeof(terms->id), &cut);
+        if (status == TG_MTPROTO_TL_OK && cut) {
+            /* a cut id would be refused when it goes back */
+            status = TG_MTPROTO_TL_INVALID_DATA;
+        }
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_read_string_copy(&reader, terms->text,
+                                     sizeof(terms->text));
+    }
+    if (status != TG_MTPROTO_TL_OK) {
+        memset(terms, 0, sizeof(*terms));
+        return status;
+    }
+    terms->has_terms = 1;
+    terms->popup = (tos_flags & 1UL) != 0UL;
+    if ((tos_flags & 2UL) != 0UL &&
+        tg_mtproto_tl_read_u32(&reader, &value) == TG_MTPROTO_TL_OK &&
+        value == TG_VECTOR_CONSTRUCTOR &&
+        tg_mtproto_tl_read_u32(&reader, &value) == TG_MTPROTO_TL_OK &&
+        value == 0UL &&
+        tg_mtproto_tl_read_u32(&reader, &value) == TG_MTPROTO_TL_OK) {
+        terms->min_age = (long)value;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+tg_mtproto_tl_status tg_mtproto_build_help_accept_terms(
+    tg_mtproto_tl_writer *writer,
+    const char *terms_id)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || terms_id == 0 || terms_id[0] == '\0') {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer,
+                                     TG_HELP_ACCEPT_TERMS_CONSTRUCTOR);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, TG_DATA_JSON_CONSTRUCTOR);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_string(writer, terms_id);
+    }
+    return status;
+}
+
 tg_mtproto_tl_status tg_mtproto_build_input_check_password_empty(
     tg_mtproto_tl_writer *writer)
 {
@@ -29978,6 +30077,61 @@ int tg_mtproto_login_self_test(void)
         query[4] != 0x01U || query[5] != 0x00U ||
         query[6] != 0x00U || query[7] != 0x00U) {
         return 2;
+    }
+
+    /* the terms a sign-up brings, and their acceptance */
+    {
+        static tg_mtproto_sign_up_terms terms;
+        static unsigned char body[256];
+        tg_mtproto_tl_writer w;
+
+        tg_mtproto_tl_writer_init(&w, body, sizeof(body));
+        if (tg_mtproto_tl_write_u32(&w, 1UL) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_write_u32(&w, TG_HELP_TERMS_OF_SERVICE_CONSTRUCTOR) !=
+                TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_write_u32(&w, 3UL) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_write_u32(&w, TG_DATA_JSON_CONSTRUCTOR) !=
+                TG_MTPROTO_TL_OK ||
+            tg_write_string(&w, "{\"id\":\"tos-1\"}") != TG_MTPROTO_TL_OK ||
+            tg_write_string(&w, "By signing up you agree.") !=
+                TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR) !=
+                TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_write_u32(&w, 0UL) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_write_u32(&w, 16UL) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_parse_sign_up_terms(body, w.length, &terms) !=
+                TG_MTPROTO_TL_OK ||
+            !terms.has_terms || !terms.popup || terms.min_age != 16L ||
+            strcmp(terms.id, "{\"id\":\"tos-1\"}") != 0 ||
+            strcmp(terms.text, "By signing up you agree.") != 0) {
+            puts("mtproto self-test: sign-up terms");
+            return 2;
+        }
+        /* no terms at all: nothing to accept */
+        if (tg_mtproto_parse_sign_up_terms(body, 0UL, &terms) ==
+                TG_MTPROTO_TL_OK ||
+            terms.has_terms) {
+            puts("mtproto self-test: sign-up terms from nothing");
+            return 2;
+        }
+        body[0] = 0U;
+        if (tg_mtproto_parse_sign_up_terms(body, 4UL, &terms) !=
+                TG_MTPROTO_TL_OK ||
+            terms.has_terms) {
+            puts("mtproto self-test: sign-up without terms");
+            return 2;
+        }
+        tg_mtproto_tl_writer_init(&w, body, sizeof(body));
+        if (tg_mtproto_build_help_accept_terms(&w, "{}") !=
+                TG_MTPROTO_TL_OK ||
+            w.length != 12UL || body[0] != 0x9aU || body[3] != 0xeeU ||
+            body[4] != 0x04U || body[7] != 0x7dU || body[8] != 2U ||
+            body[9] != '{' || body[10] != '}' ||
+            tg_mtproto_build_help_accept_terms(&w, "") !=
+                TG_MTPROTO_TL_INVALID_ARGUMENT) {
+            puts("mtproto self-test: accepting the terms");
+            return 2;
+        }
     }
 
     memset(m1, 0x61, sizeof(m1));

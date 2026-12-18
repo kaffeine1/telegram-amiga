@@ -3707,8 +3707,8 @@ MSG_G_INTRO_NOTE
 En Telegram API-klient, del af Telegram-økosystemet
 ; A Telegram API client, part of the Telegram ecosystem
 MSG_G_ACCOUNT_NOTE
-Ingen konto? Opret en i den officielle Telegram-app
-; No account yet? Create one in the official Telegram app
+Ingen konto? Skriv dit nummer for at oprette en
+; No account yet? Type your number to create one
 MSG_G_LOGIN_KEYS
 ENTER bekræfter   ESC afslutter
 ; ENTER confirms   ESC quits
@@ -6492,3 +6492,81 @@ Ikke nok hukommelse til talebeskeden
 MSG_ST_VOICE_TOO_LONG
 Talebeskeden er for lang til at afspilles her
 ; Voice message too long to play here
+MSG_ST_NEW_ACCOUNT_FIRST
+Ny konto: skriv dit fornavn
+; New account: type your first name
+MSG_ST_NEW_ACCOUNT_LAST
+Nu efternavnet (det må være tomt)
+; Now the last name (it can stay empty)
+MSG_G_NEW_ACCOUNT_NOTE
+Andre ser dette navn; det kan ændres senere
+; Others see this name; you can change it later
+MSG_ST_TYPE_FIRST_NAME
+Skriv først et fornavn
+; Type a first name first
+MSG_ST_CREATING_ACCOUNT
+Opretter kontoen...
+; Creating the account...
+MSG_ST_ACCOUNT_CREATED
+Konto oprettet: åbner dine chats
+; Account created: opening your chats
+MSG_RQ_NEW_ACCOUNT
+Ny konto
+; New account
+MSG_RQ_NO_ACCOUNT_TERMS
+Ingen Telegram-konto bruger dette nummer endnu.\nFor at oprette en her skal du acceptere Telegrams servicevilkår:\n\n%s
+; No Telegram account uses this number yet.\nTo create one here, accept Telegram's terms of service:\n\n%s
+MSG_RQ_NO_ACCOUNT_CREATE
+Ingen Telegram-konto bruger dette nummer endnu.\nOpret en her?
+; No Telegram account uses this number yet.\nCreate one here?
+MSG_RQ_ACCEPT_CANCEL
+Accepter|Annuller
+; Accept|Cancel
+MSG_RQ_CREATE_CANCEL
+Opret|Annuller
+; Create|Cancel
+MSG_ST_LG_NAME_REFUSED
+Telegram godtog ikke det navn
+; Telegram did not accept that name
+MSG_S_LGH_NAME_LETTERS
+Brug bogstaver, højst 64
+; Use letters, at most 64 of them
+MSG_ST_LG_NUMBER_TAKEN
+Dette nummer har allerede en konto
+; This number already has an account
+MSG_S_LGH_SIGN_IN_AGAIN
+Start forfra og log ind med en ny kode
+; Start again and sign in with a new code
+MSG_G_MIN_AGE_LU
+Ved at acceptere bekræfter du at være mindst %lu år gammel.
+; By accepting you confirm you are at least %lu years old.
+MSG_T_NO_ACCOUNT_YET
+Ingen Telegram-konto bruger dette nummer endnu: du kan oprette en her.\n
+; No Telegram account uses this number yet: you can create one here.\n
+MSG_T_TERMS_FOLLOW
+Telegrams servicevilkår:\n
+; Telegram's terms of service:\n
+MSG_T_ACCEPT_TERMS
+Skriv yes for at acceptere dem og oprette kontoen: 
+; Type yes to accept them and create the account: 
+MSG_T_CREATE_ACCOUNT
+Skriv yes for at oprette kontoen: 
+; Type yes to create the account: 
+MSG_T_FIRST_NAME
+Fornavn (tomt for at opgive): 
+; First name (empty to give up): 
+MSG_T_LAST_NAME
+Efternavn (må være tomt): 
+; Last name (it can stay empty): 
+MSG_T_ACCOUNT_CREATED
+Konto oprettet.\n
+; Account created.\n
+MSG_T_NAME_REFUSED
+Telegram godtog ikke det navn: prøv et andet.\n
+; Telegram did not accept that name: try another one.\n
+MSG_T_NO_ACCOUNT_CREATED
+Ingen konto oprettet.\n
+; No account created.\n
+MSG_T_CREATING_ACCOUNT
+Opretter kontoen...\n
+; Creating the account...\n

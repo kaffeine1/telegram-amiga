@@ -99,6 +99,10 @@ static const char *tg_config_adopt_data_path(const char *given, char *slot,
 
 void tg_config_init(tg_config *config)
 {
+    /* every field starts at zero, so a new one cannot be left with what
+       the stack held: --voice-play went without its line below, and on
+       the host any command could end in the voice player */
+    memset(config, 0, sizeof(*config));
     config->data_dir = tg_platform_default_data_dir();
     config->token_file_path_override = 0;
     config->connect_timeout_seconds = 0;
@@ -268,6 +272,7 @@ void tg_config_init(tg_config *config)
     config->run_mtproto_2fa_bench = 0;
     config->run_mtproto_crypto_bench = 0;
     config->media_bench_dir = 0;
+    config->voice_play_file = 0;
     config->run_mtproto_req_pq_probe = 0;
     config->run_mtproto_req_dh_probe = 0;
     config->run_mtproto_auth_send_code = 0;
@@ -355,6 +360,32 @@ void tg_config_init(tg_config *config)
     config->run_telegram_send_message_default = 0;
     config->run_telegram_send_chat = 0;
     config->run_telegram_send_chat_default = 0;
+}
+
+/* A fresh config, whatever the memory held before, runs no command:
+   every pointer and switch tg_config_parse looks at starts at zero. */
+int tg_config_self_test(void)
+{
+    static tg_config config;
+    static char prog[] = "Amigram";
+    static char flag[] = "--gui-self-test";
+    char *argv[2];
+
+    memset(&config, 0xA5, sizeof(config));
+    tg_config_init(&config);
+    if (config.voice_play_file != 0 || config.media_bench_dir != 0 ||
+        config.run_mtproto_auth_sign_up != 0) {
+        puts("config self-test: a fresh config holds old memory");
+        return 2;
+    }
+    argv[0] = prog;
+    argv[1] = flag;
+    if (tg_config_parse(&config, 2, argv) != 0 ||
+        config.voice_play_file != 0) {
+        puts("config self-test: a flag set another command");
+        return 2;
+    }
+    return 0;
 }
 
 int tg_config_parse(tg_config *config, int argc, char **argv)

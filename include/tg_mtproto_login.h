@@ -1046,6 +1046,30 @@ tg_mtproto_tl_status tg_mtproto_build_auth_sign_up(
     const char *first_name,
     const char *last_name);
 
+/* The terms of service an auth.authorizationSignUpRequired brings: the
+   number has no account yet, and creating one means accepting them. The
+   text is UTF-8 and cut to fit; id goes back in help.acceptTermsOfService. */
+#define TG_MTPROTO_TERMS_ID_MAX 192
+#define TG_MTPROTO_TERMS_TEXT_MAX 2048
+typedef struct tg_mtproto_sign_up_terms {
+    int has_terms;
+    int popup;
+    long min_age;
+    char id[TG_MTPROTO_TERMS_ID_MAX];
+    char text[TG_MTPROTO_TERMS_TEXT_MAX];
+} tg_mtproto_sign_up_terms;
+
+/* body/length: the answer after its constructor (0x44747e9a). */
+tg_mtproto_tl_status tg_mtproto_parse_sign_up_terms(
+    const unsigned char *body,
+    unsigned long length,
+    tg_mtproto_sign_up_terms *terms);
+
+/* help.acceptTermsOfService#ee72f79a id:DataJSON */
+tg_mtproto_tl_status tg_mtproto_build_help_accept_terms(
+    tg_mtproto_tl_writer *writer,
+    const char *terms_id);
+
 tg_mtproto_tl_status tg_mtproto_build_input_check_password_empty(
     tg_mtproto_tl_writer *writer);
 

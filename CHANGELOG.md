@@ -9,6 +9,21 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 ## [Unreleased]
 
 ### Added
+- An account made from the client. When the code was right and no
+  account stands behind the number, Telegram sends its terms of
+  service with the answer: the window shows them in a requester
+  (Accept or Cancel), then asks the first name and the last name,
+  which may stay empty, and makes the account with auth.signUp; the
+  terms then go back accepted, as the official apps do. The text
+  client does the same at its prompts, with yes written out to
+  accept. A name Telegram refuses brings the names back, an expired
+  code or a number that got an account meanwhile goes back to the
+  number. Telegram's test numbers no longer sign in (since early
+  2026 every code is refused there), so there was no live sign-up:
+  the test server read auth.signUp and answered as it should without
+  a right code, the text client's prompts were driven on the Mac, and
+  a drill build (TG_LOGIN_SIGNUP_DRILL, no network) shows the
+  window's screens.
 - Voice messages heard in the window on AmigaOS 3.x, where
   opusfile.library (Aminet util/libs, the user's to install: it is not
   in the package) and AHI are there. Play on a voice message decodes
@@ -64,6 +79,10 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   topic on another device no longer clears the whole chat's badge.
 
 ### Fixed
+- The options of a start began with whatever the memory held: one
+  added for the voice messages was never cleared, so on some systems
+  any command could end in the voice player. All of them start at
+  zero now, with a self-test that fills the memory first.
 - Without a network, the QR login screen wrote "Could not reach
   Telegram" over step 3 of the instructions; it has its own line now.
 - A message sent with an effect (the animation picked when sending)

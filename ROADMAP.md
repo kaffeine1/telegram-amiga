@@ -439,7 +439,9 @@ constructor checked on the layer it is sent on. In the order of work:
    they are installed, with a fallback to the player of today (see
    "Planned: voice messages heard in the window").
 4. Creating an account from the client, with auth.signUp (see
-   "Planned: create an account from the client").
+   "Planned: create an account from the client"). Done in code
+   2026-12-18; Telegram's test numbers refuse every code since early
+   2026, so the live sign-up waits for a number with no account.
 5. Communities: the groups gathered under one, read and opened from
    the list, and managed by their admins like the rest of a group.
 6. A group's appearance, what a group or channel's admins may set
@@ -2670,9 +2672,14 @@ name, the terms of service as Telegram sends them, Accept
 goes on exactly as after a login. An invalid name, an expired code and
 a number already in use each get a message that says what to do.
 
-Development needs no new SIM: Telegram's test servers accept numbers of
-the form 99966XYYYY with a fixed code, which is what the existing
-command was built for.
+Development was meant to need no new SIM: Telegram's test servers
+accepted numbers of the form 99966XYYYY with a fixed code. Since early
+2026 they refuse every code (seen here on 2026-12-18 on test DC 1 and 2,
+and reported by other clients). The test server still reads auth.signUp
+and answers PHONE_CODE_INVALID without a right code, which checks the
+request; the window's screens have a drill build (TG_LOGIN_SIGNUP_DRILL:
+no network, canned terms, "Bad" as first name for a refused name); the
+live sign-up needs a real number without an account.
 
 Two limits are not ours to lift. The code for a number with no account
 cannot arrive in the app, it has to come by SMS or by a call, and

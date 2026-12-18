@@ -10,6 +10,7 @@
  */
 
 #include "tg_gui.h"
+#include "tg_config.h"
 #include "tg_qr.h"
 #include "tg_locale.h"
 #include "tg_charset.h"
@@ -14997,6 +14998,7 @@ int tg_gui_self_test(void)
         tg_gui_notify_override_self_test() != 0 ||
         tg_gui_notify_queue_self_test() != 0 ||
         tg_voice_self_test() != 0 ||
+        tg_config_self_test() != 0 ||
         tg_gui_notify_menu_self_test() != 0 ||
         tg_gui_chat_drop_self_test() != 0 ||
         tg_gui_archive_band_self_test() != 0 ||
