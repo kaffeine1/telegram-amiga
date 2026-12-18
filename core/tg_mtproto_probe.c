@@ -289,6 +289,12 @@ static const char *tg_tui_text(const char *latin1)
 #define TG_MTPROTO_UPDATE_NOTIFY_SETTINGS_CONSTRUCTOR 0xbec268efUL
 #define TG_MTPROTO_UPDATE_PINNED_MESSAGES_CONSTRUCTOR 0xed85eab5UL
 #define TG_MTPROTO_UPDATE_MESSAGE_POLL_CONSTRUCTOR 0xaca1657bUL
+/* updateMessagePoll#d64c522b of layer 236, read beside the 214 form (the
+   fields: core/tg_mtproto_login.c). */
+#define TG_MTPROTO_UPDATE_MESSAGE_POLL_CONSTRUCTOR_236 0xd64c522bUL
+#define TG_MTPROTO_IS_UPDATE_MESSAGE_POLL(c) \
+    ((c) == TG_MTPROTO_UPDATE_MESSAGE_POLL_CONSTRUCTOR || \
+     (c) == TG_MTPROTO_UPDATE_MESSAGE_POLL_CONSTRUCTOR_236)
 #define TG_MTPROTO_UPDATE_PINNED_CHANNEL_MESSAGES_CONSTRUCTOR 0x5bb98608UL
 #define TG_MTPROTO_FOLDER_PEER_CONSTRUCTOR 0xe9baa668UL
 /* https://core.telegram.org/constructor/updateWebPage and
@@ -5441,16 +5447,18 @@ static void tg_chat_folders_parse_update(tg_mtproto_tl_reader *reader,
     tg_chat_folders_stale = 1;
 }
 
-/* updateMessagePoll, the reader just past the constructor: the poll kept
-   takes the new votes, and the window shows them. The envelope scan
-   offers any aligned match: the reader counts it only when it reads as a
-   poll's results for a poll this client holds. */
-static void tg_chat_poll_parse_update(tg_mtproto_tl_reader *reader)
+/* updateMessagePoll (either layer), the reader just past `constructor`:
+   the poll kept takes the new votes, and the window shows them. The
+   envelope scan offers any aligned match: the reader counts it only when
+   it reads as a poll's results for a poll this client holds. */
+static void tg_chat_poll_parse_update(tg_mtproto_tl_reader *reader,
+                                      unsigned long constructor)
 {
     unsigned long id_hi;
     unsigned long id_lo;
 
-    if (tg_mtproto_read_update_message_poll(reader, &id_hi, &id_lo)) {
+    if (tg_mtproto_read_update_message_poll(reader, constructor, &id_hi,
+                                            &id_lo)) {
 #if !defined(TG_NO_GUI)
         tg_gui_poll_note_changed(id_hi, id_lo);
 #endif
@@ -5904,11 +5912,10 @@ static void tg_chat_edit_scan_updates(const unsigned char *body,
             tg_mtproto_tl_reader_init(&reader, body, body_length);
             reader.offset = offset + 4UL;
             tg_chat_pinned_parse_update(&reader, constructor);
-        } else if (constructor ==
-                   TG_MTPROTO_UPDATE_MESSAGE_POLL_CONSTRUCTOR) {
+        } else if (TG_MTPROTO_IS_UPDATE_MESSAGE_POLL(constructor)) {
             tg_mtproto_tl_reader_init(&reader, body, body_length);
             reader.offset = offset + 4UL;
-            tg_chat_poll_parse_update(&reader);
+            tg_chat_poll_parse_update(&reader, constructor);
         } else if (constructor ==
                    TG_MTPROTO_UPDATE_NOTIFY_SETTINGS_CONSTRUCTOR) {
             /* A chat muted or unmuted on another device: the table the
@@ -6085,8 +6092,8 @@ static void tg_chat_collect_update_item(tg_mtproto_tl_reader *reader,
         tg_chat_pinned_parse_update(reader, update_ctor);
         return;
     }
-    if (update_ctor == TG_MTPROTO_UPDATE_MESSAGE_POLL_CONSTRUCTOR) {
-        tg_chat_poll_parse_update(reader);
+    if (TG_MTPROTO_IS_UPDATE_MESSAGE_POLL(update_ctor)) {
+        tg_chat_poll_parse_update(reader, update_ctor);
         return;
     }
     if (update_ctor == TG_MTPROTO_UPDATE_NEW_MESSAGE_CONSTRUCTOR ||
@@ -15546,14 +15553,15 @@ static int tg_mtproto_auth_chat_command_on_context(
     } else if (what == TG_CHAT_CMD_VOTE) {
         /* The answer is the update with the poll's votes as they are now. */
         for (at = 0UL; at + 8UL <= result.result_body_length; at += 4UL) {
-            if (tg_mtproto_read_u32_le(result.result_body + at) ==
-                TG_MTPROTO_UPDATE_MESSAGE_POLL_CONSTRUCTOR) {
+            unsigned long c = tg_mtproto_read_u32_le(result.result_body + at);
+
+            if (TG_MTPROTO_IS_UPDATE_MESSAGE_POLL(c)) {
                 tg_mtproto_tl_reader reader;
 
                 tg_mtproto_tl_reader_init(&reader, result.result_body,
                                           result.result_body_length);
                 reader.offset = at + 4UL;
-                tg_chat_poll_parse_update(&reader);
+                tg_chat_poll_parse_update(&reader, c);
             }
         }
     } else if (what == TG_CHAT_CMD_VOTERS) {
@@ -45344,14 +45352,15 @@ int tg_gui_session_poll_vote(unsigned long message_id,
     }
     /* The answer is the update with the poll's votes as they are now. */
     for (at = 0UL; at + 8UL <= result.result_body_length; at += 4UL) {
-        if (tg_mtproto_read_u32_le(result.result_body + at) ==
-            TG_MTPROTO_UPDATE_MESSAGE_POLL_CONSTRUCTOR) {
+        unsigned long c = tg_mtproto_read_u32_le(result.result_body + at);
+
+        if (TG_MTPROTO_IS_UPDATE_MESSAGE_POLL(c)) {
             tg_mtproto_tl_reader reader;
 
             tg_mtproto_tl_reader_init(&reader, result.result_body,
                                       result.result_body_length);
             reader.offset = at + 4UL;
-            tg_chat_poll_parse_update(&reader);
+            tg_chat_poll_parse_update(&reader, c);
         }
     }
     tg_gui_log(mask != 0UL ? "poll: voted" : "poll: vote taken back");
@@ -45535,7 +45544,10 @@ int tg_gui_session_poll_stop(unsigned long message_id,
        The edited message comes along, its poll with the final votes. */
     (void)tg_mtproto_poll_mark_closed(poll_id_hi, poll_id_lo);
     for (at = 0UL; at + 8UL <= result.result_body_length; at += 4UL) {
-        if (tg_mtproto_read_u32_le(result.result_body + at) == 0x4bd6e798UL) {
+        /* messageMediaPoll, #4bd6e798 or (layer 236) #773f4e66 */
+        unsigned long c = tg_mtproto_read_u32_le(result.result_body + at);
+
+        if (c == 0x4bd6e798UL || c == 0x773f4e66UL) {
             tg_mtproto_tl_reader reader;
             unsigned long got_hi = 0UL;
             unsigned long got_lo = 0UL;
@@ -45543,7 +45555,7 @@ int tg_gui_session_poll_stop(unsigned long message_id,
             tg_mtproto_tl_reader_init(&reader, result.result_body,
                                       result.result_body_length);
             reader.offset = at + 4UL;
-            if (tg_mtproto_read_message_media_poll(&reader, &got_hi,
+            if (tg_mtproto_read_message_media_poll(&reader, c, &got_hi,
                                                    &got_lo) &&
                 got_hi == poll_id_hi && got_lo == poll_id_lo) {
                 break;

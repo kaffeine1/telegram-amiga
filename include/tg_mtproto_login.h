@@ -344,8 +344,9 @@ tg_mtproto_tl_status tg_mtproto_build_messages_upload_media_photo(
     unsigned long file_parts,
     const char *file_name);
 
-/* The messageMediaPhoto#695150d7 that uploadMedia answers; `body` starts at
-   the constructor. Fails on anything that cannot be named in an album. */
+/* The messageMediaPhoto#695150d7 (or #e216eb63, layer 236) that
+   uploadMedia answers; `body` starts at the constructor. Fails on
+   anything that cannot be named in an album. */
 tg_mtproto_tl_status tg_mtproto_read_uploaded_photo(
     const unsigned char *body,
     unsigned long body_length,
@@ -782,10 +783,13 @@ void tg_mtproto_poll_text(const tg_mtproto_poll *poll, char *out,
                           unsigned long size);
 
 /* updateMessagePoll#aca1657b flags:# poll_id:long poll:flags.0?Poll
-   results:PollResults, the reader just past the constructor: the poll
-   kept takes the new votes (and the new poll, when it comes along).
-   1 = a kept poll changed, and *id_hi / *id_lo say which. */
+   results:PollResults (or the layer-236 #d64c522b, with peer, msg_id and
+   top_msg_id under flags.1 and flags.2 before poll_id), the reader just
+   past `constructor`: the poll kept takes the new votes (and the new
+   poll, when it comes along). 1 = a kept poll changed, and *id_hi /
+   *id_lo say which. */
 int tg_mtproto_read_update_message_poll(tg_mtproto_tl_reader *reader,
+                                        unsigned long constructor,
                                         unsigned long *id_hi,
                                         unsigned long *id_lo);
 
@@ -905,10 +909,12 @@ tg_mtproto_tl_status tg_mtproto_build_messages_edit_message_close_poll(
     unsigned long poll_id_hi,
     unsigned long poll_id_lo);
 
-/* messageMediaPoll#4bd6e798 poll:Poll results:PollResults, the reader
-   just past the constructor: a poll already kept takes what the message
-   says of it now. 1 = it did, and *id_hi / *id_lo say which. */
+/* messageMediaPoll#4bd6e798 poll:Poll results:PollResults (or the
+   layer-236 #773f4e66, flags:# first), the reader just past
+   `constructor`: a poll already kept takes what the message says of it
+   now. 1 = it did, and *id_hi / *id_lo say which. */
 int tg_mtproto_read_message_media_poll(tg_mtproto_tl_reader *reader,
+                                       unsigned long constructor,
                                        unsigned long *id_hi,
                                        unsigned long *id_lo);
 

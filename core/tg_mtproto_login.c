@@ -235,6 +235,23 @@
 /* recentStory#711d692d flags:# live:flags.0?true max_id:flags.1?int, the
    stories_max_id of a layer-236 user or channel. */
 #define TG_RECENT_STORY_CONSTRUCTOR 0x711d692dUL
+/* MessageMedia, layer 214 and 236. messageMediaPhoto#695150d7 flags:#
+   spoiler:flags.3?true photo:flags.0?Photo ttl_seconds:flags.2?int; the
+   236 form #e216eb63 adds live_photo:flags.4?true and, after the ttl,
+   video:flags.4?Document. messageMediaDice#3f7ee58b value:int
+   emoticon:string; the 236 form #08cbec07 opens with flags:# and ends
+   with game_outcome:flags.0?messages.EmojiGameOutcome
+   (messages.emojiGameOutcome#da2ad647 seed:bytes stake_ton_amount:long
+   ton_amount:long). New in 236 and not read: messageMediaVideoStream
+   #ca5cab89 and messageMediaWidget#2238f214, "[Media]" as any other. */
+#define TG_MESSAGE_MEDIA_PHOTO_CONSTRUCTOR 0x695150d7UL
+#define TG_MESSAGE_MEDIA_PHOTO_CONSTRUCTOR_236 0xe216eb63UL
+#define TG_IS_MEDIA_PHOTO_CTOR(c) \
+    ((c) == TG_MESSAGE_MEDIA_PHOTO_CONSTRUCTOR || \
+     (c) == TG_MESSAGE_MEDIA_PHOTO_CONSTRUCTOR_236)
+#define TG_MESSAGE_MEDIA_DICE_CONSTRUCTOR 0x3f7ee58bUL
+#define TG_MESSAGE_MEDIA_DICE_CONSTRUCTOR_236 0x08cbec07UL
+#define TG_EMOJI_GAME_OUTCOME_CONSTRUCTOR 0xda2ad647UL
 #define TG_MESSAGE_SERVICE_CONSTRUCTOR 0x7a800e0aUL
 /* MessageAction, layer 214 (TDLib telegram_api.tl at its "Update layer to
    214" commit 9581c74309): the actions a service message is read through to
@@ -5381,8 +5398,9 @@ tg_mtproto_tl_status tg_mtproto_build_messages_upload_media_photo(
 }
 
 /* What messages.uploadMedia answers for a photo:
-   messageMediaPhoto#695150d7 flags:# photo:flags.0?Photo. `body` starts at
-   the constructor. A photo without id or file reference cannot be named in
+   messageMediaPhoto#695150d7 flags:# photo:flags.0?Photo (#e216eb63 in
+   layer 236, the same as far as the photo). `body` starts at the
+   constructor. A photo without id or file reference cannot be named in
    the album, so it counts as a failure here. */
 tg_mtproto_tl_status tg_mtproto_read_uploaded_photo(
     const unsigned char *body,
@@ -5401,7 +5419,7 @@ tg_mtproto_tl_status tg_mtproto_read_uploaded_photo(
     memset(out, 0, sizeof(*out));
     tg_mtproto_tl_reader_init(&reader, body, body_length);
     if (tg_mtproto_tl_read_u32(&reader, &ctor) != TG_MTPROTO_TL_OK ||
-        ctor != 0x695150d7UL ||
+        !TG_IS_MEDIA_PHOTO_CTOR(ctor) ||
         tg_mtproto_tl_read_u32(&reader, &flags) != TG_MTPROTO_TL_OK ||
         (flags & 1UL) == 0UL ||
         tg_mtproto_read_photo(&reader, &meta) != TG_MTPROTO_TL_OK ||
@@ -10533,7 +10551,7 @@ static tg_mtproto_tl_status tg_read_message_fwd_header(
     return tg_skip_message_fwd_header(reader);
 }
 
-/* --- a bot's keyboard (layer 214 schema) -------------------------------- */
+/* --- a bot's keyboard (layer 214 schema, and 236) ----------------------- */
 static tg_mtproto_keyboard tg_keyboard_kept;
 static tg_mtproto_keyboard tg_keyboard_scratch;
 static unsigned long tg_keyboard_wanted = 0UL;
@@ -10576,10 +10594,82 @@ static tg_mtproto_tl_status tg_read_key_text(tg_mtproto_tl_reader *reader,
     return TG_MTPROTO_TL_OK;
 }
 
+/* Layer 236: one constructor for every button, what it does in a type
+   after the text. keyboardButton#2f67a72f flags:#
+   style:flags.10?KeyboardButtonStyle text:string type:ButtonType (a
+   reply keyboard's) and keyboardInlineButton#11c1a322 flags:#
+   style:flags.10?KeyboardButtonStyle text:string type:InlineButtonType
+   (a message's, in rows keyboardInlineButtonRow#19420af6
+   buttons:Vector<KeyboardInlineButton> of replyInlineMarkup#b2b15770
+   flags:# force_reply:flags.5?true rows). keyboardButtonStyle#4fdd3430
+   flags:# bg_primary:flags.0?true bg_danger:flags.1?true
+   bg_success:flags.2?true icon:flags.3?long is not painted. */
+#define TG_KEYBOARD_BUTTON_CONSTRUCTOR_236 0x2f67a72fUL
+#define TG_KEYBOARD_INLINE_BUTTON_CONSTRUCTOR 0x11c1a322UL
+#define TG_KEYBOARD_INLINE_ROW_CONSTRUCTOR 0x19420af6UL
+#define TG_REPLY_INLINE_MARKUP_CONSTRUCTOR_236 0xb2b15770UL
+#define TG_KEYBOARD_BUTTON_STYLE_CONSTRUCTOR 0x4fdd3430UL
+
+/* A layer-236 button's type as the layer-214 button it stands for: what
+   follows the type's constructor is what follows that button's text
+   (the flags of those that have them first), so one reading serves
+   both layers and a 236 keyboard gives the same keys. 0 for a type to
+   ask for a peer, or one of the input forms a client sends: the
+   keyboard is not shown, as with keyboardButtonRequestPeer. */
+static unsigned long tg_button_type_as_214(unsigned long type, int inline_key)
+{
+    if (inline_key) {
+        switch (type) {
+        case 0xeca4f8d4UL: /* inlineButtonTypeUrl url:string */
+            return 0x258aff05UL;
+        case 0xbfd02da2UL: /* inlineButtonTypeUrlAuth flags:#
+                              fwd_text:flags.0?string url button_id:int */
+            return 0x10b78d29UL;
+        case 0x3bcab5b4UL: /* inlineButtonTypeWebView url:string */
+            return 0x13767230UL;
+        case 0x2955bc38UL: /* inlineButtonTypeCallback flags:#
+                              requires_password:flags.0?true data:bytes */
+            return 0x35bbdb6bUL;
+        case 0x5cd3709dUL: /* inlineButtonTypeGame */
+            return 0x50f41ccfUL;
+        case 0x48bad7a5UL: /* inlineButtonTypeBuy */
+            return 0xafd93fbbUL;
+        case 0x93773ff5UL: /* inlineButtonTypeSwitchInline flags:#
+                              same_peer:flags.0?true query:string
+                              peer_types:flags.1?Vector<InlineQueryPeerType> */
+            return 0x93b9fbb5UL;
+        case 0x3fa33fcfUL: /* inlineButtonTypeUserProfile user_id:long */
+            return 0x308660c1UL;
+        case 0xb41d3272UL: /* inlineButtonTypeCopy copy_text:string */
+            return 0x75d2698eUL;
+        case 0xa438619dUL: /* inlineButtonTypeDisabled: nothing more, and
+                              no 214 button; served as none */
+            return 0xa438619dUL;
+        default:
+            return 0UL;
+        }
+    }
+    switch (type) {
+    case 0xc9dd90e9UL: /* buttonTypeDefault: the text is sent */
+        return 0xa2fa4880UL;
+    case 0xdf3d36f9UL: /* buttonTypeRequestPhone */
+        return 0xb16a6c29UL;
+    case 0x9beee140UL: /* buttonTypeRequestGeoLocation */
+        return 0xfc796b3fUL;
+    case 0xaacfff84UL: /* buttonTypeRequestPoll flags:# quiz:flags.0?Bool */
+        return 0xbbc7515dUL;
+    case 0xc01a597aUL: /* buttonTypeSimpleWebView url:string */
+        return 0xa0c0505cUL;
+    default:
+        return 0UL;
+    }
+}
+
 /* One KeyboardButton. Every kind the layer has is stepped over; the ones
    this client serves keep what they need. A constructor that is none of
    them (or keyboardButtonRequestPeer, whose peer type is a tree of its
-   own) ends the reading: the message then shows no keyboard. */
+   own) ends the reading: the message then shows no keyboard. A layer-236
+   button is read through its type as the 214 button it stands for. */
 static tg_mtproto_tl_status tg_read_keyboard_button(
     tg_mtproto_tl_reader *reader, tg_mtproto_key *key)
 {
@@ -10598,6 +10688,20 @@ static tg_mtproto_tl_status tg_read_keyboard_button(
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     switch (constructor) {
+    case TG_KEYBOARD_BUTTON_CONSTRUCTOR_236:
+    case TG_KEYBOARD_INLINE_BUTTON_CONSTRUCTOR:
+        /* flags, and a style that is not painted */
+        if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
+            ((flags & (1UL << 10)) != 0UL &&
+             (tg_mtproto_tl_read_u32(reader, &lo) != TG_MTPROTO_TL_OK ||
+              lo != TG_KEYBOARD_BUTTON_STYLE_CONSTRUCTOR ||
+              tg_mtproto_tl_read_u32(reader, &lo) != TG_MTPROTO_TL_OK ||
+              ((lo & 8UL) != 0UL && /* icon:flags.3?long */
+               tg_mtproto_tl_read_u64(reader, &hi, &lo) !=
+                   TG_MTPROTO_TL_OK)))) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        break;
     case 0x35bbdb6bUL: /* keyboardButtonCallback flags:#
                           requires_password:flags.0?true text data:bytes */
     case 0x93b9fbb5UL: /* keyboardButtonSwitchInline flags:#
@@ -10637,6 +10741,24 @@ static tg_mtproto_tl_status tg_read_keyboard_button(
     for (i = 0UL; key->label[i] != '\0'; ++i) {
         if ((unsigned char)key->label[i] < 0x20U) {
             key->label[i] = ' '; /* no line break, no mark of the painter */
+        }
+    }
+    if (constructor == TG_KEYBOARD_BUTTON_CONSTRUCTOR_236 ||
+        constructor == TG_KEYBOARD_INLINE_BUTTON_CONSTRUCTOR) {
+        flags = 0UL;
+        if (tg_mtproto_tl_read_u32(reader, &lo) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        constructor = tg_button_type_as_214(
+            lo, constructor == TG_KEYBOARD_INLINE_BUTTON_CONSTRUCTOR);
+        if (constructor == 0UL ||
+            ((constructor == 0x35bbdb6bUL || constructor == 0x93b9fbb5UL ||
+              constructor == 0x10b78d29UL || constructor == 0xbbc7515dUL) &&
+             tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK) ||
+            /* a poll's quiz: the Bool after the type's flags here */
+            (constructor == 0xbbc7515dUL && (flags & 1UL) != 0UL &&
+             tg_mtproto_tl_read_u32(reader, &lo) != TG_MTPROTO_TL_OK)) {
+            return TG_MTPROTO_TL_INVALID_DATA;
         }
     }
     switch (constructor) {
@@ -10718,7 +10840,10 @@ static tg_mtproto_tl_status tg_read_keyboard_button(
    replyKeyboardHide#a03e5b85 flags:#
    replyKeyboardForceReply#86b40b08 flags:# ... placeholder:flags.3?string
    keyboardButtonRow#77608b83 buttons:Vector<KeyboardButton>. The buttons
-   past the ones kept are read and left out. */
+   past the ones kept are read and left out. The layer-236
+   replyInlineMarkup#b2b15770 has flags:# first and its rows are
+   keyboardInlineButtonRow#19420af6; a 236 replyKeyboardMarkup keeps its
+   constructor and row, the buttons inside are keyboardButton#2f67a72f. */
 static tg_mtproto_tl_status tg_read_reply_markup(tg_mtproto_tl_reader *reader,
                                                  tg_mtproto_keyboard *kb)
 {
@@ -10748,7 +10873,8 @@ static tg_mtproto_tl_status tg_read_reply_markup(tg_mtproto_tl_reader *reader,
         }
         return TG_MTPROTO_TL_OK;
     }
-    if (constructor == 0x85dd99d1UL) {
+    if (constructor == 0x85dd99d1UL ||
+        constructor == TG_REPLY_INLINE_MARKUP_CONSTRUCTOR_236) {
         if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK) {
             return TG_MTPROTO_TL_INVALID_DATA;
         }
@@ -10761,7 +10887,9 @@ static tg_mtproto_tl_status tg_read_reply_markup(tg_mtproto_tl_reader *reader,
     }
     for (r = 0UL; r < rows; ++r) {
         if (tg_mtproto_tl_read_u32(reader, &row) != TG_MTPROTO_TL_OK ||
-            row != 0x77608b83UL ||
+            row != (constructor == TG_REPLY_INLINE_MARKUP_CONSTRUCTOR_236
+                        ? TG_KEYBOARD_INLINE_ROW_CONSTRUCTOR
+                        : 0x77608b83UL) ||
             tg_read_vector_count(reader, &count) != TG_MTPROTO_TL_OK ||
             count > 32UL) {
             return TG_MTPROTO_TL_INVALID_DATA;
@@ -11648,13 +11776,39 @@ static tg_mtproto_tl_status tg_skip_common_message(
      solution_entities:flags.4?Vector<MessageEntity>
    pollAnswerVoters#3b6ddad2 flags:# chosen:flags.0?true correct:flags.1?true
      option:bytes voters:int
-   Read from the layer 214 schema. */
+   Read from the layer 214 schema. The layer-236 forms, read beside them:
+   messageMediaPoll#773f4e66 flags:# poll results
+     attached_media:flags.0?MessageMedia
+   poll#966e2dbf, new true-flags 6 to 11, then after close_date
+     countries_iso2:flags.12?Vector<string> hash:long
+   pollAnswer#4b7d786a flags:# text option media:flags.0?MessageMedia
+     added_by:flags.1?Peer date:flags.1?int
+   pollResults#ba7bb15e, new true-flags 6 and 7, the same up to
+     solution_entities, then solution_media:flags.5?MessageMedia
+   pollAnswerVoters#3645230a flags:# chosen correct option
+     voters:flags.2?int recent_voters:flags.2?Vector<Peer>
+   No MessageMedia inside a poll is walked: an answer with one makes the
+   poll unreadable; the attached media and a quiz's solution media stand
+   after all that is read, and the reader is left before them. */
 #define TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR 0x4bd6e798UL
+#define TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR_236 0x773f4e66UL
+#define TG_IS_MEDIA_POLL_CTOR(c) \
+    ((c) == TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR || \
+     (c) == TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR_236)
 #define TG_POLL_CONSTRUCTOR 0x58747131UL
+#define TG_POLL_CONSTRUCTOR_236 0x966e2dbfUL
 #define TG_POLL_ANSWER_CONSTRUCTOR 0xff16e2caUL
+#define TG_POLL_ANSWER_CONSTRUCTOR_236 0x4b7d786aUL
 #define TG_TEXT_WITH_ENTITIES_CONSTRUCTOR 0x751f3146UL
 #define TG_POLL_RESULTS_CONSTRUCTOR 0x7adf2420UL
+#define TG_POLL_RESULTS_CONSTRUCTOR_236 0xba7bb15eUL
 #define TG_POLL_ANSWER_VOTERS_CONSTRUCTOR 0x3b6ddad2UL
+#define TG_POLL_ANSWER_VOTERS_CONSTRUCTOR_236 0x3645230aUL
+/* updateMessagePoll#aca1657b flags:# poll_id:long poll:flags.0?Poll
+   results; the layer-236 #d64c522b puts peer:flags.1?Peer
+   msg_id:flags.1?int top_msg_id:flags.2?int before poll_id. */
+#define TG_UPDATE_MESSAGE_POLL_CONSTRUCTOR 0xaca1657bUL
+#define TG_UPDATE_MESSAGE_POLL_CONSTRUCTOR_236 0xd64c522bUL
 #define TG_MESSAGES_SEND_VOTE_CONSTRUCTOR 0x10ea6184UL
 
 /* The latest polls read, the newest use last: a poll outside them is
@@ -11712,15 +11866,20 @@ static tg_mtproto_tl_status tg_read_text_with_entities(
 static tg_mtproto_tl_status tg_read_poll(tg_mtproto_tl_reader *reader,
                                          tg_mtproto_poll *poll)
 {
+    tg_mtproto_dialog_peer added_by;
     unsigned long constructor;
     unsigned long flags;
+    unsigned long aflags;
     unsigned long count;
     unsigned long scratch;
+    unsigned long hi;
     unsigned long i;
+    int l236;
 
     memset(poll, 0, sizeof(*poll));
     if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK ||
-        constructor != TG_POLL_CONSTRUCTOR ||
+        (constructor != TG_POLL_CONSTRUCTOR &&
+         constructor != TG_POLL_CONSTRUCTOR_236) ||
         tg_mtproto_tl_read_u64(reader, &poll->id_hi, &poll->id_lo) !=
             TG_MTPROTO_TL_OK ||
         tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
@@ -11731,6 +11890,7 @@ static tg_mtproto_tl_status tg_read_poll(tg_mtproto_tl_reader *reader,
         count > 64UL) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
+    l236 = constructor == TG_POLL_CONSTRUCTOR_236;
     poll->closed = (flags & 1UL) != 0UL;
     poll->public_voters = (flags & 2UL) != 0UL;
     poll->multiple = (flags & 4UL) != 0UL;
@@ -11742,15 +11902,26 @@ static tg_mtproto_tl_status tg_read_poll(tg_mtproto_tl_reader *reader,
         int keep = i < (unsigned long)TG_MTPROTO_POLL_ANSWERS_MAX;
         tg_mtproto_poll_answer *a = keep ? &poll->answers[i] : 0;
 
+        aflags = 0UL;
         if (tg_mtproto_tl_read_u32(reader, &constructor) !=
                 TG_MTPROTO_TL_OK ||
-            constructor != TG_POLL_ANSWER_CONSTRUCTOR ||
+            constructor != (l236 ? TG_POLL_ANSWER_CONSTRUCTOR_236
+                                 : TG_POLL_ANSWER_CONSTRUCTOR) ||
+            (l236 &&
+             tg_mtproto_tl_read_u32(reader, &aflags) != TG_MTPROTO_TL_OK) ||
             tg_read_text_with_entities(reader, keep ? a->text : skipped,
                                        keep ? sizeof(a->text)
                                             : sizeof(skipped)) !=
                 TG_MTPROTO_TL_OK ||
             tg_read_bytes_copy(reader, option, sizeof(option),
-                               &option_len) != TG_MTPROTO_TL_OK) {
+                               &option_len) != TG_MTPROTO_TL_OK ||
+            /* an answer's media is not walked */
+            (aflags & 1UL) != 0UL ||
+            /* added_by:flags.1?Peer date:flags.1?int */
+            ((aflags & 2UL) != 0UL &&
+             (tg_read_peer_ref(reader, &added_by) != TG_MTPROTO_TL_OK ||
+              tg_mtproto_tl_read_u32(reader, &scratch) !=
+                  TG_MTPROTO_TL_OK))) {
             return TG_MTPROTO_TL_INVALID_DATA;
         }
         if (keep) {
@@ -11767,13 +11938,30 @@ static tg_mtproto_tl_status tg_read_poll(tg_mtproto_tl_reader *reader,
         tg_mtproto_tl_read_u32(reader, &scratch) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
-    return TG_MTPROTO_TL_OK;
+    if (!l236) {
+        return TG_MTPROTO_TL_OK;
+    }
+    /* countries_iso2:flags.12?Vector<string>, each four bytes at least,
+       then the poll's hash */
+    if ((flags & (1UL << 12)) != 0UL) {
+        if (tg_read_vector_count(reader, &count) != TG_MTPROTO_TL_OK ||
+            count > (reader->length - reader->offset) / 4UL) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        for (i = 0UL; i < count; ++i) {
+            if (tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+        }
+    }
+    return tg_mtproto_tl_read_u64(reader, &hi, &scratch);
 }
 
 /* A PollResults onto the poll just read (or the one kept): the voters of
    each answer by its option, and the total. What follows them (the
    recent voters, a quiz's explanation) is not read: no caller needs the
-   reader past this point. */
+   reader past this point. A layer-236 answer may come without its count
+   of voters (flags.2 clear): it is taken as none. */
 static tg_mtproto_tl_status tg_read_poll_results(tg_mtproto_tl_reader *reader,
                                                  tg_mtproto_poll *poll)
 {
@@ -11782,12 +11970,15 @@ static tg_mtproto_tl_status tg_read_poll_results(tg_mtproto_tl_reader *reader,
     unsigned long count;
     unsigned long i;
     int k;
+    int l236;
 
     if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK ||
-        constructor != TG_POLL_RESULTS_CONSTRUCTOR ||
+        (constructor != TG_POLL_RESULTS_CONSTRUCTOR &&
+         constructor != TG_POLL_RESULTS_CONSTRUCTOR_236) ||
         tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
+    l236 = constructor == TG_POLL_RESULTS_CONSTRUCTOR_236;
     poll->has_results = 0;
     poll->results_min = (flags & 1UL) != 0UL;
     if ((flags & 2UL) != 0UL) {
@@ -11809,18 +12000,38 @@ static tg_mtproto_tl_status tg_read_poll_results(tg_mtproto_tl_reader *reader,
             unsigned char option[TG_MTPROTO_POLL_OPTION_MAX];
             unsigned long option_len = 0UL;
             unsigned long aflags;
-            unsigned long voters;
+            unsigned long voters = 0UL;
+            unsigned long n;
+            unsigned long j;
 
             if (tg_mtproto_tl_read_u32(reader, &constructor) !=
                     TG_MTPROTO_TL_OK ||
-                constructor != TG_POLL_ANSWER_VOTERS_CONSTRUCTOR ||
+                constructor != (l236 ? TG_POLL_ANSWER_VOTERS_CONSTRUCTOR_236
+                                     : TG_POLL_ANSWER_VOTERS_CONSTRUCTOR) ||
                 tg_mtproto_tl_read_u32(reader, &aflags) !=
                     TG_MTPROTO_TL_OK ||
                 tg_read_bytes_copy(reader, option, sizeof(option),
                                    &option_len) != TG_MTPROTO_TL_OK ||
-                tg_mtproto_tl_read_u32(reader, &voters) !=
-                    TG_MTPROTO_TL_OK) {
+                /* voters:int, in 236 under flags.2 with the answer's
+                   recent_voters:Vector<Peer> after it */
+                ((!l236 || (aflags & 4UL) != 0UL) &&
+                 tg_mtproto_tl_read_u32(reader, &voters) !=
+                     TG_MTPROTO_TL_OK)) {
                 return TG_MTPROTO_TL_INVALID_DATA;
+            }
+            if (l236 && (aflags & 4UL) != 0UL) {
+                tg_mtproto_dialog_peer voter;
+
+                if (tg_read_vector_count(reader, &n) != TG_MTPROTO_TL_OK ||
+                    n > 64UL) {
+                    return TG_MTPROTO_TL_INVALID_DATA;
+                }
+                for (j = 0UL; j < n; ++j) {
+                    if (tg_read_peer_ref(reader, &voter) !=
+                        TG_MTPROTO_TL_OK) {
+                        return TG_MTPROTO_TL_INVALID_DATA;
+                    }
+                }
             }
             for (k = 0; k < (int)poll->answer_count; ++k) {
                 tg_mtproto_poll_answer *a = &poll->answers[k];
@@ -12039,17 +12250,30 @@ void tg_mtproto_poll_text(const tg_mtproto_poll *poll, char *out,
 }
 
 int tg_mtproto_read_update_message_poll(tg_mtproto_tl_reader *reader,
+                                        unsigned long constructor,
                                         unsigned long *id_hi,
                                         unsigned long *id_lo)
 {
     const tg_mtproto_poll *kept;
+    tg_mtproto_dialog_peer peer;
     unsigned long flags;
+    unsigned long scratch;
     unsigned long hi;
     unsigned long lo;
+    int l236 = constructor == TG_UPDATE_MESSAGE_POLL_CONSTRUCTOR_236;
 
     if (reader == 0 ||
+        (!l236 && constructor != TG_UPDATE_MESSAGE_POLL_CONSTRUCTOR) ||
         tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
-        (flags & ~1UL) != 0UL ||
+        (flags & ~(l236 ? 7UL : 1UL)) != 0UL ||
+        /* layer 236: peer:flags.1?Peer msg_id:flags.1?int
+           top_msg_id:flags.2?int, which message it is: the poll's id
+           alone finds it here */
+        ((flags & 2UL) != 0UL &&
+         (tg_read_peer_ref(reader, &peer) != TG_MTPROTO_TL_OK ||
+          tg_mtproto_tl_read_u32(reader, &scratch) != TG_MTPROTO_TL_OK)) ||
+        ((flags & 4UL) != 0UL &&
+         tg_mtproto_tl_read_u32(reader, &scratch) != TG_MTPROTO_TL_OK) ||
         tg_mtproto_tl_read_u64(reader, &hi, &lo) != TG_MTPROTO_TL_OK) {
         return 0;
     }
@@ -13253,10 +13477,16 @@ tg_mtproto_tl_status tg_mtproto_build_messages_edit_message_close_poll(
 }
 
 int tg_mtproto_read_message_media_poll(tg_mtproto_tl_reader *reader,
+                                       unsigned long constructor,
                                        unsigned long *id_hi,
                                        unsigned long *id_lo)
 {
-    if (reader == 0 ||
+    unsigned long flags;
+
+    if (reader == 0 || !TG_IS_MEDIA_POLL_CTOR(constructor) ||
+        /* layer 236: flags:# first (attached_media comes after all) */
+        (constructor == TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR_236 &&
+         tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK) ||
         tg_read_poll(reader, &tg_poll_scratch) != TG_MTPROTO_TL_OK ||
         tg_mtproto_poll_find(tg_poll_scratch.id_hi,
                              tg_poll_scratch.id_lo) == 0) {
@@ -13318,7 +13548,8 @@ static const char *tg_dice_name(const char *emo)
 static const char *tg_mtproto_media_label(unsigned long constructor)
 {
     switch (constructor) {
-    case 0x695150d7UL: /* messageMediaPhoto */
+    case TG_MESSAGE_MEDIA_PHOTO_CONSTRUCTOR: /* messageMediaPhoto */
+    case TG_MESSAGE_MEDIA_PHOTO_CONSTRUCTOR_236:
         return TG_STR_U8(MSG_S_LBL_PHOTO);
     case 0x52d8ccd9UL: /* messageMediaDocument (file/video/voice/sticker/gif) */
         return TG_STR_U8(MSG_S_LBL_FILE);
@@ -13326,7 +13557,7 @@ static const char *tg_mtproto_media_label(unsigned long constructor)
         return TG_STR_U8(MSG_S_LBL_LOCATION);
     case 0xddf10c3bUL: /* messageMediaWebPage: a link the server previewed */
         return TG_STR_U8(MSG_S_LBL_LINK);
-    default:
+    default: /* the 236 video stream and widget among them */
         return TG_STR_U8(MSG_S_LBL_MEDIA);
     }
 }
@@ -14196,7 +14427,7 @@ static tg_mtproto_tl_status tg_read_common_message_text(
                                      TG_MTPROTO_TL_OK);
                         }
                     }
-                } else if (media_ctor == 0x695150d7UL) {
+                } else if (TG_IS_MEDIA_PHOTO_CTOR(media_ctor)) {
                     unsigned long mflags;
 
                     out->photo_only = !out->has_text;
@@ -14211,14 +14442,38 @@ static tg_mtproto_tl_status tg_read_common_message_text(
                             (mflags & 4UL) == 0UL ||
                             tg_mtproto_tl_read_u32(reader, &ttl) ==
                                 TG_MTPROTO_TL_OK;
+                        /* layer 236: a live photo's clip,
+                           video:flags.4?Document, walked and let go:
+                           the message is the photo */
+                        if (media_whole &&
+                            media_ctor ==
+                                TG_MESSAGE_MEDIA_PHOTO_CONSTRUCTOR_236 &&
+                            (mflags & 16UL) != 0UL) {
+                            media_whole =
+                                tg_mtproto_read_document(reader,
+                                                         &out->document,
+                                                         0) ==
+                                TG_MTPROTO_TL_OK;
+                            memset(&out->document, 0, sizeof(out->document));
+                        }
                     }
-                } else if (media_ctor == 0x3f7ee58bUL) {
+                } else if (media_ctor == TG_MESSAGE_MEDIA_DICE_CONSTRUCTOR ||
+                           media_ctor ==
+                               TG_MESSAGE_MEDIA_DICE_CONSTRUCTOR_236) {
                     /* messageMediaDice: value:int emoticon:string, as
-                       "[Dice: 4]" (0.9 step 12; "[Media]" before) */
+                       "[Dice: 4]" (0.9 step 12; "[Media]" before). The
+                       236 form opens with flags:# and may close with a
+                       game_outcome, stepped over. */
+                    unsigned long dflags = 0UL;
                     unsigned long value;
+                    unsigned long hi;
+                    unsigned long lo;
                     char emo[16];
 
-                    if (tg_mtproto_tl_read_u32(reader, &value) ==
+                    if ((media_ctor != TG_MESSAGE_MEDIA_DICE_CONSTRUCTOR_236 ||
+                         tg_mtproto_tl_read_u32(reader, &dflags) ==
+                             TG_MTPROTO_TL_OK) &&
+                        tg_mtproto_tl_read_u32(reader, &value) ==
                             TG_MTPROTO_TL_OK &&
                         tg_read_string_copy(reader, emo, sizeof(emo)) ==
                             TG_MTPROTO_TL_OK) {
@@ -14229,7 +14484,19 @@ static tg_mtproto_tl_status tg_read_common_message_text(
                                              value % 1000UL);
                             out->has_text = out->text[0] != '\0';
                         }
-                        media_whole = 1;
+                        /* messages.emojiGameOutcome seed:bytes
+                           stake_ton_amount:long ton_amount:long */
+                        media_whole =
+                            (dflags & 1UL) == 0UL ||
+                            (tg_mtproto_tl_read_u32(reader, &lo) ==
+                                 TG_MTPROTO_TL_OK &&
+                             lo == TG_EMOJI_GAME_OUTCOME_CONSTRUCTOR &&
+                             tg_skip_bytes_field(reader) ==
+                                 TG_MTPROTO_TL_OK &&
+                             tg_mtproto_tl_read_u64(reader, &hi, &lo) ==
+                                 TG_MTPROTO_TL_OK &&
+                             tg_mtproto_tl_read_u64(reader, &hi, &lo) ==
+                                 TG_MTPROTO_TL_OK);
                     }
                 } else if (media_ctor == 0x70322949UL) {
                     /* messageMediaContact: phone_number first_name
@@ -14318,12 +14585,19 @@ static tg_mtproto_tl_status tg_read_common_message_text(
                             TG_MTPROTO_TL_OK) {
                         tg_mtproto_append_web_page(reader, out, page_out);
                     }
-                } else if (media_ctor == TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR) {
+                } else if (TG_IS_MEDIA_POLL_CTOR(media_ctor)) {
                     /* messageMediaPoll: poll:Poll results:PollResults. It
                        used to show as "[Media]": the poll is written out as
                        the message's text (a poll has no caption) and kept,
-                       so that it can be voted. */
-                    if (tg_read_poll(reader, &tg_poll_scratch) ==
+                       so that it can be voted. The 236 form opens with
+                       flags:#; its attached_media after the results is
+                       not walked (nothing behind a poll is read). */
+                    unsigned long pflags;
+
+                    if ((media_ctor != TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR_236 ||
+                         tg_mtproto_tl_read_u32(reader, &pflags) ==
+                             TG_MTPROTO_TL_OK) &&
+                        tg_read_poll(reader, &tg_poll_scratch) ==
                             TG_MTPROTO_TL_OK) {
                         const tg_mtproto_poll *kept;
 
@@ -20740,7 +21014,8 @@ static int tg_poll_self_test(void)
     (void)tg_mtproto_tl_write_u64(&w, 0UL, 0x55UL);
     tg_poll_test_results(&w, 0, 3UL, 1UL, 1, 0);
     tg_mtproto_tl_reader_init(&r, wire, w.length);
-    ok = ok && tg_mtproto_read_update_message_poll(&r, &hi, &lo) == 1 &&
+    ok = ok && tg_mtproto_read_update_message_poll(
+                   &r, TG_UPDATE_MESSAGE_POLL_CONSTRUCTOR, &hi, &lo) == 1 &&
          hi == 0UL && lo == 0x55UL;
     p = tg_mtproto_poll_find(0UL, 0x55UL);
     tg_mtproto_poll_text(p, text, sizeof(text));
@@ -20756,7 +21031,8 @@ static int tg_poll_self_test(void)
     tg_poll_test_poll(&w, 0x55UL, 1UL); /* and it is closed now */
     tg_poll_test_results(&w, 1, 4UL, 2UL, 0, 0);
     tg_mtproto_tl_reader_init(&r, wire, w.length);
-    ok = ok && tg_mtproto_read_update_message_poll(&r, &hi, &lo) == 1;
+    ok = ok && tg_mtproto_read_update_message_poll(
+                   &r, TG_UPDATE_MESSAGE_POLL_CONSTRUCTOR, &hi, &lo) == 1;
     p = tg_mtproto_poll_find(0UL, 0x55UL);
     tg_mtproto_poll_text(p, text, sizeof(text));
     ok = ok && p != 0 && p->voted && p->closed &&
@@ -20768,13 +21044,15 @@ static int tg_poll_self_test(void)
     (void)tg_mtproto_tl_write_u64(&w, 0UL, 0x99UL);
     tg_poll_test_results(&w, 0, 3UL, 1UL, 1, 0);
     tg_mtproto_tl_reader_init(&r, wire, w.length);
-    ok = ok && tg_mtproto_read_update_message_poll(&r, &hi, &lo) == 0;
+    ok = ok && tg_mtproto_read_update_message_poll(
+                   &r, TG_UPDATE_MESSAGE_POLL_CONSTRUCTOR, &hi, &lo) == 0;
     tg_mtproto_tl_writer_init(&w, wire, sizeof(wire));
     (void)tg_mtproto_tl_write_u32(&w, 0UL);
     (void)tg_mtproto_tl_write_u64(&w, 0UL, 0x55UL);
     (void)tg_mtproto_tl_write_u32(&w, 0x12345678UL);
     tg_mtproto_tl_reader_init(&r, wire, w.length);
-    ok = ok && tg_mtproto_read_update_message_poll(&r, &hi, &lo) == 0;
+    ok = ok && tg_mtproto_read_update_message_poll(
+                   &r, TG_UPDATE_MESSAGE_POLL_CONSTRUCTOR, &hi, &lo) == 0;
     /* A quiz, several answers allowed, its right answer known. */
     tg_mtproto_tl_writer_init(&w, wire, sizeof(wire));
     tg_poll_test_poll(&w, 0x56UL, 4UL | 8UL);
@@ -20844,7 +21122,8 @@ static int tg_poll_self_test(void)
         tg_poll_test_poll(&w, 0x5aUL, 8UL | 2UL);
         tg_poll_test_results(&w, 1, 2UL, 2UL, 0, 0);
         tg_mtproto_tl_reader_init(&r, wire, w.length);
-        ok = ok && tg_mtproto_read_update_message_poll(&r, &hi, &lo) == 1;
+        ok = ok && tg_mtproto_read_update_message_poll(
+                       &r, TG_UPDATE_MESSAGE_POLL_CONSTRUCTOR, &hi, &lo) == 1;
         q = tg_mtproto_poll_find(0UL, 0x5aUL);
         ok = ok && q != 0 && q->total_voters == 4UL &&
              strncmp(q->solution, "La pasta", 8U) == 0;
@@ -21433,7 +21712,8 @@ static int tg_poll_self_test(void)
         tg_mtproto_tl_reader_init(&r, wire, w.length);
         a = 9UL;
         b = 9UL;
-        stop = stop && tg_mtproto_read_message_media_poll(&r, &a, &b) == 1 &&
+        stop = stop && tg_mtproto_read_message_media_poll(
+                   &r, TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR, &a, &b) == 1 &&
                a == 0UL && b == 0x61UL && r.offset == w.length;
         p = tg_mtproto_poll_find(0UL, 0x61UL);
         stop = stop && p != 0 && p->closed && p->has_results &&
@@ -21443,7 +21723,8 @@ static int tg_poll_self_test(void)
         tg_poll_test_poll(&w, 0x62UL, 1UL);
         tg_poll_test_results(&w, 0, 4UL, 2UL, 0, 0);
         tg_mtproto_tl_reader_init(&r, wire, w.length);
-        stop = stop && tg_mtproto_read_message_media_poll(&r, &a, &b) == 0 &&
+        stop = stop && tg_mtproto_read_message_media_poll(
+                   &r, TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR, &a, &b) == 0 &&
                tg_mtproto_poll_find(0UL, 0x62UL) == 0;
         /* ...and the mark: once on an open poll, never on one not kept. */
         tg_mtproto_tl_writer_init(&w, wire, sizeof(wire));
@@ -25925,9 +26206,661 @@ static int tg_layer236_more_self_test(void)
     free(list);
     return ok ? 0 : 2;
 }
+
+/* --- layer 236, third step: media and bot buttons ----------------------
+   A photo with its live clip, a throw with its outcome, a poll with the
+   new fields (and its update), the two new media, an inline keyboard and
+   a reply keyboard, each written in both forms and read through the same
+   parsers: both forms must give the same answers. */
+#define WBYTES(p, n) ok = ok && tg_mtproto_tl_write_bytes(w, \
+    (const unsigned char *)(p), (n)) == TG_MTPROTO_TL_OK
+
+/* The head of a message from user 7 in chat 3 up to its text, in either
+   form (236: with from_rank), with the `flags` the test needs. A page is
+   written newest first, as history comes: the walk past a tail it does
+   not read looks for a lower id. */
+static int tg_l236_write_head(tg_mtproto_tl_writer *w, int l236,
+                              unsigned long id, unsigned long flags,
+                              const char *text)
+{
+    int ok = 1;
+
+    W32(l236 ? TG_MESSAGE_CONSTRUCTOR_236 : TG_MESSAGE_CONSTRUCTOR);
+    W32(flags | (1UL << 8));
+    W32(l236 ? 1UL << 12 : 0UL);
+    W32(id);
+    W32(TG_PEER_USER_CONSTRUCTOR); W64(0UL, 7UL); /* from_id */
+    if (l236) {
+        WSTR("Admin"); /* from_rank */
+    }
+    W32(TG_PEER_CHAT_CONSTRUCTOR); W64(0UL, 3UL); /* peer_id */
+    W32(1700000000UL + id);
+    WSTR(text);
+    return ok;
+}
+
+/* A photo with one size and a ttl as a message's media; in 236 a live
+   photo, its clip (a document of 2048 bytes) after the ttl. */
+static int tg_l236_write_photo_media(tg_mtproto_tl_writer *w, int l236)
+{
+    int ok = 1;
+
+    W32(l236 ? TG_MESSAGE_MEDIA_PHOTO_CONSTRUCTOR_236
+             : TG_MESSAGE_MEDIA_PHOTO_CONSTRUCTOR);
+    W32(1UL | 4UL | (l236 ? 16UL : 0UL));
+    W32(0xfb197a65UL); W32(0UL); /* photo */
+    W64(0UL, 0x0bUL); W64(0UL, 0x0dUL);
+    WBYTES("pref", 4UL);
+    W32(1700000000UL);
+    W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+    W32(0x75c78e60UL); WSTR("x"); W32(320UL); W32(240UL); W32(9000UL);
+    W32(2UL);  /* dc_id */
+    W32(60UL); /* ttl_seconds */
+    if (l236) {
+        W32(0x8fd4c4d8UL); W32(0UL); /* document */
+        W64(0UL, 0x4444UL); W64(0UL, 0x5555UL);
+        WBYTES("ref", 3UL);
+        W32(1700000000UL);
+        WSTR("video/mp4");
+        W64(0UL, 2048UL);
+        W32(2UL); /* dc_id */
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+    }
+    return ok;
+}
+
+/* A throw of the dice, 4; in 236 with what was staked on it. */
+static int tg_l236_write_dice(tg_mtproto_tl_writer *w, int l236)
+{
+    int ok = 1;
+
+    W32(l236 ? TG_MESSAGE_MEDIA_DICE_CONSTRUCTOR_236
+             : TG_MESSAGE_MEDIA_DICE_CONSTRUCTOR);
+    if (l236) {
+        W32(1UL); /* game_outcome */
+    }
+    W32(4UL);
+    WSTR("\xf0\x9f\x8e\xb2");
+    if (l236) {
+        W32(TG_EMOJI_GAME_OUTCOME_CONSTRUCTOR);
+        WBYTES("seed", 4UL);
+        W64(0UL, 100UL); W64(0UL, 200UL);
+    }
+    return ok;
+}
+
+/* A quiz with two answers "0" and "1", closing in a minute. 236 adds new
+   true-flags, an answer added by a user, the countries and the hash;
+   `media` puts a media on the first answer, which is not walked. */
+static int tg_l236_write_poll(tg_mtproto_tl_writer *w, int l236,
+                              unsigned long id_lo, int media)
+{
+    unsigned long af;
+    int k;
+    int ok = 1;
+
+    W32(l236 ? TG_POLL_CONSTRUCTOR_236 : TG_POLL_CONSTRUCTOR);
+    W64(0UL, id_lo);
+    W32(8UL | 16UL | (l236 ? (1UL << 6) | (1UL << 9) | (1UL << 12) : 0UL));
+    W32(TG_TEXT_WITH_ENTITIES_CONSTRUCTOR); WSTR("Pizza o pasta?");
+    W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+    W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+    for (k = 0; k < 2; ++k) {
+        af = !l236 ? 0UL : k == 1 ? 2UL : media ? 1UL : 0UL;
+        W32(l236 ? TG_POLL_ANSWER_CONSTRUCTOR_236
+                 : TG_POLL_ANSWER_CONSTRUCTOR);
+        if (l236) {
+            W32(af);
+        }
+        W32(TG_TEXT_WITH_ENTITIES_CONSTRUCTOR);
+        WSTR(k == 0 ? "Pizza" : "Pasta");
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        WBYTES(k == 0 ? "0" : "1", 1UL);
+        if ((af & 1UL) != 0UL) {
+            W32(TG_MESSAGE_MEDIA_PHOTO_CONSTRUCTOR); W32(0UL);
+        }
+        if ((af & 2UL) != 0UL) {
+            W32(TG_PEER_USER_CONSTRUCTOR); W64(0UL, 9UL); /* added_by */
+            W32(1700000000UL);                            /* date */
+        }
+    }
+    W32(60UL); /* close_period */
+    if (l236) {
+        W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+        WSTR("IT"); WSTR("FR");
+        W64(0x1111UL, 0x2222UL); /* hash */
+    }
+    return ok;
+}
+
+/* Its results: v0 and v1 voters, "0" chosen, "1" the right one, why;
+   236 adds an answer's recent voters, two true-flags and a solution
+   media after the explanation. `hide1` (236) leaves the second answer
+   without its count and its voters. */
+static int tg_l236_write_poll_results(tg_mtproto_tl_writer *w, int l236,
+                                      unsigned long v0, unsigned long v1,
+                                      int hide1)
+{
+    int shown;
+    int k;
+    int ok = 1;
+
+    W32(l236 ? TG_POLL_RESULTS_CONSTRUCTOR_236 : TG_POLL_RESULTS_CONSTRUCTOR);
+    W32(2UL | 4UL | 16UL | (l236 ? (1UL << 5) | (1UL << 6) : 0UL));
+    W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+    for (k = 0; k < 2; ++k) {
+        shown = !l236 || k == 0 || !hide1;
+        W32(l236 ? TG_POLL_ANSWER_VOTERS_CONSTRUCTOR_236
+                 : TG_POLL_ANSWER_VOTERS_CONSTRUCTOR);
+        W32((k == 0 ? 1UL : 2UL) | (l236 && shown ? 4UL : 0UL));
+        WBYTES(k == 0 ? "0" : "1", 1UL);
+        if (shown) {
+            W32(k == 0 ? v0 : v1);
+        }
+        if (l236 && shown) {
+            W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+            W32(TG_PEER_USER_CONSTRUCTOR); W64(0UL, 20UL + (unsigned long)k);
+        }
+    }
+    W32(v0 + v1); /* total_voters */
+    WSTR("Because");
+    W32(TG_VECTOR_CONSTRUCTOR); W32(0UL); /* solution_entities */
+    if (l236) {
+        W32(TG_MESSAGE_MEDIA_PHOTO_CONSTRUCTOR); W32(0UL); /* solution_media */
+    }
+    return ok;
+}
+
+/* One button of the inline keyboard: `kind` 0 a callback (236: with a
+   style), 1 a callback that asks the password, 2 a link, 3 a text to
+   copy, 4 a switch to inline, 5 a user's profile, 6 a login link, 7 a
+   disabled button (214: a game; both are served as none). */
+static int tg_l236_write_inline_key(tg_mtproto_tl_writer *w, int l236,
+                                    int kind)
+{
+    static const char *const labels[8] = {
+        "Yes", "No", "Site", "Code", "Share", "Author", "Login", "Off"
+    };
+    static const unsigned long old[8] = {
+        0x35bbdb6bUL, 0x35bbdb6bUL, 0x258aff05UL, 0x75d2698eUL,
+        0x93b9fbb5UL, 0x308660c1UL, 0x10b78d29UL, 0x50f41ccfUL
+    };
+    static const unsigned long type[8] = {
+        0x2955bc38UL, 0x2955bc38UL, 0xeca4f8d4UL, 0xb41d3272UL,
+        0x93773ff5UL, 0x3fa33fcfUL, 0xbfd02da2UL, 0xa438619dUL
+    };
+    static const unsigned char data[3] = { 0x01U, 0x02U, 0x03U };
+    int has_flags = kind == 0 || kind == 1 || kind == 4 || kind == 6;
+    unsigned long f = kind == 1 || kind == 6 ? 1UL : kind == 4 ? 2UL : 0UL;
+    int ok = 1;
+
+    if (l236) {
+        W32(TG_KEYBOARD_INLINE_BUTTON_CONSTRUCTOR);
+        W32(kind == 0 ? 1UL << 10 : 0UL);
+        if (kind == 0) {
+            /* bg_primary with an icon */
+            W32(TG_KEYBOARD_BUTTON_STYLE_CONSTRUCTOR); W32(1UL | 8UL);
+            W64(0UL, 0x7777UL);
+        }
+        WSTR(labels[kind]);
+        W32(type[kind]);
+        if (has_flags) {
+            W32(f);
+        }
+    } else {
+        W32(old[kind]);
+        if (has_flags) {
+            W32(f);
+        }
+        WSTR(labels[kind]);
+    }
+    switch (kind) {
+    case 0:
+        WBYTES(data, 3UL);
+        break;
+    case 1:
+        WBYTES(data, 0UL);
+        break;
+    case 2:
+        WSTR("https://example.org/x");
+        break;
+    case 3:
+        WSTR("ABC-123");
+        break;
+    case 4:
+        WSTR("q");
+        W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+        W32(0x833c0facUL); W32(0xd766c50aUL); /* PM, chat */
+        break;
+    case 5:
+        W64(0UL, 0x99UL);
+        break;
+    case 6:
+        WSTR("Log in"); /* fwd_text */
+        WSTR("https://example.org/login");
+        W32(5UL); /* button_id */
+        break;
+    default:
+        break;
+    }
+    return ok;
+}
+
+/* One button of the reply keyboard: `kind` 0 a text, 1 the phone (236:
+   with a style), 2 the place, 3 a quiz to make, 4 a web app. */
+static int tg_l236_write_reply_key(tg_mtproto_tl_writer *w, int l236,
+                                   int kind)
+{
+    static const char *const labels[5] = {
+        "Hello", "Phone", "Where", "Quiz", "App"
+    };
+    static const unsigned long old[5] = {
+        0xa2fa4880UL, 0xb16a6c29UL, 0xfc796b3fUL, 0xbbc7515dUL, 0xa0c0505cUL
+    };
+    static const unsigned long type[5] = {
+        0xc9dd90e9UL, 0xdf3d36f9UL, 0x9beee140UL, 0xaacfff84UL, 0xc01a597aUL
+    };
+    int ok = 1;
+
+    if (l236) {
+        W32(TG_KEYBOARD_BUTTON_CONSTRUCTOR_236);
+        W32(kind == 1 ? 1UL << 10 : 0UL);
+        if (kind == 1) {
+            /* bg_danger */
+            W32(TG_KEYBOARD_BUTTON_STYLE_CONSTRUCTOR); W32(2UL);
+        }
+        WSTR(labels[kind]);
+        W32(type[kind]);
+        if (kind == 3) {
+            W32(1UL); W32(0x997275b5UL); /* quiz: boolTrue */
+        }
+    } else {
+        W32(old[kind]);
+        if (kind == 3) {
+            W32(1UL); W32(0x997275b5UL); /* quiz: boolTrue */
+        }
+        WSTR(labels[kind]);
+    }
+    if (kind == 4) {
+        WSTR("https://example.org/app");
+    }
+    return ok;
+}
+
+/* The two keyboards and a button that asks for a peer (no keyboard
+   shown), then a plain message. */
+static int tg_l236_write_keyboards(tg_mtproto_tl_writer *w, int l236)
+{
+    static const int inline_rows[3] = { 2, 2, 4 };
+    static const int reply_rows[2] = { 2, 3 };
+    int row;
+    int k;
+    int kind = 0;
+    int ok = 1;
+
+    W32(TG_VECTOR_CONSTRUCTOR); W32(4UL);
+    ok = ok && tg_l236_write_head(w, l236, 63UL, 64UL | (1UL << 10), "pick");
+    if (l236) {
+        W32(TG_REPLY_INLINE_MARKUP_CONSTRUCTOR_236);
+        W32(32UL); /* force_reply */
+    } else {
+        W32(0x48a30254UL);
+    }
+    W32(TG_VECTOR_CONSTRUCTOR); W32(3UL);
+    for (row = 0; row < 3; ++row) {
+        W32(l236 ? TG_KEYBOARD_INLINE_ROW_CONSTRUCTOR : 0x77608b83UL);
+        W32(TG_VECTOR_CONSTRUCTOR); W32((unsigned long)inline_rows[row]);
+        for (k = 0; k < inline_rows[row]; ++k) {
+            ok = ok && tg_l236_write_inline_key(w, l236, kind++);
+        }
+    }
+    W32(77UL); W32(1UL); /* views, forwards */
+    ok = ok && tg_l236_write_head(w, l236, 62UL, 64UL | (1UL << 10), "post");
+    W32(0x85dd99d1UL);
+    W32(8UL | (l236 ? 32UL : 0UL)); /* placeholder; 236: force_reply */
+    W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+    kind = 0;
+    for (row = 0; row < 2; ++row) {
+        W32(0x77608b83UL);
+        W32(TG_VECTOR_CONSTRUCTOR); W32((unsigned long)reply_rows[row]);
+        for (k = 0; k < reply_rows[row]; ++k) {
+            ok = ok && tg_l236_write_reply_key(w, l236, kind++);
+        }
+    }
+    WSTR("type here");
+    W32(78UL); W32(1UL); /* views, forwards */
+    ok = ok && tg_l236_write_head(w, l236, 61UL, 64UL, "peer");
+    W32(0x85dd99d1UL); W32(0UL);
+    W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+    W32(0x77608b83UL); W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+    if (l236) {
+        W32(TG_KEYBOARD_BUTTON_CONSTRUCTOR_236); W32(0UL); WSTR("Pick");
+        W32(0x4f58a237UL); W32(0UL); /* buttonTypeRequestPeer */
+    } else {
+        W32(0x53d7bfd8UL); WSTR("Pick"); /* keyboardButtonRequestPeer */
+    }
+    W32(1UL); W32(0x5f3b8a00UL); W32(0UL); W32(1UL); /* a user, one */
+    ok = ok && tg_l236_write_head(w, l236, 60UL, 0UL, "after");
+    W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+    W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+    return ok;
+}
+
+static int tg_layer236_media_self_test(void)
+{
+    static unsigned char buf[3072];
+    static char poll_text[2][320];
+    tg_mtproto_message_text_list *list;
+    const tg_mtproto_keyboard *kb;
+    const tg_mtproto_poll *p;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_tl_writer *w = &writer;
+    tg_mtproto_tl_reader r;
+    unsigned long hi;
+    unsigned long lo;
+    int l236;
+    int pass;
+    int ok = 1;
+
+    list = (tg_mtproto_message_text_list *)malloc(sizeof(*list));
+    if (list == 0) {
+        return 0; /* no memory for the test is no fault of the readers */
+    }
+    memset(tg_poll_table, 0, sizeof(tg_poll_table));
+    memset(tg_poll_stamp, 0, sizeof(tg_poll_stamp));
+    for (l236 = 0; l236 < 2 && ok; ++l236) {
+        /* a photo (236: with its clip) and a throw (236: with its
+           outcome), each part of an album, read to the album's id */
+        tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+        W32(TG_VECTOR_CONSTRUCTOR); W32(3UL);
+        ok = ok && tg_l236_write_head(w, l236, 52UL, 512UL | (1UL << 17), "");
+        ok = ok && tg_l236_write_photo_media(w, l236);
+        W64(0xabcdUL, 0x71UL); /* grouped_id */
+        ok = ok && tg_l236_write_head(w, l236, 51UL, 512UL | (1UL << 17), "");
+        ok = ok && tg_l236_write_dice(w, l236);
+        W64(0xabcdUL, 0x72UL);
+        ok = ok && tg_l236_write_head(w, l236, 50UL, 0UL, "after");
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        ok = ok && tg_mtproto_parse_message_text_list(
+                       TG_MESSAGES_MESSAGES_CONSTRUCTOR, buf, w->length,
+                       list) == TG_MTPROTO_TL_OK &&
+             list->count == 3UL &&
+             strcmp(list->messages[0].text, TG_STR_U8(MSG_S_LBL_PHOTO)) ==
+                 0 &&
+             list->messages[0].photo_only &&
+             list->messages[0].photo.id_lo == 0x0bUL &&
+             !list->messages[0].document.has_document &&
+             list->messages[0].grouped_id_hi == 0xabcdUL &&
+             list->messages[0].grouped_id_lo == 0x71UL &&
+             strcmp(list->messages[1].text, "[Dice: 4]") == 0 &&
+             list->messages[1].grouped_id_lo == 0x72UL &&
+             strcmp(list->messages[2].text, "after") == 0;
+#if !defined(TG_NO_GUI)
+        {
+            /* the photo as uploadMedia answers it, read for an album */
+            static tg_mtproto_album_photo up;
+
+            tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+            ok = ok && tg_l236_write_photo_media(w, l236) &&
+                 tg_mtproto_read_uploaded_photo(buf, w->length, &up) ==
+                     TG_MTPROTO_TL_OK &&
+                 up.id_lo == 0x0bUL && up.access_hash_lo == 0x0dUL &&
+                 up.file_reference_len == 4UL;
+        }
+#endif
+        if (!ok) {
+            printf("login self-test: layer %s photo or dice misread\n",
+                   l236 ? "236" : "214");
+            break;
+        }
+
+        /* a quiz as its message carries it (236: with an attached media
+           after the results), and the message after it */
+        tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+        W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+        ok = ok && tg_l236_write_head(w, l236, 54UL, 512UL, "");
+        W32(l236 ? TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR_236
+                 : TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR);
+        if (l236) {
+            W32(1UL); /* attached_media */
+        }
+        ok = ok && tg_l236_write_poll(w, l236, 0x81UL, 0) &&
+             tg_l236_write_poll_results(w, l236, 3UL, 1UL, 0);
+        if (l236) {
+            W32(0x56e0d474UL); W32(0x1117dd5fUL); /* geo, geoPointEmpty */
+        }
+        ok = ok && tg_l236_write_head(w, l236, 53UL, 0UL, "after");
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        ok = ok && tg_mtproto_parse_message_text_list(
+                       TG_MESSAGES_MESSAGES_CONSTRUCTOR, buf, w->length,
+                       list) == TG_MTPROTO_TL_OK &&
+             list->count == 2UL &&
+             list->messages[0].poll_id_lo == 0x81UL &&
+             strcmp(list->messages[1].text, "after") == 0;
+        p = tg_mtproto_poll_find(0UL, 0x81UL);
+        ok = ok && p != 0 && p->quiz && p->answer_count == 2 &&
+             p->has_results && p->voted && p->total_voters == 4UL &&
+             p->answers[0].voters == 3UL && p->answers[1].correct &&
+             strcmp(p->solution, "Because") == 0;
+        if (ok) {
+            strcpy(poll_text[l236], list->messages[0].text);
+            ok = strncmp(poll_text[l236], "[Quiz] Pizza o pasta?\n1. 75% ",
+                         29U) == 0 &&
+                 (!l236 || strcmp(poll_text[0], poll_text[1]) == 0);
+        }
+        if (l236) {
+            /* an answer with a media: that poll is not read, the message
+               after it is */
+            tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+            W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+            ok = ok && tg_l236_write_head(w, l236, 56UL, 512UL, "");
+            W32(TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR_236); W32(0UL);
+            ok = ok && tg_l236_write_poll(w, l236, 0x82UL, 1) &&
+                 tg_l236_write_poll_results(w, l236, 3UL, 1UL, 0);
+            ok = ok && tg_l236_write_head(w, l236, 55UL, 0UL, "after");
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            ok = ok && tg_mtproto_parse_message_text_list(
+                           TG_MESSAGES_MESSAGES_CONSTRUCTOR, buf, w->length,
+                           list) == TG_MTPROTO_TL_OK &&
+                 list->count == 2UL &&
+                 strcmp(list->messages[0].text,
+                        tg_mtproto_media_label(
+                            TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR_236)) == 0 &&
+                 list->messages[0].poll_id_lo == 0UL &&
+                 tg_mtproto_poll_find(0UL, 0x82UL) == 0 &&
+                 strcmp(list->messages[1].text, "after") == 0;
+            /* an answer whose count is not told (flags.2 clear): none */
+            tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+            W32(TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR_236); W32(0UL);
+            ok = ok && tg_l236_write_poll(w, l236, 0x83UL, 0) &&
+                 tg_l236_write_poll_results(w, l236, 3UL, 1UL, 1);
+            tg_mtproto_tl_reader_init(&r, buf, w->length);
+            ok = ok &&
+                 tg_mtproto_tl_read_u32(&r, &lo) == TG_MTPROTO_TL_OK &&
+                 tg_mtproto_tl_read_u32(&r, &lo) == TG_MTPROTO_TL_OK &&
+                 tg_read_poll(&r, &tg_poll_scratch) == TG_MTPROTO_TL_OK &&
+                 tg_read_poll_results(&r, &tg_poll_scratch) ==
+                     TG_MTPROTO_TL_OK &&
+                 tg_poll_scratch.has_results &&
+                 tg_poll_scratch.answers[0].voters == 3UL &&
+                 tg_poll_scratch.answers[1].voters == 0UL &&
+                 tg_poll_scratch.answers[1].correct &&
+                 tg_poll_scratch.total_voters == 4UL &&
+                 strcmp(tg_poll_scratch.solution, "Because") == 0;
+        }
+        if (!ok) {
+            printf("login self-test: layer %s poll message misread\n",
+                   l236 ? "236" : "214");
+            break;
+        }
+
+        /* the votes as an update: results alone (5 and 3), then with the
+           poll along (236: the message named before the poll id) */
+        for (pass = 0; pass < 2 && ok; ++pass) {
+            tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+            W32((pass == 1 ? 1UL : 0UL) | (l236 ? 2UL | 4UL : 0UL));
+            if (l236) {
+                W32(TG_PEER_CHAT_CONSTRUCTOR); W64(0UL, 3UL);
+                W32(54UL); /* msg_id */
+                W32(9UL);  /* top_msg_id */
+            }
+            W64(0UL, 0x81UL);
+            if (pass == 1) {
+                ok = ok && tg_l236_write_poll(w, l236, 0x81UL, 0);
+            }
+            ok = ok &&
+                 tg_l236_write_poll_results(w, l236, 5UL, 3UL + pass, 0);
+            tg_mtproto_tl_reader_init(&r, buf, w->length);
+            hi = 9UL;
+            lo = 9UL;
+            ok = ok && tg_mtproto_read_update_message_poll(
+                           &r, l236 ? TG_UPDATE_MESSAGE_POLL_CONSTRUCTOR_236
+                                    : TG_UPDATE_MESSAGE_POLL_CONSTRUCTOR,
+                           &hi, &lo) == 1 &&
+                 hi == 0UL && lo == 0x81UL;
+            p = tg_mtproto_poll_find(0UL, 0x81UL);
+            ok = ok && p != 0 && p->answers[0].voters == 5UL &&
+                 p->total_voters == 8UL + (unsigned long)pass && p->voted;
+        }
+#if !defined(TG_NO_GUI)
+        /* the message again, as the answer to stopping it: the poll kept
+           takes it */
+        tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+        if (l236) {
+            W32(0UL);
+        }
+        ok = ok && tg_l236_write_poll(w, l236, 0x81UL, 0) &&
+             tg_l236_write_poll_results(w, l236, 6UL, 4UL, 0);
+        tg_mtproto_tl_reader_init(&r, buf, w->length);
+        ok = ok && tg_mtproto_read_message_media_poll(
+                       &r, l236 ? TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR_236
+                                : TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR,
+                       &hi, &lo) == 1 &&
+             lo == 0x81UL;
+        p = tg_mtproto_poll_find(0UL, 0x81UL);
+        ok = ok && p != 0 && p->total_voters == 10UL;
+#endif
+        if (!ok) {
+            printf("login self-test: layer %s poll update misread\n",
+                   l236 ? "236" : "214");
+            break;
+        }
+
+        if (l236) {
+            /* the two new media: "[Media]", and the message after them */
+            tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+            W32(TG_VECTOR_CONSTRUCTOR); W32(3UL);
+            ok = ok && tg_l236_write_head(w, l236, 59UL, 512UL, "");
+            W32(0x2238f214UL); /* messageMediaWidget */
+            W32(8UL | 32UL); W32(300UL); W32(200UL);
+            WBYTES("<p>", 3UL);
+            WSTR("public"); W64(0UL, 1UL); /* public_data, its hash */
+            W64(0UL, 7UL);                 /* widget_id */
+            ok = ok && tg_l236_write_head(w, l236, 58UL, 512UL, "");
+            W32(0xca5cab89UL); W32(1UL); /* messageMediaVideoStream, rtmp */
+            /* inputGroupCall */
+            W32(0xd8aa840fUL); W64(0UL, 5UL); W64(0UL, 6UL);
+            ok = ok && tg_l236_write_head(w, l236, 57UL, 0UL, "after");
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            ok = ok && tg_mtproto_parse_message_text_list(
+                           TG_MESSAGES_MESSAGES_CONSTRUCTOR, buf, w->length,
+                           list) == TG_MTPROTO_TL_OK &&
+                 list->count == 3UL &&
+                 strcmp(list->messages[0].text,
+                        TG_STR_U8(MSG_S_LBL_MEDIA)) == 0 &&
+                 strcmp(list->messages[1].text,
+                        TG_STR_U8(MSG_S_LBL_MEDIA)) == 0 &&
+                 strcmp(list->messages[2].text, "after") == 0;
+            if (!ok) {
+                puts("login self-test: layer 236 new media misread");
+                break;
+            }
+        }
+
+        /* the keyboards: the inline one, then the reply one, kept in turn */
+        for (pass = 0; pass < 2 && ok; ++pass) {
+            tg_mtproto_keyboard_want(pass == 0 ? 63UL : 62UL);
+            tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+            ok = ok && tg_l236_write_keyboards(w, l236) &&
+                 tg_mtproto_parse_message_text_list(
+                     TG_MESSAGES_MESSAGES_CONSTRUCTOR, buf, w->length,
+                     list) == TG_MTPROTO_TL_OK &&
+                 list->count == 4UL &&
+                 strcmp(list->messages[0].text,
+                        "pick\n[Yes] [No]\n[Site] [Code]\n"
+                        "[Share] [Author] [Login] [Off]") == 0 &&
+                 list->messages[0].button_count == 8U &&
+                 strcmp(list->messages[1].text,
+                        "post\n[Hello] [Phone]\n[Where] [Quiz] [App]") == 0 &&
+                 list->messages[1].button_count == 5U &&
+#if !defined(TG_NO_GUI)
+                 list->messages[0].has_views &&
+                 list->messages[0].views == 77UL &&
+                 list->messages[1].has_views &&
+                 list->messages[1].views == 78UL &&
+#endif
+                 strcmp(list->messages[2].text, "peer") == 0 &&
+                 list->messages[2].button_count == 0U &&
+                 strcmp(list->messages[3].text, "after") == 0;
+            tg_mtproto_keyboard_want(0UL);
+            kb = tg_mtproto_keyboard_kept();
+            if (ok && pass == 0) {
+                ok = kb->message_id == 63UL && kb->count == 8 &&
+                     kb->keys[0].kind == TG_MTPROTO_KEY_CALLBACK &&
+                     !kb->keys[0].needs_password &&
+                     kb->keys[0].data_length == 3UL &&
+                     kb->keys[0].data[2] == 0x03U &&
+                     kb->keys[1].kind == TG_MTPROTO_KEY_CALLBACK &&
+                     kb->keys[1].needs_password &&
+                     kb->keys[1].data_length == 0UL &&
+                     kb->keys[1].row == 0U &&
+                     kb->keys[2].kind == TG_MTPROTO_KEY_URL &&
+                     kb->keys[2].row == 1U &&
+                     strcmp((const char *)kb->keys[2].data,
+                            "https://example.org/x") == 0 &&
+                     kb->keys[3].kind == TG_MTPROTO_KEY_COPY &&
+                     strcmp((const char *)kb->keys[3].data, "ABC-123") == 0 &&
+                     kb->keys[4].kind == TG_MTPROTO_KEY_OTHER &&
+                     strcmp(kb->keys[4].label, "Share") == 0 &&
+                     kb->keys[5].kind == TG_MTPROTO_KEY_OTHER &&
+                     kb->keys[6].kind == TG_MTPROTO_KEY_URL &&
+                     strcmp((const char *)kb->keys[6].data,
+                            "https://example.org/login") == 0 &&
+                     kb->keys[7].kind == TG_MTPROTO_KEY_OTHER &&
+                     kb->keys[7].row == 2U &&
+                     strcmp(kb->keys[7].label, "Off") == 0;
+            } else if (ok) {
+                ok = kb->message_id == 62UL && kb->count == 5 &&
+                     kb->keys[0].kind == TG_MTPROTO_KEY_TEXT &&
+                     strcmp((const char *)kb->keys[0].data, "Hello") == 0 &&
+                     kb->keys[1].kind == TG_MTPROTO_KEY_OTHER &&
+                     kb->keys[1].row == 0U &&
+                     kb->keys[2].kind == TG_MTPROTO_KEY_OTHER &&
+                     kb->keys[2].row == 1U &&
+                     kb->keys[3].kind == TG_MTPROTO_KEY_OTHER &&
+                     strcmp(kb->keys[3].label, "Quiz") == 0 &&
+                     kb->keys[4].kind == TG_MTPROTO_KEY_OTHER &&
+                     strcmp(kb->keys[4].label, "App") == 0;
+            }
+        }
+        if (!ok) {
+            printf("login self-test: layer %s keyboards misread\n",
+                   l236 ? "236" : "214");
+        }
+    }
+    memset(tg_poll_table, 0, sizeof(tg_poll_table));
+    memset(tg_poll_stamp, 0, sizeof(tg_poll_stamp));
+    free(list);
+    return ok ? 0 : 2;
+}
 #undef W32
 #undef W64
 #undef WSTR
+#undef WBYTES
 
 int tg_mtproto_login_self_test(void)
 {
@@ -25981,7 +26914,8 @@ int tg_mtproto_login_self_test(void)
         tg_members_self_test() != 0 ||
         tg_peer_dialogs_cache_self_test() != 0 ||
         tg_layer236_self_test() != 0 ||
-        tg_layer236_more_self_test() != 0) {
+        tg_layer236_more_self_test() != 0 ||
+        tg_layer236_media_self_test() != 0) {
         return 2;
     }
 #if !defined(TG_NO_GUI)
