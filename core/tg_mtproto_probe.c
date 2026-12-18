@@ -11724,7 +11724,8 @@ static int tg_mtproto_chat_get_updates_state_on_context(
 }
 
 /* Keep the wire-only part separate so the difference path can be exercised
-   without a connection. Both difference variants carry the same vectors. */
+   without a connection. Both difference variants carry the same vectors;
+   in layer 236 flags and topics come before them. */
 static int tg_chat_notify_collect_difference(const tg_mtproto_rpc_result *result)
 {
     tg_mtproto_tl_reader reader;
@@ -11737,7 +11738,11 @@ static int tg_chat_notify_collect_difference(const tg_mtproto_rpc_result *result
 
     tg_mtproto_tl_reader_init(&reader, result->result_body,
                               result->result_body_length);
-    if (tg_mtproto_tl_read_u32(&reader, &vector_constructor) !=
+    if (!tg_mtproto_difference_messages_at(result->result_constructor,
+                                           result->result_body,
+                                           result->result_body_length,
+                                           &reader.offset) ||
+        tg_mtproto_tl_read_u32(&reader, &vector_constructor) !=
             TG_MTPROTO_TL_OK ||
         vector_constructor != TG_MTPROTO_TL_VECTOR_CONSTRUCTOR ||
         tg_mtproto_tl_read_u32(&reader, &count) != TG_MTPROTO_TL_OK) {
@@ -11831,7 +11836,11 @@ static int tg_mtproto_chat_drain_difference_on_context(
     if (result.result_constructor !=
             TG_MTPROTO_UPDATES_DIFFERENCE_CONSTRUCTOR &&
         result.result_constructor !=
-            TG_MTPROTO_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR) {
+            TG_MTPROTO_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR &&
+        result.result_constructor !=
+            TG_MTPROTO_UPDATES_DIFFERENCE_CONSTRUCTOR_236 &&
+        result.result_constructor !=
+            TG_MTPROTO_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR_236) {
         fprintf(stream, "%s: unexpected constructor 0x%08lx\n", label,
                 result.result_constructor);
         return 1;
@@ -25887,7 +25896,8 @@ static int tg_gui_global_line_self_test(void);
 /* l236: the messages and users in their layer-236 forms, with the new
    fields filled in (from_rank, guestchat_via_from, schedule_repeat_period,
    summary_from_language; a RecentStory and linked_community_id). The
-   names found must not change. */
+   names found must not change. A layer-236 updates.difference or
+   differenceSlice opens with flags and its topics: a deleted one here. */
 static int tg_chat_notify_sender_fixture(tg_mtproto_tl_writer *writer,
                                           unsigned long outer, int mode,
                                           const char *name, int l236)
@@ -25919,7 +25929,9 @@ static int tg_chat_notify_sender_fixture(tg_mtproto_tl_writer *writer,
                  (const unsigned char *)"Forged", 6UL) == TG_MTPROTO_TL_OK;
     }
     difference = outer == TG_MTPROTO_UPDATES_DIFFERENCE_CONSTRUCTOR ||
-                 outer == TG_MTPROTO_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR;
+                 outer == TG_MTPROTO_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR ||
+                 outer == TG_MTPROTO_UPDATES_DIFFERENCE_CONSTRUCTOR_236 ||
+                 outer == TG_MTPROTO_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR_236;
     flags = mode == 6 ? 0UL : (1UL << 8);
     if (mode == 2) {
         flags |= 1UL << 14; /* post */
@@ -25932,6 +25944,13 @@ static int tg_chat_notify_sender_fixture(tg_mtproto_tl_writer *writer,
 #define TG_SENDER_TEXT(s) do { if (tg_mtproto_tl_write_bytes(writer, (const unsigned char *)(s), (unsigned long)strlen(s)) != TG_MTPROTO_TL_OK) ok = 0; } while (0)
 #define TG_SENDER_VEC(n) do { TG_SENDER_W32(TG_MTPROTO_TL_VECTOR_CONSTRUCTOR); TG_SENDER_W32(n); } while (0)
     TG_SENDER_W32(outer);
+    if (outer == TG_MTPROTO_UPDATES_DIFFERENCE_CONSTRUCTOR_236 ||
+        outer == TG_MTPROTO_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR_236) {
+        TG_SENDER_W32(1UL); /* flags: topics */
+        TG_SENDER_VEC(1UL);
+        /* forumTopicDeleted, declared in tg_mtproto_login.c */
+        TG_SENDER_W32(0x023f109bUL); TG_SENDER_W32(5UL);
+    }
     TG_SENDER_VEC(2UL);
     for (i = 0UL; i < 2UL; ++i) {
         if (!difference) {
@@ -26052,7 +26071,9 @@ static int tg_chat_notify_sender_self_test(void)
         TG_MTPROTO_UPDATES_CONSTRUCTOR,
         TG_MTPROTO_UPDATES_COMBINED_CONSTRUCTOR,
         TG_MTPROTO_UPDATES_DIFFERENCE_CONSTRUCTOR,
-        TG_MTPROTO_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR
+        TG_MTPROTO_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR,
+        TG_MTPROTO_UPDATES_DIFFERENCE_CONSTRUCTOR_236,
+        TG_MTPROTO_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR_236
     };
     unsigned char body[512];
     char long_name[64];
@@ -26079,7 +26100,8 @@ static int tg_chat_notify_sender_self_test(void)
     strcpy(tg_chat_sender_cache.entries[0].title, "Cached");
     ok = 1;
     for (l236 = 0; l236 < 2 && ok; ++l236) {
-        for (i = 0UL; i < 4UL && ok; ++i) {
+        /* the layer-236 difference forms go with the 236 messages */
+        for (i = 0UL; i < (l236 ? 6UL : 4UL) && ok; ++i) {
             for (mode = 0; mode < 11 && ok; ++mode) {
                 const char *want;
 

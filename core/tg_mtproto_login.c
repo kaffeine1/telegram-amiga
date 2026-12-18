@@ -95,6 +95,13 @@
    (monoforum/todo/quote) never hit the wire; only this 4-byte ctor id matters,
    and a wrong id surfaces as a visible RPC error (non-destructive). */
 #define TG_INPUT_REPLY_TO_MESSAGE_CONSTRUCTOR 0x869fbe10UL
+/* Layer 236: inputReplyToMessage#75c1ad70 adds poll_option:flags.7?bytes
+   and quote_rich:flags.8?Vector<RichText> at the end; a draft's reply is
+   read in both forms (nothing is sent in the new one yet). */
+#define TG_INPUT_REPLY_TO_MESSAGE_CONSTRUCTOR_236 0x75c1ad70UL
+#define TG_IS_INPUT_REPLY_TO_MESSAGE_CTOR(c) \
+    ((c) == TG_INPUT_REPLY_TO_MESSAGE_CONSTRUCTOR || \
+     (c) == TG_INPUT_REPLY_TO_MESSAGE_CONSTRUCTOR_236)
 /* edit/delete (layer 214, hashes verified on core.telegram.org/method/...):
    messages.editMessage#dfd14005 flags:# ... peer:InputPeer id:int message:flags.11?string ...
    messages.deleteMessages#e58e95d2 flags:# revoke:flags.0?true id:Vector<int>
@@ -143,6 +150,29 @@
 #define TG_NOTIFICATION_SOUND_RINGTONE_CONSTRUCTOR 0xff6c8049UL
 #define TG_DRAFT_MESSAGE_EMPTY_CONSTRUCTOR 0x1b0c841aUL
 #define TG_DRAFT_MESSAGE_CONSTRUCTOR 0x96eaa5ebUL
+/* Layer 236: draftMessage#9cb1d4fa adds rich_message:flags.9?RichMessage
+   and ai_style:flags.10?InputAiComposeStyle after suggested_post;
+   draftMessageEmpty#22c44bc8 adds ai_style:flags.1 after date. A draft
+   carrying a rich_message is not walked: it fails as one with media does. */
+#define TG_DRAFT_MESSAGE_EMPTY_CONSTRUCTOR_236 0x22c44bc8UL
+#define TG_DRAFT_MESSAGE_CONSTRUCTOR_236 0x9cb1d4faUL
+#define TG_IS_DRAFT_MESSAGE_CTOR(c) \
+    ((c) == TG_DRAFT_MESSAGE_CONSTRUCTOR || \
+     (c) == TG_DRAFT_MESSAGE_CONSTRUCTOR_236)
+#define TG_IS_DRAFT_MESSAGE_EMPTY_CTOR(c) \
+    ((c) == TG_DRAFT_MESSAGE_EMPTY_CONSTRUCTOR || \
+     (c) == TG_DRAFT_MESSAGE_EMPTY_CONSTRUCTOR_236)
+/* inputAiComposeStyle#a82101f0 flags:# emojify:flags.2?true
+   proofread:flags.3?true tone:flags.0?InputAiComposeTone
+   to_lang:flags.1?string, and its tones: inputAiComposeToneDefault
+   #1fe9a9bf tone:string, inputAiComposeToneID#773c080 id:long
+   access_hash:long, inputAiComposeToneSlug#1fa01357 slug:string,
+   inputAiComposeToneSingleUse#e0c35af custom_prompt:string (layer 236). */
+#define TG_INPUT_AI_COMPOSE_STYLE_CONSTRUCTOR 0xa82101f0UL
+#define TG_INPUT_AI_COMPOSE_TONE_DEFAULT_CONSTRUCTOR 0x1fe9a9bfUL
+#define TG_INPUT_AI_COMPOSE_TONE_ID_CONSTRUCTOR 0x0773c080UL
+#define TG_INPUT_AI_COMPOSE_TONE_SLUG_CONSTRUCTOR 0x1fa01357UL
+#define TG_INPUT_AI_COMPOSE_TONE_SINGLE_USE_CONSTRUCTOR 0x0e0c35afUL
 #define TG_MSGS_ACK_CONSTRUCTOR 0x62d6b459UL
 #define TG_UPDATES_GET_STATE_CONSTRUCTOR 0xedd4882aUL
 #define TG_UPDATES_STATE_CONSTRUCTOR 0xa56c2a3eUL
@@ -150,6 +180,11 @@
 #define TG_UPDATES_DIFFERENCE_EMPTY_CONSTRUCTOR 0x5d75a138UL
 #define TG_UPDATES_DIFFERENCE_CONSTRUCTOR 0x00f49ca0UL
 #define TG_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR 0xa8fb1981UL
+/* Layer 236: updates.difference#b78fca40 and updates.differenceSlice
+   #07c52f53 open with flags:# topics:flags.0?Vector<ForumTopic>, then the
+   fields of the 214 forms. */
+#define TG_UPDATES_DIFFERENCE_CONSTRUCTOR_236 0xb78fca40UL
+#define TG_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR_236 0x07c52f53UL
 #define TG_UPDATES_DIFFERENCE_TOO_LONG_CONSTRUCTOR 0x4afe8f6dUL
 #define TG_VECTOR_CONSTRUCTOR 0x1cb5c415UL
 #define TG_RPC_RESULT_CONSTRUCTOR 0xf35c6d01UL
@@ -262,14 +297,31 @@
 #define TG_CALL_DISCARD_MIGRATE_CONFERENCE 0x9fbbf1f7UL
 #define TG_MESSAGE_FWD_HEADER_CONSTRUCTOR 0x4e4df4bbUL
 #define TG_MESSAGE_REPLY_HEADER_CONSTRUCTOR 0x6917560bUL
+/* Layer 236: messageReplyHeader#ddb5ab75 adds reply_to_ephemeral:flags.13
+   ?true, and poll_option:flags.12?bytes and quote_rich:flags.14?
+   Vector<RichText> after todo_item_id. */
+#define TG_MESSAGE_REPLY_HEADER_CONSTRUCTOR_236 0xddb5ab75UL
 #define TG_MESSAGE_REPLIES_CONSTRUCTOR 0x83d60fc2UL
 #define TG_MESSAGE_REACTIONS_CONSTRUCTOR 0x0a339f0bUL
 #define TG_REACTION_COUNT_CONSTRUCTOR 0xa3d1cb80UL
 #define TG_MESSAGES_DIALOGS_CONSTRUCTOR 0x15ba6c40UL
 #define TG_MESSAGES_DIALOGS_SLICE_CONSTRUCTOR 0x71e094f3UL
+/* Layer 236: messages.dialogs#2dfdd993 flags:# topics:flags.0?
+   Vector<ForumTopic> dialogs..., messages.dialogsSlice#d1747044 flags:#
+   count:int topics:flags.0?Vector<ForumTopic> dialogs..., and
+   messages.peerDialogs#a749f3e5 flags:# topics:flags.0?Vector<ForumTopic>
+   dialogs...; past the topics the fields of the 214 forms follow. */
+#define TG_MESSAGES_DIALOGS_CONSTRUCTOR_236 0x2dfdd993UL
+#define TG_MESSAGES_DIALOGS_SLICE_CONSTRUCTOR_236 0xd1747044UL
+#define TG_MESSAGES_PEER_DIALOGS_CONSTRUCTOR_236 0xa749f3e5UL
 #define TG_MESSAGES_DIALOGS_NOT_MODIFIED_CONSTRUCTOR 0xf0e3e596UL
 #define TG_MESSAGES_MESSAGES_CONSTRUCTOR 0x8c718e87UL
 #define TG_MESSAGES_MESSAGES_SLICE_CONSTRUCTOR 0x762b263dUL
+/* Layer 236: messages.messages#1d73e7ea and messages.messagesSlice
+   #5f206716 carry a topics:Vector<ForumTopic> between messages and chats,
+   as messages.channelMessages always has. */
+#define TG_MESSAGES_MESSAGES_CONSTRUCTOR_236 0x1d73e7eaUL
+#define TG_MESSAGES_MESSAGES_SLICE_CONSTRUCTOR_236 0x5f206716UL
 #define TG_MESSAGES_CHANNEL_MESSAGES_CONSTRUCTOR 0xc776ba4eUL
 #define TG_MESSAGES_MESSAGES_NOT_MODIFIED_CONSTRUCTOR 0x74535f21UL
 #define TG_CONTACTS_RESOLVED_PEER_CONSTRUCTOR 0x7f077ad9UL
@@ -1099,7 +1151,12 @@ tg_mtproto_tl_status tg_mtproto_build_updates_get_channel_difference(
    and channelDifference#2064674e give final and the new pts (both start
    flags:# pts:int); channelDifferenceTooLong#a4bcc6fe has no pts of its
    own (it is in its dialog): *pts is 0 then, and the answer is
-   TG_MTPROTO_CHANNEL_DIFF_TOO_LONG. The rest of the body is not read. */
+   TG_MTPROTO_CHANNEL_DIFF_TOO_LONG. The rest of the body is not read.
+   Layer 236 adds topics:flags.2?Vector<ForumTopic> after the timeout of
+   both (channelDifference#d29de13d, channelDifferenceTooLong#15b37781):
+   the head read here is the same. */
+#define TG_CHANNEL_DIFFERENCE_CONSTRUCTOR_236 0xd29de13dUL
+#define TG_CHANNEL_DIFFERENCE_TOO_LONG_CONSTRUCTOR_236 0x15b37781UL
 int tg_mtproto_parse_channel_difference_head(unsigned long constructor,
                                              const unsigned char *body,
                                              unsigned long body_length,
@@ -1126,10 +1183,12 @@ int tg_mtproto_parse_channel_difference_head(unsigned long constructor,
     if (final_out != 0) {
         *final_out = (flags & 1UL) ? 1 : 0;
     }
-    if (constructor == 0xa4bcc6feUL) {
+    if (constructor == 0xa4bcc6feUL ||
+        constructor == TG_CHANNEL_DIFFERENCE_TOO_LONG_CONSTRUCTOR_236) {
         return TG_MTPROTO_CHANNEL_DIFF_TOO_LONG;
     }
-    if ((constructor != 0x3e11affbUL && constructor != 0x2064674eUL) ||
+    if ((constructor != 0x3e11affbUL && constructor != 0x2064674eUL &&
+         constructor != TG_CHANNEL_DIFFERENCE_CONSTRUCTOR_236) ||
         tg_mtproto_tl_read_u32(&reader, &pts) != TG_MTPROTO_TL_OK ||
         pts == 0UL) {
         return TG_MTPROTO_CHANNEL_DIFF_BAD;
@@ -2283,9 +2342,10 @@ static tg_mtproto_tl_status tg_read_draft_reply_to(
        top_msg_id:flags.0?int reply_to_peer_id:flags.1?InputPeer
        quote_text:flags.2?string quote_entities:flags.3?Vector<MessageEntity>
        quote_offset:flags.4?int monoforum_peer_id:flags.5?InputPeer
-       todo_item_id:flags.6?int */
+       todo_item_id:flags.6?int; the layer-236 form #75c1ad70 adds only
+       fields this reader refuses anyway (flags.7, flags.8) */
     if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK ||
-        constructor != TG_INPUT_REPLY_TO_MESSAGE_CONSTRUCTOR ||
+        !TG_IS_INPUT_REPLY_TO_MESSAGE_CTOR(constructor) ||
         tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
         (flags & ~(1UL | 4UL | 16UL)) != 0UL ||
         tg_mtproto_tl_read_u32(reader, reply_to) != TG_MTPROTO_TL_OK) {
@@ -2389,8 +2449,10 @@ tg_mtproto_tl_status tg_mtproto_read_update_draft_topic(
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     *topic_id = top;
-    if (constructor == TG_DRAFT_MESSAGE_EMPTY_CONSTRUCTOR) {
-        if ((flags & ~1UL) != 0UL) {
+    if (TG_IS_DRAFT_MESSAGE_EMPTY_CTOR(constructor)) {
+        /* layer 236: an ai_style (flags.1) may follow the date */
+        if ((flags & ~(constructor == TG_DRAFT_MESSAGE_EMPTY_CONSTRUCTOR_236
+                           ? 3UL : 1UL)) != 0UL) {
             return TG_MTPROTO_TL_INVALID_DATA;
         }
         if ((flags & 1UL) != 0UL &&
@@ -2399,8 +2461,13 @@ tg_mtproto_tl_status tg_mtproto_read_update_draft_topic(
         }
         return TG_MTPROTO_TL_OK;
     }
-    if (constructor != TG_DRAFT_MESSAGE_CONSTRUCTOR ||
-        (flags & ~(2UL | 8UL | 16UL | 32UL | 64UL | 128UL | 256UL)) != 0UL) {
+    /* the walk stops at the date, before the ai_style layer 236 may add
+       (flags.10); a rich_message (flags.9) fails the draft: its words may
+       be there and not in the plain text, which would read as deleted */
+    if (!TG_IS_DRAFT_MESSAGE_CTOR(constructor) ||
+        (flags & ~(2UL | 8UL | 16UL | 32UL | 64UL | 128UL | 256UL |
+                   (constructor == TG_DRAFT_MESSAGE_CONSTRUCTOR_236
+                        ? 1024UL : 0UL))) != 0UL) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     if ((flags & 16UL) != 0UL &&
@@ -6163,6 +6230,51 @@ tg_mtproto_tl_status tg_mtproto_read_update_notify_settings(
 static tg_mtproto_tl_status tg_skip_message_entity_vector(
     tg_mtproto_tl_reader *reader);
 
+/* The InputAiComposeStyle of a layer-236 draft (see its #define): its
+   flags, a tone when flags.0 says so and a language when flags.1 does. */
+static tg_mtproto_tl_status tg_skip_ai_compose_style(
+    tg_mtproto_tl_reader *reader)
+{
+    unsigned long constructor;
+    unsigned long flags;
+    unsigned long scratch_hi;
+    unsigned long scratch;
+
+    if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK ||
+        constructor != TG_INPUT_AI_COMPOSE_STYLE_CONSTRUCTOR ||
+        tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if ((flags & 1UL) != 0UL) {
+        if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        switch (constructor) {
+        case TG_INPUT_AI_COMPOSE_TONE_DEFAULT_CONSTRUCTOR:
+        case TG_INPUT_AI_COMPOSE_TONE_SLUG_CONSTRUCTOR:
+        case TG_INPUT_AI_COMPOSE_TONE_SINGLE_USE_CONSTRUCTOR:
+            if (tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+            break;
+        case TG_INPUT_AI_COMPOSE_TONE_ID_CONSTRUCTOR:
+            if (tg_mtproto_tl_read_u64(reader, &scratch_hi, &scratch) !=
+                    TG_MTPROTO_TL_OK ||
+                tg_mtproto_tl_read_u64(reader, &scratch_hi, &scratch) !=
+                    TG_MTPROTO_TL_OK) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+            break;
+        default:
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+    }
+    if ((flags & 2UL) != 0UL && tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
 static tg_mtproto_tl_status tg_skip_draft_message(
     tg_mtproto_tl_reader *reader)
 {
@@ -6170,12 +6282,16 @@ static tg_mtproto_tl_status tg_skip_draft_message(
     unsigned long flags;
     unsigned long scratch;
     unsigned long scratch_hi;
+    int l236;
 
     if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
-    if (constructor == TG_DRAFT_MESSAGE_EMPTY_CONSTRUCTOR) {
-        /* draftMessageEmpty#1b0c841a flags:# date:flags.0?int. */
+    l236 = constructor == TG_DRAFT_MESSAGE_EMPTY_CONSTRUCTOR_236 ||
+           constructor == TG_DRAFT_MESSAGE_CONSTRUCTOR_236;
+    if (TG_IS_DRAFT_MESSAGE_EMPTY_CTOR(constructor)) {
+        /* draftMessageEmpty#1b0c841a flags:# date:flags.0?int; in layer
+           236 (#22c44bc8) ai_style:flags.1?InputAiComposeStyle after it. */
         if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK) {
             return TG_MTPROTO_TL_INVALID_DATA;
         }
@@ -6183,9 +6299,13 @@ static tg_mtproto_tl_status tg_skip_draft_message(
             tg_mtproto_tl_read_u32(reader, &scratch) != TG_MTPROTO_TL_OK) {
             return TG_MTPROTO_TL_INVALID_DATA;
         }
+        if (l236 && (flags & 2UL) != 0UL &&
+            tg_skip_ai_compose_style(reader) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
         return TG_MTPROTO_TL_OK;
     }
-    if (constructor == TG_DRAFT_MESSAGE_CONSTRUCTOR) {
+    if (TG_IS_DRAFT_MESSAGE_CTOR(constructor)) {
         /* draftMessage#96eaa5eb flags:# no_webpage:flags.1?true
            invert_media:flags.6?true reply_to:flags.4?InputReplyTo
            message:string entities:flags.3?Vector<MessageEntity>
@@ -6194,9 +6314,12 @@ static tg_mtproto_tl_status tg_skip_draft_message(
            Exact skip of a reply (as tg_read_draft_reply_to reads one) and
            of formatting, which drafts made here and on phones carry; with
            media or a suggested post (bits 5, 8) tg_dialog_resync recovers,
-           and the dialog loses what follows its draft (its folder). */
+           and the dialog loses what follows its draft (its folder).
+           Layer 236 (#9cb1d4fa): its ai_style (bit 10) is skipped too; a
+           rich_message (bit 9) fails it as media does. */
         if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
-            (flags & ~(2UL | 8UL | 16UL | 64UL | 128UL)) != 0UL ||
+            (flags & ~(2UL | 8UL | 16UL | 64UL | 128UL |
+                       (l236 ? 1024UL : 0UL))) != 0UL ||
             ((flags & 16UL) != 0UL &&
              tg_skip_draft_reply_to(reader) != TG_MTPROTO_TL_OK) ||
             tg_skip_string(reader) != TG_MTPROTO_TL_OK ||
@@ -6208,6 +6331,10 @@ static tg_mtproto_tl_status tg_skip_draft_message(
         if ((flags & 128UL) != 0UL &&
             tg_mtproto_tl_read_u64(reader, &scratch_hi, &scratch) !=
                 TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        if ((flags & 1024UL) != 0UL &&
+            tg_skip_ai_compose_style(reader) != TG_MTPROTO_TL_OK) {
             return TG_MTPROTO_TL_INVALID_DATA;
         }
         return TG_MTPROTO_TL_OK;
@@ -6453,6 +6580,49 @@ const char *tg_mtproto_peer_constructor_name(unsigned long constructor)
     }
 }
 
+/* What follows the topics of a layer-236 container, for a walk that loses
+   its place in one: see tg_skip_forum_topic_vector. */
+#define TG_TOPICS_THEN_NOTHING 0
+#define TG_TOPICS_THEN_MESSAGES 1
+#define TG_TOPICS_THEN_DIALOGS 2
+static tg_mtproto_tl_status tg_skip_forum_topic_vector(
+    tg_mtproto_tl_reader *reader, int then);
+
+/* The head of a messages.dialogs, messages.dialogsSlice or
+   messages.peerDialogs body (its constructor read), the reader left at the
+   dialogs' vector: *slice says a slice, whose count goes to *count. The
+   layer-236 forms (see TG_MESSAGES_DIALOGS_CONSTRUCTOR_236) open with
+   flags:#, and their topics are stepped over. Any other constructor is
+   INVALID. */
+static tg_mtproto_tl_status tg_read_dialogs_head(tg_mtproto_tl_reader *reader,
+                                                 unsigned long constructor,
+                                                 int *slice,
+                                                 unsigned long *count)
+{
+    unsigned long flags = 0UL;
+    int l236 = constructor == TG_MESSAGES_DIALOGS_CONSTRUCTOR_236 ||
+               constructor == TG_MESSAGES_DIALOGS_SLICE_CONSTRUCTOR_236 ||
+               constructor == TG_MESSAGES_PEER_DIALOGS_CONSTRUCTOR_236;
+
+    *slice = constructor == TG_MESSAGES_DIALOGS_SLICE_CONSTRUCTOR ||
+             constructor == TG_MESSAGES_DIALOGS_SLICE_CONSTRUCTOR_236;
+    *count = 0UL;
+    if (!l236 && !*slice && constructor != TG_MESSAGES_DIALOGS_CONSTRUCTOR &&
+        constructor != TG_MESSAGES_PEER_DIALOGS_CONSTRUCTOR) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if ((l236 &&
+         tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK) ||
+        (*slice &&
+         tg_mtproto_tl_read_u32(reader, count) != TG_MTPROTO_TL_OK) ||
+        ((flags & 1UL) != 0UL &&
+         tg_skip_forum_topic_vector(reader, TG_TOPICS_THEN_DIALOGS) !=
+             TG_MTPROTO_TL_OK)) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
 tg_mtproto_tl_status tg_mtproto_parse_dialogs_summary(
     unsigned long constructor,
     const unsigned char *body,
@@ -6472,13 +6642,11 @@ tg_mtproto_tl_status tg_mtproto_parse_dialogs_summary(
         out->is_not_modified = 1;
         return tg_mtproto_tl_read_u32(&reader, &out->count);
     }
-    if (constructor == TG_MESSAGES_DIALOGS_SLICE_CONSTRUCTOR) {
-        out->is_slice = 1;
-        if (tg_mtproto_tl_read_u32(&reader, &out->count) !=
-            TG_MTPROTO_TL_OK) {
-            return TG_MTPROTO_TL_INVALID_DATA;
-        }
-    } else if (constructor != TG_MESSAGES_DIALOGS_CONSTRUCTOR) {
+    /* messages.dialogs and messages.dialogsSlice, either layer */
+    if (constructor == TG_MESSAGES_PEER_DIALOGS_CONSTRUCTOR ||
+        constructor == TG_MESSAGES_PEER_DIALOGS_CONSTRUCTOR_236 ||
+        tg_read_dialogs_head(&reader, constructor, &out->is_slice,
+                             &out->count) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     if (tg_read_vector_count(&reader, &out->dialog_count) !=
@@ -6511,6 +6679,7 @@ tg_mtproto_tl_status tg_mtproto_parse_dialog_peer_list(
     unsigned long dialog_start;
     tg_mtproto_dialog_peer peer;
     tg_mtproto_peer_notify_settings notify;
+    int slice;
 
     if (body == 0 || out == 0) {
         return TG_MTPROTO_TL_INVALID_ARGUMENT;
@@ -6520,22 +6689,15 @@ tg_mtproto_tl_status tg_mtproto_parse_dialog_peer_list(
         return TG_MTPROTO_TL_OK;
     }
     tg_mtproto_tl_reader_init(&reader, body, body_length);
-    if (constructor == TG_MESSAGES_DIALOGS_SLICE_CONSTRUCTOR) {
-        if (tg_mtproto_tl_read_u32(&reader, &out->total_dialog_count) !=
-            TG_MTPROTO_TL_OK) {
-            return TG_MTPROTO_TL_INVALID_DATA;
-        }
-    } else if (constructor != TG_MESSAGES_DIALOGS_CONSTRUCTOR &&
-               constructor != TG_MESSAGES_PEER_DIALOGS_CONSTRUCTOR) {
-        /* messages.peerDialogs#3371c354 leads with the same dialogs:Vector
-           (no slice count), so it parses through this path; the trailing
-           messages/chats/users/state are left unread. */
+    /* messages.peerDialogs#3371c354 leads with the same dialogs:Vector
+       (no slice count), so it parses through this path; the trailing
+       messages/chats/users/state are left unread. */
+    if (tg_read_dialogs_head(&reader, constructor, &slice,
+                             &out->total_dialog_count) != TG_MTPROTO_TL_OK ||
+        tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
-    if (tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK) {
-        return TG_MTPROTO_TL_INVALID_DATA;
-    }
-    if (constructor != TG_MESSAGES_DIALOGS_SLICE_CONSTRUCTOR) {
+    if (!slice) {
         out->total_dialog_count = count;
     }
     for (i = 0UL; i < count; ++i) {
@@ -9269,6 +9431,185 @@ static tg_mtproto_tl_status tg_read_draft_styles(tg_mtproto_tl_reader *reader,
     return TG_MTPROTO_TL_OK;
 }
 
+/* RichText (layer 236), a quote's rich text: a tree of these, stepped
+   over whole. textEmpty#dc3d824f; textPlain#744694e0 text:string; one
+   RichText inside: textBold#6724abc4, textItalic#d912a59c,
+   textUnderline#c12622c4, textStrike#9bf8bb95, textFixed#6c3f19b9,
+   textSubscript#ed6a8504, textSuperscript#c7fb5e01, textMarked#034b8621,
+   textSpoiler#4c2a5d62, textMention#cd24cf44, textHashtag#519524ea,
+   textBotCommand#02ff29d3, textCashtag#7b9e1801, textAutoUrl#ac6a83aa,
+   textAutoEmail#c556a45d, textAutoPhone#24c26789, textBankCard#b956812d,
+   textTonAddress#3cd2a36a; with a string after it: textEmail#de5a0dd6,
+   textPhone#1ccb966a, textAnchor#35553762; textUrl#3c2884c1 text url:string
+   webpage_id:long; textMentionName#01a9fbfc text user_id:long;
+   textConcat#7e6260d7 texts:Vector<RichText>; textDiff#9686cb50 text
+   old_text:RichText; textDate#a5b45e2b flags:# text date:int;
+   textImage#081ccf4f document_id:long w:int h:int; textMath#9d2eac97
+   source:string; textCustomEmoji#a26156c0 document_id:long alt:string;
+   textButton#afc79cd6 flags:# text type:InlineButtonType
+   style:flags.0?RichButtonStyle. TG_RICH_TEXT_DEPTH bounds the nesting. */
+#define TG_RICH_TEXT_DEPTH 16
+#define TG_RICH_BUTTON_STYLE_CONSTRUCTOR 0x03c610bdUL
+
+/* The InlineButtonType of a textButton, as the server sends them: the
+   input forms (an InputUser inside) are not among them and fail. */
+static tg_mtproto_tl_status tg_skip_inline_button_type(
+    tg_mtproto_tl_reader *reader)
+{
+    unsigned long constructor;
+    unsigned long flags;
+    unsigned long n;
+    unsigned long hi;
+    unsigned long lo;
+
+    if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    switch (constructor) {
+    case 0x5cd3709dUL: /* inlineButtonTypeGame */
+    case 0x48bad7a5UL: /* inlineButtonTypeBuy */
+    case 0xa438619dUL: /* inlineButtonTypeDisabled */
+        return TG_MTPROTO_TL_OK;
+    case 0xeca4f8d4UL: /* inlineButtonTypeUrl url:string */
+    case 0x3bcab5b4UL: /* inlineButtonTypeWebView url:string */
+    case 0xb41d3272UL: /* inlineButtonTypeCopy copy_text:string */
+        return tg_skip_string(reader);
+    case 0x3fa33fcfUL: /* inlineButtonTypeUserProfile user_id:long */
+        return tg_mtproto_tl_read_u64(reader, &hi, &lo);
+    case 0x2955bc38UL: /* inlineButtonTypeCallback flags:# data:bytes */
+        if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        return tg_skip_bytes_field(reader);
+    case 0xbfd02da2UL: /* inlineButtonTypeUrlAuth flags:#
+                          fwd_text:flags.0?string url:string button_id:int */
+        if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
+            ((flags & 1UL) != 0UL &&
+             tg_skip_string(reader) != TG_MTPROTO_TL_OK) ||
+            tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        return tg_mtproto_tl_read_u32(reader, &n);
+    case 0x93773ff5UL: /* inlineButtonTypeSwitchInline flags:# query:string
+                          peer_types:flags.1?Vector<InlineQueryPeerType>,
+                          each a bare constructor */
+        if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
+            tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        if ((flags & 2UL) != 0UL) {
+            if (tg_read_vector_count(reader, &n) != TG_MTPROTO_TL_OK ||
+                n > (reader->length - reader->offset) / 4UL) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+            reader->offset += n * 4UL;
+        }
+        return TG_MTPROTO_TL_OK;
+    default:
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+}
+
+static tg_mtproto_tl_status tg_skip_rich_text(tg_mtproto_tl_reader *reader,
+                                              int depth)
+{
+    unsigned long constructor;
+    unsigned long flags;
+    unsigned long n;
+    unsigned long i;
+    unsigned long hi;
+    unsigned long lo;
+
+    if (depth >= TG_RICH_TEXT_DEPTH ||
+        tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    switch (constructor) {
+    case 0xdc3d824fUL: /* textEmpty */
+        return TG_MTPROTO_TL_OK;
+    case 0x744694e0UL: /* textPlain */
+    case 0x9d2eac97UL: /* textMath */
+        return tg_skip_string(reader);
+    case 0x6724abc4UL: case 0xd912a59cUL: case 0xc12622c4UL:
+    case 0x9bf8bb95UL: case 0x6c3f19b9UL: case 0xed6a8504UL:
+    case 0xc7fb5e01UL: case 0x034b8621UL: case 0x4c2a5d62UL:
+    case 0xcd24cf44UL: case 0x519524eaUL: case 0x02ff29d3UL:
+    case 0x7b9e1801UL: case 0xac6a83aaUL: case 0xc556a45dUL:
+    case 0x24c26789UL: case 0xb956812dUL: case 0x3cd2a36aUL:
+        return tg_skip_rich_text(reader, depth + 1);
+    case 0xde5a0dd6UL: /* textEmail */
+    case 0x1ccb966aUL: /* textPhone */
+    case 0x35553762UL: /* textAnchor */
+        if (tg_skip_rich_text(reader, depth + 1) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        return tg_skip_string(reader);
+    case 0x3c2884c1UL: /* textUrl */
+        if (tg_skip_rich_text(reader, depth + 1) != TG_MTPROTO_TL_OK ||
+            tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        return tg_mtproto_tl_read_u64(reader, &hi, &lo);
+    case 0x01a9fbfcUL: /* textMentionName */
+        if (tg_skip_rich_text(reader, depth + 1) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        return tg_mtproto_tl_read_u64(reader, &hi, &lo);
+    case 0x7e6260d7UL: /* textConcat */
+        /* every item takes 4 bytes at least */
+        if (tg_read_vector_count(reader, &n) != TG_MTPROTO_TL_OK ||
+            n > (reader->length - reader->offset) / 4UL) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        for (i = 0UL; i < n; ++i) {
+            if (tg_skip_rich_text(reader, depth + 1) != TG_MTPROTO_TL_OK) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+        }
+        return TG_MTPROTO_TL_OK;
+    case 0x9686cb50UL: /* textDiff */
+        if (tg_skip_rich_text(reader, depth + 1) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        return tg_skip_rich_text(reader, depth + 1);
+    case 0xa5b45e2bUL: /* textDate */
+        if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
+            tg_skip_rich_text(reader, depth + 1) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        return tg_mtproto_tl_read_u32(reader, &n);
+    case 0x081ccf4fUL: /* textImage */
+        if (tg_mtproto_tl_read_u64(reader, &hi, &lo) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(reader, &n) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        return tg_mtproto_tl_read_u32(reader, &n);
+    case 0xa26156c0UL: /* textCustomEmoji */
+        if (tg_mtproto_tl_read_u64(reader, &hi, &lo) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        return tg_skip_string(reader);
+    case 0xafc79cd6UL: /* textButton */
+        if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
+            tg_skip_rich_text(reader, depth + 1) != TG_MTPROTO_TL_OK ||
+            tg_skip_inline_button_type(reader) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        if ((flags & 1UL) != 0UL) {
+            /* richButtonStyle#03c610bd flags:#, true-flags only */
+            if (tg_mtproto_tl_read_u32(reader, &constructor) !=
+                    TG_MTPROTO_TL_OK ||
+                constructor != TG_RICH_BUTTON_STYLE_CONSTRUCTOR) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+            return tg_mtproto_tl_read_u32(reader, &flags);
+        }
+        return TG_MTPROTO_TL_OK;
+    default:
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+}
+
 /* messageReplyHeader#6917560b (layer 214). Field order on the wire:
    reply_to_msg_id(flags.4), reply_to_peer_id(flags.0), reply_from(flags.5),
    reply_media(flags.8), reply_to_top_id(flags.1), quote_text(flags.6),
@@ -9281,7 +9622,10 @@ static tg_mtproto_tl_status tg_read_draft_styles(tg_mtproto_tl_reader *reader,
    reply_to_top_id when the message also replies to one in it, else
    reply_to_msg_id, which is then the topic itself and no reply (TDLib
    MessageReplyHeader does the same). *out_topic gets the topic, 0 when
-   none, and *out_reply_to_msg_id is 0 for a message that only names it. */
+   none, and *out_reply_to_msg_id is 0 for a message that only names it.
+   The layer-236 messageReplyHeader#ddb5ab75 is read the same way, then
+   its poll_option (flags.12) and quote_rich (flags.14) are stepped over:
+   the plain quote_text, when there is one, is what is shown. */
 static tg_mtproto_tl_status tg_read_message_reply_header(
     tg_mtproto_tl_reader *reader, unsigned long *out_reply_to_msg_id,
     char *out_quote, unsigned long quote_size, unsigned long *out_topic)
@@ -9291,6 +9635,8 @@ static tg_mtproto_tl_status tg_read_message_reply_header(
     unsigned long scratch;
     unsigned long reply_to = 0UL;
     unsigned long top_id = 0UL;
+    unsigned long n;
+    unsigned long i;
     tg_mtproto_dialog_peer peer;
 
     if (out_reply_to_msg_id != 0) {
@@ -9303,7 +9649,8 @@ static tg_mtproto_tl_status tg_read_message_reply_header(
         out_quote[0] = '\0';
     }
     if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK ||
-        constructor != TG_MESSAGE_REPLY_HEADER_CONSTRUCTOR ||
+        (constructor != TG_MESSAGE_REPLY_HEADER_CONSTRUCTOR &&
+         constructor != TG_MESSAGE_REPLY_HEADER_CONSTRUCTOR_236) ||
         tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
@@ -9360,6 +9707,24 @@ static tg_mtproto_tl_status tg_read_message_reply_header(
         tg_mtproto_tl_read_u32(reader, &scratch) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
+    if (constructor != TG_MESSAGE_REPLY_HEADER_CONSTRUCTOR_236) {
+        return TG_MTPROTO_TL_OK;
+    }
+    if ((flags & (1UL << 12)) != 0UL && /* poll_option:bytes */
+        tg_skip_bytes_field(reader) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if ((flags & (1UL << 14)) != 0UL) { /* quote_rich:Vector<RichText> */
+        if (tg_read_vector_count(reader, &n) != TG_MTPROTO_TL_OK ||
+            n > (reader->length - reader->offset) / 4UL) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        for (i = 0UL; i < n; ++i) {
+            if (tg_skip_rich_text(reader, 0) != TG_MTPROTO_TL_OK) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+        }
+    }
     return TG_MTPROTO_TL_OK;
 }
 
@@ -9373,6 +9738,15 @@ static tg_mtproto_tl_status tg_skip_message_reply_header(
 #define TG_CHANNELS_GET_FORUM_TOPICS_CONSTRUCTOR 0x0de560d1UL
 #define TG_MESSAGES_FORUM_TOPICS_CONSTRUCTOR 0x367617d3UL
 #define TG_FORUM_TOPIC_CONSTRUCTOR 0x71701da9UL
+/* Layer 236: messages.forumTopics#a9ce6e95 adds top_icons:flags.1?
+   Vector<long> before count; forumTopic#fcdad815 adds title_missing:
+   flags.7?true, peer:Peer after date and unread_poll_votes_count:int
+   after unread_reactions_count. */
+#define TG_MESSAGES_FORUM_TOPICS_CONSTRUCTOR_236 0xa9ce6e95UL
+#define TG_FORUM_TOPIC_CONSTRUCTOR_236 0xfcdad815UL
+#define TG_IS_FORUM_TOPIC_CTOR(c) \
+    ((c) == TG_FORUM_TOPIC_CONSTRUCTOR || \
+     (c) == TG_FORUM_TOPIC_CONSTRUCTOR_236)
 #define TG_FORUM_TOPIC_DELETED_CONSTRUCTOR 0x023f109bUL
 #define TG_MESSAGES_GET_REPLIES_CONSTRUCTOR 0x22ddd30cUL
 #define TG_MESSAGES_READ_DISCUSSION_CONSTRUCTOR 0xf731a9f4UL
@@ -9626,7 +10000,8 @@ tg_mtproto_tl_status tg_mtproto_build_messages_read_discussion(
 
 /* A topic's draft, skipped: draftMessageEmpty, or a draftMessage whose
    reply, words, formatting, date and effect this reader knows (a media or
-   a suggested post fails it, and the caller looks for the next topic). */
+   a suggested post fails it, and the caller looks for the next topic).
+   The layer-236 forms go to tg_skip_draft_message, which knows them. */
 static tg_mtproto_tl_status tg_skip_topic_draft(tg_mtproto_tl_reader *reader)
 {
     unsigned long constructor;
@@ -9675,9 +10050,13 @@ static tg_mtproto_tl_status tg_skip_topic_draft(tg_mtproto_tl_reader *reader)
    read_inbox_max_id:int read_outbox_max_id:int unread_count:int
    unread_mentions_count:int unread_reactions_count:int from_id:Peer
    notify_settings:PeerNotifySettings draft:flags.4?DraftMessage, the
-   reader just past the constructor. *whole is 0 when the topic's fields
-   were read but its end was not (the caller then looks for the next). */
+   reader just past the constructor, which tells the form: the layer-236
+   forumTopic#fcdad815 has peer:Peer after date and
+   unread_poll_votes_count:int after unread_reactions_count. *whole is 0
+   when the topic's fields were read but its end was not (the caller then
+   looks for the next). */
 static tg_mtproto_tl_status tg_read_forum_topic(tg_mtproto_tl_reader *reader,
+                                                unsigned long constructor,
                                                 tg_mtproto_forum_topic *t,
                                                 int *whole)
 {
@@ -9686,12 +10065,14 @@ static tg_mtproto_tl_status tg_read_forum_topic(tg_mtproto_tl_reader *reader,
     unsigned long scratch_hi;
     tg_mtproto_dialog_peer peer;
     tg_mtproto_peer_notify_settings notify;
+    int l236 = constructor == TG_FORUM_TOPIC_CONSTRUCTOR_236;
 
     memset(t, 0, sizeof(*t));
     *whole = 0;
     if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
         tg_mtproto_tl_read_u32(reader, &t->id) != TG_MTPROTO_TL_OK ||
         tg_mtproto_tl_read_u32(reader, &t->date) != TG_MTPROTO_TL_OK ||
+        (l236 && tg_read_peer_ref(reader, &peer) != TG_MTPROTO_TL_OK) ||
         tg_read_string_copy(reader, t->title, sizeof(t->title)) !=
             TG_MTPROTO_TL_OK ||
         tg_mtproto_tl_read_u32(reader, &t->icon_color) != TG_MTPROTO_TL_OK) {
@@ -9709,7 +10090,9 @@ static tg_mtproto_tl_status tg_read_forum_topic(tg_mtproto_tl_reader *reader,
         tg_mtproto_tl_read_u32(reader, &t->unread_count) != TG_MTPROTO_TL_OK ||
         tg_mtproto_tl_read_u32(reader, &t->unread_mentions) !=
             TG_MTPROTO_TL_OK ||
-        tg_mtproto_tl_read_u32(reader, &scratch) != TG_MTPROTO_TL_OK) {
+        tg_mtproto_tl_read_u32(reader, &scratch) != TG_MTPROTO_TL_OK ||
+        (l236 && /* unread_poll_votes_count */
+         tg_mtproto_tl_read_u32(reader, &scratch) != TG_MTPROTO_TL_OK)) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     t->icon_color &= 0xffffffUL;
@@ -9732,9 +10115,8 @@ static tg_mtproto_tl_status tg_read_forum_topic(tg_mtproto_tl_reader *reader,
     return TG_MTPROTO_TL_OK;
 }
 
-/* The next forumTopic, forumTopicDeleted or Vector constructor from `from`
-   on (4-byte steps): where a walk that lost its place picks up again. The
-   vector is the messages' one, after the last topic. 0 = none. */
+/* The messages' vector, after the last topic: a Vector whose first item
+   is a message, or an empty one with the chats' vector after it. */
 static int tg_forum_vector_is_messages(const tg_mtproto_tl_reader *reader,
                                        unsigned long at)
 {
@@ -9754,21 +10136,146 @@ static int tg_forum_vector_is_messages(const tg_mtproto_tl_reader *reader,
            c == TG_MESSAGE_EMPTY_CONSTRUCTOR;
 }
 
+/* The dialogs' vector, after the topics of a layer-236 messages.Dialogs:
+   a Vector whose first item is a dialog or a dialogFolder (an answer with
+   topics has dialogs). */
+static int tg_forum_vector_is_dialogs(const tg_mtproto_tl_reader *reader,
+                                      unsigned long at)
+{
+    unsigned long c;
+
+    if (at + 12UL > reader->length ||
+        tg_read_u32_le(reader->buffer + at) != TG_VECTOR_CONSTRUCTOR ||
+        tg_read_u32_le(reader->buffer + at + 4UL) == 0UL) {
+        return 0;
+    }
+    c = tg_read_u32_le(reader->buffer + at + 8UL);
+    return TG_IS_DIALOG_CTOR(c) || c == TG_DIALOG_FOLDER_CONSTRUCTOR;
+}
+
+/* Where a walk that lost its place in a topic picks up again, from `from`
+   on (4-byte steps): the next forumTopic or forumTopicDeleted while `more`
+   topics are due, else the vector after the topics, the messages'
+   (TG_TOPICS_THEN_MESSAGES) or the dialogs' (TG_TOPICS_THEN_DIALOGS). 0 =
+   none. The empty photos and documents that close a draft's rich_message
+   (layer 236) would pass for an empty messages' vector: no vector is
+   looked for while topics are due, and an empty one is taken only when no
+   vector of messages follows. */
 static unsigned long tg_forum_topic_resync(const tg_mtproto_tl_reader *reader,
-                                           unsigned long from)
+                                           unsigned long from, int more,
+                                           int then)
 {
     unsigned long at;
+    unsigned long empty = 0UL; /* the first empty vector that would do */
     unsigned long c;
 
     for (at = from; at + 8UL <= reader->length; at += 4UL) {
         c = tg_read_u32_le(reader->buffer + at);
-        if (c == TG_FORUM_TOPIC_CONSTRUCTOR ||
-            c == TG_FORUM_TOPIC_DELETED_CONSTRUCTOR ||
-            tg_forum_vector_is_messages(reader, at)) {
-            return at;
+        if (more) {
+            if (TG_IS_FORUM_TOPIC_CTOR(c) ||
+                c == TG_FORUM_TOPIC_DELETED_CONSTRUCTOR) {
+                return at;
+            }
+        } else if (then == TG_TOPICS_THEN_DIALOGS) {
+            if (tg_forum_vector_is_dialogs(reader, at)) {
+                return at;
+            }
+        } else if (tg_forum_vector_is_messages(reader, at)) {
+            if (tg_read_u32_le(reader->buffer + at + 4UL) != 0UL) {
+                return at;
+            }
+            if (empty == 0UL) {
+                empty = at;
+            }
         }
     }
-    return 0UL;
+    return empty;
+}
+
+/* topics:Vector<ForumTopic> of a layer-236 container, stepped over, each
+   topic read as tg_read_forum_topic reads one (either form). A topic whose
+   end is not reached (its draft carries media or a rich_message) sends the
+   walk on as tg_forum_topic_resync says; with TG_TOPICS_THEN_NOTHING it
+   fails the walk. */
+static tg_mtproto_tl_status tg_skip_forum_topic_vector(
+    tg_mtproto_tl_reader *reader, int then)
+{
+    static tg_mtproto_forum_topic topic; /* only walked past */
+    unsigned long n;
+    unsigned long i;
+    unsigned long c;
+    unsigned long at;
+    int whole;
+
+    if (tg_read_vector_count(reader, &n) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    for (i = 0UL; i < n; ++i) {
+        if (tg_mtproto_tl_read_u32(reader, &c) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        if (c == TG_FORUM_TOPIC_DELETED_CONSTRUCTOR) {
+            if (tg_mtproto_tl_read_u32(reader, &c) != TG_MTPROTO_TL_OK) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+            continue;
+        }
+        if (!TG_IS_FORUM_TOPIC_CTOR(c) ||
+            tg_read_forum_topic(reader, c, &topic, &whole) !=
+                TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        if (whole) {
+            continue;
+        }
+        if (then == TG_TOPICS_THEN_NOTHING) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        at = tg_forum_topic_resync(reader, reader->offset, i + 1UL < n,
+                                   then);
+        if (at == 0UL) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        reader->offset = at;
+        if (i + 1UL >= n) {
+            break; /* the vector after the topics */
+        }
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+/* updates.difference and updates.differenceSlice: where new_messages
+   starts in the body (its constructor read). The 214 forms open with it
+   (offset 0, as for any constructor but the two below); the layer-236
+   ones put flags:# and topics:flags.0?Vector<ForumTopic> before it. 0
+   when those cannot be walked. */
+int tg_mtproto_difference_messages_at(unsigned long constructor,
+                                      const unsigned char *body,
+                                      unsigned long body_length,
+                                      unsigned long *offset)
+{
+    tg_mtproto_tl_reader reader;
+    unsigned long flags;
+
+    if (offset != 0) {
+        *offset = 0UL;
+    }
+    if (body == 0 || offset == 0) {
+        return 0;
+    }
+    if (constructor != TG_UPDATES_DIFFERENCE_CONSTRUCTOR_236 &&
+        constructor != TG_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR_236) {
+        return 1;
+    }
+    tg_mtproto_tl_reader_init(&reader, body, body_length);
+    if (tg_mtproto_tl_read_u32(&reader, &flags) != TG_MTPROTO_TL_OK ||
+        ((flags & 1UL) != 0UL &&
+         tg_skip_forum_topic_vector(&reader, TG_TOPICS_THEN_MESSAGES) !=
+             TG_MTPROTO_TL_OK)) {
+        return 0;
+    }
+    *offset = reader.offset;
+    return 1;
 }
 
 int tg_mtproto_topic_all_unread(const tg_mtproto_forum_topic *topic,
@@ -9876,12 +10383,24 @@ tg_mtproto_tl_status tg_mtproto_parse_forum_topics(
         return TG_MTPROTO_TL_INVALID_ARGUMENT;
     }
     memset(out, 0, sizeof(*out));
-    if (constructor != TG_MESSAGES_FORUM_TOPICS_CONSTRUCTOR) {
+    if (constructor != TG_MESSAGES_FORUM_TOPICS_CONSTRUCTOR &&
+        constructor != TG_MESSAGES_FORUM_TOPICS_CONSTRUCTOR_236) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     tg_mtproto_tl_reader_init(&reader, body, body_length);
-    if (tg_mtproto_tl_read_u32(&reader, &flags) != TG_MTPROTO_TL_OK ||
-        tg_mtproto_tl_read_u32(&reader, &out->total) != TG_MTPROTO_TL_OK ||
+    if (tg_mtproto_tl_read_u32(&reader, &flags) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (constructor == TG_MESSAGES_FORUM_TOPICS_CONSTRUCTOR_236 &&
+        (flags & 2UL) != 0UL) {
+        /* layer 236: top_icons:flags.1?Vector<long>, passed over */
+        if (tg_read_vector_count(&reader, &n) != TG_MTPROTO_TL_OK ||
+            n > (reader.length - reader.offset) / 8UL) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        reader.offset += n * 8UL;
+    }
+    if (tg_mtproto_tl_read_u32(&reader, &out->total) != TG_MTPROTO_TL_OK ||
         tg_read_vector_count(&reader, &n) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
@@ -9895,8 +10414,9 @@ tg_mtproto_tl_status tg_mtproto_parse_forum_topics(
             }
             continue;
         }
-        if (c != TG_FORUM_TOPIC_CONSTRUCTOR ||
-            tg_read_forum_topic(&reader, &topic, &whole) != TG_MTPROTO_TL_OK) {
+        if (!TG_IS_FORUM_TOPIC_CTOR(c) ||
+            tg_read_forum_topic(&reader, c, &topic, &whole) !=
+                TG_MTPROTO_TL_OK) {
             return TG_MTPROTO_TL_OK;
         }
         if (out->count < TG_MTPROTO_TOPICS_MAX) {
@@ -9905,13 +10425,14 @@ tg_mtproto_tl_status tg_mtproto_parse_forum_topics(
             out->truncated = 1;
         }
         if (!whole) {
-            unsigned long at = tg_forum_topic_resync(&reader, reader.offset);
+            unsigned long at = tg_forum_topic_resync(
+                &reader, reader.offset, i + 1UL < n, TG_TOPICS_THEN_MESSAGES);
 
             if (at == 0UL) {
                 return TG_MTPROTO_TL_OK;
             }
             reader.offset = at;
-            if (tg_read_u32_le(reader.buffer + at) == TG_VECTOR_CONSTRUCTOR) {
+            if (i + 1UL >= n) {
                 break; /* the messages: no topic after this one */
             }
         }
@@ -14064,6 +14585,7 @@ tg_mtproto_tl_status tg_mtproto_parse_dialog_peer_cache(
     tg_mtproto_peer_cache_entry *entry;
     unsigned long count;
     unsigned long i;
+    int slice;
 
     if (body == 0 || out == 0) {
         return TG_MTPROTO_TL_INVALID_ARGUMENT;
@@ -14076,20 +14598,14 @@ tg_mtproto_tl_status tg_mtproto_parse_dialog_peer_cache(
     /* messages.peerDialogs#3371c354 (the answer of getPinnedDialogs) is laid
        out as messages.dialogs#15ba6c40, dialogs messages chats users, with
        the updates state after them, which nothing here reads (checked on
-       core.telegram.org, 2026-11-15). */
-    if (constructor == TG_MESSAGES_DIALOGS_SLICE_CONSTRUCTOR) {
-        if (tg_mtproto_tl_read_u32(&reader, &out->total_dialog_count) !=
-            TG_MTPROTO_TL_OK) {
-            return TG_MTPROTO_TL_INVALID_DATA;
-        }
-    } else if (constructor != TG_MESSAGES_DIALOGS_CONSTRUCTOR &&
-               constructor != TG_MESSAGES_PEER_DIALOGS_CONSTRUCTOR) {
+       core.telegram.org, 2026-11-15). Layer 236 puts flags and topics
+       before the dialogs: tg_read_dialogs_head steps over them. */
+    if (tg_read_dialogs_head(&reader, constructor, &slice,
+                             &out->total_dialog_count) != TG_MTPROTO_TL_OK ||
+        tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
-    if (tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK) {
-        return TG_MTPROTO_TL_INVALID_DATA;
-    }
-    if (constructor != TG_MESSAGES_DIALOGS_SLICE_CONSTRUCTOR) {
+    if (!slice) {
         out->total_dialog_count = count;
     }
     for (i = 0UL; i < count; ++i) {
@@ -16650,8 +17166,8 @@ static tg_mtproto_tl_status tg_admin_topic(tg_mtproto_tl_reader *r,
         return tg_mtproto_tl_read_u32(r, &v);
     }
     memset(&topic, 0, sizeof(topic));
-    if (ctor != 0x71701da9UL ||
-        tg_read_forum_topic(r, &topic, &whole) != TG_MTPROTO_TL_OK) {
+    if (!TG_IS_FORUM_TOPIC_CTOR(ctor) ||
+        tg_read_forum_topic(r, ctor, &topic, &whole) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     if (e != 0) {
@@ -17651,7 +18167,11 @@ tg_mtproto_tl_status tg_mtproto_build_confirm_password_email(
 
 /* --- 0.9 step 10: one's own profile ----------------------------------- */
 
-/* peerSettings: all optional fields */
+/* peerSettings: all optional fields. The layer-236 peerSettings#2441c84b
+   adds spam:flags.21?true, and bot_inviter_id:flags.19?long and
+   bot_owner_id:flags.20?long after photo_change_date. */
+#define TG_PEER_SETTINGS_CONSTRUCTOR 0xf47741f7UL
+#define TG_PEER_SETTINGS_CONSTRUCTOR_236 0x2441c84bUL
 static tg_mtproto_tl_status tg_skip_peer_settings(tg_mtproto_tl_reader *r)
 {
     unsigned long ctor;
@@ -17661,7 +18181,8 @@ static tg_mtproto_tl_status tg_skip_peer_settings(tg_mtproto_tl_reader *r)
     unsigned long lo;
 
     if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
-        ctor != 0xf47741f7UL ||
+        (ctor != TG_PEER_SETTINGS_CONSTRUCTOR &&
+         ctor != TG_PEER_SETTINGS_CONSTRUCTOR_236) ||
         tg_mtproto_tl_read_u32(r, &f) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
@@ -17681,6 +18202,13 @@ static tg_mtproto_tl_status tg_skip_peer_settings(tg_mtproto_tl_reader *r)
          tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) ||
         ((f & (1UL << 18)) != 0UL &&
          tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK)) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (ctor == TG_PEER_SETTINGS_CONSTRUCTOR_236 &&
+        (((f & (1UL << 19)) != 0UL &&
+          tg_mtproto_tl_read_u64(r, &hi, &lo) != TG_MTPROTO_TL_OK) ||
+         ((f & (1UL << 20)) != 0UL &&
+          tg_mtproto_tl_read_u64(r, &hi, &lo) != TG_MTPROTO_TL_OK))) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     return TG_MTPROTO_TL_OK;
@@ -18501,7 +19029,8 @@ tg_mtproto_tl_status tg_mtproto_parse_messages_summary(
         out->is_not_modified = 1;
         return tg_mtproto_tl_read_u32(&reader, &out->count);
     }
-    if (constructor == TG_MESSAGES_MESSAGES_SLICE_CONSTRUCTOR) {
+    if (constructor == TG_MESSAGES_MESSAGES_SLICE_CONSTRUCTOR ||
+        constructor == TG_MESSAGES_MESSAGES_SLICE_CONSTRUCTOR_236) {
         out->is_slice = 1;
         if (tg_mtproto_tl_read_u32(&reader, &out->flags) !=
                 TG_MTPROTO_TL_OK ||
@@ -18534,7 +19063,8 @@ tg_mtproto_tl_status tg_mtproto_parse_messages_summary(
             tg_mtproto_tl_read_u32(&reader, &scratch) != TG_MTPROTO_TL_OK) {
             return TG_MTPROTO_TL_INVALID_DATA;
         }
-    } else if (constructor != TG_MESSAGES_MESSAGES_CONSTRUCTOR) {
+    } else if (constructor != TG_MESSAGES_MESSAGES_CONSTRUCTOR &&
+               constructor != TG_MESSAGES_MESSAGES_CONSTRUCTOR_236) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     if (tg_read_vector_count(&reader, &out->message_count) !=
@@ -18550,6 +19080,15 @@ tg_mtproto_tl_status tg_mtproto_parse_messages_summary(
     if (constructor == TG_MESSAGES_CHANNEL_MESSAGES_CONSTRUCTOR &&
         tg_read_vector_count(&reader, &scratch) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    /* layer 236: the topics between messages and chats, as in
+       messages.channelMessages; topics this walk cannot pass leave the
+       chats and users uncounted */
+    if ((constructor == TG_MESSAGES_MESSAGES_CONSTRUCTOR_236 ||
+         constructor == TG_MESSAGES_MESSAGES_SLICE_CONSTRUCTOR_236) &&
+        tg_skip_forum_topic_vector(&reader, TG_TOPICS_THEN_NOTHING) !=
+            TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_OK;
     }
     if (tg_read_vector_count(&reader, &out->chat_count) != TG_MTPROTO_TL_OK ||
         tg_read_vector_count(&reader, &out->user_count) != TG_MTPROTO_TL_OK) {
@@ -18597,7 +19136,10 @@ tg_mtproto_tl_status tg_mtproto_parse_message_text_list_dests(
     if (constructor == TG_MESSAGES_MESSAGES_NOT_MODIFIED_CONSTRUCTOR) {
         return TG_MTPROTO_TL_OK;
     }
-    if (constructor == TG_MESSAGES_MESSAGES_SLICE_CONSTRUCTOR) {
+    /* The layer-236 messages.messages and messagesSlice differ only after
+       the messages (their topics), which this walk does not reach. */
+    if (constructor == TG_MESSAGES_MESSAGES_SLICE_CONSTRUCTOR ||
+        constructor == TG_MESSAGES_MESSAGES_SLICE_CONSTRUCTOR_236) {
         if (tg_mtproto_tl_read_u32(&reader, &flags) != TG_MTPROTO_TL_OK ||
             tg_mtproto_tl_read_u32(&reader, &out->total_message_count) !=
                 TG_MTPROTO_TL_OK) {
@@ -18631,14 +19173,16 @@ tg_mtproto_tl_status tg_mtproto_parse_message_text_list_dests(
             tg_mtproto_tl_read_u32(&reader, &scratch) != TG_MTPROTO_TL_OK) {
             return TG_MTPROTO_TL_INVALID_DATA;
         }
-    } else if (constructor != TG_MESSAGES_MESSAGES_CONSTRUCTOR) {
+    } else if (constructor != TG_MESSAGES_MESSAGES_CONSTRUCTOR &&
+               constructor != TG_MESSAGES_MESSAGES_CONSTRUCTOR_236) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
 
     if (tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
-    if (constructor == TG_MESSAGES_MESSAGES_CONSTRUCTOR) {
+    if (constructor == TG_MESSAGES_MESSAGES_CONSTRUCTOR ||
+        constructor == TG_MESSAGES_MESSAGES_CONSTRUCTOR_236) {
         out->total_message_count = count;
     }
     out->page_count = count; /* diag: messages actually in the fetched vector */
@@ -24756,6 +25300,631 @@ static int tg_layer236_self_test(void)
     free(list);
     return ok ? 0 : 2;
 }
+
+/* --- layer 236, second step: replies, drafts, topics and the answers
+   that carry them --------------------------------------------------------
+   messageReplyHeader#ddb5ab75, draftMessage#9cb1d4fa,
+   draftMessageEmpty#22c44bc8, forumTopic#fcdad815, peerSettings#2441c84b
+   and the layer-236 messages.Messages, messages.Dialogs,
+   messages.peerDialogs, messages.forumTopics, updates.Difference and
+   updates.ChannelDifference are written beside their 214 forms and read
+   through the same parsers: both must give the same answers. */
+
+/* A quote's rich text with a node of every shape a walk must know: plain,
+   wrapped, with a string or a long after, a list, a pair, a date, an image,
+   a custom emoji and two buttons. */
+static int tg_l236_write_rich_quote(tg_mtproto_tl_writer *w)
+{
+    int ok = 1;
+
+    W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+    W32(0x7e6260d7UL); /* textConcat */
+    W32(TG_VECTOR_CONSTRUCTOR); W32(9UL);
+    W32(0x6724abc4UL); W32(0x744694e0UL); WSTR("bold");
+    W32(0x3c2884c1UL); W32(0xd912a59cUL); W32(0x744694e0UL); WSTR("link");
+    WSTR("http://a.b/"); W64(0UL, 5UL); /* textUrl(textItalic) */
+    W32(0xafc79cd6UL); W32(1UL); W32(0x744694e0UL); WSTR("press");
+    W32(0x2955bc38UL); W32(0UL); WSTR("cb"); /* a callback button */
+    W32(0x03c610bdUL); W32(1UL);             /* its richButtonStyle */
+    W32(0xafc79cd6UL); W32(0UL); W32(0xdc3d824fUL);
+    W32(0x93773ff5UL); W32(2UL); WSTR("q");  /* switch inline, peer types */
+    W32(TG_VECTOR_CONSTRUCTOR); W32(2UL); W32(0x833c0facUL); W32(0xd766c50aUL);
+    W32(0xa5b45e2bUL); W32(3UL); W32(0x744694e0UL); WSTR("today");
+    W32(1700000000UL); /* textDate */
+    W32(0x01a9fbfcUL); W32(0x034b8621UL); W32(0xdc3d824fUL);
+    W64(0UL, 7UL); /* textMentionName(textMarked(textEmpty)) */
+    W32(0x081ccf4fUL); W64(0UL, 9UL); W32(16UL); W32(16UL); /* textImage */
+    W32(0xa26156c0UL); W64(0UL, 11UL); WSTR(":)"); /* textCustomEmoji */
+    W32(0x9686cb50UL); W32(0x9d2eac97UL); WSTR("x^2");
+    W32(0x35553762UL); W32(0x744694e0UL); WSTR("old");
+    WSTR("anchor"); /* textDiff(textMath, textAnchor(textPlain)) */
+    W32(0x744694e0UL); WSTR("plain");
+    return ok;
+}
+
+/* A message from user 7 in chat 3 that answers `to` with a quote. In 236
+   its header (#ddb5ab75) also says reply_to_ephemeral and carries a
+   poll_option and the rich form of the quote; with `deep` that rich text
+   nests past TG_RICH_TEXT_DEPTH, which no walk may follow. */
+static int tg_l236_write_reply(tg_mtproto_tl_writer *w, int l236,
+                               unsigned long id, unsigned long to,
+                               const char *text, int deep)
+{
+    int ok = 1;
+    int k;
+
+    W32(l236 ? TG_MESSAGE_CONSTRUCTOR_236 : TG_MESSAGE_CONSTRUCTOR);
+    W32(8UL | 256UL);
+    W32(0UL);
+    W32(id);
+    W32(TG_PEER_USER_CONSTRUCTOR); W64(0UL, 7UL);
+    W32(TG_PEER_CHAT_CONSTRUCTOR); W64(0UL, 3UL);
+    W32(l236 ? TG_MESSAGE_REPLY_HEADER_CONSTRUCTOR_236
+             : TG_MESSAGE_REPLY_HEADER_CONSTRUCTOR);
+    W32(16UL | 64UL |
+        (l236 ? (1UL << 12) | (1UL << 13) | (1UL << 14) : 0UL));
+    W32(to);
+    WSTR("the quote");
+    if (l236) {
+        WSTR("\001\002"); /* poll_option */
+        if (deep) {
+            W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+            for (k = 0; k < TG_RICH_TEXT_DEPTH + 2; ++k) {
+                W32(0x6724abc4UL); /* textBold */
+            }
+            W32(0xdc3d824fUL);
+        } else {
+            ok = ok && tg_l236_write_rich_quote(w);
+        }
+    }
+    W32(1700000000UL + id);
+    WSTR(text);
+    return ok;
+}
+
+/* An InputAiComposeStyle: emojify and a language, with a tone by name
+   (tone 1), by id (tone 2) or none (0). */
+static int tg_l236_write_ai_style(tg_mtproto_tl_writer *w, int tone)
+{
+    int ok = 1;
+
+    W32(TG_INPUT_AI_COMPOSE_STYLE_CONSTRUCTOR);
+    W32(4UL | 2UL | (tone != 0 ? 1UL : 0UL));
+    if (tone == 1) {
+        W32(TG_INPUT_AI_COMPOSE_TONE_DEFAULT_CONSTRUCTOR); WSTR("friendly");
+    } else if (tone == 2) {
+        W32(TG_INPUT_AI_COMPOSE_TONE_ID_CONSTRUCTOR);
+        W64(0UL, 1UL); W64(0UL, 2UL);
+    }
+    WSTR("it");
+    return ok;
+}
+
+/* A draft. Kind 0: draftMessageEmpty with its date; kind 1: a reply to 5
+   with a quote, words, a bold, a date and an effect; kind 2: one no walk
+   passes, with media in 214 and a rich_message in 236. In 236 kinds 0 and
+   1 carry an ai_style too. */
+static int tg_l236_write_draft(tg_mtproto_tl_writer *w, int l236, int kind,
+                               int tone)
+{
+    int ok = 1;
+
+    if (kind == 0) {
+        W32(l236 ? TG_DRAFT_MESSAGE_EMPTY_CONSTRUCTOR_236
+                 : TG_DRAFT_MESSAGE_EMPTY_CONSTRUCTOR);
+        W32(l236 ? 3UL : 1UL);
+        W32(1700000100UL);
+        return ok && (!l236 || tg_l236_write_ai_style(w, tone));
+    }
+    W32(l236 ? TG_DRAFT_MESSAGE_CONSTRUCTOR_236
+             : TG_DRAFT_MESSAGE_CONSTRUCTOR);
+    if (kind == 2) {
+        W32(l236 ? 512UL : 32UL);
+        WSTR("draft");
+        if (!l236) {
+            W32(0x9664f57fUL); /* inputMediaEmpty */
+        }
+        W32(1700000300UL);
+        if (l236) {
+            /* richMessage#baf39d8b, as tg_l236_write_message writes it */
+            W32(0xbaf39d8bUL); W32(0UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+            W32(0x467a0766UL); W32(0x744694e0UL); WSTR("rich");
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        }
+        return ok;
+    }
+    W32(8UL | 16UL | 128UL | (l236 ? 1024UL : 0UL));
+    W32(l236 ? TG_INPUT_REPLY_TO_MESSAGE_CONSTRUCTOR_236
+             : TG_INPUT_REPLY_TO_MESSAGE_CONSTRUCTOR);
+    W32(4UL); W32(5UL); WSTR("quoted");
+    WSTR("draft words");
+    W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+    W32(0xbd610bc9UL); W32(0UL); W32(5UL); /* messageEntityBold */
+    W32(1700000200UL);
+    W64(0x1234UL, 0x5678UL); /* effect */
+    return ok && (!l236 || tg_l236_write_ai_style(w, tone));
+}
+
+/* A pinned forum topic of channel 0x100 with an emoji icon, and a draft of
+   the given kind (-1: none); 236 adds title_missing, the peer and
+   unread_poll_votes_count. */
+static int tg_l236_write_topic(tg_mtproto_tl_writer *w, int l236,
+                               unsigned long id, const char *title,
+                               int draft)
+{
+    int ok = 1;
+
+    W32(l236 ? TG_FORUM_TOPIC_CONSTRUCTOR_236 : TG_FORUM_TOPIC_CONSTRUCTOR);
+    W32(1UL | 8UL | (draft >= 0 ? 16UL : 0UL) | (l236 ? 128UL : 0UL));
+    W32(id);
+    W32(1700000000UL);
+    if (l236) {
+        W32(TG_PEER_CHANNEL_CONSTRUCTOR); W64(0UL, 0x100UL);
+    }
+    WSTR(title);
+    W32(0x6fb9f0UL); W64(0UL, 0x4242UL); /* icon_color, icon_emoji_id */
+    W32(id + 10UL); W32(id + 5UL); W32(id + 6UL); /* top, read in, out */
+    W32(4UL); W32(1UL); W32(0UL); /* unread, mentions, reactions */
+    if (l236) {
+        W32(2UL); /* unread_poll_votes_count */
+    }
+    W32(TG_PEER_USER_CONSTRUCTOR); W64(0UL, 7UL); /* from_id */
+    W32(TG_PEER_NOTIFY_SETTINGS_CONSTRUCTOR); W32(0UL);
+    if (draft >= 0) {
+        ok = ok && tg_l236_write_draft(w, l236, draft, 2);
+    }
+    return ok;
+}
+
+/* Topics 2 "Alpha" (a draft that replies), 3 deleted and 5 "Gamma" (an
+   empty draft), and 4 "Beta", whose draft no walk passes: before Gamma
+   with lost 1, last with lost 2, left out with 0. */
+static int tg_l236_write_topics(tg_mtproto_tl_writer *w, int l236, int lost)
+{
+    int ok = 1;
+
+    W32(TG_VECTOR_CONSTRUCTOR); W32(lost != 0 ? 4UL : 3UL);
+    ok = ok && tg_l236_write_topic(w, l236, 2UL, "Alpha", 1);
+    W32(TG_FORUM_TOPIC_DELETED_CONSTRUCTOR); W32(3UL);
+    if (lost == 1) {
+        ok = ok && tg_l236_write_topic(w, l236, 4UL, "Beta", 2);
+    }
+    ok = ok && tg_l236_write_topic(w, l236, 5UL, "Gamma", 0);
+    if (lost == 2) {
+        ok = ok && tg_l236_write_topic(w, l236, 4UL, "Beta", 2);
+    }
+    return ok;
+}
+
+/* A dialog in the Archive with pts and a draft of the given kind (-1:
+   none); in 236 with unread_poll_votes_count. */
+static int tg_l236_write_draft_dialog(tg_mtproto_tl_writer *w, int l236,
+                                      unsigned long peer_constructor,
+                                      unsigned long id_lo, unsigned long top,
+                                      int draft)
+{
+    int ok = 1;
+
+    W32(l236 ? TG_DIALOG_CONSTRUCTOR_236 : TG_DIALOG_CONSTRUCTOR);
+    W32(1UL | 16UL | (draft >= 0 ? 2UL : 0UL));
+    W32(peer_constructor); W64(0UL, id_lo);
+    W32(top); W32(top - 2UL); W32(top - 1UL);
+    W32(3UL); W32(1UL); W32(0UL);
+    if (l236) {
+        W32(7UL);
+    }
+    W32(TG_PEER_NOTIFY_SETTINGS_CONSTRUCTOR); W32(0UL);
+    W32(500UL); /* pts */
+    if (draft >= 0) {
+        ok = ok && tg_l236_write_draft(w, l236, draft, 1);
+    }
+    W32(1UL); /* folder_id */
+    return ok;
+}
+
+/* The chats and users after the messages: the group of the dialogs and
+   two users. */
+static int tg_l236_write_chats_users(tg_mtproto_tl_writer *w, int l236)
+{
+    unsigned long tail;
+    int ok = 1;
+
+    W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+    W32(TG_CHAT_FORBIDDEN_CONSTRUCTOR); W64(0UL, 0x300UL);
+    WSTR("Test Group");
+    W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+    ok = ok && tg_l236_write_user(w, l236, 0x11UL, "Ada", "Lovelace", "ada",
+                                  &tail) &&
+         tg_l236_write_user(w, l236, 0x12UL, "Grace", "Hopper", "grace",
+                            &tail);
+    return ok;
+}
+
+static int tg_layer236_more_self_test(void)
+{
+    static const unsigned long dialogs_214[3] = {
+        TG_MESSAGES_DIALOGS_CONSTRUCTOR, TG_MESSAGES_DIALOGS_SLICE_CONSTRUCTOR,
+        TG_MESSAGES_PEER_DIALOGS_CONSTRUCTOR
+    };
+    static const unsigned long dialogs_236[3] = {
+        TG_MESSAGES_DIALOGS_CONSTRUCTOR_236,
+        TG_MESSAGES_DIALOGS_SLICE_CONSTRUCTOR_236,
+        TG_MESSAGES_PEER_DIALOGS_CONSTRUCTOR_236
+    };
+    static unsigned char buf[3072];
+    static tg_mtproto_dialog_peer_list dialogs;
+    static tg_mtproto_forum_topic_list topics;
+    static tg_mtproto_dialogs_summary dsum;
+    static tg_mtproto_messages_summary msum;
+    tg_mtproto_peer_cache *cache;
+    tg_mtproto_message_text_list *list;
+    const tg_mtproto_peer_cache_entry *e;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_tl_writer *w = &writer;
+    tg_mtproto_tl_reader r;
+    tg_mtproto_dialog_peer peer;
+    tg_mtproto_tl_status status;
+    unsigned long container;
+    unsigned long at;
+    unsigned long offset;
+    unsigned long pts;
+    unsigned long when;
+    unsigned long reply;
+    unsigned long k;
+    char text[32];
+    int kind;
+    int has;
+    int cut;
+    int fin;
+    int l236;
+    int ok = 1;
+
+    cache = (tg_mtproto_peer_cache *)malloc(sizeof(*cache));
+    list = (tg_mtproto_message_text_list *)malloc(sizeof(*list));
+    if (cache == 0 || list == 0) {
+        free(cache);
+        free(list);
+        return 0; /* no memory for the test is no fault of the readers */
+    }
+    for (l236 = 0; l236 < 2 && ok; ++l236) {
+        /* a page of history: two replies around a plain message, then the
+           topics (236) and empty chats and users */
+        tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+        W32(TG_VECTOR_CONSTRUCTOR); W32(3UL);
+        ok = ok && tg_l236_write_reply(w, l236, 40UL, 30UL, "first", 0) &&
+             tg_l236_write_message(w, l236, 39UL, "plain", 0) &&
+             tg_l236_write_reply(w, l236, 38UL, 31UL, "third", 0);
+        if (l236) {
+            ok = ok && tg_l236_write_topics(w, l236, 1);
+        }
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        ok = ok && tg_mtproto_parse_message_text_list(
+                       l236 ? TG_MESSAGES_MESSAGES_CONSTRUCTOR_236
+                            : TG_MESSAGES_MESSAGES_CONSTRUCTOR,
+                       buf, w->length, list) == TG_MTPROTO_TL_OK &&
+             list->count == 3UL && list->total_message_count == 3UL &&
+             list->resync_attempts == 0UL &&
+             list->messages[0].id == 40UL &&
+             list->messages[0].has_reply &&
+             list->messages[0].reply_to_msg_id == 30UL &&
+             strcmp(list->messages[0].reply_quote, "the quote") == 0 &&
+             strcmp(list->messages[1].text, "plain") == 0 &&
+             list->messages[2].reply_to_msg_id == 31UL &&
+             strcmp(list->messages[2].text, "third") == 0;
+        /* the same as a slice with a next_rate */
+        tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+        W32(1UL); W32(25UL); W32(77UL); /* flags, count, next_rate */
+        W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+        ok = ok && tg_l236_write_reply(w, l236, 40UL, 30UL, "first", 0);
+        if (l236) {
+            ok = ok && tg_l236_write_topics(w, l236, 0);
+        }
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        ok = ok && tg_mtproto_parse_message_text_list(
+                       l236 ? TG_MESSAGES_MESSAGES_SLICE_CONSTRUCTOR_236
+                            : TG_MESSAGES_MESSAGES_SLICE_CONSTRUCTOR,
+                       buf, w->length, list) == TG_MTPROTO_TL_OK &&
+             list->count == 1UL && list->total_message_count == 25UL &&
+             list->has_next_rate && list->next_rate == 77UL &&
+             list->resync_attempts == 0UL &&
+             list->messages[0].reply_to_msg_id == 30UL;
+        /* an empty page: the topics stepped over to count chats and users
+           (the summary counts them only when no chat stands between) */
+        tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        if (l236) {
+            ok = ok && tg_l236_write_topics(w, l236, 0);
+        }
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+        ok = ok && tg_mtproto_parse_messages_summary(
+                       l236 ? TG_MESSAGES_MESSAGES_CONSTRUCTOR_236
+                            : TG_MESSAGES_MESSAGES_CONSTRUCTOR,
+                       buf, w->length, &msum) == TG_MTPROTO_TL_OK &&
+             msum.message_count == 0UL && msum.chat_count == 0UL &&
+             msum.user_count == 2UL;
+        if (l236) {
+            /* a rich quote nested too deep: that message is lost, the walk
+               finds the next */
+            tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+            W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+            ok = ok && tg_l236_write_reply(w, l236, 40UL, 30UL, "deep", 1) &&
+                 tg_l236_write_message(w, l236, 39UL, "after", 0);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            ok = ok && tg_mtproto_parse_message_text_list(
+                           TG_MESSAGES_MESSAGES_CONSTRUCTOR_236, buf,
+                           w->length, list) == TG_MTPROTO_TL_OK &&
+                 list->count == 1UL && list->resync_ok == 1UL &&
+                 strcmp(list->messages[0].text, "after") == 0;
+        }
+        if (!ok) {
+            printf("login self-test: layer %s replies and pages misread\n",
+                   l236 ? "236" : "214");
+            break;
+        }
+
+        /* the three answers with dialogs: the topics first (236), four
+           dialogs with drafts (the third one no walk passes), the top
+           message, a reply, then the chats and users */
+        for (kind = 0; kind < 3 && ok; ++kind) {
+            container = l236 ? dialogs_236[kind] : dialogs_214[kind];
+            tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+            if (l236) {
+                W32(1UL); /* flags: topics */
+            }
+            if (kind == 1) {
+                W32(10UL); /* count */
+            }
+            if (l236) {
+                /* Beta lost before Gamma, or (peerDialogs) last */
+                ok = ok && tg_l236_write_topics(w, l236, kind == 2 ? 2 : 1);
+            }
+            W32(TG_VECTOR_CONSTRUCTOR); W32(4UL);
+            ok = ok &&
+                 tg_l236_write_draft_dialog(w, l236, TG_PEER_USER_CONSTRUCTOR,
+                                            0x11UL, 40UL, 1) &&
+                 tg_l236_write_draft_dialog(w, l236, TG_PEER_CHAT_CONSTRUCTOR,
+                                            0x300UL, 60UL, 0) &&
+                 tg_l236_write_draft_dialog(w, l236, TG_PEER_USER_CONSTRUCTOR,
+                                            0x12UL, 70UL, 2) &&
+                 tg_l236_write_draft_dialog(w, l236, TG_PEER_USER_CONSTRUCTOR,
+                                            0x13UL, 80UL, -1);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+            ok = ok && tg_l236_write_reply(w, l236, 40UL, 30UL, "top", 0) &&
+                 tg_l236_write_chats_users(w, l236);
+            if (kind == 2) {
+                W32(TG_UPDATES_STATE_CONSTRUCTOR);
+                W32(1UL); W32(0UL); W32(1700000000UL); W32(1UL); W32(0UL);
+            }
+            ok = ok && tg_mtproto_parse_dialog_peer_list(
+                           container, buf, w->length, &dialogs) ==
+                           TG_MTPROTO_TL_OK &&
+                 dialogs.count == 4UL &&
+                 dialogs.total_dialog_count == (kind == 1 ? 10UL : 4UL) &&
+                 dialogs.peers[0].top_message == 40UL &&
+                 dialogs.peers[0].folder_id == 1UL &&
+                 dialogs.peers[1].folder_id == 1UL &&
+                 dialogs.peers[1].id_lo == 0x300UL &&
+                 /* the draft no walk passes leaves its folder unread */
+                 dialogs.peers[2].folder_id == 0UL &&
+                 dialogs.peers[3].top_message == 80UL &&
+                 dialogs.peers[3].folder_id == 1UL;
+            ok = ok && tg_mtproto_parse_dialog_peer_cache(
+                           container, buf, w->length, cache) ==
+                           TG_MTPROTO_TL_OK &&
+                 cache->total_dialog_count == (kind == 1 ? 10UL : 4UL) &&
+                 /* the top message walked to its end, chats and users read
+                    one by one after it */
+                 cache->chat_count == 1UL && cache->user_count == 2UL;
+            e = tg_peer_cache_find(cache, TG_PEER_USER_CONSTRUCTOR, 0UL,
+                                   0x11UL);
+            ok = ok && e != 0 && e->top_message == 40UL &&
+                 strcmp(e->title, "Ada Lovelace") == 0;
+            if (kind < 2) {
+                ok = ok && tg_mtproto_parse_dialogs_summary(
+                               container, buf, w->length, &dsum) ==
+                               TG_MTPROTO_TL_OK &&
+                     dsum.dialog_count == 4UL &&
+                     dsum.is_slice == (kind == 1) &&
+                     dsum.count == (kind == 1 ? 10UL : 0UL);
+            }
+            if (!ok) {
+                printf("login self-test: layer %s dialogs (form %d) "
+                       "misread\n", l236 ? "236" : "214", kind);
+            }
+        }
+        if (!ok) {
+            break;
+        }
+
+        /* a forum's topics: Beta's draft makes the walk look for Gamma,
+           or (last) for the messages */
+        for (kind = 1; kind <= 2 && ok; ++kind) {
+            tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+            W32(1UL | (l236 ? 2UL : 0UL)); /* by date, top_icons */
+            if (l236) {
+                W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+                W64(0UL, 0x51UL); W64(0UL, 0x52UL);
+            }
+            W32(9UL); /* count */
+            ok = ok && tg_l236_write_topics(w, l236, kind);
+            at = w->length;
+            W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+            ok = ok && tg_l236_write_reply(w, l236, 12UL, 2UL, "in Alpha", 0);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            W32(900UL); /* pts */
+            ok = ok && tg_mtproto_parse_forum_topics(
+                           l236 ? TG_MESSAGES_FORUM_TOPICS_CONSTRUCTOR_236
+                                : TG_MESSAGES_FORUM_TOPICS_CONSTRUCTOR,
+                           buf, w->length, &topics) == TG_MTPROTO_TL_OK &&
+                 topics.total == 9UL && topics.count == 3UL &&
+                 topics.messages_offset == at &&
+                 strcmp(topics.topics[0].title, "Alpha") == 0 &&
+                 strcmp(topics.topics[kind].title, "Beta") == 0 &&
+                 strcmp(topics.topics[3 - kind].title, "Gamma") == 0;
+            for (k = 0UL; k < 3UL && ok; ++k) {
+                unsigned long id = k == 0UL ? 2UL :
+                                   k == (unsigned long)kind ? 4UL : 5UL;
+
+                ok = topics.topics[k].id == id &&
+                     topics.topics[k].top_message == id + 10UL &&
+                     topics.topics[k].read_inbox_max_id == id + 5UL &&
+                     topics.topics[k].unread_count == 4UL &&
+                     topics.topics[k].unread_mentions == 1UL &&
+                     topics.topics[k].icon_color == 0x6fb9f0UL &&
+                     topics.topics[k].pinned;
+            }
+            ok = ok && tg_mtproto_parse_message_text_list(
+                           TG_MESSAGES_MESSAGES_CONSTRUCTOR, buf + at,
+                           w->length - at, list) == TG_MTPROTO_TL_OK &&
+                 list->count == 1UL && list->resync_attempts == 0UL &&
+                 strcmp(list->messages[0].text, "in Alpha") == 0;
+        }
+        if (!ok) {
+            printf("login self-test: layer %s forum topics misread\n",
+                   l236 ? "236" : "214");
+            break;
+        }
+
+        /* updates.difference and its slice: new_messages past the topics */
+        for (kind = 0; kind < 2 && ok; ++kind) {
+            if (kind == 0) {
+                container = l236 ? TG_UPDATES_DIFFERENCE_CONSTRUCTOR_236
+                                 : TG_UPDATES_DIFFERENCE_CONSTRUCTOR;
+            } else {
+                container = l236 ? TG_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR_236
+                                 : TG_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR;
+            }
+            tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+            if (l236) {
+                W32(1UL); /* Beta lost before Gamma, or (slice) last */
+                ok = ok && tg_l236_write_topics(w, l236, kind + 1);
+            }
+            at = w->length;
+            W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+            ok = ok && tg_l236_write_message(w, l236, 44UL, "new", 0);
+            ok = ok && tg_mtproto_difference_messages_at(container, buf,
+                                                         w->length,
+                                                         &offset) &&
+                 offset == at;
+        }
+        if (l236) {
+            /* no topics: the flags alone */
+            buf[0] = 0U;
+            buf[1] = 0U;
+            buf[2] = 0U;
+            buf[3] = 0U;
+            buf[4] = (unsigned char)(TG_VECTOR_CONSTRUCTOR & 0xffUL);
+            buf[5] = (unsigned char)((TG_VECTOR_CONSTRUCTOR >> 8) & 0xffUL);
+            buf[6] = (unsigned char)((TG_VECTOR_CONSTRUCTOR >> 16) & 0xffUL);
+            buf[7] = (unsigned char)((TG_VECTOR_CONSTRUCTOR >> 24) & 0xffUL);
+            ok = ok && tg_mtproto_difference_messages_at(
+                           TG_UPDATES_DIFFERENCE_CONSTRUCTOR_236, buf, 8UL,
+                           &offset) &&
+                 offset == 4UL;
+            /* the head of a channel's difference: the same in both forms */
+            tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+            W32(2UL | 4UL); W32(0x303aUL); W32(30UL); /* flags, pts, timeout */
+            W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+            ok = ok && tg_mtproto_parse_channel_difference_head(
+                           TG_CHANNEL_DIFFERENCE_CONSTRUCTOR_236, buf,
+                           w->length, &fin, &pts) ==
+                           TG_MTPROTO_CHANNEL_DIFF_SOME &&
+                 !fin && pts == 0x303aUL &&
+                 tg_mtproto_parse_channel_difference_head(
+                     TG_CHANNEL_DIFFERENCE_TOO_LONG_CONSTRUCTOR_236, buf,
+                     w->length, &fin, &pts) ==
+                     TG_MTPROTO_CHANNEL_DIFF_TOO_LONG;
+        }
+        if (!ok) {
+            printf("login self-test: layer %s difference misread\n",
+                   l236 ? "236" : "214");
+            break;
+        }
+
+        /* updateDraftMessage: a reply with a quote, an empty draft, and a
+           rich one, which is left alone */
+        for (kind = 0; kind < 3 && ok; ++kind) {
+            tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+            W32(0UL);
+            W32(TG_PEER_USER_CONSTRUCTOR); W64(0UL, 77UL);
+            ok = ok && tg_l236_write_draft(w, l236,
+                                           kind == 0 ? 1 : kind == 1 ? 0 : 2,
+                                           1);
+            tg_mtproto_tl_reader_init(&r, buf, w->length);
+            reply = 99UL;
+            if (kind == 0) {
+                /* the bold of the words is shown as the window marks it:
+                   the words are compared without it */
+                ok = ok && tg_mtproto_read_update_draft(
+                               &r, &peer, &has, text, sizeof(text), &cut,
+                               &when, &reply) == TG_MTPROTO_TL_OK &&
+                     has && !cut && strstr(text, "words") != 0 &&
+                     when == 1700000200UL && reply == 5UL &&
+                     peer.id_lo == 77UL;
+            } else if (kind == 1) {
+                ok = ok && tg_mtproto_read_update_draft(
+                               &r, &peer, &has, text, sizeof(text), &cut,
+                               &when, &reply) == TG_MTPROTO_TL_OK &&
+                     !has && when == 1700000100UL;
+            } else {
+                /* media (214) stops the walk before the date; a
+                   rich_message (236) leaves the draft alone */
+                status = tg_mtproto_read_update_draft(
+                    &r, &peer, &has, text, sizeof(text), &cut, &when,
+                    &reply);
+                ok = ok && (l236 ? status != TG_MTPROTO_TL_OK
+                                 : status == TG_MTPROTO_TL_OK && has &&
+                                       when == 0UL);
+            }
+        }
+        if (!ok) {
+            printf("login self-test: layer %s draft update misread\n",
+                   l236 ? "236" : "214");
+            break;
+        }
+#if !defined(TG_NO_GUI)
+        /* peerSettings inside a userFull: what comes after it is read */
+        tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+        W32(0xc577b5adUL); /* userFull */
+        W32(2UL);          /* about, no bot_info */
+        W32(0UL);
+        W64(0UL, 99UL);
+        WSTR("About");
+        W32(l236 ? TG_PEER_SETTINGS_CONSTRUCTOR_236
+                 : TG_PEER_SETTINGS_CONSTRUCTOR);
+        W32((1UL << 6) | (1UL << 14) | (1UL << 17) |
+            (l236 ? (1UL << 19) | (1UL << 20) | (1UL << 21) : 0UL));
+        W32(150UL);                    /* geo_distance */
+        W64(0UL, 10UL);                /* charge_paid_message_stars */
+        W32(1700000000UL);             /* name_change_date */
+        if (l236) {
+            W64(0UL, 0x61UL);          /* bot_inviter_id */
+            W64(0UL, 0x62UL);          /* bot_owner_id */
+        }
+        W32(TG_PEER_NOTIFY_SETTINGS_CONSTRUCTOR); W32(0UL);
+        {
+            static tg_mtproto_bot_commands cmds;
+
+            ok = ok && tg_mtproto_parse_user_full_bot_commands(
+                           0x3b6d152eUL, buf, w->length, &cmds) == 0;
+        }
+        if (!ok) {
+            printf("login self-test: layer %s peerSettings misread\n",
+                   l236 ? "236" : "214");
+        }
+#endif
+    }
+    free(cache);
+    free(list);
+    return ok ? 0 : 2;
+}
 #undef W32
 #undef W64
 #undef WSTR
@@ -24811,7 +25980,8 @@ int tg_mtproto_login_self_test(void)
         tg_media_send_self_test() != 0 ||
         tg_members_self_test() != 0 ||
         tg_peer_dialogs_cache_self_test() != 0 ||
-        tg_layer236_self_test() != 0) {
+        tg_layer236_self_test() != 0 ||
+        tg_layer236_more_self_test() != 0) {
         return 2;
     }
 #if !defined(TG_NO_GUI)

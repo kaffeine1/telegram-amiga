@@ -2975,6 +2975,18 @@ tg_mtproto_tl_status tg_mtproto_parse_updates_state(
 #define TG_MTPROTO_UPDATES_DIFFERENCE_CONSTRUCTOR 0x00f49ca0UL
 #define TG_MTPROTO_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR 0xa8fb1981UL
 #define TG_MTPROTO_UPDATES_DIFFERENCE_TOO_LONG_CONSTRUCTOR 0x4afe8f6dUL
+/* Layer 236: updates.difference#b78fca40 and updates.differenceSlice
+   #07c52f53 open with flags:# topics:flags.0?Vector<ForumTopic>. */
+#define TG_MTPROTO_UPDATES_DIFFERENCE_CONSTRUCTOR_236 0xb78fca40UL
+#define TG_MTPROTO_UPDATES_DIFFERENCE_SLICE_CONSTRUCTOR_236 0x07c52f53UL
+
+/* Where new_messages starts in an updates.difference or differenceSlice
+   body (its constructor read), either layer: 1 and *offset (0 but for the
+   layer-236 forms), or 0 when a layer-236 head cannot be walked. */
+int tg_mtproto_difference_messages_at(unsigned long constructor,
+                                      const unsigned char *body,
+                                      unsigned long body_length,
+                                      unsigned long *offset);
 
 tg_mtproto_tl_status tg_mtproto_parse_message_text_list(
     unsigned long constructor,
