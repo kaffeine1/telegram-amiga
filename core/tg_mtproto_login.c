@@ -9165,6 +9165,330 @@ tg_mtproto_tl_status tg_mtproto_parse_document_list(
     return TG_MTPROTO_TL_OK;
 }
 
+#if !defined(TG_NO_GUI) /* the window's sticker panel only */
+/* --- the sticker panel (1.0) ----------------------------------------------
+   stickerSet#2dd14edc flags:# archived:.1 official:.2 masks:.3 emojis:.7
+   text_color:.9 channel_emoji_status:.10 creator:.11 installed_date:.0?int
+   id:long access_hash:long title:string short_name:string
+   thumbs:.4?Vector<PhotoSize> thumb_dc_id:.4?int thumb_version:.4?int
+   thumb_document_id:.8?long count:int hash:int */
+#define TG_ALL_STICKERS_CONSTRUCTOR 0xcdbbcebbUL
+#define TG_ALL_STICKERS_NOT_MODIFIED_CONSTRUCTOR 0xe86602c3UL
+#define TG_STICKER_SET_CONSTRUCTOR 0x2dd14edcUL
+#define TG_MESSAGES_STICKER_SET_CONSTRUCTOR 0x6e153f16UL
+#define TG_STICKER_KEYWORD_CONSTRUCTOR 0xfcfeb29cUL
+static tg_mtproto_tl_status tg_skip_string_vector(
+    tg_mtproto_tl_reader *reader);
+
+static tg_mtproto_tl_status tg_read_sticker_set_ref(
+    tg_mtproto_tl_reader *reader, tg_mtproto_sticker_set_ref *out)
+{
+    unsigned long ctor;
+    unsigned long flags;
+    unsigned long count;
+    unsigned long hash;
+    unsigned long i;
+    unsigned long v;
+
+    memset(out, 0, sizeof(*out));
+    if (tg_mtproto_tl_read_u32(reader, &ctor) != TG_MTPROTO_TL_OK ||
+        ctor != TG_STICKER_SET_CONSTRUCTOR ||
+        tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
+        ((flags & 1UL) != 0UL &&
+         tg_mtproto_tl_read_u32(reader, &v) != TG_MTPROTO_TL_OK) ||
+        tg_mtproto_tl_read_u64(reader, &out->id_hi, &out->id_lo) !=
+            TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u64(reader, &out->access_hash_hi,
+                               &out->access_hash_lo) != TG_MTPROTO_TL_OK ||
+        tg_read_string_copy_cut(reader, out->title, sizeof(out->title),
+                                0) != TG_MTPROTO_TL_OK ||
+        tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if ((flags & 0x10UL) != 0UL) {
+        if (tg_read_vector_count(reader, &count) != TG_MTPROTO_TL_OK ||
+            count > 64UL) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        for (i = 0UL; i < count; ++i) {
+            if (tg_skip_photo_size(reader) != TG_MTPROTO_TL_OK) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+        }
+        if (tg_skip_u32s(reader, 2UL) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+    }
+    if (((flags & 0x100UL) != 0UL &&
+         tg_skip_u32s(reader, 2UL) != TG_MTPROTO_TL_OK) ||
+        tg_mtproto_tl_read_u32(reader, &out->count) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(reader, &hash) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+tg_mtproto_tl_status tg_mtproto_build_messages_get_all_stickers(
+    tg_mtproto_tl_writer *writer, unsigned long hash_hi,
+    unsigned long hash_lo)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0xb8a0a1a8UL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, hash_hi, hash_lo);
+    }
+    return status;
+}
+
+int tg_mtproto_parse_all_stickers(unsigned long constructor,
+                                  const unsigned char *body,
+                                  unsigned long body_length,
+                                  tg_mtproto_sticker_sets *out)
+{
+    static tg_mtproto_sticker_sets read;
+    tg_mtproto_tl_reader reader;
+    unsigned long count;
+    unsigned long i;
+
+    if (body == 0 || out == 0) {
+        return -1;
+    }
+    if (constructor == TG_ALL_STICKERS_NOT_MODIFIED_CONSTRUCTOR) {
+        return 0;
+    }
+    if (constructor != TG_ALL_STICKERS_CONSTRUCTOR) {
+        return -1;
+    }
+    memset(&read, 0, sizeof(read));
+    tg_mtproto_tl_reader_init(&reader, body, body_length);
+    if (tg_mtproto_tl_read_u64(&reader, &read.hash_hi, &read.hash_lo) !=
+            TG_MTPROTO_TL_OK ||
+        tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK ||
+        count > 4096UL) {
+        return -1;
+    }
+    for (i = 0UL; i < count; ++i) {
+        tg_mtproto_sticker_set_ref set;
+
+        if (tg_read_sticker_set_ref(&reader, &set) != TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+        if (read.count < TG_MTPROTO_STICKER_SETS_MAX) {
+            read.sets[read.count++] = set;
+        } else {
+            read.truncated = 1;
+        }
+    }
+    if (read.truncated) {
+        /* a list kept in part must be asked for whole next time */
+        read.hash_hi = 0UL;
+        read.hash_lo = 0UL;
+    }
+    *out = read;
+    return 1;
+}
+
+tg_mtproto_tl_status tg_mtproto_build_messages_get_sticker_set(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_sticker_set_ref *set)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || set == 0 ||
+        (set->id_hi == 0UL && set->id_lo == 0UL)) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0xc8a0ec74UL);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0x9de7a269UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, set->id_hi, set->id_lo);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u64(writer, set->access_hash_hi,
+                                         set->access_hash_lo);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0UL); /* hash */
+    }
+    return status;
+}
+
+/* count documents from the reader into page (after what it holds): a
+   document without a usable file reference, or already there, is left
+   out; an answer that ends early (cut to the box) keeps what was read. */
+static tg_mtproto_tl_status tg_read_sticker_page_docs(
+    tg_mtproto_tl_reader *reader, unsigned long count,
+    tg_mtproto_sticker_page *page)
+{
+    static tg_mtproto_document_meta doc;
+    static tg_mtproto_photo_meta thumb;
+    unsigned long i;
+    unsigned long k;
+
+    for (i = 0UL; i < count; ++i) {
+        int seen = 0;
+
+        memset(&thumb, 0, sizeof(thumb));
+        if (tg_mtproto_read_document(reader, &doc, &thumb) !=
+            TG_MTPROTO_TL_OK) {
+            return page->count > 0UL ? TG_MTPROTO_TL_OK
+                                     : TG_MTPROTO_TL_INVALID_DATA;
+        }
+        ++page->total;
+        if (!doc.has_document || doc.file_reference_len == 0UL) {
+            continue;
+        }
+        for (k = 0UL; k < page->count && !seen; ++k) {
+            seen = page->docs[k].id_hi == doc.id_hi &&
+                   page->docs[k].id_lo == doc.id_lo;
+        }
+        if (seen || page->count >= TG_MTPROTO_STICKER_PAGE_MAX) {
+            continue;
+        }
+        page->docs[page->count] = doc;
+        memset(&page->thumbs[page->count], 0, sizeof(page->thumbs[0]));
+        if (thumb.has_photo && thumb.thumb_type[0] != '\0') {
+            tg_mtproto_sticker_thumb *t = &page->thumbs[page->count];
+
+            memcpy(t->type, thumb.thumb_type, sizeof(t->type));
+            t->type[sizeof(t->type) - 1U] = '\0';
+            t->size = thumb.size;
+            t->width = thumb.width;
+            t->height = thumb.height;
+        }
+        ++page->count;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+tg_mtproto_tl_status tg_mtproto_parse_sticker_set_page(
+    unsigned long constructor,
+    const unsigned char *body,
+    unsigned long body_length,
+    tg_mtproto_sticker_page *page)
+{
+    tg_mtproto_sticker_set_ref set;
+    tg_mtproto_tl_reader reader;
+    unsigned long count;
+    unsigned long n;
+    unsigned long i;
+    unsigned long k;
+    unsigned long word;
+    unsigned long hi;
+    unsigned long lo;
+
+    if (body == 0 || page == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    page->count = 0UL;
+    page->total = 0UL;
+    if (constructor != TG_MESSAGES_STICKER_SET_CONSTRUCTOR) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    tg_mtproto_tl_reader_init(&reader, body, body_length);
+    if (tg_read_sticker_set_ref(&reader, &set) != TG_MTPROTO_TL_OK ||
+        tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK ||
+        count > 4096UL) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    /* packs:Vector<StickerPack>: an emoji and the ids under it (the
+       documents carry their own emoji) */
+    for (i = 0UL; i < count; ++i) {
+        if (tg_mtproto_tl_read_u32(&reader, &word) != TG_MTPROTO_TL_OK ||
+            word != TG_STICKER_PACK_CONSTRUCTOR ||
+            tg_skip_string(&reader) != TG_MTPROTO_TL_OK ||
+            tg_read_vector_count(&reader, &n) != TG_MTPROTO_TL_OK ||
+            n > 4096UL) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        for (k = 0UL; k < n; ++k) {
+            if (tg_mtproto_tl_read_u64(&reader, &hi, &lo) !=
+                TG_MTPROTO_TL_OK) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+        }
+    }
+    /* keywords:Vector<StickerKeyword>: words to search by, later */
+    if (tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK ||
+        count > 4096UL) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    for (i = 0UL; i < count; ++i) {
+        if (tg_mtproto_tl_read_u32(&reader, &word) != TG_MTPROTO_TL_OK ||
+            word != TG_STICKER_KEYWORD_CONSTRUCTOR ||
+            tg_mtproto_tl_read_u64(&reader, &hi, &lo) != TG_MTPROTO_TL_OK ||
+            tg_skip_string_vector(&reader) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+    }
+    if (tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK ||
+        count > 4096UL) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    return tg_read_sticker_page_docs(&reader, count, page);
+}
+
+tg_mtproto_tl_status tg_mtproto_parse_sticker_list_page(
+    unsigned long constructor,
+    const unsigned char *body,
+    unsigned long body_length,
+    tg_mtproto_sticker_page *page)
+{
+    tg_mtproto_tl_reader reader;
+    unsigned long hi;
+    unsigned long lo;
+    unsigned long count;
+    unsigned long n;
+    unsigned long i;
+    unsigned long k;
+    unsigned long word;
+
+    if (body == 0 || page == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    if (constructor == TG_RECENT_STICKERS_NOT_MODIFIED_CONSTRUCTOR ||
+        constructor == TG_FAVED_STICKERS_NOT_MODIFIED_CONSTRUCTOR) {
+        return TG_MTPROTO_TL_OK;
+    }
+    if (constructor != TG_RECENT_STICKERS_CONSTRUCTOR &&
+        constructor != TG_FAVED_STICKERS_CONSTRUCTOR) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    tg_mtproto_tl_reader_init(&reader, body, body_length);
+    if (tg_mtproto_tl_read_u64(&reader, &hi, &lo) != TG_MTPROTO_TL_OK ||
+        tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK ||
+        count > 4096UL) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    for (i = 0UL; i < count; ++i) {
+        if (tg_mtproto_tl_read_u32(&reader, &word) != TG_MTPROTO_TL_OK ||
+            word != TG_STICKER_PACK_CONSTRUCTOR ||
+            tg_skip_string(&reader) != TG_MTPROTO_TL_OK ||
+            tg_read_vector_count(&reader, &n) != TG_MTPROTO_TL_OK ||
+            n > 4096UL) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        for (k = 0UL; k < n; ++k) {
+            if (tg_mtproto_tl_read_u64(&reader, &hi, &lo) !=
+                TG_MTPROTO_TL_OK) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+        }
+    }
+    if (tg_read_vector_count(&reader, &count) != TG_MTPROTO_TL_OK ||
+        count > 4096UL) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    return tg_read_sticker_page_docs(&reader, count, page);
+}
+
+#endif /* !TG_NO_GUI */
+
 static tg_mtproto_tl_status tg_write_send_media_head(
     tg_mtproto_tl_writer *writer,
     unsigned long peer_constructor,
@@ -24262,6 +24586,198 @@ static void tg_media_test_doc(tg_mtproto_tl_writer *w, unsigned long id_lo,
     (void)tg_mtproto_tl_write_u32(w, 0xffb62b95UL);
 }
 
+#if !defined(TG_NO_GUI)
+/* A sticker with a panel still: photoSize "m" 128x128 of 5000 bytes. */
+static void tg_sticker_test_doc_thumb(tg_mtproto_tl_writer *w,
+                                      unsigned long id_lo)
+{
+    (void)tg_mtproto_tl_write_u32(w, 0x8fd4c4d8UL);
+    (void)tg_mtproto_tl_write_u32(w, 1UL); /* thumbs */
+    (void)tg_mtproto_tl_write_u64(w, 0UL, id_lo);
+    (void)tg_mtproto_tl_write_u64(w, 0UL, 0x7777UL);
+    (void)tg_mtproto_tl_write_bytes(w, (const unsigned char *)"ref", 3UL);
+    (void)tg_mtproto_tl_write_u32(w, 2225UL);
+    (void)tg_write_string(w, "image/webp");
+    (void)tg_mtproto_tl_write_u64(w, 0UL, 9000UL);
+    (void)tg_mtproto_tl_write_u32(w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(w, 1UL);
+    (void)tg_mtproto_tl_write_u32(w, 0x75c78e60UL); /* photoSize */
+    (void)tg_write_string(w, "m");
+    (void)tg_mtproto_tl_write_u32(w, 128UL);
+    (void)tg_mtproto_tl_write_u32(w, 128UL);
+    (void)tg_mtproto_tl_write_u32(w, 5000UL);
+    (void)tg_mtproto_tl_write_u32(w, 4UL); /* dc_id */
+    (void)tg_mtproto_tl_write_u32(w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(w, 1UL);
+    (void)tg_mtproto_tl_write_u32(w, 0x6319d612UL); /* sticker */
+    (void)tg_mtproto_tl_write_u32(w, 0UL);
+    (void)tg_write_string(w, "\xf0\x9f\x98\x8e");
+    (void)tg_mtproto_tl_write_u32(w, 0xffb62b95UL);
+}
+
+/* 1.0: the sticker panel's requests and answers. */
+static int tg_sticker_panel_self_test(void)
+{
+    static unsigned char buf[2048];
+    static tg_mtproto_sticker_sets sets;
+    static tg_mtproto_sticker_page page;
+    tg_mtproto_tl_writer w;
+    int ok;
+    int was_stills = tg_sticker_stills;
+
+    /* getAllStickers with the hash held */
+    tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+    ok = tg_mtproto_build_messages_get_all_stickers(&w, 1UL, 2UL) ==
+             TG_MTPROTO_TL_OK &&
+         w.length == 12UL && tg_read_u32_le(buf) == 0xb8a0a1a8UL &&
+         tg_read_u32_le(buf + 4) == 2UL && tg_read_u32_le(buf + 8) == 1UL;
+    /* two sets: one with every optional field, one plain */
+    tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 77UL); /* hash */
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 2UL);
+    (void)tg_mtproto_tl_write_u32(&w, TG_STICKER_SET_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 1UL | 0x10UL | 0x100UL);
+    (void)tg_mtproto_tl_write_u32(&w, 1700000000UL); /* installed */
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 11UL);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 12UL);
+    (void)tg_write_string(&w, "Cats");
+    (void)tg_write_string(&w, "cats_by_x");
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 0UL);
+    (void)tg_mtproto_tl_write_u32(&w, 2UL);  /* thumb_dc_id */
+    (void)tg_mtproto_tl_write_u32(&w, 3UL);  /* thumb_version */
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 5UL); /* thumb_document_id */
+    (void)tg_mtproto_tl_write_u32(&w, 24UL); /* count */
+    (void)tg_mtproto_tl_write_u32(&w, 99UL); /* hash */
+    (void)tg_mtproto_tl_write_u32(&w, TG_STICKER_SET_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 0UL);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 21UL);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 22UL);
+    (void)tg_write_string(&w, "A title longer than thirty-five bytes, cut");
+    (void)tg_write_string(&w, "dogs");
+    (void)tg_mtproto_tl_write_u32(&w, 120UL);
+    (void)tg_mtproto_tl_write_u32(&w, 98UL);
+    ok = ok &&
+         tg_mtproto_parse_all_stickers(TG_ALL_STICKERS_CONSTRUCTOR, buf,
+                                       w.length, &sets) == 1 &&
+         sets.count == 2UL && !sets.truncated && sets.hash_lo == 77UL &&
+         sets.sets[0].id_lo == 11UL && sets.sets[0].access_hash_lo == 12UL &&
+         strcmp(sets.sets[0].title, "Cats") == 0 &&
+         sets.sets[0].count == 24UL && sets.sets[1].id_lo == 21UL &&
+         sets.sets[1].count == 120UL &&
+         strlen(sets.sets[1].title) == TG_MTPROTO_STICKER_TITLE_MAX - 1U &&
+         tg_mtproto_parse_all_stickers(
+             TG_ALL_STICKERS_NOT_MODIFIED_CONSTRUCTOR, buf, 0UL, &sets) == 0 &&
+         sets.count == 2UL &&
+         tg_mtproto_parse_all_stickers(0x12345678UL, buf, w.length,
+                                       &sets) == -1 &&
+         tg_mtproto_parse_all_stickers(TG_ALL_STICKERS_CONSTRUCTOR, buf,
+                                       w.length - 4UL, &sets) == -1 &&
+         sets.count == 2UL;
+    /* getStickerSet of the first, by id, hash 0 */
+    tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+    ok = ok &&
+         tg_mtproto_build_messages_get_sticker_set(&w, &sets.sets[0]) ==
+             TG_MTPROTO_TL_OK &&
+         w.length == 28UL && tg_read_u32_le(buf) == 0xc8a0ec74UL &&
+         tg_read_u32_le(buf + 4) == 0x9de7a269UL &&
+         tg_read_u32_le(buf + 8) == 11UL && tg_read_u32_le(buf + 16) == 12UL &&
+         tg_read_u32_le(buf + 24) == 0UL;
+    /* its answer: the set, a pack, a keyword, three documents (one with
+       no file reference, one with a panel still) */
+    tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+    (void)tg_mtproto_tl_write_u32(&w, TG_STICKER_SET_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 0UL);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 11UL);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 12UL);
+    (void)tg_write_string(&w, "Cats");
+    (void)tg_write_string(&w, "cats_by_x");
+    (void)tg_mtproto_tl_write_u32(&w, 3UL);
+    (void)tg_mtproto_tl_write_u32(&w, 99UL);
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 1UL);
+    (void)tg_mtproto_tl_write_u32(&w, TG_STICKER_PACK_CONSTRUCTOR);
+    (void)tg_write_string(&w, "\xf0\x9f\x98\x80");
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 1UL);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 1UL);
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 1UL);
+    (void)tg_mtproto_tl_write_u32(&w, TG_STICKER_KEYWORD_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 1UL);
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 2UL);
+    (void)tg_write_string(&w, "smile");
+    (void)tg_write_string(&w, "happy");
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 3UL);
+    tg_media_test_doc(&w, 1UL, 1);
+    tg_media_test_doc(&w, 2UL, 0);
+    tg_sticker_test_doc_thumb(&w, 3UL);
+    tg_sticker_stills = 1;
+    ok = ok &&
+         tg_mtproto_parse_sticker_set_page(TG_MESSAGES_STICKER_SET_CONSTRUCTOR,
+                                           buf, w.length, &page) ==
+             TG_MTPROTO_TL_OK &&
+         page.count == 2UL && page.total == 3UL &&
+         page.docs[0].id_lo == 1UL && page.thumbs[0].type[0] == '\0' &&
+         page.docs[1].id_lo == 3UL &&
+         strcmp(page.docs[1].alt, "\xf0\x9f\x98\x8e") == 0 &&
+         strcmp(page.thumbs[1].type, "m") == 0 &&
+         page.thumbs[1].size == 5000UL && page.thumbs[1].width == 128UL;
+    /* without a WEBP reader the still is not offered */
+    tg_sticker_stills = 0;
+    ok = ok &&
+         tg_mtproto_parse_sticker_set_page(TG_MESSAGES_STICKER_SET_CONSTRUCTOR,
+                                           buf, w.length, &page) ==
+             TG_MTPROTO_TL_OK &&
+         page.count == 2UL && page.thumbs[1].type[0] == '\0';
+    /* an answer cut inside the third document keeps the first */
+    ok = ok &&
+         tg_mtproto_parse_sticker_set_page(TG_MESSAGES_STICKER_SET_CONSTRUCTOR,
+                                           buf, w.length - 8UL, &page) ==
+             TG_MTPROTO_TL_OK &&
+         page.count == 1UL &&
+         tg_mtproto_parse_sticker_set_page(0x12345678UL, buf, w.length,
+                                           &page) != TG_MTPROTO_TL_OK;
+    tg_sticker_stills = was_stills;
+    /* favourite then recent stickers into one page: no document twice */
+    tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 5UL); /* hash */
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 0UL);
+    (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(&w, 2UL);
+    tg_media_test_doc(&w, 7UL, 1);
+    tg_media_test_doc(&w, 8UL, 1);
+    page.count = 0UL;
+    page.total = 0UL;
+    ok = ok &&
+         tg_mtproto_parse_sticker_list_page(TG_FAVED_STICKERS_CONSTRUCTOR,
+                                            buf, w.length, &page) ==
+             TG_MTPROTO_TL_OK &&
+         page.count == 2UL &&
+         tg_mtproto_parse_sticker_list_page(TG_RECENT_STICKERS_CONSTRUCTOR,
+                                            buf, w.length, &page) ==
+             TG_MTPROTO_TL_OK &&
+         page.count == 2UL && page.docs[1].id_lo == 8UL &&
+         tg_mtproto_parse_sticker_list_page(
+             TG_FAVED_STICKERS_NOT_MODIFIED_CONSTRUCTOR, buf, 0UL, &page) ==
+             TG_MTPROTO_TL_OK &&
+         page.count == 2UL &&
+         tg_mtproto_parse_sticker_list_page(TG_SAVED_GIFS_CONSTRUCTOR, buf,
+                                            w.length, &page) !=
+             TG_MTPROTO_TL_OK;
+    if (!ok) {
+        puts("login self-test: the sticker panel's sets or pages misread");
+        return 1;
+    }
+    return 0;
+}
+
+#endif /* !TG_NO_GUI */
+
 static int tg_media_send_self_test(void)
 {
     static const struct {
@@ -28345,6 +28861,9 @@ int tg_mtproto_login_self_test(void)
         tg_entity_marker_self_test() != 0 || tg_poll_self_test() != 0 ||
         tg_forum_self_test() != 0 || tg_dialog_folder_self_test() != 0 ||
         tg_media_send_self_test() != 0 ||
+#if !defined(TG_NO_GUI)
+        tg_sticker_panel_self_test() != 0 ||
+#endif
         tg_members_self_test() != 0 ||
         tg_peer_dialogs_cache_self_test() != 0 ||
         tg_layer236_self_test() != 0 ||

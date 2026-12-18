@@ -2208,6 +2208,79 @@ tg_mtproto_tl_status tg_mtproto_parse_document_list(
     const unsigned char *body,
     unsigned long body_length,
     tg_mtproto_document_list *out);
+/* The sticker panel (1.0). The account's sets come from
+   messages.getAllStickers#b8a0a1a8 with the hash of the list held (0 0
+   the first time): messages.allStickers#cdbbcebb is read into a
+   tg_mtproto_sticker_sets, allStickersNotModified#e86602c3 leaves it as
+   it is. One set's stickers come from messages.getStickerSet#c8a0ec74
+   (inputStickerSetID#9de7a269, hash 0) as messages.stickerSet#6e153f16,
+   read into a page; the favourite and recent lists fill a page the same
+   way. A page keeps, beside each document, the small thumbnail Telegram
+   serves for panels (its type and size: the identity and the file
+   reference are the document's), filled only where the stills are read
+   (tg_mtproto_set_sticker_stills); otherwise the type is empty. A set
+   longer than the page is read up to the page: total says how long it
+   was. */
+#define TG_MTPROTO_STICKER_SETS_MAX 64U
+#define TG_MTPROTO_STICKER_TITLE_MAX 36U
+#ifndef TG_MTPROTO_STICKER_PAGE_MAX
+#if defined(__m68k__)
+#define TG_MTPROTO_STICKER_PAGE_MAX 60U
+#else
+#define TG_MTPROTO_STICKER_PAGE_MAX 120U
+#endif
+#endif
+typedef struct tg_mtproto_sticker_set_ref {
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long access_hash_hi;
+    unsigned long access_hash_lo;
+    unsigned long count;                     /* stickers in it */
+    char title[TG_MTPROTO_STICKER_TITLE_MAX]; /* UTF-8, cut whole */
+} tg_mtproto_sticker_set_ref;
+typedef struct tg_mtproto_sticker_sets {
+    unsigned long hash_hi;
+    unsigned long hash_lo;
+    unsigned long count;
+    int truncated; /* more sets than TG_MTPROTO_STICKER_SETS_MAX */
+    tg_mtproto_sticker_set_ref sets[TG_MTPROTO_STICKER_SETS_MAX];
+} tg_mtproto_sticker_sets;
+typedef struct tg_mtproto_sticker_thumb {
+    char type[TG_MTPROTO_PHOTO_TYPE_MAX]; /* "" = no still to show */
+    unsigned long size;
+    unsigned long width;
+    unsigned long height;
+} tg_mtproto_sticker_thumb;
+typedef struct tg_mtproto_sticker_page {
+    unsigned long count;
+    unsigned long total; /* documents the answer held, count or more */
+    tg_mtproto_document_meta docs[TG_MTPROTO_STICKER_PAGE_MAX];
+    tg_mtproto_sticker_thumb thumbs[TG_MTPROTO_STICKER_PAGE_MAX];
+} tg_mtproto_sticker_page;
+tg_mtproto_tl_status tg_mtproto_build_messages_get_all_stickers(
+    tg_mtproto_tl_writer *writer, unsigned long hash_hi,
+    unsigned long hash_lo);
+/* 1 read (out replaced), 0 not modified (out untouched), -1 broken */
+int tg_mtproto_parse_all_stickers(unsigned long constructor,
+                                  const unsigned char *body,
+                                  unsigned long body_length,
+                                  tg_mtproto_sticker_sets *out);
+tg_mtproto_tl_status tg_mtproto_build_messages_get_sticker_set(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_sticker_set_ref *set);
+/* messages.stickerSet into page (count reset); a cut answer (a box too
+   small for the whole set) keeps the documents read before the cut. */
+tg_mtproto_tl_status tg_mtproto_parse_sticker_set_page(
+    unsigned long constructor,
+    const unsigned char *body,
+    unsigned long body_length,
+    tg_mtproto_sticker_page *page);
+/* The favourite or recent stickers appended to page (count not reset, a
+   document already there not taken twice). */
+tg_mtproto_tl_status tg_mtproto_parse_sticker_list_page(
+    unsigned long constructor,
+    const unsigned char *body,
+    unsigned long body_length,
+    tg_mtproto_sticker_page *page);
 /* messages.sendMedia with inputMediaDocument#a8763ab5 of a document the
    account already has (a sticker, a saved GIF): its id, access hash and
    file reference. */

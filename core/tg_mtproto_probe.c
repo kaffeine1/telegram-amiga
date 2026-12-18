@@ -12740,6 +12740,12 @@ typedef struct tg_media_conn {
 } tg_media_conn;
 static tg_mtproto_document_list tg_media_list;
 static int tg_media_list_kind = -1; /* what tg_media_list holds: 0 / 1 */
+#if !defined(TG_NO_GUI)
+/* The sticker panel (1.0): the stickers of the tab shown (0 = favourite
+   and recent, k + 1 = the account's set k), what tg_media_send sends with
+   geo 4. */
+static tg_mtproto_sticker_page tg_sticker_page;
+#endif
 static int tg_media_list_fetch(const tg_media_conn *c, int gifs,
                                FILE *stream);
 static int tg_media_send(const tg_media_conn *c, int k, int geo,
@@ -35678,6 +35684,10 @@ static int tg_media_send(const tg_media_conn *c, int k, int geo,
                          unsigned long emsg_size, FILE *stream)
 {
     static unsigned char query[TG_MTPROTO_FILE_REF_MAX + 256U];
+    /* geo 0: the k-th of the menu's list; 4: of the sticker panel's page */
+    const tg_mtproto_document_meta *doc =
+        k >= 0 && (unsigned long)k < tg_media_list.count
+            ? &tg_media_list.docs[k] : 0;
     tg_mtproto_rpc_result result;
     tg_mtproto_tl_writer writer;
     unsigned char rnd[8];
@@ -35698,6 +35708,18 @@ static int tg_media_send(const tg_media_conn *c, int k, int geo,
         (!geo && (k < 0 || (unsigned long)k >= tg_media_list.count))) {
         return 2;
     }
+#if !defined(TG_NO_GUI)
+    if (geo == 4) {
+        if (k < 0 || (unsigned long)k >= tg_sticker_page.count) {
+            return 2;
+        }
+        doc = &tg_sticker_page.docs[k];
+    }
+#else
+    if (geo == 4) {
+        return 2;
+    }
+#endif
     quiet = tg_mtproto_open_quiet_stream(stream);
     if (tg_mtproto_load_peer_cache_peer(c->peer_cache_file, c->peer_index,
                                         &pc, &ph, &pl, &ahh, &ahl, &hah,
@@ -35718,13 +35740,13 @@ static int tg_media_send(const tg_media_conn *c, int k, int geo,
                         tg_media_send_text[2],
                         tg_mtproto_read_u32_le(rnd + 4U),
                         tg_mtproto_read_u32_le(rnd))
-         : geo ? tg_mtproto_build_messages_send_media_geo(
+         : geo == 1 ? tg_mtproto_build_messages_send_media_geo(
                    &writer, pc, ph, pl, ahh, ahl, hah, lat_micro,
                    long_micro, tg_mtproto_read_u32_le(rnd + 4U),
                    tg_mtproto_read_u32_le(rnd))
              : tg_mtproto_build_messages_send_media_input_document(
                    &writer, pc, ph, pl, ahh, ahl, hah,
-                   &tg_media_list.docs[k], tg_mtproto_read_u32_le(rnd + 4U),
+                   doc, tg_mtproto_read_u32_le(rnd + 4U),
                    tg_mtproto_read_u32_le(rnd))) != TG_MTPROTO_TL_OK) {
         tg_mtproto_close_quiet_stream(quiet, stream);
         return 2;
@@ -35735,7 +35757,7 @@ static int tg_media_send(const tg_media_conn *c, int k, int geo,
         query, writer.length, &result, quiet,
         geo == 2 ? "mtproto sendMedia(dice)"
         : geo == 3 ? "mtproto sendMedia(contact)"
-        : geo ? "mtproto sendMedia(geo)" : "mtproto sendMedia(document)",
+        : geo == 1 ? "mtproto sendMedia(geo)" : "mtproto sendMedia(document)",
         200U) != 0 ? 2 : 0;
     if (rc == 0 &&
         result.result_constructor == TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
@@ -35846,6 +35868,328 @@ int tg_gui_session_media_send(int k, char *emsg, unsigned long emsg_size,
     tg_gui_media_conn(&c);
     return tg_media_send(&c, k, 0, 0L, 0L, emsg, emsg_size, stream);
 }
+
+#if !defined(TG_NO_GUI)
+/* --- the sticker panel (1.0) ---------------------------------------------
+   The account's sets, kept in data/ between runs with the hash Telegram
+   gave for them, so an unchanged list costs one short answer; one tab's
+   stickers read when the tab is opened, never before; a sticker of it
+   sent to the open chat, its set read again once when its file reference
+   has expired. */
+#define TG_STICKER_SETS_FILE "data/telegram-sticker-sets.txt"
+static tg_mtproto_sticker_sets tg_sticker_sets;
+static int tg_sticker_sets_loaded;      /* the file was read */
+static int tg_sticker_sets_asked;       /* Telegram was asked this session */
+static int tg_sticker_page_tab = -1;    /* the tab tg_sticker_page holds */
+
+/* src into dest, bounded, never ending inside a UTF-8 sequence */
+static void tg_sticker_copy(char *dest, unsigned long size, const char *src)
+{
+    unsigned long n = 0UL;
+
+    if (dest == 0 || size == 0UL) {
+        return;
+    }
+    while (src != 0 && src[n] != '\0' && n + 1UL < size) {
+        dest[n] = src[n];
+        ++n;
+    }
+    if (src != 0 && src[n] != '\0') {
+        while (n > 0UL && ((unsigned char)src[n] & 0xC0U) == 0x80U) {
+            --n;
+        }
+    }
+    dest[n] = '\0';
+}
+
+static void tg_sticker_sets_load(void)
+{
+    FILE *f;
+    char line[160];
+    unsigned long v[5];
+
+    tg_sticker_sets_loaded = 1;
+    memset(&tg_sticker_sets, 0, sizeof(tg_sticker_sets));
+    f = fopen(TG_STICKER_SETS_FILE, "r");
+    if (f == 0) {
+        return;
+    }
+    if (fgets(line, sizeof(line), f) == 0 ||
+        sscanf(line, "amigram-sticker-sets 1 %lu %lu", &v[0], &v[1]) != 2) {
+        fclose(f);
+        return;
+    }
+    tg_sticker_sets.hash_hi = v[0];
+    tg_sticker_sets.hash_lo = v[1];
+    while (tg_sticker_sets.count < TG_MTPROTO_STICKER_SETS_MAX &&
+           fgets(line, sizeof(line), f) != 0) {
+        tg_mtproto_sticker_set_ref *r =
+            &tg_sticker_sets.sets[tg_sticker_sets.count];
+        int used = 0;
+        char *t;
+
+        if (sscanf(line, "%lu %lu %lu %lu %lu %n", &v[0], &v[1], &v[2],
+                   &v[3], &v[4], &used) != 5 || used <= 0) {
+            continue;
+        }
+        memset(r, 0, sizeof(*r));
+        r->id_hi = v[0];
+        r->id_lo = v[1];
+        r->access_hash_hi = v[2];
+        r->access_hash_lo = v[3];
+        r->count = v[4];
+        t = line + used;
+        t[strcspn(t, "\r\n")] = '\0';
+        tg_sticker_copy(r->title, sizeof(r->title), t);
+        ++tg_sticker_sets.count;
+    }
+    fclose(f);
+}
+
+static void tg_sticker_sets_save(void)
+{
+    FILE *f;
+    unsigned long i;
+
+    f = tg_file_fopen_replace(TG_STICKER_SETS_FILE, "w");
+    if (f == 0) {
+        return;
+    }
+    fprintf(f, "amigram-sticker-sets 1 %lu %lu\n", tg_sticker_sets.hash_hi,
+            tg_sticker_sets.hash_lo);
+    for (i = 0UL; i < tg_sticker_sets.count; ++i) {
+        const tg_mtproto_sticker_set_ref *r = &tg_sticker_sets.sets[i];
+        char title[TG_MTPROTO_STICKER_TITLE_MAX];
+        char *p;
+
+        tg_sticker_copy(title, sizeof(title), r->title);
+        for (p = title; *p != '\0'; ++p) {
+            if (*p == '\r' || *p == '\n') {
+                *p = ' ';
+            }
+        }
+        fprintf(f, "%lu %lu %lu %lu %lu %s\n", r->id_hi, r->id_lo,
+                r->access_hash_hi, r->access_hash_lo, r->count, title);
+    }
+    fclose(f);
+}
+
+/* One request of the panel: 0 = answered (result filled, unpacked or cut
+   to its start), 1 = an rpc error (its text in why), 2 = no answer,
+   -2 = more than this machine's boxes hold. */
+static int tg_sticker_ask(const tg_media_conn *c, const unsigned char *query,
+                          unsigned long length, const char *label,
+                          tg_mtproto_rpc_result *result, char *why,
+                          unsigned long why_size, FILE *stream)
+{
+    char line[96];
+    FILE *quiet;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    memset(result, 0, sizeof(*result));
+    rc = tg_mtproto_send_saved_query_on_context(
+             c->host, c->port, c->api_id, c->auth_file, c->dc_id_text,
+             c->context, query, length, result, quiet, label, 200U) != 0
+             ? 2 : 0;
+    if (rc == 2 && tg_mtproto_reply_too_big != 0UL) {
+        rc = -2;
+    }
+    if (rc == 0 &&
+        result->result_constructor == TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
+        long ecode = 0L;
+        char text[48];
+
+        text[0] = '\0';
+        (void)tg_mtproto_parse_rpc_error(result->result_body - 4U,
+                                         result->result_body_length + 4U,
+                                         &ecode, text, sizeof(text));
+        if (why != 0 && why_size > 0UL) {
+            tg_sticker_copy(why, why_size, text);
+        }
+        sprintf(line, "stickers: rpc error %ld %.47s", ecode % 1000L, text);
+        tg_gui_log(line);
+        rc = 1;
+    }
+    if (rc == 0 &&
+        tg_mtproto_unpack_gzip_result(result, quiet, "stickers") != 0) {
+        /* longer than the box: the documents read before the cut are kept */
+        rc = tg_mtproto_gzip_take_prefix(result) == 0 ? 0 : -2;
+        tg_gui_log(rc == 0 ? "stickers: answer cut to the box"
+                           : "stickers: answer unpack fail");
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc;
+}
+
+int tg_gui_session_sticker_sets(FILE *stream)
+{
+    static unsigned char query[16];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_media_conn c;
+    int rc;
+
+    if (!tg_sticker_sets_loaded) {
+        tg_sticker_sets_load();
+    }
+    if (tg_sticker_sets_asked || !tg_gui_session_state.open ||
+        stream == 0) {
+        return (int)tg_sticker_sets.count;
+    }
+    tg_gui_media_conn(&c);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_messages_get_all_stickers(
+            &writer, tg_sticker_sets.hash_hi, tg_sticker_sets.hash_lo) !=
+        TG_MTPROTO_TL_OK) {
+        return (int)tg_sticker_sets.count;
+    }
+    rc = tg_sticker_ask(&c, query, writer.length,
+                        "mtproto messages.getAllStickers", &result, 0, 0UL,
+                        stream);
+    if (rc == 0) {
+        rc = tg_mtproto_parse_all_stickers(result.result_constructor,
+                                           result.result_body,
+                                           result.result_body_length,
+                                           &tg_sticker_sets);
+        if (rc == 1) {
+            tg_sticker_sets_save();
+            tg_gui_log("stickers: sets read");
+        } else if (rc == 0) {
+            tg_gui_log("stickers: sets unchanged");
+        } else {
+            tg_gui_log("stickers: sets misread");
+        }
+        tg_sticker_sets_asked = rc >= 0;
+    }
+    return (int)tg_sticker_sets.count;
+}
+
+void tg_gui_session_sticker_set_title(int k, char *out, unsigned long size)
+{
+    if (out == 0 || size == 0UL) {
+        return;
+    }
+    out[0] = '\0';
+    if (k >= 0 && (unsigned long)k < tg_sticker_sets.count) {
+        tg_sticker_copy(out, size, tg_sticker_sets.sets[k].title);
+    }
+}
+
+int tg_gui_session_sticker_page(int tab, unsigned long *total, FILE *stream)
+{
+    static unsigned char query[48];
+    static const int lists[2] = { TG_MTPROTO_DOC_LIST_FAVED,
+                                  TG_MTPROTO_DOC_LIST_RECENT };
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_media_conn c;
+    int round;
+    int rc = 0;
+
+    if (total != 0) {
+        *total = 0UL;
+    }
+    tg_sticker_page_tab = -1;
+    tg_sticker_page.count = 0UL;
+    tg_sticker_page.total = 0UL;
+    if (!tg_gui_session_state.open || stream == 0 || tab < 0 ||
+        (tab > 0 && (unsigned long)tab > tg_sticker_sets.count)) {
+        return -1;
+    }
+    tg_gui_media_conn(&c);
+    for (round = 0; round < (tab == 0 ? 2 : 1) && rc == 0; ++round) {
+        tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+        if ((tab == 0 ? tg_mtproto_build_messages_get_document_list(
+                            &writer, lists[round])
+                      : tg_mtproto_build_messages_get_sticker_set(
+                            &writer, &tg_sticker_sets.sets[tab - 1])) !=
+            TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+        rc = tg_sticker_ask(&c, query, writer.length,
+                            tab == 0 ? "mtproto messages.getStickers"
+                                     : "mtproto messages.getStickerSet",
+                            &result, 0, 0UL, stream);
+        if (rc == 0 &&
+            (tab == 0 ? tg_mtproto_parse_sticker_list_page(
+                            result.result_constructor, result.result_body,
+                            result.result_body_length, &tg_sticker_page)
+                      : tg_mtproto_parse_sticker_set_page(
+                            result.result_constructor, result.result_body,
+                            result.result_body_length, &tg_sticker_page)) !=
+                TG_MTPROTO_TL_OK) {
+            tg_gui_log("stickers: page misread");
+            rc = 2;
+        }
+    }
+    if (rc != 0 && tg_sticker_page.count == 0UL) {
+        tg_gui_log(rc == -2 ? "stickers: page too big" : "stickers: page failed");
+        return rc == -2 ? -2 : -1;
+    }
+    tg_sticker_page_tab = tab;
+    if (total != 0) {
+        *total = tab > 0 && tg_sticker_sets.sets[tab - 1].count >
+                                tg_sticker_page.total
+                     ? tg_sticker_sets.sets[tab - 1].count
+                     : tg_sticker_page.total;
+    }
+    return (int)tg_sticker_page.count;
+}
+
+void tg_gui_session_sticker_alt(int k, char *out, unsigned long size)
+{
+    if (out == 0 || size == 0UL) {
+        return;
+    }
+    out[0] = '\0';
+    if (k >= 0 && (unsigned long)k < tg_sticker_page.count) {
+        tg_sticker_copy(out, size, tg_sticker_page.docs[k].alt);
+    }
+}
+
+int tg_gui_session_sticker_send(int k, char *emsg, unsigned long emsg_size,
+                                FILE *stream)
+{
+    tg_media_conn c;
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long i;
+    int rc;
+
+    if (!tg_gui_session_state.open ||
+        tg_gui_session_state.current_peer_index[0] == '\0' || k < 0 ||
+        (unsigned long)k >= tg_sticker_page.count) {
+        return 2;
+    }
+    tg_gui_media_conn(&c);
+    rc = tg_media_send(&c, k, 4, 0L, 0L, emsg, emsg_size, stream);
+    if (rc != 1 || emsg == 0 ||
+        strcmp(emsg, "FILE_REFERENCE_EXPIRED") != 0 ||
+        tg_sticker_page_tab < 0) {
+        return rc;
+    }
+    /* the reference has expired: the tab read again, the same sticker
+       found in it and sent once more */
+    tg_gui_log("stickers: file reference expired, page read again");
+    id_hi = tg_sticker_page.docs[k].id_hi;
+    id_lo = tg_sticker_page.docs[k].id_lo;
+    if (tg_gui_session_sticker_page(tg_sticker_page_tab, 0, stream) <= 0) {
+        return rc;
+    }
+    for (i = 0UL; i < tg_sticker_page.count; ++i) {
+        if (tg_sticker_page.docs[i].id_hi == id_hi &&
+            tg_sticker_page.docs[i].id_lo == id_lo) {
+            return tg_media_send(&c, (int)i, 4, 0L, 0L, emsg, emsg_size,
+                                 stream);
+        }
+    }
+    return rc;
+}
+#endif /* !TG_NO_GUI */
 
 int tg_gui_session_send_location(long lat_micro, long long_micro,
                                  char *emsg, unsigned long emsg_size,

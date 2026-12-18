@@ -482,6 +482,21 @@ int tg_gui_session_media_send(int k, char *emsg, unsigned long emsg_size,
 int tg_gui_session_send_location(long lat_micro, long long_micro,
                                  char *emsg, unsigned long emsg_size,
                                  FILE *stream);
+/* The sticker panel (1.0). sticker_sets gives how many sets the account
+   has (read from data/ the first time, asked of Telegram with the list's
+   hash once a session), sticker_set_title the k-th's title in UTF-8.
+   sticker_page reads one tab, 0 = the favourite and recent stickers,
+   k + 1 = set k, and gives how many stickers it holds (-1 failed, -2
+   more than this machine's boxes hold), total how many the set has (more
+   than the page when it was cut); sticker_alt is the emoji of the k-th,
+   UTF-8. sticker_send sends the k-th to the open chat: 0 = sent,
+   1 = refused (emsg says why), 2 = failed. */
+int tg_gui_session_sticker_sets(FILE *stream);
+void tg_gui_session_sticker_set_title(int k, char *out, unsigned long size);
+int tg_gui_session_sticker_page(int tab, unsigned long *total, FILE *stream);
+void tg_gui_session_sticker_alt(int k, char *out, unsigned long size);
+int tg_gui_session_sticker_send(int k, char *emsg, unsigned long emsg_size,
+                                FILE *stream);
 int tg_gui_session_resend(unsigned long message_id, FILE *stream);
 /* 0.9 step 12, under the paperclip: a throw Telegram makes (the emoji in
    UTF-8: dice, darts, ...) and a contact card (number, first and last
