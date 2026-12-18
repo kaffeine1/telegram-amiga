@@ -4681,6 +4681,42 @@ Machine à sous
 MSG_S_REACTORS_LATEST
 Les %lu dernières réactions sur %lu.
 ; The latest %lu of %lu reactions.
+MSG_SV_OWNER_CHANGED
+%s a nommé %s propriétaire
+; %s made %s the owner
+MSG_SV_OWNER_CHANGED_YOU
+Vous avez nommé %s propriétaire
+; You made %s the owner
+MSG_SV_OWNER_CHANGED_ANY
+%s a cédé la propriété
+; %s handed over ownership
+MSG_SV_OWNER_CHANGED_ANY_YOU
+Vous avez cédé la propriété
+; You handed over ownership
+MSG_SV_OWNER_PENDING
+%s va devenir propriétaire
+; %s will become the owner
+MSG_SV_OWNER_PENDING_ANY
+Un nouveau propriétaire va prendre le relais
+; A new owner will take over
+MSG_SV_BOT_INVITED
+%s a invité le bot
+; %s invited the bot
+MSG_SV_BOT_INVITED_ANY
+Le bot a été invité
+; The bot was invited
+MSG_SV_JOINED_COMMUNITY
+%s a rejoint le groupe via sa communauté
+; %s joined the group via its community
+MSG_SV_JOINED_COMMUNITY_YOU
+Vous avez rejoint le groupe via sa communauté
+; You joined the group via its community
+MSG_SV_BIRTHDAY_SUGGESTED
+%s a suggéré un anniversaire
+; %s suggested a birthday
+MSG_SV_BIRTHDAY_SUGGESTED_YOU
+Vous avez suggéré un anniversaire
+; You suggested a birthday
 MSG_T_CODE_IN_TELEGRAM
 Cherchez le code dans vos autres apps Telegram (mobile, ordinateur, web).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.

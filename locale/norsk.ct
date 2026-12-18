@@ -4681,6 +4681,42 @@ Spilleautomat
 MSG_S_REACTORS_LATEST
 De siste %lu av %lu reaksjoner.
 ; The latest %lu of %lu reactions.
+MSG_SV_OWNER_CHANGED
+%s gjorde %s til eier
+; %s made %s the owner
+MSG_SV_OWNER_CHANGED_YOU
+Du gjorde %s til eier
+; You made %s the owner
+MSG_SV_OWNER_CHANGED_ANY
+%s overførte eierskapet
+; %s handed over ownership
+MSG_SV_OWNER_CHANGED_ANY_YOU
+Du overførte eierskapet
+; You handed over ownership
+MSG_SV_OWNER_PENDING
+%s blir eier
+; %s will become the owner
+MSG_SV_OWNER_PENDING_ANY
+En ny eier tar over
+; A new owner will take over
+MSG_SV_BOT_INVITED
+%s inviterte boten
+; %s invited the bot
+MSG_SV_BOT_INVITED_ANY
+Boten ble invitert
+; The bot was invited
+MSG_SV_JOINED_COMMUNITY
+%s ble med i gruppen via fellesskapet
+; %s joined the group via its community
+MSG_SV_JOINED_COMMUNITY_YOU
+Du ble med i gruppen via fellesskapet
+; You joined the group via its community
+MSG_SV_BIRTHDAY_SUGGESTED
+%s foreslo en bursdag
+; %s suggested a birthday
+MSG_SV_BIRTHDAY_SUGGESTED_YOU
+Du foreslo en bursdag
+; You suggested a birthday
 MSG_T_CODE_IN_TELEGRAM
 Se etter koden i dine andre Telegram-apper (mobil/datamaskin/nett).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.

@@ -4681,6 +4681,42 @@ Spelautomat
 MSG_S_REACTORS_LATEST
 De senaste %lu av %lu reaktionerna.
 ; The latest %lu of %lu reactions.
+MSG_SV_OWNER_CHANGED
+%s gjorde %s till ägare
+; %s made %s the owner
+MSG_SV_OWNER_CHANGED_YOU
+Du gjorde %s till ägare
+; You made %s the owner
+MSG_SV_OWNER_CHANGED_ANY
+%s överlät ägarskapet
+; %s handed over ownership
+MSG_SV_OWNER_CHANGED_ANY_YOU
+Du överlät ägarskapet
+; You handed over ownership
+MSG_SV_OWNER_PENDING
+%s blir ägare
+; %s will become the owner
+MSG_SV_OWNER_PENDING_ANY
+En ny ägare tar över
+; A new owner will take over
+MSG_SV_BOT_INVITED
+%s bjöd in boten
+; %s invited the bot
+MSG_SV_BOT_INVITED_ANY
+Boten bjöds in
+; The bot was invited
+MSG_SV_JOINED_COMMUNITY
+%s gick med i gruppen via gemenskapen
+; %s joined the group via its community
+MSG_SV_JOINED_COMMUNITY_YOU
+Du gick med i gruppen via gemenskapen
+; You joined the group via its community
+MSG_SV_BIRTHDAY_SUGGESTED
+%s föreslog en födelsedag
+; %s suggested a birthday
+MSG_SV_BIRTHDAY_SUGGESTED_YOU
+Du föreslog en födelsedag
+; You suggested a birthday
 MSG_T_CODE_IN_TELEGRAM
 Leta efter koden i dina andra Telegram-appar (mobil/dator/webb).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.

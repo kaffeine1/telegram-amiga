@@ -4682,6 +4682,42 @@ Automat do gry
 MSG_S_REACTORS_LATEST
 Ostatnie %lu z %lu reakcji.
 ; The latest %lu of %lu reactions.
+MSG_SV_OWNER_CHANGED
+%s uczynił(a) %s właścicielem
+; %s made %s the owner
+MSG_SV_OWNER_CHANGED_YOU
+Uczyniłeś(-aś) %s właścicielem
+; You made %s the owner
+MSG_SV_OWNER_CHANGED_ANY
+%s przekazał(a) prawa właściciela
+; %s handed over ownership
+MSG_SV_OWNER_CHANGED_ANY_YOU
+Przekazałeś(-aś) prawa właściciela
+; You handed over ownership
+MSG_SV_OWNER_PENDING
+%s zostanie właścicielem
+; %s will become the owner
+MSG_SV_OWNER_PENDING_ANY
+Grupę przejmie nowy właściciel
+; A new owner will take over
+MSG_SV_BOT_INVITED
+%s zaprosił(a) bota
+; %s invited the bot
+MSG_SV_BOT_INVITED_ANY
+Bot został zaproszony
+; The bot was invited
+MSG_SV_JOINED_COMMUNITY
+%s dołączył(a) do grupy przez jej społeczność
+; %s joined the group via its community
+MSG_SV_JOINED_COMMUNITY_YOU
+Dołączyłeś(-aś) do grupy przez jej społeczność
+; You joined the group via its community
+MSG_SV_BIRTHDAY_SUGGESTED
+%s zaproponował(a) datę urodzin
+; %s suggested a birthday
+MSG_SV_BIRTHDAY_SUGGESTED_YOU
+Zaproponowałeś(-aś) datę urodzin
+; You suggested a birthday
 MSG_T_CODE_IN_TELEGRAM
 Sprawdź kod w innych aplikacjach Telegram (telefon/komputer/web).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.

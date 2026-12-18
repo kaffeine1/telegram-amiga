@@ -4684,6 +4684,42 @@ Gokkast
 MSG_S_REACTORS_LATEST
 De laatste %lu van %lu reacties.
 ; The latest %lu of %lu reactions.
+MSG_SV_OWNER_CHANGED
+%s heeft %s eigenaar gemaakt
+; %s made %s the owner
+MSG_SV_OWNER_CHANGED_YOU
+Je hebt %s eigenaar gemaakt
+; You made %s the owner
+MSG_SV_OWNER_CHANGED_ANY
+%s heeft het eigendom overgedragen
+; %s handed over ownership
+MSG_SV_OWNER_CHANGED_ANY_YOU
+Je hebt het eigendom overgedragen
+; You handed over ownership
+MSG_SV_OWNER_PENDING
+%s wordt de eigenaar
+; %s will become the owner
+MSG_SV_OWNER_PENDING_ANY
+Een nieuwe eigenaar neemt het over
+; A new owner will take over
+MSG_SV_BOT_INVITED
+%s heeft de bot uitgenodigd
+; %s invited the bot
+MSG_SV_BOT_INVITED_ANY
+De bot is uitgenodigd
+; The bot was invited
+MSG_SV_JOINED_COMMUNITY
+%s is lid geworden van de groep via de community
+; %s joined the group via its community
+MSG_SV_JOINED_COMMUNITY_YOU
+Je bent lid geworden van de groep via de community
+; You joined the group via its community
+MSG_SV_BIRTHDAY_SUGGESTED
+%s heeft een verjaardag voorgesteld
+; %s suggested a birthday
+MSG_SV_BIRTHDAY_SUGGESTED_YOU
+Je hebt een verjaardag voorgesteld
+; You suggested a birthday
 MSG_T_CODE_IN_TELEGRAM
 Kijk in je andere Telegram-apps (mobiel/desktop/web) voor de code.
 ; Check your other Telegram apps (mobile/desktop/web) for the code.

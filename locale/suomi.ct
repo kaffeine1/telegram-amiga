@@ -4682,6 +4682,42 @@ Hedelmäpeli
 MSG_S_REACTORS_LATEST
 Viimeisimmät %lu reaktiota %lu:stä.
 ; The latest %lu of %lu reactions.
+MSG_SV_OWNER_CHANGED
+%s teki omistajaksi jäsenen %s
+; %s made %s the owner
+MSG_SV_OWNER_CHANGED_YOU
+Teit omistajaksi jäsenen %s
+; You made %s the owner
+MSG_SV_OWNER_CHANGED_ANY
+%s luovutti omistajuuden
+; %s handed over ownership
+MSG_SV_OWNER_CHANGED_ANY_YOU
+Luovutit omistajuuden
+; You handed over ownership
+MSG_SV_OWNER_PENDING
+%s tulee omistajaksi
+; %s will become the owner
+MSG_SV_OWNER_PENDING_ANY
+Ryhmä siirtyy uudelle omistajalle
+; A new owner will take over
+MSG_SV_BOT_INVITED
+%s kutsui botin
+; %s invited the bot
+MSG_SV_BOT_INVITED_ANY
+Botti kutsuttiin
+; The bot was invited
+MSG_SV_JOINED_COMMUNITY
+%s liittyi ryhmään sen yhteisön kautta
+; %s joined the group via its community
+MSG_SV_JOINED_COMMUNITY_YOU
+Liityit ryhmään sen yhteisön kautta
+; You joined the group via its community
+MSG_SV_BIRTHDAY_SUGGESTED
+%s ehdotti syntymäpäivää
+; %s suggested a birthday
+MSG_SV_BIRTHDAY_SUGGESTED_YOU
+Ehdotit syntymäpäivää
+; You suggested a birthday
 MSG_T_CODE_IN_TELEGRAM
 Katso koodi muista Telegram-sovelluksistasi (puhelin/työpöytä/verkko).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.

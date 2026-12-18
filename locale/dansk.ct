@@ -4681,6 +4681,42 @@ Spillemaskine
 MSG_S_REACTORS_LATEST
 De seneste %lu af %lu reaktioner.
 ; The latest %lu of %lu reactions.
+MSG_SV_OWNER_CHANGED
+%s gjorde %s til ejer
+; %s made %s the owner
+MSG_SV_OWNER_CHANGED_YOU
+Du gjorde %s til ejer
+; You made %s the owner
+MSG_SV_OWNER_CHANGED_ANY
+%s overdrog ejerskabet
+; %s handed over ownership
+MSG_SV_OWNER_CHANGED_ANY_YOU
+Du overdrog ejerskabet
+; You handed over ownership
+MSG_SV_OWNER_PENDING
+%s bliver ejer
+; %s will become the owner
+MSG_SV_OWNER_PENDING_ANY
+En ny ejer overtager
+; A new owner will take over
+MSG_SV_BOT_INVITED
+%s inviterede botten
+; %s invited the bot
+MSG_SV_BOT_INVITED_ANY
+Botten blev inviteret
+; The bot was invited
+MSG_SV_JOINED_COMMUNITY
+%s blev medlem af gruppen via fællesskabet
+; %s joined the group via its community
+MSG_SV_JOINED_COMMUNITY_YOU
+Du blev medlem af gruppen via fællesskabet
+; You joined the group via its community
+MSG_SV_BIRTHDAY_SUGGESTED
+%s foreslog en fødselsdag
+; %s suggested a birthday
+MSG_SV_BIRTHDAY_SUGGESTED_YOU
+Du foreslog en fødselsdag
+; You suggested a birthday
 MSG_T_CODE_IN_TELEGRAM
 Se efter koden i dine andre Telegram-apps (mobil/computer/web).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.

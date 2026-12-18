@@ -4681,6 +4681,42 @@ Tragaperras
 MSG_S_REACTORS_LATEST
 Las últimas %lu de %lu reacciones.
 ; The latest %lu of %lu reactions.
+MSG_SV_OWNER_CHANGED
+%s hizo propietario a %s
+; %s made %s the owner
+MSG_SV_OWNER_CHANGED_YOU
+Hiciste propietario a %s
+; You made %s the owner
+MSG_SV_OWNER_CHANGED_ANY
+%s cedió la propiedad
+; %s handed over ownership
+MSG_SV_OWNER_CHANGED_ANY_YOU
+Cediste la propiedad
+; You handed over ownership
+MSG_SV_OWNER_PENDING
+%s será el propietario
+; %s will become the owner
+MSG_SV_OWNER_PENDING_ANY
+Un nuevo propietario tomará el control
+; A new owner will take over
+MSG_SV_BOT_INVITED
+%s invitó al bot
+; %s invited the bot
+MSG_SV_BOT_INVITED_ANY
+Se invitó al bot
+; The bot was invited
+MSG_SV_JOINED_COMMUNITY
+%s se unió al grupo a través de su comunidad
+; %s joined the group via its community
+MSG_SV_JOINED_COMMUNITY_YOU
+Te uniste al grupo a través de su comunidad
+; You joined the group via its community
+MSG_SV_BIRTHDAY_SUGGESTED
+%s sugirió un cumpleaños
+; %s suggested a birthday
+MSG_SV_BIRTHDAY_SUGGESTED_YOU
+Sugeriste un cumpleaños
+; You suggested a birthday
 MSG_T_CODE_IN_TELEGRAM
 Busca el código en tus otras apps de Telegram (móvil/escritorio/web).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.

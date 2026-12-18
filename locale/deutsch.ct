@@ -4685,6 +4685,42 @@ Spielautomat
 MSG_S_REACTORS_LATEST
 Die letzten %lu von %lu Reaktionen.
 ; The latest %lu of %lu reactions.
+MSG_SV_OWNER_CHANGED
+%s hat %s zum Besitzer gemacht
+; %s made %s the owner
+MSG_SV_OWNER_CHANGED_YOU
+Du hast %s zum Besitzer gemacht
+; You made %s the owner
+MSG_SV_OWNER_CHANGED_ANY
+%s hat die Besitzerrolle übergeben
+; %s handed over ownership
+MSG_SV_OWNER_CHANGED_ANY_YOU
+Du hast die Besitzerrolle übergeben
+; You handed over ownership
+MSG_SV_OWNER_PENDING
+%s wird Besitzer
+; %s will become the owner
+MSG_SV_OWNER_PENDING_ANY
+Ein neuer Besitzer übernimmt
+; A new owner will take over
+MSG_SV_BOT_INVITED
+%s hat den Bot eingeladen
+; %s invited the bot
+MSG_SV_BOT_INVITED_ANY
+Der Bot wurde eingeladen
+; The bot was invited
+MSG_SV_JOINED_COMMUNITY
+%s ist der Gruppe über ihre Community beigetreten
+; %s joined the group via its community
+MSG_SV_JOINED_COMMUNITY_YOU
+Du bist der Gruppe über ihre Community beigetreten
+; You joined the group via its community
+MSG_SV_BIRTHDAY_SUGGESTED
+%s hat einen Geburtstag vorgeschlagen
+; %s suggested a birthday
+MSG_SV_BIRTHDAY_SUGGESTED_YOU
+Du hast einen Geburtstag vorgeschlagen
+; You suggested a birthday
 MSG_T_CODE_IN_TELEGRAM
 Den Code in deinen anderen Telegram-Apps (Handy/Desktop/Web) nachsehen.
 ; Check your other Telegram apps (mobile/desktop/web) for the code.
