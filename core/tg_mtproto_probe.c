@@ -296,6 +296,9 @@ static const char *tg_tui_text(const char *latin1)
 #define TG_MTPROTO_UPDATE_WEBPAGE_CONSTRUCTOR 0x7f891213UL
 #define TG_MTPROTO_UPDATE_CHANNEL_WEBPAGE_CONSTRUCTOR 0x2f2ba99fUL
 #define TG_MTPROTO_MESSAGE_CONSTRUCTOR 0x9815cec8UL
+/* message#7600b9d3 of layer 236, read beside the 214 form (the fields:
+   core/tg_mtproto_login.c). */
+#define TG_MTPROTO_MESSAGE_CONSTRUCTOR_236 0x7600b9d3UL
 #define TG_MTPROTO_TL_VECTOR_CONSTRUCTOR 0x1cb5c415UL
 #define TG_MTPROTO_UPDATES_TOO_LONG_CONSTRUCTOR 0xe317af7eUL
 #define TG_MTPROTO_AUTH_SENT_CODE_CONSTRUCTOR 0x5e002502UL
@@ -25881,9 +25884,13 @@ static int tg_chat_notify_cached_sender_self_test(void);
 static int tg_gui_global_line_self_test(void);
 #endif
 
+/* l236: the messages and users in their layer-236 forms, with the new
+   fields filled in (from_rank, guestchat_via_from, schedule_repeat_period,
+   summary_from_language; a RecentStory and linked_community_id). The
+   names found must not change. */
 static int tg_chat_notify_sender_fixture(tg_mtproto_tl_writer *writer,
                                           unsigned long outer, int mode,
-                                          const char *name)
+                                          const char *name, int l236)
 {
     unsigned long flags;
     unsigned long kind;
@@ -25901,7 +25908,8 @@ static int tg_chat_notify_sender_fixture(tg_mtproto_tl_writer *writer,
     memcpy(fake_user, "abc", 3U);
     fake_writer.length = 3UL;
     if (mode == 8 || mode == 10) {
-        ok = tg_mtproto_tl_write_u32(&fake_writer, 0x020b1422UL) ==
+        ok = tg_mtproto_tl_write_u32(&fake_writer,
+                                     l236 ? 0xb1b8cc83UL : 0x020b1422UL) ==
                  TG_MTPROTO_TL_OK &&
              tg_mtproto_tl_write_u32(&fake_writer, 2UL) == TG_MTPROTO_TL_OK &&
              tg_mtproto_tl_write_u32(&fake_writer, 0UL) == TG_MTPROTO_TL_OK &&
@@ -25931,15 +25939,28 @@ static int tg_chat_notify_sender_fixture(tg_mtproto_tl_writer *writer,
                 TG_MTPROTO_UPDATE_NEW_CHANNEL_MESSAGE_CONSTRUCTOR :
                 TG_MTPROTO_UPDATE_NEW_MESSAGE_CONSTRUCTOR);
         }
-        TG_SENDER_W32(TG_MTPROTO_MESSAGE_CONSTRUCTOR);
-        TG_SENDER_W32(flags); TG_SENDER_W32(0UL); TG_SENDER_W32(9001UL + i);
+        TG_SENDER_W32(l236 ? TG_MTPROTO_MESSAGE_CONSTRUCTOR_236 :
+                             TG_MTPROTO_MESSAGE_CONSTRUCTOR);
+        TG_SENDER_W32(flags);
+        /* flags2: schedule_repeat_period .10, summary_from_language .11,
+           from_rank .12, guestchat_via_from .19 */
+        TG_SENDER_W32(l236 ? (1UL << 10) | (1UL << 11) | (1UL << 12) |
+                                 (1UL << 19) : 0UL);
+        TG_SENDER_W32(9001UL + i);
         if (mode != 6) {
             TG_SENDER_W32(mode == 4 ? TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR :
                                       TG_MTPROTO_PEER_USER_CONSTRUCTOR);
             TG_SENDER_W64(mode == 5 || mode == 8 || mode == 10 ?
                               6UL : 5UL, 7UL);
         }
+        if (l236) {
+            TG_SENDER_TEXT("Rank");
+        }
         TG_SENDER_W32(kind); TG_SENDER_W64(2UL, 3UL);
+        if (l236) {
+            TG_SENDER_W32(TG_MTPROTO_PEER_USER_CONSTRUCTOR);
+            TG_SENDER_W64(5UL, 77UL);
+        }
         TG_SENDER_W32(1700000000UL);
         if (mode == 8) {
             if (tg_mtproto_tl_write_bytes(writer, fake_user,
@@ -25949,6 +25970,10 @@ static int tg_chat_notify_sender_fixture(tg_mtproto_tl_writer *writer,
             }
         } else {
             TG_SENDER_TEXT("text");
+        }
+        if (l236) {
+            TG_SENDER_W32(3600UL);
+            TG_SENDER_TEXT("de");
         }
         if (!difference) {
             TG_SENDER_W32(1UL); TG_SENDER_W32(1UL); /* pts, pts_count */
@@ -25976,13 +26001,22 @@ static int tg_chat_notify_sender_fixture(tg_mtproto_tl_writer *writer,
             TG_SENDER_W32(0xd3bc4b7aUL); TG_SENDER_W64(5UL, 88UL);
             continue;
         }
-        /* user#020b1422 and name bits: core/tg_mtproto_login.c. */
-        TG_SENDER_W32(0x020b1422UL);
-        TG_SENDER_W32(mode == 7 ? 8UL : 6UL); TG_SENDER_W32(0UL);
+        /* user#020b1422 (user#b1b8cc83 in 236) and name bits:
+           core/tg_mtproto_login.c. In 236 flags2 holds stories_max_id .5
+           (a RecentStory), bot_forum_view .16 and linked_community_id .21. */
+        TG_SENDER_W32(l236 ? 0xb1b8cc83UL : 0x020b1422UL);
+        TG_SENDER_W32(mode == 7 ? 8UL : 6UL);
+        TG_SENDER_W32(l236 ? (1UL << 5) | (1UL << 16) | (1UL << 21) : 0UL);
         TG_SENDER_W64(5UL, i + 1UL < user_count || mode == 10 ? 99UL : 7UL);
         TG_SENDER_TEXT(i + 1UL < user_count || mode == 10 ? "Other" : name);
         if (mode != 7) {
             TG_SENDER_TEXT("Writer");
+        }
+        if (l236) {
+            /* recentStory#711d692d flags max_id, then the community */
+            TG_SENDER_W32(0x711d692dUL); TG_SENDER_W32(2UL);
+            TG_SENDER_W32(12UL);
+            TG_SENDER_W64(0UL, 0x4444UL);
         }
     }
     if (difference) {
@@ -26030,6 +26064,7 @@ static int tg_chat_notify_sender_self_test(void)
     unsigned long i;
     unsigned long j;
     int mode;
+    int l236;
     int ok;
 
     saved_queue = tg_chat_nq;
@@ -26043,50 +26078,53 @@ static int tg_chat_notify_sender_self_test(void)
     tg_chat_sender_cache.entries[0].id_lo = 7UL;
     strcpy(tg_chat_sender_cache.entries[0].title, "Cached");
     ok = 1;
-    for (i = 0UL; i < 4UL && ok; ++i) {
-        for (mode = 0; mode < 11 && ok; ++mode) {
-            const char *want;
+    for (l236 = 0; l236 < 2 && ok; ++l236) {
+        for (i = 0UL; i < 4UL && ok; ++i) {
+            for (mode = 0; mode < 11 && ok; ++mode) {
+                const char *want;
 
-            memset(&queue, 0xa5, sizeof(queue));
-            tg_chat_notify_reset(&queue, 1);
-            tg_mtproto_tl_writer_init(&writer, body, sizeof(body));
-            ok = tg_chat_notify_sender_fixture(&writer, containers[i], mode,
-                                                "Container");
-            if (ok && i < 2UL) {
-                tg_chat_notify_collect(body, writer.length);
-            } else if (ok) {
-                memset(&result, 0, sizeof(result));
-                result.result_constructor = containers[i];
-                result.result_body = body + 4;
-                result.result_body_length = writer.length - 4UL;
-                ok = tg_chat_notify_collect_difference(&result) == 0;
-            }
-            want = mode <= 1 || mode == 9 ? "Container Writer" :
-                   mode == 7 ? "Container" : "";
-            ok = ok && queue.count == 2UL;
-            for (j = 0UL; j < queue.count && ok; ++j) {
-                ok = strcmp(queue.queue[j].sender_name, want) == 0;
-            }
-            if (!ok) {
-                printf("probe self-test: notification sender container %lu mode %d failed\n",
-                       i, mode);
-            }
-            /* Exercise the normal item reader too: the aligned update scan
-               above normally claims the first message before it gets here. */
-            if (ok && i < 2UL) {
+                memset(&queue, 0xa5, sizeof(queue));
                 tg_chat_notify_reset(&queue, 1);
-                tg_mtproto_tl_reader_init(&reader, body, writer.length);
-                reader.offset = 16UL;
-                tg_chat_collect_update_item(&reader,
-                    (mode == 1 || mode == 2) ?
-                        TG_MTPROTO_UPDATE_NEW_CHANNEL_MESSAGE_CONSTRUCTOR :
-                        TG_MTPROTO_UPDATE_NEW_MESSAGE_CONSTRUCTOR,
-                    body, writer.length);
-                ok = queue.count == 1UL &&
-                     strcmp(queue.queue[0].sender_name, want) == 0;
+                tg_mtproto_tl_writer_init(&writer, body, sizeof(body));
+                ok = tg_chat_notify_sender_fixture(&writer, containers[i],
+                                                    mode, "Container", l236);
+                if (ok && i < 2UL) {
+                    tg_chat_notify_collect(body, writer.length);
+                } else if (ok) {
+                    memset(&result, 0, sizeof(result));
+                    result.result_constructor = containers[i];
+                    result.result_body = body + 4;
+                    result.result_body_length = writer.length - 4UL;
+                    ok = tg_chat_notify_collect_difference(&result) == 0;
+                }
+                want = mode <= 1 || mode == 9 ? "Container Writer" :
+                       mode == 7 ? "Container" : "";
+                ok = ok && queue.count == 2UL;
+                for (j = 0UL; j < queue.count && ok; ++j) {
+                    ok = strcmp(queue.queue[j].sender_name, want) == 0;
+                }
                 if (!ok) {
-                    printf("probe self-test: notification item sender container %lu mode %d failed\n",
-                           i, mode);
+                    printf("probe self-test: notification sender container %lu mode %d layer %s failed\n",
+                           i, mode, l236 ? "236" : "214");
+                }
+                /* Exercise the normal item reader too: the aligned update
+                   scan above normally claims the first message before it
+                   gets here. */
+                if (ok && i < 2UL) {
+                    tg_chat_notify_reset(&queue, 1);
+                    tg_mtproto_tl_reader_init(&reader, body, writer.length);
+                    reader.offset = 16UL;
+                    tg_chat_collect_update_item(&reader,
+                        (mode == 1 || mode == 2) ?
+                            TG_MTPROTO_UPDATE_NEW_CHANNEL_MESSAGE_CONSTRUCTOR :
+                            TG_MTPROTO_UPDATE_NEW_MESSAGE_CONSTRUCTOR,
+                        body, writer.length);
+                    ok = queue.count == 1UL &&
+                         strcmp(queue.queue[0].sender_name, want) == 0;
+                    if (!ok) {
+                        printf("probe self-test: notification item sender container %lu mode %d layer %s failed\n",
+                               i, mode, l236 ? "236" : "214");
+                    }
                 }
             }
         }
@@ -26096,7 +26134,7 @@ static int tg_chat_notify_sender_self_test(void)
         tg_chat_notify_reset(&queue, 1);
         tg_mtproto_tl_writer_init(&writer, body, sizeof(body));
         ok = tg_chat_notify_sender_fixture(&writer, containers[0], 0,
-                                            "Container");
+                                            "Container", 0);
         if (ok) {
             tg_mtproto_tl_reader_init(&reader, body, writer.length);
             reader.offset = 16UL;
@@ -26116,7 +26154,7 @@ static int tg_chat_notify_sender_self_test(void)
         strcpy(long_name + i, "\xf0\x9f\x98\x80tail");
         tg_mtproto_tl_writer_init(&writer, body, sizeof(body));
         ok = tg_chat_notify_sender_fixture(&writer, containers[0], 0,
-                                            long_name);
+                                            long_name, 0);
         if (ok) {
             tg_chat_notify_collect(body, writer.length);
         }

@@ -126,6 +126,12 @@
    -- the peer read OUR messages up to max_id; used for real-time read receipts. */
 #define TG_UPDATE_READ_HISTORY_OUTBOX_CONSTRUCTOR 0x2f2f21bfUL
 #define TG_DIALOG_CONSTRUCTOR 0xd58a08c6UL
+/* Layer 236: dialog#fc89f7f3 adds spam:flags.7?true and the mandatory
+   unread_poll_votes_count:int right after unread_reactions_count. The
+   readers take both forms; the constructor tells which one follows. */
+#define TG_DIALOG_CONSTRUCTOR_236 0xfc89f7f3UL
+#define TG_IS_DIALOG_CTOR(c) \
+    ((c) == TG_DIALOG_CONSTRUCTOR || (c) == TG_DIALOG_CONSTRUCTOR_236)
 #define TG_DIALOG_FOLDER_CONSTRUCTOR 0x71bd134cUL
 #define TG_FOLDER_CONSTRUCTOR 0xff544e65UL
 #define TG_CHAT_PHOTO_EMPTY_CONSTRUCTOR 0x37c1011cUL
@@ -160,15 +166,40 @@
 #define TG_ACCOUNT_PASSWORD_CONSTRUCTOR 0x957b50fbUL
 #define TG_PASSWORD_KDF_ALGO_SRP_CONSTRUCTOR 0x3a912d4aUL
 #define TG_USER_CONSTRUCTOR 0x020b1422UL
+/* Layer 236: user#b1b8cc83. Up to lang_code the same fields; then
+   stories_max_id:flags2.5 is a RecentStory instead of an int, and
+   linked_community_id:flags2.21?long closes it. */
+#define TG_USER_CONSTRUCTOR_236 0xb1b8cc83UL
+#define TG_IS_USER_CTOR(c) \
+    ((c) == TG_USER_CONSTRUCTOR || (c) == TG_USER_CONSTRUCTOR_236)
 /* https://core.telegram.org/schema: userEmpty#d3bc4b7a id:long = User. */
 #define TG_USER_EMPTY_CONSTRUCTOR 0xd3bc4b7aUL
 #define TG_CHAT_EMPTY_CONSTRUCTOR 0x29562865UL
 #define TG_CHAT_CONSTRUCTOR 0x41cbf256UL
 #define TG_CHAT_FORBIDDEN_CONSTRUCTOR 0x6592a1a7UL
 #define TG_CHANNEL_CONSTRUCTOR 0xfe685355UL
+/* Layer 236: channel#7ad15240. The same fields up to
+   send_paid_messages_stars, except stories_max_id:flags2.4, now a
+   RecentStory; linked_community_id:flags2.20?long and
+   pinned_msg_id:flags2.22?int come after linked_monoforum_id. */
+#define TG_CHANNEL_CONSTRUCTOR_236 0x7ad15240UL
+#define TG_IS_CHANNEL_CTOR(c) \
+    ((c) == TG_CHANNEL_CONSTRUCTOR || (c) == TG_CHANNEL_CONSTRUCTOR_236)
 #define TG_CHANNEL_FORBIDDEN_CONSTRUCTOR 0x17d493d5UL
 #define TG_MESSAGE_EMPTY_CONSTRUCTOR 0x90a6ca84UL
 #define TG_MESSAGE_CONSTRUCTOR 0x9815cec8UL
+/* Layer 236: message#7600b9d3. from_rank:flags2.12?string after
+   from_boosts_applied, guestchat_via_from:flags2.19?Peer after
+   via_business_bot_id, and at the end schedule_repeat_period:flags2.10?int,
+   summary_from_language:flags2.11?string and rich_message:flags2.13?
+   RichMessage, which is not walked: a message carrying one is left there,
+   as one with a media tail is. */
+#define TG_MESSAGE_CONSTRUCTOR_236 0x7600b9d3UL
+#define TG_IS_MESSAGE_CTOR(c) \
+    ((c) == TG_MESSAGE_CONSTRUCTOR || (c) == TG_MESSAGE_CONSTRUCTOR_236)
+/* recentStory#711d692d flags:# live:flags.0?true max_id:flags.1?int, the
+   stories_max_id of a layer-236 user or channel. */
+#define TG_RECENT_STORY_CONSTRUCTOR 0x711d692dUL
 #define TG_MESSAGE_SERVICE_CONSTRUCTOR 0x7a800e0aUL
 /* MessageAction, layer 214 (TDLib telegram_api.tl at its "Update layer to
    214" commit 9581c74309): the actions a service message is read through to
@@ -5798,7 +5829,7 @@ tg_mtproto_tl_status tg_mtproto_parse_user_vector_first(
             TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
-    if (out->constructor != TG_USER_CONSTRUCTOR) {
+    if (!TG_IS_USER_CTOR(out->constructor)) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     if (tg_mtproto_tl_read_u32(&reader, &out->flags) != TG_MTPROTO_TL_OK ||
@@ -6327,7 +6358,7 @@ static tg_mtproto_tl_status tg_read_dialog_peer(
         peer->peer_constructor = 0UL;
         return TG_MTPROTO_TL_OK;
     }
-    if (constructor != TG_DIALOG_CONSTRUCTOR ||
+    if (!TG_IS_DIALOG_CTOR(constructor) ||
         tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
         tg_read_peer_ref(reader, peer) != TG_MTPROTO_TL_OK ||
         tg_mtproto_tl_read_u32(reader, &peer->top_message) !=
@@ -6340,7 +6371,10 @@ static tg_mtproto_tl_status tg_read_dialog_peer(
             TG_MTPROTO_TL_OK ||
         tg_mtproto_tl_read_u32(reader, &peer->unread_mentions_count) !=
             TG_MTPROTO_TL_OK ||
+        /* unread_reactions_count, then (layer 236) unread_poll_votes_count */
         tg_mtproto_tl_read_u32(reader, &scratch) != TG_MTPROTO_TL_OK ||
+        (constructor == TG_DIALOG_CONSTRUCTOR_236 &&
+         tg_mtproto_tl_read_u32(reader, &scratch) != TG_MTPROTO_TL_OK) ||
         tg_read_peer_notify_settings(reader, notify) != TG_MTPROTO_TL_OK) {
         if (peer != 0) {
             peer->peer_constructor = 0UL;
@@ -6367,10 +6401,11 @@ static tg_mtproto_tl_status tg_read_dialog_peer(
     return TG_MTPROTO_TL_OK;
 }
 
-/* Resyncs the dialog vector reader to the next valid dialog#d58a08c6 or
-   dialogFolder#71bd134c after an unparseable draft tail (e.g. a draft with
-   attached media). Trial-parses each candidate so an accidental 4-byte match
-   inside a draft payload is never mistaken for a real Dialog. */
+/* Resyncs the dialog vector reader to the next valid dialog#d58a08c6 (or
+   dialog#fc89f7f3 of layer 236) or dialogFolder#71bd134c after an
+   unparseable draft tail (e.g. a draft with attached media). Trial-parses
+   each candidate so an accidental 4-byte match inside a draft payload is
+   never mistaken for a real Dialog. */
 static int tg_dialog_resync(tg_mtproto_tl_reader *reader,
                             unsigned long start_offset)
 {
@@ -6383,7 +6418,7 @@ static int tg_dialog_resync(tg_mtproto_tl_reader *reader,
     pos = (start_offset + 3UL) & ~3UL;
     while (pos + 4UL <= reader->length) {
         constructor = tg_read_u32_le(reader->buffer + pos);
-        if (constructor == TG_DIALOG_CONSTRUCTOR ||
+        if (TG_IS_DIALOG_CTOR(constructor) ||
             constructor == TG_DIALOG_FOLDER_CONSTRUCTOR) {
             tg_mtproto_tl_reader trial;
             tg_mtproto_dialog_peer probe;
@@ -6770,7 +6805,7 @@ static tg_mtproto_tl_status tg_read_user_summary_from_reader(
     memset(out, 0, sizeof(*out));
     if (tg_mtproto_tl_read_u32(reader, &out->constructor) !=
             TG_MTPROTO_TL_OK ||
-        out->constructor != TG_USER_CONSTRUCTOR ||
+        !TG_IS_USER_CTOR(out->constructor) ||
         tg_mtproto_tl_read_u32(reader, &out->flags) != TG_MTPROTO_TL_OK ||
         tg_mtproto_tl_read_u32(reader, &out->flags2) != TG_MTPROTO_TL_OK ||
         tg_mtproto_tl_read_u64(reader, &out->id_hi, &out->id_lo) !=
@@ -6853,7 +6888,7 @@ static tg_mtproto_tl_status tg_read_user_leading_from_reader(
     memset(out, 0, sizeof(*out));
     if (tg_mtproto_tl_read_u32(reader, &out->constructor) !=
             TG_MTPROTO_TL_OK ||
-        out->constructor != TG_USER_CONSTRUCTOR ||
+        !TG_IS_USER_CTOR(out->constructor) ||
         tg_mtproto_tl_read_u32(reader, &out->flags) != TG_MTPROTO_TL_OK ||
         tg_mtproto_tl_read_u32(reader, &out->flags2) != TG_MTPROTO_TL_OK ||
         tg_mtproto_tl_read_u64(reader, &out->id_hi, &out->id_lo) !=
@@ -6967,7 +7002,7 @@ static unsigned long tg_peer_cache_scan_users(const unsigned char *body,
     }
     updated = 0UL;
     for (offset = 0UL; offset + 20UL <= body_length; offset += 4UL) {
-        if (tg_read_u32_le(body + offset) != TG_USER_CONSTRUCTOR) {
+        if (!TG_IS_USER_CTOR(tg_read_u32_le(body + offset))) {
             continue;
         }
         tg_mtproto_tl_reader_init(&reader, body + offset,
@@ -7038,7 +7073,7 @@ int tg_mtproto_find_user_name(const unsigned char *body,
         constructor = tg_read_u32_le(body + offset + 8UL);
         /* Even userEmpty needs 12 bytes. Clamp before trusting a wire count. */
         if (count > 0UL && count <= (body_length - offset - 8UL) / 12UL &&
-            (constructor == TG_USER_CONSTRUCTOR ||
+            (TG_IS_USER_CTOR(constructor) ||
              constructor == TG_USER_EMPTY_CONSTRUCTOR)) {
             users_start = offset + 8UL;
             users_left = count;
@@ -7052,15 +7087,16 @@ int tg_mtproto_find_user_name(const unsigned char *body,
             offset += 8UL;
             continue;
         }
-        if (constructor != TG_USER_CONSTRUCTOR) {
+        if (!TG_IS_USER_CTOR(constructor)) {
             continue;
         }
         if (body_length - offset < 20UL) {
             break;
         }
         --users_left;
-        /* user#020b1422 flags:# flags2:# id:long is defined above. Only the
-           requested sender needs its strings read; no cache is filled. */
+        /* user#020b1422 (and user#b1b8cc83 of layer 236) flags:# flags2:#
+           id:long is defined above. Only the requested sender needs its
+           strings read; no cache is filled. */
         if (tg_read_u32_le(body + offset + 12UL) != id_lo ||
             tg_read_u32_le(body + offset + 16UL) != id_hi) {
             offset += 16UL;
@@ -7118,7 +7154,7 @@ int tg_mtproto_find_user_status(const unsigned char *body,
         count = tg_read_u32_le(body + offset + 4UL);
         constructor = tg_read_u32_le(body + offset + 8UL);
         if (count > 0UL && count <= (body_length - offset - 8UL) / 12UL &&
-            (constructor == TG_USER_CONSTRUCTOR ||
+            (TG_IS_USER_CTOR(constructor) ||
              constructor == TG_USER_EMPTY_CONSTRUCTOR)) {
             users_start = offset + 8UL;
             users_left = count;
@@ -7132,7 +7168,7 @@ int tg_mtproto_find_user_status(const unsigned char *body,
             offset += 8UL;
             continue;
         }
-        if (constructor != TG_USER_CONSTRUCTOR) {
+        if (!TG_IS_USER_CTOR(constructor)) {
             continue;
         }
         if (body_length - offset < 20UL) {
@@ -7710,6 +7746,7 @@ static tg_mtproto_tl_status tg_read_chat_leading_from_reader(
         (void)flags;
         return TG_MTPROTO_TL_OK;
     case TG_CHANNEL_CONSTRUCTOR:
+    case TG_CHANNEL_CONSTRUCTOR_236: /* the same fields as far as read here */
         if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
             tg_mtproto_tl_read_u32(reader, &flags2) != TG_MTPROTO_TL_OK ||
             tg_mtproto_tl_read_u64(reader, &id_hi, &id_lo) !=
@@ -7786,7 +7823,7 @@ static unsigned long tg_peer_cache_scan_chats(const unsigned char *body,
     for (offset = 0UL; offset + 20UL <= body_length; offset += 4UL) {
         constructor = tg_read_u32_le(body + offset);
         if (constructor != TG_CHAT_CONSTRUCTOR &&
-            constructor != TG_CHANNEL_CONSTRUCTOR) {
+            !TG_IS_CHANNEL_CTOR(constructor)) {
             continue;
         }
         tg_mtproto_tl_reader_init(&reader, body + offset,
@@ -9713,7 +9750,7 @@ static int tg_forum_vector_is_messages(const tg_mtproto_tl_reader *reader,
                TG_VECTOR_CONSTRUCTOR;
     }
     c = tg_read_u32_le(reader->buffer + at + 8UL);
-    return c == TG_MESSAGE_CONSTRUCTOR || c == TG_MESSAGE_SERVICE_CONSTRUCTOR ||
+    return TG_IS_MESSAGE_CTOR(c) || c == TG_MESSAGE_SERVICE_CONSTRUCTOR ||
            c == TG_MESSAGE_EMPTY_CONSTRUCTOR;
 }
 
@@ -9743,12 +9780,13 @@ int tg_mtproto_topic_all_unread(const tg_mtproto_forum_topic *topic,
            topic->top_message != 0UL && topic->date >= joined;
 }
 
-/* channel#fe685355 flags:# ... left:flags.2 ... flags2:# id:long
-   access_hash:flags.13?long title:string username:flags.6?string
-   photo:ChatPhoto date:int ..., looked for by its id at every 4-byte
-   step, as the chats of a reply are scanned elsewhere. chatPhotoEmpty
-   #37c1011c has no fields; chatPhoto#1c6e1c11 flags:# photo_id:long
-   stripped_thumb:flags.1?bytes dc_id:int. */
+/* channel#fe685355 (channel#7ad15240 of layer 236 alike here) flags:#
+   ... left:flags.2 ... flags2:# id:long access_hash:flags.13?long
+   title:string username:flags.6?string photo:ChatPhoto date:int ...,
+   looked for by its id at every 4-byte step, as the chats of a reply are
+   scanned elsewhere. chatPhotoEmpty#37c1011c has no fields;
+   chatPhoto#1c6e1c11 flags:# photo_id:long stripped_thumb:flags.1?bytes
+   dc_id:int. */
 int tg_mtproto_find_channel_joined(const unsigned char *body,
                                    unsigned long body_length,
                                    unsigned long id_hi, unsigned long id_lo,
@@ -9775,7 +9813,7 @@ int tg_mtproto_find_channel_joined(const unsigned char *body,
         return 0;
     }
     for (offset = 0UL; offset + 24UL <= body_length; offset += 4UL) {
-        if (tg_read_u32_le(body + offset) != TG_CHANNEL_CONSTRUCTOR) {
+        if (!TG_IS_CHANNEL_CTOR(tg_read_u32_le(body + offset))) {
             continue;
         }
         tg_mtproto_tl_reader_init(&reader, body + offset + 4UL,
@@ -10915,6 +10953,7 @@ static tg_mtproto_tl_status tg_skip_common_message(
     unsigned long scratch_hi;
     unsigned long scratch_lo;
     tg_mtproto_dialog_peer peer;
+    int l236;
 
     if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
@@ -10943,9 +10982,10 @@ static tg_mtproto_tl_status tg_skip_common_message(
         }
         return TG_MTPROTO_TL_OK;
     }
-    if (constructor != TG_MESSAGE_CONSTRUCTOR) {
+    if (!TG_IS_MESSAGE_CTOR(constructor)) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
+    l236 = constructor == TG_MESSAGE_CONSTRUCTOR_236;
     if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
         tg_mtproto_tl_read_u32(reader, &flags2) != TG_MTPROTO_TL_OK ||
         tg_mtproto_tl_read_u32(reader, &scratch_lo) != TG_MTPROTO_TL_OK) {
@@ -10957,6 +10997,10 @@ static tg_mtproto_tl_status tg_skip_common_message(
     }
     if ((flags & (1UL << 29)) != 0UL &&
         tg_mtproto_tl_read_u32(reader, &scratch_lo) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (l236 && (flags2 & (1UL << 12)) != 0UL && /* from_rank */
+        tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     if (tg_read_peer_ref(reader, &peer) != TG_MTPROTO_TL_OK) {
@@ -10972,7 +11016,8 @@ static tg_mtproto_tl_status tg_skip_common_message(
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     if ((flags & 64UL) != 0UL || (flags & 512UL) != 0UL ||
-        (flags2 & 8UL) != 0UL || (flags2 & 128UL) != 0UL) {
+        (flags2 & 8UL) != 0UL || (flags2 & 128UL) != 0UL ||
+        (l236 && (flags2 & (1UL << 13)) != 0UL)) { /* a rich_message */
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     if ((flags & (1UL << 11)) != 0UL &&
@@ -10983,6 +11028,10 @@ static tg_mtproto_tl_status tg_skip_common_message(
     if ((flags2 & 1UL) != 0UL &&
         tg_mtproto_tl_read_u64(reader, &scratch_hi, &scratch_lo) !=
             TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (l236 && (flags2 & (1UL << 19)) != 0UL && /* guestchat_via_from */
+        tg_read_peer_ref(reader, &peer) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     if ((flags & 8UL) != 0UL &&
@@ -11045,6 +11094,17 @@ static tg_mtproto_tl_status tg_skip_common_message(
     if ((flags2 & 64UL) != 0UL &&
         tg_mtproto_tl_read_u64(reader, &scratch_hi, &scratch_lo) !=
             TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    /* layer 236: schedule_repeat_period:flags2.10?int and
+       summary_from_language:flags2.11?string (a rich_message stopped the
+       walk above) */
+    if (l236 && (flags2 & (1UL << 10)) != 0UL &&
+        tg_mtproto_tl_read_u32(reader, &scratch_lo) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (l236 && (flags2 & (1UL << 11)) != 0UL &&
+        tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     return TG_MTPROTO_TL_OK;
@@ -13369,7 +13429,7 @@ static void tg_read_late_entities(const tg_mtproto_tl_reader *reader,
         unsigned long listed;
         int inside = 1;
 
-        if (c == TG_MESSAGE_CONSTRUCTOR ||
+        if (TG_IS_MESSAGE_CTOR(c) ||
             c == TG_MESSAGE_SERVICE_CONSTRUCTOR) {
             break; /* the next message: this one's styles are not there */
         }
@@ -13431,6 +13491,7 @@ static tg_mtproto_tl_status tg_read_common_message_text(
     tg_mtproto_dialog_peer peer;
     int text_cut = 0;            /* the body was longer than out->text */
     unsigned long kept_units = 0UL; /* its UTF-16 length before the mark */
+    int l236;                    /* message#7600b9d3, layer 236 */
 
     if (out == 0) {
         return TG_MTPROTO_TL_INVALID_ARGUMENT;
@@ -13462,9 +13523,10 @@ static tg_mtproto_tl_status tg_read_common_message_text(
            opened empty. */
         return tg_read_service_message(reader, out, out_dest, &complete);
     }
-    if (constructor != TG_MESSAGE_CONSTRUCTOR) {
+    if (!TG_IS_MESSAGE_CTOR(constructor)) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
+    l236 = constructor == TG_MESSAGE_CONSTRUCTOR_236;
     if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
         tg_mtproto_tl_read_u32(reader, &flags2) != TG_MTPROTO_TL_OK ||
         tg_mtproto_tl_read_u32(reader, &out->id) != TG_MTPROTO_TL_OK) {
@@ -13484,6 +13546,10 @@ static tg_mtproto_tl_status tg_read_common_message_text(
     }
     if ((flags & (1UL << 29)) != 0UL &&
         tg_mtproto_tl_read_u32(reader, &scratch_lo) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (l236 && (flags2 & (1UL << 12)) != 0UL && /* from_rank */
+        tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     if (tg_read_peer_ref(reader, &peer) != TG_MTPROTO_TL_OK) {
@@ -13510,6 +13576,10 @@ static tg_mtproto_tl_status tg_read_common_message_text(
     if ((flags2 & 1UL) != 0UL &&
         tg_mtproto_tl_read_u64(reader, &scratch_hi, &scratch_lo) !=
             TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (l236 && (flags2 & (1UL << 19)) != 0UL && /* guestchat_via_from */
+        tg_read_peer_ref(reader, &peer) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     if ((flags & 8UL) != 0UL) {
@@ -13888,6 +13958,18 @@ static tg_mtproto_tl_status tg_read_common_message_text(
             TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_OK;
     }
+    /* layer 236: schedule_repeat_period:flags2.10?int and
+       summary_from_language:flags2.11?string. A rich_message:flags2.13
+       after them is not walked: the reader stays on it, as on a media
+       tail, and the history walk resyncs past it. */
+    if (l236 && (flags2 & (1UL << 10)) != 0UL &&
+        tg_mtproto_tl_read_u32(reader, &scratch_lo) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_OK;
+    }
+    if (l236 && (flags2 & (1UL << 11)) != 0UL &&
+        tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_OK;
+    }
     return TG_MTPROTO_TL_OK;
 }
 
@@ -13906,7 +13988,7 @@ static int tg_message_text_resync(tg_mtproto_tl_reader *reader,
         constructor = tg_read_u32_le(reader->buffer + pos);
         /* A service message is a landing point too: skipping to the next
            ordinary one dropped every "joined" and "pinned" line between. */
-        if (constructor == TG_MESSAGE_CONSTRUCTOR ||
+        if (TG_IS_MESSAGE_CTOR(constructor) ||
             constructor == TG_MESSAGE_SERVICE_CONSTRUCTOR) {
             /* A bare 4-byte constructor match is not enough: the same bytes occur
                by chance inside a skipped photo/document/keyboard payload, and the
@@ -14164,7 +14246,7 @@ static const tg_mtproto_user_summary *tg_user_full_user(
     for (at = after->offset; at + 20UL <= body_length; at += 4UL) {
         tg_mtproto_tl_reader user_reader;
 
-        if (tg_read_u32_le(body + at) != TG_USER_CONSTRUCTOR) {
+        if (!TG_IS_USER_CTOR(tg_read_u32_le(body + at))) {
             continue;
         }
         tg_mtproto_tl_reader_init(&user_reader, body + at, body_length - at);
@@ -14423,7 +14505,7 @@ tg_mtproto_tl_status tg_mtproto_parse_contacts_peer_cache(
         tg_mtproto_user_summary user;
         unsigned long at;
 
-        if (tg_read_u32_le(body + i) != TG_USER_CONSTRUCTOR) {
+        if (!TG_IS_USER_CTOR(tg_read_u32_le(body + i))) {
             continue;
         }
         tg_mtproto_tl_reader_init(&user_reader, body + i, body_length - i);
@@ -15761,7 +15843,8 @@ static int tg_read_banned_rights(tg_mtproto_tl_reader *reader,
 }
 
 /* The chat itself, wherever it stands in the answer: chat#41cbf256 or
-   channel#fe685355 (layer 214, see tg_read_chat_leading_from_reader),
+   channel#fe685355 (layer 214, see tg_read_chat_leading_from_reader; the
+   layer-236 channel#7ad15240 has the same fields as far as this goes),
    read up to its default_banned_rights:flags.18. A min channel says
    nothing and is passed over. */
 static int tg_read_chat_settings_object(const unsigned char *body,
@@ -15780,7 +15863,7 @@ static int tg_read_chat_settings_object(const unsigned char *body,
         unsigned long hi;
         unsigned long lo;
         unsigned long rights;
-        int channel = ctor == TG_CHANNEL_CONSTRUCTOR;
+        int channel = TG_IS_CHANNEL_CTOR(ctor);
 
         if (ctor != TG_CHAT_CONSTRUCTOR && !channel) {
             continue;
@@ -16791,7 +16874,7 @@ int tg_mtproto_parse_admin_log(unsigned long constructor,
         if (out->names_count >= TG_MTPROTO_ADMIN_NAMES_MAX) {
             break;
         }
-        if (tg_read_u32_le(body + v) != TG_USER_CONSTRUCTOR) {
+        if (!TG_IS_USER_CTOR(tg_read_u32_le(body + v))) {
             continue;
         }
         tg_mtproto_tl_reader_init(&user_reader, body + v, body_length - v);
@@ -18269,7 +18352,7 @@ tg_mtproto_tl_status tg_mtproto_parse_members(unsigned long constructor,
         tg_mtproto_user_summary user;
         tg_mtproto_peer_cache_entry *e;
 
-        if (tg_read_u32_le(body + i) != TG_USER_CONSTRUCTOR) {
+        if (!TG_IS_USER_CTOR(tg_read_u32_le(body + i))) {
             continue;
         }
         tg_mtproto_tl_reader_init(&user_reader, body + i, body_length - i);
@@ -19338,12 +19421,13 @@ tg_mtproto_tl_status tg_mtproto_parse_participant(
                                rank, rank_size) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
-    /* chats: the group itself, channel#fe685355 or channelForbidden
-       #17d493d5, flags.5 = broadcast */
+    /* chats: the group itself, channel#fe685355 (channel#7ad15240 in
+       layer 236) or channelForbidden#17d493d5, flags.5 = broadcast */
     if (tg_read_vector_count(&reader, &count) == TG_MTPROTO_TL_OK &&
         count > 0UL &&
         tg_mtproto_tl_read_u32(&reader, &ctor) == TG_MTPROTO_TL_OK &&
-        (ctor == 0xfe685355UL || ctor == 0x17d493d5UL) &&
+        (TG_IS_CHANNEL_CTOR(ctor) ||
+         ctor == TG_CHANNEL_FORBIDDEN_CONSTRUCTOR) &&
         tg_mtproto_tl_read_u32(&reader, &flags) == TG_MTPROTO_TL_OK) {
         *broadcast = (flags & 0x20UL) != 0UL;
     }
@@ -24286,6 +24370,385 @@ static int tg_members_self_test(void)
     return 0;
 }
 
+/* --- layer 236, first step: the readers take both forms ----------------
+   user#b1b8cc83, channel#7ad15240, message#7600b9d3 and dialog#fc89f7f3
+   are written here beside their layer-214 forms, with the new fields
+   filled in, and read through the same parsers: both forms must give the
+   same answers. */
+
+/* recentStory#711d692d flags:# live:flags.0?true max_id:flags.1?int, the
+   stories_max_id of a layer-236 user or channel. No reader steps over it
+   yet (they all stop at lang_code, or at a channel's rights): the fixture
+   walk below uses it, and it moves out beside the readers that will. */
+static tg_mtproto_tl_status tg_skip_recent_story(tg_mtproto_tl_reader *reader)
+{
+    unsigned long constructor;
+    unsigned long flags;
+    unsigned long max_id;
+
+    if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK ||
+        constructor != TG_RECENT_STORY_CONSTRUCTOR ||
+        tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
+        ((flags & 2UL) != 0UL &&
+         tg_mtproto_tl_read_u32(reader, &max_id) != TG_MTPROTO_TL_OK)) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+#define W32(v) ok = ok && tg_mtproto_tl_write_u32(w, (v)) == TG_MTPROTO_TL_OK
+#define W64(h, l) ok = ok && tg_mtproto_tl_write_u64(w, (h), (l)) == TG_MTPROTO_TL_OK
+#define WSTR(x) ok = ok && tg_write_string(w, (x)) == TG_MTPROTO_TL_OK
+
+/* A user with its access hash, names, username and lang_code, then
+   stories_max_id (an int; a live RecentStory in 236) and, in 236, a few of
+   the new true-flags and linked_community_id. *tail is where
+   stories_max_id starts. */
+static int tg_l236_write_user(tg_mtproto_tl_writer *w, int l236,
+                              unsigned long id_lo, const char *first,
+                              const char *last, const char *username,
+                              unsigned long *tail)
+{
+    int ok = 1;
+
+    W32(l236 ? TG_USER_CONSTRUCTOR_236 : TG_USER_CONSTRUCTOR);
+    W32(1UL | 2UL | 4UL | 8UL | (1UL << 22));
+    W32(l236 ? (1UL << 5) | (1UL << 16) | (1UL << 19) | (1UL << 21)
+             : 1UL << 5);
+    W64(0UL, id_lo);
+    W64(0x0a0b0c0dUL, id_lo + 1UL);
+    WSTR(first);
+    WSTR(last);
+    WSTR(username);
+    WSTR("en");
+    *tail = w->length;
+    if (l236) {
+        W32(TG_RECENT_STORY_CONSTRUCTOR); W32(3UL); W32(42UL);
+        W64(0UL, 0x7777UL);
+    } else {
+        W32(42UL);
+    }
+    return ok;
+}
+
+/* A megagroup with access hash, username, default rights and a member
+   count, then stories_max_id and linked_monoforum_id; 236 adds in_news,
+   forum_sidebar, linked_community_id and pinned_msg_id. *tail is where
+   stories_max_id starts. */
+static int tg_l236_write_channel(tg_mtproto_tl_writer *w, int l236,
+                                 unsigned long id_lo, const char *title,
+                                 const char *username, unsigned long *tail)
+{
+    int ok = 1;
+
+    W32(l236 ? TG_CHANNEL_CONSTRUCTOR_236 : TG_CHANNEL_CONSTRUCTOR);
+    W32((1UL << 6) | (1UL << 8) | (1UL << 13) | (1UL << 17) | (1UL << 18));
+    W32(l236 ? (1UL << 4) | (1UL << 18) | (1UL << 20) | (1UL << 21) |
+                   (1UL << 22) | (1UL << 23)
+             : (1UL << 4) | (1UL << 18));
+    W64(0UL, id_lo);
+    W64(0x01020304UL, id_lo + 1UL);
+    WSTR(title);
+    WSTR(username);
+    W32(TG_CHAT_PHOTO_EMPTY_CONSTRUCTOR);
+    W32(1700000000UL); /* date */
+    W32(0x9f120418UL); W32(0x400UL); W32(0UL); /* default_banned_rights */
+    W32(25UL); /* participants_count */
+    *tail = w->length;
+    if (l236) {
+        W32(TG_RECENT_STORY_CONSTRUCTOR); W32(2UL); W32(42UL);
+    } else {
+        W32(42UL);
+    }
+    W64(0UL, 0x5555UL); /* linked_monoforum_id */
+    if (l236) {
+        W64(0UL, 0x6666UL); /* linked_community_id */
+        W32(99UL);          /* pinned_msg_id */
+    }
+    return ok;
+}
+
+/* A message from user 7 in chat 3. In 236 it carries from_rank,
+   guestchat_via_from, schedule_repeat_period and summary_from_language,
+   and with `rich` a rich_message too. */
+static int tg_l236_write_message(tg_mtproto_tl_writer *w, int l236,
+                                 unsigned long id, const char *text,
+                                 int rich)
+{
+    int ok = 1;
+
+    W32(l236 ? TG_MESSAGE_CONSTRUCTOR_236 : TG_MESSAGE_CONSTRUCTOR);
+    W32(1UL << 8);
+    W32(!l236 ? 0UL :
+        (1UL << 10) | (1UL << 11) | (1UL << 12) | (1UL << 19) |
+            (rich ? 1UL << 13 : 0UL));
+    W32(id);
+    W32(TG_PEER_USER_CONSTRUCTOR); W64(0UL, 7UL); /* from_id */
+    if (l236) {
+        WSTR("Admin"); /* from_rank */
+    }
+    W32(TG_PEER_CHAT_CONSTRUCTOR); W64(0UL, 3UL); /* peer_id */
+    if (l236) {
+        W32(TG_PEER_USER_CONSTRUCTOR); W64(0UL, 77UL); /* guestchat_via_from */
+    }
+    W32(1700000000UL + id);
+    WSTR(text);
+    if (l236) {
+        W32(86400UL); /* schedule_repeat_period */
+        WSTR("it");   /* summary_from_language */
+    }
+    if (l236 && rich) {
+        /* richMessage#baf39d8b flags blocks:[pageBlockParagraph#467a0766
+           textPlain#744694e0] photos:[] documents:[] */
+        W32(0xbaf39d8bUL); W32(0UL);
+        W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+        W32(0x467a0766UL); W32(0x744694e0UL); WSTR("rich");
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+    }
+    return ok;
+}
+
+/* A pinned dialog in the Archive with pts; 236 adds spam and the
+   mandatory unread_poll_votes_count. */
+static int tg_l236_write_dialog(tg_mtproto_tl_writer *w, int l236,
+                                unsigned long peer_constructor,
+                                unsigned long id_lo, unsigned long top)
+{
+    int ok = 1;
+
+    W32(l236 ? TG_DIALOG_CONSTRUCTOR_236 : TG_DIALOG_CONSTRUCTOR);
+    W32(1UL | 4UL | 16UL | (l236 ? 128UL : 0UL));
+    W32(peer_constructor); W64(0UL, id_lo);
+    W32(top); W32(top - 2UL); W32(top - 1UL); /* read inbox, outbox */
+    W32(3UL); W32(1UL); W32(0UL); /* unread, mentions, reactions */
+    if (l236) {
+        W32(7UL); /* unread_poll_votes_count */
+    }
+    W32(TG_PEER_NOTIFY_SETTINGS_CONSTRUCTOR); W32(0UL);
+    W32(500UL); /* pts */
+    W32(1UL);   /* folder_id */
+    return ok;
+}
+
+static int tg_layer236_self_test(void)
+{
+    static unsigned char buf[768];
+    static tg_mtproto_user_summary user;
+    static tg_mtproto_message_text message;
+    static tg_mtproto_dialog_peer_list dialogs;
+    static tg_mtproto_chat_settings settings[2];
+    tg_mtproto_peer_cache *cache;
+    tg_mtproto_message_text_list *list;
+    const tg_mtproto_peer_cache_entry *e;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_tl_writer *w = &writer;
+    tg_mtproto_tl_reader r;
+    unsigned long user_tail[2];
+    unsigned long channel_tail[2];
+    unsigned long second_user;
+    unsigned long second_channel;
+    unsigned long users_at;
+    unsigned long first_end;
+    unsigned long date;
+    unsigned long hi;
+    unsigned long lo;
+    unsigned long k;
+    char name[64];
+    int left;
+    int l236;
+    int rich;
+    int ok = 1;
+
+    cache = (tg_mtproto_peer_cache *)malloc(sizeof(*cache));
+    list = (tg_mtproto_message_text_list *)malloc(sizeof(*list));
+    if (cache == 0 || list == 0) {
+        free(cache);
+        free(list);
+        return 0; /* no memory for the test is no fault of the readers */
+    }
+    for (l236 = 0; l236 < 2 && ok; ++l236) {
+        /* the chats and the users of an answer: two of each */
+        tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+        W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+        ok = ok && tg_l236_write_channel(w, l236, 0x100UL, "Retro Group",
+                                         "retrogroup", &channel_tail[0]);
+        second_channel = w->length;
+        ok = ok && tg_l236_write_channel(w, l236, 0x200UL, "Second",
+                                         "second", &channel_tail[1]);
+        users_at = w->length;
+        W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+        ok = ok && tg_l236_write_user(w, l236, 0x11UL, "Ada", "Lovelace",
+                                      "ada", &user_tail[0]);
+        second_user = w->length;
+        ok = ok && tg_l236_write_user(w, l236, 0x12UL, "Grace", "Hopper",
+                                      "grace", &user_tail[1]);
+        if (!ok) {
+            break;
+        }
+        tg_mtproto_parse_message_peers(buf, w->length, cache);
+        e = tg_peer_cache_find(cache, TG_PEER_USER_CONSTRUCTOR, 0UL, 0x12UL);
+        ok = e != 0 && strcmp(e->title, "Grace Hopper") == 0 &&
+             strcmp(e->username, "grace") == 0 && e->has_access_hash &&
+             e->access_hash_hi == 0x0a0b0c0dUL &&
+             e->access_hash_lo == 0x13UL;
+        e = tg_peer_cache_find(cache, TG_PEER_CHANNEL_CONSTRUCTOR, 0UL,
+                               0x100UL);
+        ok = ok && e != 0 && strcmp(e->title, "Retro Group") == 0 &&
+             strcmp(e->username, "retrogroup") == 0 && e->has_access_hash &&
+             e->access_hash_lo == 0x101UL &&
+             e->kind == TG_MTPROTO_PEER_KIND_GROUP &&
+             tg_peer_cache_find(cache, TG_PEER_CHANNEL_CONSTRUCTOR, 0UL,
+                                0x200UL) != 0;
+        ok = ok && tg_mtproto_find_user_name(buf, w->length, 0UL, 0x12UL,
+                                             name, sizeof(name)) &&
+             strcmp(name, "Grace Hopper") == 0;
+        ok = ok && tg_mtproto_parse_user_vector_first(
+                       TG_VECTOR_CONSTRUCTOR, buf + users_at + 4UL,
+                       w->length - users_at - 4UL, &user) ==
+                       TG_MTPROTO_TL_OK &&
+             strcmp(user.first_name, "Ada") == 0 && user.id_lo == 0x11UL &&
+             strcmp(user.username, "ada") == 0;
+        ok = ok && tg_mtproto_find_channel_joined(buf, w->length, 0UL,
+                                                  0x200UL, &date, &left) &&
+             date == 1700000000UL && !left;
+        ok = ok && tg_mtproto_parse_chat_settings(buf, w->length, 0UL,
+                                                  0x100UL,
+                                                  &settings[l236]) &&
+             settings[l236].chat_known && settings[l236].channel &&
+             !settings[l236].broadcast && settings[l236].default_known &&
+             strcmp(settings[l236].username, "retrogroup") == 0 &&
+             (l236 == 0 ||
+              settings[1].default_rights == settings[0].default_rights);
+        /* the production reader stops where stories_max_id starts; past it
+           the fixture carries only what the constructor says, and both
+           forms end where the next object begins */
+        tg_mtproto_tl_reader_init(&r, buf, w->length);
+        r.offset = users_at + 8UL;
+        ok = ok && tg_read_user_summary_from_reader(&r, &user) ==
+                       TG_MTPROTO_TL_OK &&
+             r.offset == user_tail[0] &&
+             (l236 ? tg_skip_recent_story(&r) == TG_MTPROTO_TL_OK &&
+                         tg_mtproto_tl_read_u64(&r, &hi, &lo) ==
+                             TG_MTPROTO_TL_OK
+                   : tg_mtproto_tl_read_u32(&r, &lo) == TG_MTPROTO_TL_OK) &&
+             r.offset == second_user;
+        r.offset = channel_tail[0];
+        ok = ok && (l236 ? tg_skip_recent_story(&r) == TG_MTPROTO_TL_OK
+                         : tg_mtproto_tl_read_u32(&r, &lo) ==
+                               TG_MTPROTO_TL_OK) &&
+             tg_mtproto_tl_read_u64(&r, &hi, &lo) == TG_MTPROTO_TL_OK &&
+             (!l236 ||
+              (tg_mtproto_tl_read_u64(&r, &hi, &lo) == TG_MTPROTO_TL_OK &&
+               tg_mtproto_tl_read_u32(&r, &lo) == TG_MTPROTO_TL_OK)) &&
+             r.offset == second_channel;
+        if (!ok) {
+            printf("login self-test: layer %s users and channels misread\n",
+                   l236 ? "236" : "214");
+            break;
+        }
+
+        /* a chat list: two dialogs, the top message, a chat, two users;
+           with a rich_message the message walk stops at that message */
+        for (rich = 0; rich <= l236 && ok; ++rich) {
+            tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+            W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+            ok = ok && tg_l236_write_dialog(w, l236, TG_PEER_USER_CONSTRUCTOR,
+                                            0x11UL, 50UL) &&
+                 tg_l236_write_dialog(w, l236, TG_PEER_CHAT_CONSTRUCTOR,
+                                      0x300UL, 60UL);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+            ok = ok && tg_l236_write_message(w, l236, 50UL, "top", rich);
+            W32(TG_VECTOR_CONSTRUCTOR); W32(1UL);
+            W32(TG_CHAT_FORBIDDEN_CONSTRUCTOR); W64(0UL, 0x300UL);
+            WSTR("Test Group");
+            W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
+            ok = ok && tg_l236_write_user(w, l236, 0x11UL, "Ada", "Lovelace",
+                                          "ada", &user_tail[0]) &&
+                 tg_l236_write_user(w, l236, 0x12UL, "Grace", "Hopper",
+                                    "grace", &user_tail[1]);
+            ok = ok && tg_mtproto_parse_dialog_peer_list(
+                           TG_MESSAGES_DIALOGS_CONSTRUCTOR, buf, w->length,
+                           &dialogs) == TG_MTPROTO_TL_OK &&
+                 dialogs.count == 2UL;
+            for (k = 0UL; k < 2UL && ok; ++k) {
+                ok = dialogs.peers[k].top_message == 50UL + 10UL * k &&
+                     dialogs.peers[k].read_outbox_max_id ==
+                         49UL + 10UL * k &&
+                     dialogs.peers[k].unread_count == 3UL &&
+                     dialogs.peers[k].unread_mentions_count == 1UL &&
+                     dialogs.peers[k].pinned &&
+                     dialogs.peers[k].folder_id == 1UL;
+            }
+            ok = ok && dialogs.peers[1].peer_constructor ==
+                           TG_PEER_CHAT_CONSTRUCTOR &&
+                 dialogs.peers[1].id_lo == 0x300UL &&
+                 tg_mtproto_parse_dialog_peer_cache(
+                     TG_MESSAGES_DIALOGS_CONSTRUCTOR, buf, w->length,
+                     cache) == TG_MTPROTO_TL_OK &&
+                 cache->total_dialog_count == 2UL &&
+                 /* the message read to its end, the chats after it too;
+                    not past a rich_message */
+                 cache->chat_count == (rich ? 0UL : 1UL) &&
+                 (rich || cache->user_count == 2UL);
+            e = tg_peer_cache_find(cache, TG_PEER_USER_CONSTRUCTOR, 0UL,
+                                   0x11UL);
+            ok = ok && e != 0 && e->top_message == 50UL &&
+                 strcmp(e->title, "Ada Lovelace") == 0;
+            if (!ok) {
+                printf("login self-test: layer %s chat list misread%s\n",
+                       l236 ? "236" : "214", rich ? " (rich message)" : "");
+            }
+        }
+
+        /* a page of history: this form's messages, the second with a
+           rich_message in 236, and a last one in the layer-214 form */
+        tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+        W32(TG_VECTOR_CONSTRUCTOR); W32(4UL);
+        ok = ok && tg_l236_write_message(w, l236, 40UL, "first", 0);
+        first_end = w->length;
+        ok = ok && tg_l236_write_message(w, l236, 39UL, "rich fallback", 1) &&
+             tg_l236_write_message(w, l236, 38UL, "third", 0) &&
+             tg_l236_write_message(w, 0, 37UL, "old form", 0);
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
+        ok = ok && tg_mtproto_parse_message_text_list(
+                       TG_MESSAGES_MESSAGES_CONSTRUCTOR, buf, w->length,
+                       list) == TG_MTPROTO_TL_OK &&
+             list->count == 4UL &&
+             strcmp(list->messages[0].text, "first") == 0 &&
+             strcmp(list->messages[1].text, "rich fallback") == 0 &&
+             strcmp(list->messages[2].text, "third") == 0 &&
+             strcmp(list->messages[3].text, "old form") == 0 &&
+             /* 236: the walk stopped on the rich_message and found the
+                next message again */
+             list->resync_ok == (l236 ? 1UL : 0UL) &&
+             list->abort_constructor == (l236 ? 0xbaf39d8bUL : 0UL);
+        for (k = 0UL; k < 4UL && ok; ++k) {
+            ok = list->messages[k].id == 40UL - k &&
+                 list->messages[k].date == 1700000040UL - k &&
+                 list->messages[k].from_constructor ==
+                     TG_PEER_USER_CONSTRUCTOR &&
+                 list->messages[k].from_id_lo == 7UL;
+        }
+        /* one message alone, as an update brings it: read to its end */
+        tg_mtproto_tl_reader_init(&r, buf + 8UL, first_end - 8UL);
+        ok = ok && tg_mtproto_read_update_message_text(&r, &message, 0) ==
+                       TG_MTPROTO_TL_OK &&
+             message.id == 40UL && r.offset == first_end - 8UL;
+        if (!ok) {
+            printf("login self-test: layer %s history misread\n",
+                   l236 ? "236" : "214");
+        }
+    }
+    free(cache);
+    free(list);
+    return ok ? 0 : 2;
+}
+#undef W32
+#undef W64
+#undef WSTR
+
 int tg_mtproto_login_self_test(void)
 {
     static const unsigned char expected_send_code[] = {
@@ -24336,7 +24799,8 @@ int tg_mtproto_login_self_test(void)
         tg_forum_self_test() != 0 || tg_dialog_folder_self_test() != 0 ||
         tg_media_send_self_test() != 0 ||
         tg_members_self_test() != 0 ||
-        tg_peer_dialogs_cache_self_test() != 0) {
+        tg_peer_dialogs_cache_self_test() != 0 ||
+        tg_layer236_self_test() != 0) {
         return 2;
     }
 #if !defined(TG_NO_GUI)
@@ -29749,7 +30213,7 @@ unsigned long tg_mtproto_find_message_date(const unsigned char *body,
     for (pos = 0UL; pos + 16UL <= body_length; pos += 4UL) {
         unsigned long constructor = tg_read_u32_le(body + pos);
 
-        if (constructor != TG_MESSAGE_CONSTRUCTOR &&
+        if (!TG_IS_MESSAGE_CTOR(constructor) &&
             constructor != TG_MESSAGE_SERVICE_CONSTRUCTOR) {
             continue;
         }
@@ -29790,7 +30254,7 @@ int tg_mtproto_find_message_text(const unsigned char *body,
         for (pos = 0UL; pos + 16UL <= body_length; pos += 4UL) {
             unsigned long constructor = tg_read_u32_le(body + pos);
 
-            if (constructor != TG_MESSAGE_CONSTRUCTOR &&
+            if (!TG_IS_MESSAGE_CTOR(constructor) &&
                 constructor != TG_MESSAGE_SERVICE_CONSTRUCTOR) {
                 continue;
             }
@@ -29832,7 +30296,7 @@ int tg_mtproto_next_message_text(const unsigned char *body,
     for (at = (*pos + 3UL) & ~3UL; at + 16UL <= body_length; at += 4UL) {
         unsigned long constructor = tg_read_u32_le(body + at);
 
-        if (constructor != TG_MESSAGE_CONSTRUCTOR &&
+        if (!TG_IS_MESSAGE_CTOR(constructor) &&
             constructor != TG_MESSAGE_SERVICE_CONSTRUCTOR) {
             continue;
         }
@@ -29863,7 +30327,7 @@ int tg_mtproto_keyboard_scan(const unsigned char *body,
         return 0;
     }
     for (pos = 0UL; pos + 16UL <= body_length; pos += 4UL) {
-        if (tg_read_u32_le(body + pos) != TG_MESSAGE_CONSTRUCTOR) {
+        if (!TG_IS_MESSAGE_CTOR(tg_read_u32_le(body + pos))) {
             continue;
         }
         tg_mtproto_tl_reader_init(&reader, body, body_length);

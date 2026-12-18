@@ -2001,7 +2001,9 @@ static int tg_gui_driver_webpage_self_test(void)
 static int tg_gui_driver_notify_mute_self_test(void)
 {
     /* The dialog and peerDialogs constructors/field order are the same as
-       the notify fixture in tg_mtproto_login.c. Only the notify fields vary. */
+       the notify fixture in tg_mtproto_login.c. Only the notify fields vary,
+       and every case runs again with the layer-236 dialog#fc89f7f3, which
+       has unread_poll_votes_count after unread_reactions_count. */
     static const unsigned long words[] = {
         0x1cb5c415UL, 1UL, 0xd58a08c6UL, 0UL,
         TG_MTPROTO_PEER_USER_CONSTRUCTOR, 7UL, 6UL,
@@ -2032,68 +2034,81 @@ static int tg_gui_driver_notify_mute_self_test(void)
     unsigned long i;
     unsigned long j;
     unsigned long word;
+    int l236;
     int ok;
 
     ok = 1;
     (void)remove(path);
-    for (i = 0UL; i < sizeof(cases) / sizeof(cases[0]) && ok; ++i) {
-        tg_mtproto_tl_writer_init(&writer, body, sizeof(body));
-        for (j = 0UL; j < sizeof(words) / sizeof(words[0]); ++j) {
-            word = j == 15UL ?
-                (cases[i].silent ? 0x997275b5UL : 0xbc799737UL) :
-                j == 16UL ? cases[i].mute_until : words[j];
-            if (tg_mtproto_tl_write_u32(&writer, word) != TG_MTPROTO_TL_OK) {
-                ok = 0;
+    for (l236 = 0; l236 < 2 && ok; ++l236) {
+        for (i = 0UL; i < sizeof(cases) / sizeof(cases[0]) && ok; ++i) {
+            tg_mtproto_tl_writer_init(&writer, body, sizeof(body));
+            for (j = 0UL; j < sizeof(words) / sizeof(words[0]); ++j) {
+                word = j == 15UL ?
+                    (cases[i].silent ? 0x997275b5UL : 0xbc799737UL) :
+                    j == 16UL ? cases[i].mute_until : words[j];
+                if (l236 && j == 2UL) {
+                    word = 0xfc89f7f3UL;
+                }
+                if (tg_mtproto_tl_write_u32(&writer, word) !=
+                        TG_MTPROTO_TL_OK ||
+                    (l236 && j == 12UL && /* unread_poll_votes_count */
+                     tg_mtproto_tl_write_u32(&writer, 4UL) !=
+                         TG_MTPROTO_TL_OK)) {
+                    ok = 0;
+                }
             }
-        }
-        memset(state, 0, sizeof(*state));
-        tg_gui_chat_driver_bind(&gui, state, &driver);
-        memset(&value, 0, sizeof(value));
-        value.choice = cases[i].choice;
-        ok = ok && tg_mtproto_parse_dialog_peer_list(0x3371c354UL, body,
-                       writer.length, &list) == TG_MTPROTO_TL_OK &&
-             list.count == 1UL &&
-             tg_gui_notify_override_set(path, 6UL, 7UL, &value) == 0;
-        state->notify_override_path = path;
-        state->notify_mode = TG_GUI_NOTIFY_POPUP_TEXT;
-        state->notify_beep = 1;
-        state->notify_away = cases[i].away;
-        state->chat_count = 2;
-        state->chats[1].peer_id_hi = 6UL;
-        state->chats[1].peer_id_lo = 7UL;
-        strcpy(state->chats[1].name, "Fixture chat");
-        /* A muted arrival must leave every field of an earlier pop-up alone. */
-        state->notify_seq = 7UL;
-        state->notify_last_peer_hi = 12UL;
-        state->notify_last_peer_lo = 34UL;
-        strcpy(state->notify_last_name, "Previous chat");
-        strcpy(state->notify_last_text, "Previous text");
-        memset(&note, 0, sizeof(note));
-        note.peer_constructor = TG_MTPROTO_PEER_USER_CONSTRUCTOR;
-        note.peer_id_hi = 6UL;
-        note.peer_id_lo = 7UL;
-        strcpy(note.text, "New text");
-        /* A fixed server clock makes future/expired mute cases independent
-           of the host date, including a local clock far ahead of the server. */
-        tg_gui_driver_notify_at(&gui, &note, cases[i].server_now);
-        ok = ok && tg_gui_notify_total(state) == 1 &&
-             state->chats[1].unread == 1 && state->chats[1].flash == 1 &&
-             state->notify_seq == 7UL + (unsigned long)cases[i].popup;
-        if (cases[i].popup) {
-            ok = ok && state->notify_last_peer_hi == 6UL &&
-                 state->notify_last_peer_lo == 7UL &&
-                 strcmp(state->notify_last_name, "Fixture chat") == 0 &&
-                 strcmp(state->notify_last_text, "New text") == 0;
-        } else {
-            ok = ok && state->notify_last_peer_hi == 12UL &&
-                 state->notify_last_peer_lo == 34UL &&
-                 strcmp(state->notify_last_name, "Previous chat") == 0 &&
-                 strcmp(state->notify_last_text, "Previous text") == 0;
-        }
-        ok = ok && tg_gui_notify_ring_take(state, cases[i].server_now,
-                                            100UL) == cases[i].ring;
-        if (!ok) {
-            printf("gui driver self-test: popup mute case %lu failed\n", i);
+            memset(state, 0, sizeof(*state));
+            tg_gui_chat_driver_bind(&gui, state, &driver);
+            memset(&value, 0, sizeof(value));
+            value.choice = cases[i].choice;
+            ok = ok && tg_mtproto_parse_dialog_peer_list(0x3371c354UL, body,
+                           writer.length, &list) == TG_MTPROTO_TL_OK &&
+                 list.count == 1UL &&
+                 tg_gui_notify_override_set(path, 6UL, 7UL, &value) == 0;
+            state->notify_override_path = path;
+            state->notify_mode = TG_GUI_NOTIFY_POPUP_TEXT;
+            state->notify_beep = 1;
+            state->notify_away = cases[i].away;
+            state->chat_count = 2;
+            state->chats[1].peer_id_hi = 6UL;
+            state->chats[1].peer_id_lo = 7UL;
+            strcpy(state->chats[1].name, "Fixture chat");
+            /* A muted arrival must leave every field of an earlier pop-up
+               alone. */
+            state->notify_seq = 7UL;
+            state->notify_last_peer_hi = 12UL;
+            state->notify_last_peer_lo = 34UL;
+            strcpy(state->notify_last_name, "Previous chat");
+            strcpy(state->notify_last_text, "Previous text");
+            memset(&note, 0, sizeof(note));
+            note.peer_constructor = TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+            note.peer_id_hi = 6UL;
+            note.peer_id_lo = 7UL;
+            strcpy(note.text, "New text");
+            /* A fixed server clock makes future/expired mute cases
+               independent of the host date, including a local clock far
+               ahead of the server. */
+            tg_gui_driver_notify_at(&gui, &note, cases[i].server_now);
+            ok = ok && tg_gui_notify_total(state) == 1 &&
+                 state->chats[1].unread == 1 && state->chats[1].flash == 1 &&
+                 state->notify_seq == 7UL + (unsigned long)cases[i].popup;
+            if (cases[i].popup) {
+                ok = ok && state->notify_last_peer_hi == 6UL &&
+                     state->notify_last_peer_lo == 7UL &&
+                     strcmp(state->notify_last_name, "Fixture chat") == 0 &&
+                     strcmp(state->notify_last_text, "New text") == 0;
+            } else {
+                ok = ok && state->notify_last_peer_hi == 12UL &&
+                     state->notify_last_peer_lo == 34UL &&
+                     strcmp(state->notify_last_name, "Previous chat") == 0 &&
+                     strcmp(state->notify_last_text, "Previous text") == 0;
+            }
+            ok = ok && tg_gui_notify_ring_take(state, cases[i].server_now,
+                                                100UL) == cases[i].ring;
+            if (!ok) {
+                printf("gui driver self-test: popup mute case %lu (layer %s) "
+                       "failed\n", i, l236 ? "236" : "214");
+            }
         }
     }
     (void)remove(path);
