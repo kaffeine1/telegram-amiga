@@ -3215,6 +3215,30 @@ MSG_S_DICE_NAME_SLOT (1844//)
 Slot machine
 MSG_S_REACTORS_LATEST (1845//)
 The latest %lu of %lu reactions.
+MSG_SV_OWNER_CHANGED (1846//)
+%s made %s the owner
+MSG_SV_OWNER_CHANGED_YOU (1847//)
+You made %s the owner
+MSG_SV_OWNER_CHANGED_ANY (1848//)
+%s handed over ownership
+MSG_SV_OWNER_CHANGED_ANY_YOU (1849//)
+You handed over ownership
+MSG_SV_OWNER_PENDING (1850//)
+%s will become the owner
+MSG_SV_OWNER_PENDING_ANY (1851//)
+A new owner will take over
+MSG_SV_BOT_INVITED (1852//)
+%s invited the bot
+MSG_SV_BOT_INVITED_ANY (1853//)
+The bot was invited
+MSG_SV_JOINED_COMMUNITY (1854//)
+%s joined the group via its community
+MSG_SV_JOINED_COMMUNITY_YOU (1855//)
+You joined the group via its community
+MSG_SV_BIRTHDAY_SUGGESTED (1856//)
+%s suggested a birthday
+MSG_SV_BIRTHDAY_SUGGESTED_YOU (1857//)
+You suggested a birthday
 ; --- the text client (2000-3999) -------------------------------------------
 MSG_T_CODE_IN_TELEGRAM (2000//)
 Check your other Telegram apps (mobile/desktop/web) for the code.

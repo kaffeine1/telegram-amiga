@@ -313,6 +313,8 @@ static const char *tg_tui_text(const char *latin1)
 #define TG_MTPROTO_AUTH_LOGGED_OUT_CONSTRUCTOR 0xc3a2835fUL
 #define TG_MTPROTO_AUTH_SIGNUP_REQUIRED_CONSTRUCTOR 0x44747e9aUL
 #define TG_MTPROTO_AUTH_SENT_CODE_PAYMENT_REQUIRED_CONSTRUCTOR 0xd7a2fcf9UL
+/* its layer-236 form, with three fields more at the end */
+#define TG_MTPROTO_AUTH_SENT_CODE_PAYMENT_REQUIRED_CONSTRUCTOR_236 0xf8827ebfUL
 #define TG_MTPROTO_CONFIG_CONSTRUCTOR 0xcc1a241eUL
 #define TG_MTPROTO_ACCOUNT_PASSWORD_CONSTRUCTOR 0x957b50fbUL
 /* Unpacked-reply buffer for a gzip_packed container. A getHistory page of 60
@@ -354,6 +356,9 @@ static const char *tg_tui_text(const char *latin1)
    getDifference, only the live push stream -- so the indicator is best-effort
    and surfaces only where pushes flow (not the suppressed MorphOS path). */
 #define TG_MTPROTO_UPDATE_USER_TYPING_CONSTRUCTOR 0xc01e857fUL
+/* Layer 236: updateUserTyping#2a17bf5c flags:# user_id:long
+   top_msg_id:flags.0?int action:SendMessageAction (a bot's topic). */
+#define TG_MTPROTO_UPDATE_USER_TYPING_CONSTRUCTOR_236 0x2a17bf5cUL
 #define TG_MTPROTO_UPDATE_CHAT_USER_TYPING_CONSTRUCTOR 0x83487af0UL
 #define TG_MTPROTO_UPDATE_CHANNEL_USER_TYPING_CONSTRUCTOR 0x8c88c923UL
 /* updateReadHistoryOutbox#2f2f21bf: the peer read OUR messages up to max_id --
@@ -635,8 +640,11 @@ static unsigned long tg_chat_folder_count = 0UL;
    max_id:int still_unread_count:int pts:int pts_count:int and
    updateReadChannelInbox#922e6e10 flags:# folder_id:flags.0?int
    channel_id:long max_id:int still_unread_count:int pts:int (layer 214
-   schema). */
+   schema). Layer 236: updateReadHistoryInbox#9e84bc99 puts
+   top_msg_id:flags.1?int after the peer; with it the count is a topic's,
+   not the chat's, and the badge is left alone. */
 #define TG_MTPROTO_UPDATE_READ_HISTORY_INBOX_CONSTRUCTOR 0x9c974fdfUL
+#define TG_MTPROTO_UPDATE_READ_HISTORY_INBOX_CONSTRUCTOR_236 0x9e84bc99UL
 #define TG_MTPROTO_UPDATE_READ_CHANNEL_INBOX_CONSTRUCTOR 0x922e6e10UL
 #define TG_CHAT_INBOX_READ_QUEUE_MAX 8U
 typedef struct tg_chat_inbox_read_entry {
@@ -5013,9 +5021,18 @@ static void tg_chat_typing_parse_update(tg_mtproto_tl_reader *reader,
     unsigned long flags;
     unsigned long top;
 
-    if (update_ctor == TG_MTPROTO_UPDATE_USER_TYPING_CONSTRUCTOR) {
-        /* DM: the typing user IS the peer. */
+    if (update_ctor == TG_MTPROTO_UPDATE_USER_TYPING_CONSTRUCTOR ||
+        update_ctor == TG_MTPROTO_UPDATE_USER_TYPING_CONSTRUCTOR_236) {
+        /* DM: the typing user IS the peer. The 236 form may name a topic
+           of a bot's chat: the chat shows it all the same. */
+        flags = 0UL;
+        if (update_ctor == TG_MTPROTO_UPDATE_USER_TYPING_CONSTRUCTOR_236 &&
+            tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK) {
+            return;
+        }
         if (tg_mtproto_tl_read_u64(reader, &id_hi, &id_lo) == TG_MTPROTO_TL_OK &&
+            ((flags & 1UL) == 0UL ||
+             tg_mtproto_tl_read_u32(reader, &top) == TG_MTPROTO_TL_OK) &&
             tg_chat_typing_action_is_typing(reader)) {
             tg_chat_typing_record(0, id_hi, id_lo, id_hi, id_lo);
         }
@@ -5313,6 +5330,7 @@ static void tg_chat_inbox_read_parse_update(tg_mtproto_tl_reader *reader,
     }
     if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
         (flags & ~1UL) != 0UL) {
+        /* the 236 form's flags.1: a topic's reading, not the chat's */
         return;
     }
     if ((flags & 1UL) != 0UL &&
@@ -5343,7 +5361,7 @@ static void tg_chat_inbox_read_parse_update(tg_mtproto_tl_reader *reader,
         word == 0UL || word > 0x7fffffffUL) { /* pts */
         return;
     }
-    if (constructor == TG_MTPROTO_UPDATE_READ_HISTORY_INBOX_CONSTRUCTOR &&
+    if (constructor != TG_MTPROTO_UPDATE_READ_CHANNEL_INBOX_CONSTRUCTOR &&
         (tg_mtproto_tl_read_u32(reader, &word) != TG_MTPROTO_TL_OK ||
          word > 0xffffUL)) { /* pts_count */
         return;
@@ -5868,6 +5886,8 @@ static void tg_chat_edit_scan_updates(const unsigned char *body,
         } else if (constructor ==
                        TG_MTPROTO_UPDATE_READ_HISTORY_INBOX_CONSTRUCTOR ||
                    constructor ==
+                       TG_MTPROTO_UPDATE_READ_HISTORY_INBOX_CONSTRUCTOR_236 ||
+                   constructor ==
                        TG_MTPROTO_UPDATE_READ_CHANNEL_INBOX_CONSTRUCTOR) {
             tg_mtproto_tl_reader_init(&reader, body, body_length);
             reader.offset = offset + 4UL;
@@ -6002,6 +6022,7 @@ static void tg_chat_collect_update_item(tg_mtproto_tl_reader *reader,
         return;
     }
     if (update_ctor == TG_MTPROTO_UPDATE_USER_TYPING_CONSTRUCTOR ||
+        update_ctor == TG_MTPROTO_UPDATE_USER_TYPING_CONSTRUCTOR_236 ||
         update_ctor == TG_MTPROTO_UPDATE_CHAT_USER_TYPING_CONSTRUCTOR ||
         update_ctor == TG_MTPROTO_UPDATE_CHANNEL_USER_TYPING_CONSTRUCTOR) {
         tg_chat_typing_parse_update(reader, update_ctor);
@@ -6053,6 +6074,7 @@ static void tg_chat_collect_update_item(tg_mtproto_tl_reader *reader,
         return;
     }
     if (update_ctor == TG_MTPROTO_UPDATE_READ_HISTORY_INBOX_CONSTRUCTOR ||
+        update_ctor == TG_MTPROTO_UPDATE_READ_HISTORY_INBOX_CONSTRUCTOR_236 ||
         update_ctor == TG_MTPROTO_UPDATE_READ_CHANNEL_INBOX_CONSTRUCTOR) {
         tg_chat_inbox_read_parse_update(reader, update_ctor);
         return;
@@ -6154,6 +6176,8 @@ static void tg_chat_notify_collect_updates(const unsigned char *body,
             item_constructor != TG_MTPROTO_UPDATE_WEBPAGE_CONSTRUCTOR &&
             item_constructor != TG_MTPROTO_UPDATE_CHANNEL_WEBPAGE_CONSTRUCTOR &&
             item_constructor != TG_MTPROTO_UPDATE_USER_TYPING_CONSTRUCTOR &&
+            item_constructor !=
+                TG_MTPROTO_UPDATE_USER_TYPING_CONSTRUCTOR_236 &&
             item_constructor !=
                 TG_MTPROTO_UPDATE_CHAT_USER_TYPING_CONSTRUCTOR &&
             item_constructor !=
@@ -7260,7 +7284,9 @@ static int tg_mtproto_auth_send_code_run(const char *host,
     }
     if (result.result_constructor != TG_MTPROTO_AUTH_SENT_CODE_CONSTRUCTOR &&
         result.result_constructor !=
-            TG_MTPROTO_AUTH_SENT_CODE_PAYMENT_REQUIRED_CONSTRUCTOR) {
+            TG_MTPROTO_AUTH_SENT_CODE_PAYMENT_REQUIRED_CONSTRUCTOR &&
+        result.result_constructor !=
+            TG_MTPROTO_AUTH_SENT_CODE_PAYMENT_REQUIRED_CONSTRUCTOR_236) {
         fprintf(stream, "%s: unexpected-result 0x%08lx\n", label,
                 result.result_constructor);
         return 2;
@@ -7852,6 +7878,8 @@ int tg_mtproto_auth_resend_code(const char *host,
     if (result.result_constructor != TG_MTPROTO_AUTH_SENT_CODE_CONSTRUCTOR &&
         result.result_constructor !=
             TG_MTPROTO_AUTH_SENT_CODE_PAYMENT_REQUIRED_CONSTRUCTOR &&
+        result.result_constructor !=
+            TG_MTPROTO_AUTH_SENT_CODE_PAYMENT_REQUIRED_CONSTRUCTOR_236 &&
         result.result_constructor !=
             TG_MTPROTO_AUTH_SENT_CODE_SUCCESS_CONSTRUCTOR) {
         fprintf(stream, "%s: unexpected-result 0x%08lx\n", label,
@@ -27571,6 +27599,64 @@ int tg_mtproto_probe_self_test(void)
             return 2;
         }
 
+        /* The same in layer 236 (updateUserTyping#2a17bf5c flags:#
+           user_id top_msg_id:flags.0?int action), without a topic and
+           with one; as an updateShort and as the first of an updates
+           envelope. */
+        {
+            int form;
+
+            for (form = 0; form < 4; ++form) {
+                memset(&typing_sink, 0, sizeof(typing_sink));
+                tg_mtproto_tl_writer_init(&writer, payload, sizeof(payload));
+                ok = (form < 2
+                          ? tg_mtproto_tl_write_u32(
+                                &writer,
+                                TG_MTPROTO_UPDATE_SHORT_CONSTRUCTOR) ==
+                                TG_MTPROTO_TL_OK
+                          : tg_mtproto_tl_write_u32(
+                                &writer, TG_MTPROTO_UPDATES_CONSTRUCTOR) ==
+                                    TG_MTPROTO_TL_OK &&
+                                tg_mtproto_tl_write_u32(
+                                    &writer,
+                                    TG_MTPROTO_TL_VECTOR_CONSTRUCTOR) ==
+                                    TG_MTPROTO_TL_OK &&
+                                tg_mtproto_tl_write_u32(&writer, 1UL) ==
+                                    TG_MTPROTO_TL_OK) &&
+                     tg_mtproto_tl_write_u32(
+                         &writer,
+                         TG_MTPROTO_UPDATE_USER_TYPING_CONSTRUCTOR_236) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&writer,
+                                             (unsigned long)(form & 1)) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u64(&writer, 0UL, 0xABCEUL) ==
+                         TG_MTPROTO_TL_OK &&
+                     ((form & 1) == 0 ||
+                      tg_mtproto_tl_write_u32(&writer, 321UL) ==
+                          TG_MTPROTO_TL_OK) &&
+                     tg_mtproto_tl_write_u32(
+                         &writer,
+                         TG_MTPROTO_SEND_MESSAGE_TYPING_ACTION_CONSTRUCTOR) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&writer, 1700000000UL) ==
+                         TG_MTPROTO_TL_OK;
+                if (ok) {
+                    tg_chat_notify_collect(payload, writer.length);
+                }
+                if (!ok || !typing_sink.active || typing_sink.is_chat != 0 ||
+                    typing_sink.peer_id_lo != 0xABCEUL ||
+                    typing_sink.from_id_lo != 0xABCEUL) {
+                    tg_chat_nq = 0;
+                    tg_chat_typing_target = 0;
+                    printf("probe self-test: layer-236 typing DM (%d) "
+                           "parse wrong\n",
+                           form);
+                    return 2;
+                }
+            }
+        }
+
         /* A non-typing action (bogus action ctor) must NOT light typing. */
         memset(&typing_sink, 0, sizeof(typing_sink));
         tg_mtproto_tl_writer_init(&writer, payload, sizeof(payload));
@@ -27796,6 +27882,101 @@ int tg_mtproto_probe_self_test(void)
             tg_chat_edit_target = 0;
             puts("probe self-test: bundled updateNewMessage missed");
             return 2;
+        }
+
+        /* Layer 236: a new kind of update before updateNewMessage, one of
+           plain fields (updateChatParticipantRank#bd8367b9 chat_id user_id
+           rank:string version) and one carrying a whole object
+           (updateNewEphemeralMessage#20bcbba1, its message unknown here):
+           the first item is not read, the scan of the envelope still
+           finds the new message after it. */
+        {
+            int lead;
+
+            for (lead = 0; lead < 2; ++lead) {
+                tg_chat_notify_reset(&typing_nq, 1);
+                tg_mtproto_tl_writer_init(&writer, payload, sizeof(payload));
+                ok = tg_mtproto_tl_write_u32(
+                         &writer, TG_MTPROTO_UPDATES_CONSTRUCTOR) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(
+                         &writer, TG_MTPROTO_TL_VECTOR_CONSTRUCTOR) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&writer, 2UL) ==
+                         TG_MTPROTO_TL_OK;
+                if (lead == 0) {
+                    ok = ok &&
+                         tg_mtproto_tl_write_u32(&writer, 0xbd8367b9UL) ==
+                             TG_MTPROTO_TL_OK &&
+                         tg_mtproto_tl_write_u64(&writer, 0UL, 0x900UL) ==
+                             TG_MTPROTO_TL_OK &&
+                         tg_mtproto_tl_write_u64(&writer, 0UL, 0x55UL) ==
+                             TG_MTPROTO_TL_OK &&
+                         tg_mtproto_tl_write_bytes(
+                             &writer, (const unsigned char *)"mod", 3UL) ==
+                             TG_MTPROTO_TL_OK &&
+                         tg_mtproto_tl_write_u32(&writer, 3UL) ==
+                             TG_MTPROTO_TL_OK;
+                } else {
+                    ok = ok &&
+                         tg_mtproto_tl_write_u32(&writer, 0x20bcbba1UL) ==
+                             TG_MTPROTO_TL_OK &&
+                         tg_mtproto_tl_write_u32(&writer, 0x12345679UL) ==
+                             TG_MTPROTO_TL_OK &&
+                         tg_mtproto_tl_write_bytes(
+                             &writer, (const unsigned char *)"ephemeral",
+                             9UL) == TG_MTPROTO_TL_OK &&
+                         tg_mtproto_tl_write_u64(&writer, 0UL, 0x55UL) ==
+                             TG_MTPROTO_TL_OK;
+                }
+                ok = ok &&
+                     tg_mtproto_tl_write_u32(
+                         &writer, TG_MTPROTO_UPDATE_NEW_MESSAGE_CONSTRUCTOR) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(
+                         &writer, TG_MTPROTO_MESSAGE_CONSTRUCTOR) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&writer, 1UL << 8) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&writer, 0UL) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&writer, 89UL) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(
+                         &writer, TG_MTPROTO_PEER_USER_CONSTRUCTOR) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u64(&writer, 0UL, 0x55UL) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(
+                         &writer, TG_MTPROTO_PEER_USER_CONSTRUCTOR) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u64(&writer, 0UL, 0x55UL) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&writer, 1700000004UL) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_bytes(
+                         &writer, (const unsigned char *)"after a new one",
+                         15UL) == TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&writer, 13UL) ==
+                         TG_MTPROTO_TL_OK &&
+                     tg_mtproto_tl_write_u32(&writer, 1UL) ==
+                         TG_MTPROTO_TL_OK;
+                if (ok) {
+                    tg_chat_notify_collect(payload, writer.length);
+                }
+                if (!ok || typing_nq.count != 1UL ||
+                    typing_nq.queue[0].peer_id_lo != 0x55UL ||
+                    strcmp(typing_nq.queue[0].text, "after a new one") !=
+                        0) {
+                    tg_chat_nq = 0;
+                    tg_chat_typing_target = 0;
+                    tg_chat_edit_target = 0;
+                    printf("probe self-test: a layer-236 update (%d) hides "
+                           "the new message after it\n",
+                           lead);
+                    return 2;
+                }
+            }
         }
 
         /* updateReadChannelOutbox#b75f99a9 channel_id:long max_id:int = Update
@@ -28144,7 +28325,21 @@ int tg_mtproto_probe_self_test(void)
                       0UL, TG_MTPROTO_PEER_USER_CONSTRUCTOR, 77UL, 500UL,
                       3UL, 1, 0 },
                     { TG_MTPROTO_UPDATE_READ_CHANNEL_INBOX_CONSTRUCTOR, 0UL,
-                      0UL, 0UL, 79UL, 500UL, 12UL, 1, 0 }
+                      0UL, 0UL, 79UL, 500UL, 12UL, 1, 0 },
+                    /* layer 236: the same, and a topic's reading (flags.1,
+                       its top_msg_id after the peer) left alone */
+                    { TG_MTPROTO_UPDATE_READ_HISTORY_INBOX_CONSTRUCTOR_236,
+                      0UL, 0UL, TG_MTPROTO_PEER_USER_CONSTRUCTOR, 77UL,
+                      500UL, 3UL, 0, 1 },
+                    { TG_MTPROTO_UPDATE_READ_HISTORY_INBOX_CONSTRUCTOR_236,
+                      1UL, 1UL, TG_MTPROTO_PEER_CHAT_CONSTRUCTOR, 78UL,
+                      500UL, 0UL, 0, 1 },
+                    { TG_MTPROTO_UPDATE_READ_HISTORY_INBOX_CONSTRUCTOR_236,
+                      2UL, 0UL, TG_MTPROTO_PEER_USER_CONSTRUCTOR, 77UL,
+                      500UL, 3UL, 0, 0 },
+                    { TG_MTPROTO_UPDATE_READ_HISTORY_INBOX_CONSTRUCTOR_236,
+                      0UL, 0UL, TG_MTPROTO_PEER_USER_CONSTRUCTOR, 77UL,
+                      500UL, 3UL, 1, 0 }
                 };
                 unsigned int c;
                 int window;
@@ -28155,9 +28350,14 @@ int tg_mtproto_probe_self_test(void)
                         for (c = 0U; c < sizeof(cases) / sizeof(cases[0]);
                              ++c) {
                             int history =
-                                cases[c].ctor ==
-                                TG_MTPROTO_UPDATE_READ_HISTORY_INBOX_CONSTRUCTOR;
+                                cases[c].ctor !=
+                                TG_MTPROTO_UPDATE_READ_CHANNEL_INBOX_CONSTRUCTOR;
                             int want = window ? cases[c].queued : 0;
+                            /* 236: the top_msg_id of a topic's reading */
+                            int topic =
+                                (cases[c].flags & 2UL) != 0UL &&
+                                cases[c].ctor ==
+                                    TG_MTPROTO_UPDATE_READ_HISTORY_INBOX_CONSTRUCTOR_236;
 
                             tg_chat_inbox_read_count = 0UL;
                             tg_chat_delete_target = window ? &del_sink : 0;
@@ -28185,6 +28385,9 @@ int tg_mtproto_probe_self_test(void)
                                  tg_mtproto_tl_write_u64(&writer, 0UL,
                                                          cases[c].id_lo) ==
                                      TG_MTPROTO_TL_OK &&
+                                 (!topic ||
+                                  tg_mtproto_tl_write_u32(&writer, 9UL) ==
+                                      TG_MTPROTO_TL_OK) &&
                                  tg_mtproto_tl_write_u32(&writer,
                                                          cases[c].max_id) ==
                                      TG_MTPROTO_TL_OK &&

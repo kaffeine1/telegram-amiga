@@ -3055,6 +3055,30 @@
 #define MSG_S_DICE_NAME_SLOT_STR "Slot machine"
 #define MSG_S_REACTORS_LATEST 1845
 #define MSG_S_REACTORS_LATEST_STR "The latest %lu of %lu reactions."
+#define MSG_SV_OWNER_CHANGED 1846
+#define MSG_SV_OWNER_CHANGED_STR "%s made %s the owner"
+#define MSG_SV_OWNER_CHANGED_YOU 1847
+#define MSG_SV_OWNER_CHANGED_YOU_STR "You made %s the owner"
+#define MSG_SV_OWNER_CHANGED_ANY 1848
+#define MSG_SV_OWNER_CHANGED_ANY_STR "%s handed over ownership"
+#define MSG_SV_OWNER_CHANGED_ANY_YOU 1849
+#define MSG_SV_OWNER_CHANGED_ANY_YOU_STR "You handed over ownership"
+#define MSG_SV_OWNER_PENDING 1850
+#define MSG_SV_OWNER_PENDING_STR "%s will become the owner"
+#define MSG_SV_OWNER_PENDING_ANY 1851
+#define MSG_SV_OWNER_PENDING_ANY_STR "A new owner will take over"
+#define MSG_SV_BOT_INVITED 1852
+#define MSG_SV_BOT_INVITED_STR "%s invited the bot"
+#define MSG_SV_BOT_INVITED_ANY 1853
+#define MSG_SV_BOT_INVITED_ANY_STR "The bot was invited"
+#define MSG_SV_JOINED_COMMUNITY 1854
+#define MSG_SV_JOINED_COMMUNITY_STR "%s joined the group via its community"
+#define MSG_SV_JOINED_COMMUNITY_YOU 1855
+#define MSG_SV_JOINED_COMMUNITY_YOU_STR "You joined the group via its community"
+#define MSG_SV_BIRTHDAY_SUGGESTED 1856
+#define MSG_SV_BIRTHDAY_SUGGESTED_STR "%s suggested a birthday"
+#define MSG_SV_BIRTHDAY_SUGGESTED_YOU 1857
+#define MSG_SV_BIRTHDAY_SUGGESTED_YOU_STR "You suggested a birthday"
 #define MSG_T_CODE_IN_TELEGRAM 2000
 #define MSG_T_CODE_IN_TELEGRAM_STR "Check your other Telegram apps (mobile/desktop/web) for the code."
 #define MSG_T_CODE_BY_SMS 2001
