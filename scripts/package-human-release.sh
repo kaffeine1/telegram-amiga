@@ -158,6 +158,9 @@ SUPPORT_URL="https://www.patreon.com/c/kaffeine1"
 # header key into a "Donate" button on the file page, which takes one
 # link only: a donation is a one-time thing, so the button goes to Ko-fi.
 KOFI_URL="https://ko-fi.com/kaffeine1"
+# GitHub Sponsors, the third link of the texts (not in the program's
+# Support development... menu, which keeps its two).
+SPONSORS_URL="https://github.com/sponsors/kaffeine1"
 
 sha_cmd() { if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$@"; else sha256sum "$@"; fi; }
 
@@ -2105,10 +2108,11 @@ The emoji pictures are Noto Emoji glyphs (Google, SIL Open Font License
 1.1) reduced to sixteen pixels; the licence text is in the archive.
 
 Support my work on Patreon: $SUPPORT_URL
+on GitHub Sponsors: $SPONSORS_URL
 or with a one-time tip on Ko-fi: $KOFI_URL
-It is voluntary: nothing is needed to use the program. Both links are
-also under "Support development..." in the Amigram menu and at the end
-of /help in the text client.
+It is voluntary: nothing is needed to use the program. Patreon and
+Ko-fi are also under "Support development..." in the Amigram menu and
+at the end of /help in the text client.
 
 License: GNU GPL version 3 or later (MIT up to the 0.1 beta); the
 text is in the LICENSE file. A non-commercial community project. Diary:
@@ -2272,10 +2276,11 @@ License 1.1) ridotti a sedici pixel; il testo della licenza e'
 nell'archivio.
 
 Sostieni il mio lavoro su Patreon: $SUPPORT_URL
+su GitHub Sponsors: $SPONSORS_URL
 oppure con un contributo una tantum su Ko-fi: $KOFI_URL
-E' volontario: per usare il programma non serve niente. I due link sono
-anche in "Support development..." nel menu Amigram e in fondo a /help
-nel client testuale.
+E' volontario: per usare il programma non serve niente. Patreon e Ko-fi
+sono anche in "Support development..." nel menu Amigram e in fondo a
+/help nel client testuale.
 
 Licenza: GNU GPL versione 3 o successive (MIT fino alla beta 0.1); il
 testo e' nel file LICENSE. Un progetto di comunita' non commerciale.
@@ -2532,9 +2537,10 @@ versions.
   $REPO_URL
   Development diary:
   $DIARY_URL
-  Support my work on Patreon, or with a one-time tip on Ko-fi
-  (voluntary: nothing is needed to use the program):
+  Support my work on Patreon or GitHub Sponsors, or with a one-time
+  tip on Ko-fi (voluntary: nothing is needed to use the program):
   $SUPPORT_URL
+  $SPONSORS_URL
   $KOFI_URL
 EOF
     if [ -z "$replaces" ]; then

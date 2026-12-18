@@ -56,6 +56,8 @@ non-commercial community project. Development diary:
 
 Amigram remains free and open source. If you find it useful, you can [support my work on Patreon](https://www.patreon.com/c/kaffeine1). Contributions help me dedicate time to development, testing and documentation. No subscription is required to use the client; public code, releases and articles remain available to everyone.
 
+You can also sponsor it on [GitHub Sponsors](https://github.com/sponsors/kaffeine1), monthly or once.
+
 If you prefer a one-time contribution, you can [support my work on Ko-fi](https://ko-fi.com/kaffeine1).
 <!-- patreon-support:end -->
 
