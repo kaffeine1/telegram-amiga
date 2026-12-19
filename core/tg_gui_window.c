@@ -22445,6 +22445,15 @@ static void tg_gui_window_open_by_index(tg_gui_state *state,
             return;
         }
     }
+    /* 1.0: a match outside the folder on show: All chats, then open it */
+    if (tg_gui_session_show_all_chats()) {
+        for (i = 0; i < state->chat_count; ++i) {
+            if (state->chats[i].index == want) {
+                tg_gui_window_open_selection(state, i, backend);
+                return;
+            }
+        }
+    }
     tg_gui_window_paint(state, backend); /* gone from cache: plain list */
 }
 

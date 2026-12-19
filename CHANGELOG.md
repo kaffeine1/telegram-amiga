@@ -204,6 +204,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   topic on another device no longer clears the whole chat's badge.
 
 ### Fixed
+- A chat found by the search box, or by Search Telegram, that is not in
+  the folder (or community) on show left the header on the chat open
+  before: the list now goes back to All chats and the chat opens.
 - On a 68k, "Show when I type" was meant to start off and started on
   whenever its preference file had never been written: it now starts
   off there until it is switched on.

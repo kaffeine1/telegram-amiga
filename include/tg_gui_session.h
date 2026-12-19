@@ -604,6 +604,8 @@ int tg_gui_session_folder_count(void);
 const char *tg_gui_session_folder_title(int k);
 int tg_gui_session_folder_current(void);
 void tg_gui_session_folder_select(int k);
+/* 1.0: All chats on show, out of a folder or community; 1 = changed */
+int tg_gui_session_show_all_chats(void);
 int tg_gui_session_archive_partial(void);    /* 1: the last read was cut short */
 
 /* Reads the Archive from Telegram: the archived chats become openable (they

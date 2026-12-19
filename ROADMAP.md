@@ -500,7 +500,8 @@ Known faults to fix before the candidate:
 
 - on AROS x86_64 and aarch64 the first text typed after F5 is lost;
 - after a "Search Telegram" result outside the chosen folder the
-  chat's header shows the wrong chat.
+  chat's header shows the wrong chat. Fixed 2026-12-20: All chats come
+  back and the chat opens, tried on MorphOS.
 
 Parts of 0.9 to see working live before the candidate: the name's
 colour, the personal channel, the profile picture, unblocking, the

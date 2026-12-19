@@ -32473,6 +32473,25 @@ void tg_gui_session_folder_select(int k)
     }
 }
 
+/* 1.0: All chats on show again, out of a folder or a community, for a
+   chat found that the list on show leaves out. 1 = the list changed. */
+int tg_gui_session_show_all_chats(void)
+{
+    tg_gui_folder_load_choice();
+    if (tg_gui_folder_id == 0UL && !tg_gui_community_view) {
+        return 0;
+    }
+    if (tg_gui_folder_id != 0UL) {
+        tg_gui_folder_id = 0UL;
+        tg_gui_folder_save_choice();
+    }
+#if !defined(TG_NO_GUI)
+    tg_gui_community_view = 0;
+#endif
+    tg_gui_session_reload_chats();
+    return 1;
+}
+
 #if !defined(TG_NO_SELFTEST)
 /* A folder of contacts and groups without the muted ones, a person pinned
    in it, a channel named in it and a contact left out: the list keeps the
@@ -38510,12 +38529,21 @@ static int tg_gui_search_open_entry(const tg_mtproto_peer_cache_entry *selected,
         if (gs != 0) {
             int r;
             int found = 0;
+            int pass;
 
-            for (r = 0; r < gs->chat_count; ++r) {
-                if (gs->chats[r].index == idx) {
-                    gs->selected_chat = r;
-                    found = 1;
+            /* A chat outside the folder (or community) on show is not in
+               the list: All chats then, or the header kept the chat
+               open before (a fault seen in 0.9). */
+            for (pass = 0; pass < 2 && !found; ++pass) {
+                if (pass == 1 && !tg_gui_session_show_all_chats()) {
                     break;
+                }
+                for (r = 0; r < gs->chat_count; ++r) {
+                    if (gs->chats[r].index == idx) {
+                        gs->selected_chat = r;
+                        found = 1;
+                        break;
+                    }
                 }
             }
             if (found) {
