@@ -28848,7 +28848,8 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                            the byte of the text's own set when it has it */
                         char pair[2];
                         unsigned long cp =
-                            state->cyr_keys && msg_code >= 0xC0
+                            state->cyr_keys && tg_gui_cyr_font != 0 &&
+                                    msg_code >= 0xC0
                                 ? tg_charset_to_unicode_in(
                                       TG_CHARSET_AMIGA1251,
                                       (unsigned char)msg_code)
@@ -33457,6 +33458,11 @@ int tg_gui_run_window(tg_gui_state *state)
 #endif
         tg_gui_emoji_preferences_load(TG_GUI_TYPING_FILE, &state->typing_send,
                                       &typing_explicit);
+#if defined(__m68k__)
+        if (!typing_explicit) {
+            state->typing_send = 0; /* the loader's own default is on */
+        }
+#endif
     }
     {
         int cyr_explicit = 0;
@@ -33464,6 +33470,9 @@ int tg_gui_run_window(tg_gui_state *state)
         state->cyr_keys = 0;
         tg_gui_emoji_preferences_load(TG_GUI_CYR_KEYS_FILE, &state->cyr_keys,
                                       &cyr_explicit);
+        if (!cyr_explicit) {
+            state->cyr_keys = 0; /* the loader's own default is on */
+        }
     }
     {
         int previews_explicit = 0;

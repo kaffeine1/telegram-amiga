@@ -11452,7 +11452,9 @@ void tg_gui_settings_value(const tg_gui_state *state, int id, char *out,
     case TG_GUI_SET_MARKDOWN: on = state->markdown; break;
     case TG_GUI_SET_PREVIEWS: on = state->list_previews; break;
     case TG_GUI_SET_TYPING: on = state->typing_send; break;
-    case TG_GUI_SET_CYR_KEYS: on = state->cyr_keys; break;
+    case TG_GUI_SET_CYR_KEYS:
+        on = state->cyr_keys && state->cyr_font_name[0] != '\0';
+        break;
     case TG_GUI_SET_CYR_FONT:
         if (state->cyr_font_name[0] == '\0') {
             text = TG_STR(MSG_SETV_LATIN_LETTERS);

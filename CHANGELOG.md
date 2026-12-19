@@ -187,6 +187,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   topic on another device no longer clears the whole chat's badge.
 
 ### Fixed
+- On a 68k, "Show when I type" was meant to start off and started on
+  whenever its preference file had never been written: it now starts
+  off there until it is switched on.
 - The options of a start began with whatever the memory held: one
   added for the voice messages was never cleared, so on some systems
   any command could end in the voice player. All of them start at
