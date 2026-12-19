@@ -4439,8 +4439,94 @@
 #define MSG_ST_MAKING_THE_COMMUNITY_STR "Making the community..."
 #define MSG_ST_COMMUNITY_S_MADE 4218
 #define MSG_ST_COMMUNITY_S_MADE_STR "Community %s made."
+#define MSG_RQ_EDIT_GROUP_BUTTONS2 4219
+#define MSG_RQ_EDIT_GROUP_BUTTONS2_STR "Name|Description|Picture|Settings...|Look...|Invites...|Cancel"
+#define MSG_RQ_LOOK 4220
+#define MSG_RQ_LOOK_STR "Look"
+#define MSG_W_LOOK_OF_S_LU 4221
+#define MSG_W_LOOK_OF_S_LU_STR "The look of %s (boost level %lu):"
+#define MSG_W_LOOK_NAME_COLOR_S 4222
+#define MSG_W_LOOK_NAME_COLOR_S_STR "Name colour: %s"
+#define MSG_W_LOOK_PROFILE_COLOR_S 4223
+#define MSG_W_LOOK_PROFILE_COLOR_S_STR "Profile colour: %s"
+#define MSG_W_LOOK_STATUS_S 4224
+#define MSG_W_LOOK_STATUS_S_STR "Emoji status: %s"
+#define MSG_W_LOOK_WALLPAPER_S 4225
+#define MSG_W_LOOK_WALLPAPER_S_STR "Wallpaper: %s"
+#define MSG_W_LOOK_EMOJI_PACK_S 4226
+#define MSG_W_LOOK_EMOJI_PACK_S_STR "Emoji pack: %s"
+#define MSG_W_LOOK_STICKER_PACK_S 4227
+#define MSG_W_LOOK_STICKER_PACK_S_STR "Sticker pack: %s"
+#define MSG_RQ_LOOK_CHANNEL 4228
+#define MSG_RQ_LOOK_CHANNEL_STR "Name colour|Profile colour|Status|Wallpaper|Emoji pack|Done"
+#define MSG_RQ_LOOK_GROUP 4229
+#define MSG_RQ_LOOK_GROUP_STR "Profile colour|Status|Wallpaper|Emoji pack|Sticker pack|Done"
+#define MSG_W_V_DEFAULT 4230
+#define MSG_W_V_DEFAULT_STR "the default"
+#define MSG_W_V_S_WITH_PATTERN 4231
+#define MSG_W_V_S_WITH_PATTERN_STR "%s, with a pattern"
+#define MSG_W_V_A_PICTURE 4232
+#define MSG_W_V_A_PICTURE_STR "a picture"
+#define MSG_W_V_A_GIFT 4233
+#define MSG_W_V_A_GIFT_STR "a gift's colours"
+#define MSG_W_V_AN_EMOJI 4234
+#define MSG_W_V_AN_EMOJI_STR "an emoji"
+#define MSG_W_V_EMOJI_LU 4235
+#define MSG_W_V_EMOJI_LU_STR "emoji %lu"
+#define MSG_W_COL_YELLOW 4236
+#define MSG_W_COL_YELLOW_STR "Yellow"
+#define MSG_W_COL_GREY 4237
+#define MSG_W_COL_GREY_STR "Grey"
+#define MSG_W_COL_S_TWO 4238
+#define MSG_W_COL_S_TWO_STR "%s, two colours"
+#define MSG_W_COL_S_THREE 4239
+#define MSG_W_COL_S_THREE_STR "%s, three colours"
+#define MSG_W_S_LEVEL_LU 4240
+#define MSG_W_S_LEVEL_LU_STR "%s (level %lu)"
+#define MSG_W_MORE_CHOICES 4241
+#define MSG_W_MORE_CHOICES_STR "More..."
+#define MSG_W_LOOK_COLOR_INFO 4242
+#define MSG_W_LOOK_COLOR_INFO_STR "The colour of its name, beside its posts and in replies:"
+#define MSG_W_LOOK_PROFILE_INFO 4243
+#define MSG_W_LOOK_PROFILE_INFO_STR "The colour of its profile, behind its picture:"
+#define MSG_W_LOOK_PATTERN_INFO 4244
+#define MSG_W_LOOK_PATTERN_INFO_STR "Small emoji drawn over the colour:"
+#define MSG_W_KEEP_PATTERN 4245
+#define MSG_W_KEEP_PATTERN_STR "The one it has"
+#define MSG_W_LOOK_STATUS_INFO 4246
+#define MSG_W_LOOK_STATUS_INFO_STR "The emoji shown beside its name:"
+#define MSG_W_LOOK_WALL_INFO 4247
+#define MSG_W_LOOK_WALL_INFO_STR "What everyone in it sees behind the messages:"
+#define MSG_W_A_PICTURE_CHOICE 4248
+#define MSG_W_A_PICTURE_CHOICE_STR "A picture..."
+#define MSG_W_LOOK_EMOJI_INFO 4249
+#define MSG_W_LOOK_EMOJI_INFO_STR "Custom emoji everyone in it may use:"
+#define MSG_W_LOOK_STICKER_INFO 4250
+#define MSG_W_LOOK_STICKER_INFO_STR "Stickers offered to everyone in it:"
+#define MSG_W_BY_NAME_OR_LINK 4251
+#define MSG_W_BY_NAME_OR_LINK_STR "By name or link..."
+#define MSG_W_PACK_NAME_INFO 4252
+#define MSG_W_PACK_NAME_INFO_STR "The pack's short name, or its t.me link:"
+#define MSG_W_PACK_FIELD 4253
+#define MSG_W_PACK_FIELD_STR "Pack"
+#define MSG_W_A_WALLPAPER_FOR_S 4254
+#define MSG_W_A_WALLPAPER_FOR_S_STR "A wallpaper for %s"
+#define MSG_ST_LOOK_CHANGED 4255
+#define MSG_ST_LOOK_CHANGED_STR "Look changed"
+#define MSG_ST_BOOSTS_REQUIRED 4256
+#define MSG_ST_BOOSTS_REQUIRED_STR "Telegram wants more boosts for that"
+#define MSG_ST_TOO_FEW_FOR_STICKERS 4257
+#define MSG_ST_TOO_FEW_FOR_STICKERS_STR "Too few members for a sticker pack"
+#define MSG_ST_NO_SUCH_PACK 4258
+#define MSG_ST_NO_SUCH_PACK_STR "No pack by that name"
+#define MSG_ST_CHANGING_THE_LOOK 4259
+#define MSG_ST_CHANGING_THE_LOOK_STR "Changing the look..."
+#define MSG_ST_READING_WHAT_TELEGRAM_OFFERS 4260
+#define MSG_ST_READING_WHAT_TELEGRAM_OFFERS_STR "Reading what Telegram offers..."
+#define MSG_ST_A_BASIC_GROUP_HAS_NO_LOOK 4261
+#define MSG_ST_A_BASIC_GROUP_HAS_NO_LOOK_STR "A basic group has no look of its own"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4218
+#define TG_STRINGS_ID_MAX 4261
 
 #endif

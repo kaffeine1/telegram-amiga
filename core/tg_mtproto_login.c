@@ -17188,6 +17188,233 @@ static tg_mtproto_tl_status tg_skip_bot_info_vector(
     return TG_MTPROTO_TL_OK;
 }
 
+/* --- 1.0 step 6: a group's or channel's look ----------------------------- */
+
+/* recentStory#711d692d flags:# live:flags.0?true max_id:flags.1?int, the
+   stories_max_id of a layer-236 user or channel: the look reader steps
+   over it (1.0 step 6), as the fixture walk of the self-tests does. */
+static tg_mtproto_tl_status tg_skip_recent_story(tg_mtproto_tl_reader *reader)
+{
+    unsigned long constructor;
+    unsigned long flags;
+    unsigned long max_id;
+
+    if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK ||
+        constructor != TG_RECENT_STORY_CONSTRUCTOR ||
+        tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
+        ((flags & 2UL) != 0UL &&
+         tg_mtproto_tl_read_u32(reader, &max_id) != TG_MTPROTO_TL_OK)) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+/* PeerColor: peerColor#b54b5acf flags:# color:flags.0?int
+   background_emoji_id:flags.1?long, or peerColorCollectible#b9c0639a
+   (a gift's colours: read as set, colour TG_MTPROTO_COLOR_GIFT). */
+static tg_mtproto_tl_status tg_read_look_color(tg_mtproto_tl_reader *r,
+                                               int *set,
+                                               unsigned long *color,
+                                               int *has_emoji,
+                                               unsigned long *emoji_hi,
+                                               unsigned long *emoji_lo)
+{
+    unsigned long ctor;
+    unsigned long flags;
+    unsigned long v;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(r, &flags) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (ctor == 0xb54b5acfUL) {
+        if ((flags & 1UL) != 0UL) {
+            if (tg_mtproto_tl_read_u32(r, color) != TG_MTPROTO_TL_OK) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+            *set = 1;
+        }
+        if ((flags & 2UL) != 0UL) {
+            if (tg_mtproto_tl_read_u64(r, emoji_hi, emoji_lo) !=
+                TG_MTPROTO_TL_OK) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+            *has_emoji = 1;
+        }
+        return TG_MTPROTO_TL_OK;
+    }
+    if (ctor != 0xb9c0639aUL || tg_skip_u32s(r, 4UL) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u64(r, emoji_hi, emoji_lo) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK ||
+        tg_skip_int_vector(r) != TG_MTPROTO_TL_OK ||
+        ((flags & 1UL) != 0UL && tg_skip_u32s(r, 1UL) != TG_MTPROTO_TL_OK) ||
+        ((flags & 2UL) != 0UL &&
+         tg_skip_int_vector(r) != TG_MTPROTO_TL_OK)) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    *set = 1;
+    *color = TG_MTPROTO_COLOR_GIFT;
+    *has_emoji = 1;
+    return TG_MTPROTO_TL_OK;
+}
+
+/* EmojiStatus: emojiStatusEmpty#2de11aae, emojiStatus#e7ff068a flags:#
+   document_id:long until:flags.0?int, emojiStatusCollectible#7184603b
+   flags:# collectible_id document_id title slug pattern_document_id
+   center_color edge_color pattern_color text_color until:flags.0?int. */
+static tg_mtproto_tl_status tg_read_look_status(tg_mtproto_tl_reader *r,
+                                                int *set,
+                                                unsigned long *doc_hi,
+                                                unsigned long *doc_lo)
+{
+    unsigned long ctor;
+    unsigned long flags;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (ctor == 0x2de11aaeUL) {
+        return TG_MTPROTO_TL_OK;
+    }
+    if (tg_mtproto_tl_read_u32(r, &flags) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (ctor == 0x7184603bUL &&
+        tg_skip_u32s(r, 2UL) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if ((ctor != 0xe7ff068aUL && ctor != 0x7184603bUL) ||
+        tg_mtproto_tl_read_u64(r, doc_hi, doc_lo) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (ctor == 0x7184603bUL &&
+        (tg_skip_string(r) != TG_MTPROTO_TL_OK ||
+         tg_skip_string(r) != TG_MTPROTO_TL_OK ||
+         tg_skip_u32s(r, 6UL) != TG_MTPROTO_TL_OK)) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if ((flags & 1UL) != 0UL && tg_skip_u32s(r, 1UL) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    *set = 1;
+    return TG_MTPROTO_TL_OK;
+}
+
+/* A layer-236 channel after its default rights: participants_count:
+   flags.17, usernames:flags2.0 (username#b4073647 flags:# username),
+   stories_max_id:flags2.4, color:flags2.7, profile_color:flags2.8,
+   emoji_status:flags2.9, level:flags2.10. */
+static void tg_read_channel_look(tg_mtproto_tl_reader *r, unsigned long flags,
+                                 unsigned long flags2,
+                                 tg_mtproto_chat_settings *out)
+{
+    tg_mtproto_chat_look *k = &out->look;
+    unsigned long count;
+    unsigned long i;
+    unsigned long ctor;
+    int dummy = 0;
+
+    if ((flags & (1UL << 17)) != 0UL &&
+        tg_skip_u32s(r, 1UL) != TG_MTPROTO_TL_OK) {
+        return;
+    }
+    if ((flags2 & 1UL) != 0UL) {
+        if (tg_read_vector_count(r, &count) != TG_MTPROTO_TL_OK ||
+            count > 16UL) {
+            return;
+        }
+        for (i = 0UL; i < count; ++i) {
+            if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
+                ctor != 0xb4073647UL ||
+                tg_skip_u32s(r, 1UL) != TG_MTPROTO_TL_OK ||
+                tg_skip_string(r) != TG_MTPROTO_TL_OK) {
+                return;
+            }
+        }
+    }
+    if (((flags2 & (1UL << 4)) != 0UL &&
+         tg_skip_recent_story(r) != TG_MTPROTO_TL_OK) ||
+        ((flags2 & (1UL << 7)) != 0UL &&
+         tg_read_look_color(r, &k->color_set, &k->color, &k->color_emoji,
+                            &k->color_emoji_hi, &k->color_emoji_lo) !=
+             TG_MTPROTO_TL_OK) ||
+        ((flags2 & (1UL << 8)) != 0UL &&
+         tg_read_look_color(r, &k->profile_set, &k->profile, &dummy,
+                            &count, &i) != TG_MTPROTO_TL_OK) ||
+        ((flags2 & (1UL << 9)) != 0UL &&
+         tg_read_look_status(r, &k->status_set, &k->status_hi,
+                             &k->status_lo) != TG_MTPROTO_TL_OK) ||
+        ((flags2 & (1UL << 10)) != 0UL &&
+         tg_mtproto_tl_read_u32(r, &k->level) != TG_MTPROTO_TL_OK)) {
+        return;
+    }
+    k->known = 1;
+}
+
+/* stickerSet#2dd14edc flags:# ... emojis:flags.7 installed_date:flags.0
+   ?int id access_hash title short_name: the short name, and whether it
+   is a pack of emoji. Nothing after short_name is read. */
+static int tg_read_sticker_set_name(tg_mtproto_tl_reader *r, char *name,
+                                    unsigned long size, int *emojis)
+{
+    unsigned long ctor;
+    unsigned long flags;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
+        ctor != 0x2dd14edcUL ||
+        tg_mtproto_tl_read_u32(r, &flags) != TG_MTPROTO_TL_OK ||
+        ((flags & 1UL) != 0UL && tg_skip_u32s(r, 1UL) != TG_MTPROTO_TL_OK) ||
+        tg_skip_u32s(r, 4UL) != TG_MTPROTO_TL_OK ||
+        tg_skip_string(r) != TG_MTPROTO_TL_OK ||
+        tg_read_string_copy(r, name, size) != TG_MTPROTO_TL_OK) {
+        return 0;
+    }
+    *emojis = (flags & (1UL << 7)) != 0UL;
+    return 1;
+}
+
+/* The full chat's packs and wallpaper, found where they stand (they come
+   after fields no reader here walks): stickerSet objects (the group's
+   stickers, its emoji with flags.7) and wallPaper#a437c3ed (a picture)
+   or wallPaperNoFile#e0804116 id flags settings:flags.2 with
+   wallPaperSettings#372efcd0 flags background_color:flags.0 (a colour). */
+static void tg_scan_chat_look(const unsigned char *body,
+                              unsigned long body_length,
+                              tg_mtproto_chat_look *k)
+{
+    unsigned long at;
+
+    for (at = 0UL; at + 12UL <= body_length; at += 4UL) {
+        unsigned long ctor = tg_read_u32_le(body + at);
+        tg_mtproto_tl_reader r;
+        unsigned long flags;
+        unsigned long v;
+        char name[TG_MTPROTO_PACK_NAME_MAX];
+        int emojis = 0;
+
+        tg_mtproto_tl_reader_init(&r, body + at, body_length - at);
+        if (ctor == 0x2dd14edcUL &&
+            tg_read_sticker_set_name(&r, name, sizeof(name), &emojis)) {
+            strcpy(emojis ? k->emoji_pack : k->sticker_pack, name);
+        } else if (ctor == 0xa437c3edUL) {
+            k->wallpaper = 2;
+        } else if (ctor == 0xe0804116UL && k->wallpaper == 0 &&
+                   tg_skip_u32s(&r, 3UL) == TG_MTPROTO_TL_OK &&
+                   tg_mtproto_tl_read_u32(&r, &flags) == TG_MTPROTO_TL_OK) {
+            k->wallpaper = 2;
+            if ((flags & 4UL) != 0UL &&
+                tg_mtproto_tl_read_u32(&r, &v) == TG_MTPROTO_TL_OK &&
+                v == 0x372efcd0UL &&
+                tg_mtproto_tl_read_u32(&r, &flags) == TG_MTPROTO_TL_OK &&
+                (flags & 1UL) != 0UL &&
+                tg_mtproto_tl_read_u32(&r, &v) == TG_MTPROTO_TL_OK) {
+                k->wallpaper = 1;
+                k->wallpaper_rgb = v & 0xffffffUL;
+            }
+        }
+    }
+}
+
 /* channelFull#e4e0b29d, after its constructor, up to its reactions. The
    layer-236 channelFull#c4c4dd40 is the same as far as any reader goes:
    has_welcome_messages is a true-flag (flags2.24), guard_bot_id:flags2.23
@@ -17216,6 +17443,7 @@ static int tg_read_channel_full_settings(tg_mtproto_tl_reader *reader,
     }
     (void)flags2;
     out->can_set_username = (flags & (1UL << 6)) != 0UL;
+    out->look.can_set_stickers = (flags & (1UL << 7)) != 0UL;
     for (k = 0; k < 5; ++k) {
         if ((flags & (1UL << counts[k])) != 0UL &&
             tg_skip_u32s(reader, 1UL) != TG_MTPROTO_TL_OK) {
@@ -17423,11 +17651,15 @@ static int tg_read_chat_settings_object(const unsigned char *body,
             return 1;
         }
         if ((flags & (1UL << 18)) != 0UL) {
-            if (tg_read_banned_rights(&reader, &out->default_rights)) {
-                out->default_known = 1;
+            if (!tg_read_banned_rights(&reader, &out->default_rights)) {
+                return 1;
             }
+            out->default_known = 1;
         } else {
             out->default_known = 1; /* none taken away */
+        }
+        if (channel && ctor == TG_CHANNEL_CONSTRUCTOR_236) {
+            tg_read_channel_look(&reader, flags, flags2, out);
         }
         return 1;
     }
@@ -17457,6 +17689,7 @@ int tg_mtproto_parse_chat_settings(const unsigned char *body,
         }
     }
     (void)tg_read_chat_settings_object(body, body_length, id_hi, id_lo, out);
+    tg_scan_chat_look(body, body_length, &out->look);
     if (!out->reactions_known) {
         /* a full chat this walk could not finish: its constructor */
         out->reactions_known =
@@ -17464,6 +17697,441 @@ int tg_mtproto_parse_chat_settings(const unsigned char *body,
                                            &out->reactions);
     }
     return out->full_known || out->chat_known;
+}
+
+/* --- 1.0 step 6: a group's or channel's look, changed ----------------- */
+
+/* channels.updateColor#d8aa3671 flags:# for_profile:flags.1?true channel
+   color:flags.2?int background_emoji_id:flags.0?long; no colour = the
+   default again. */
+tg_mtproto_tl_status tg_mtproto_build_channel_color(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, int profile, int has_color,
+    unsigned long color, int has_emoji, unsigned long emoji_hi,
+    unsigned long emoji_lo)
+{
+    tg_mtproto_tl_status st;
+
+    if (writer == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    st = tg_mtproto_tl_write_u32(writer, 0xd8aa3671UL);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_mtproto_tl_write_u32(writer, (profile ? 2UL : 0UL) |
+                                                 (has_color ? 4UL : 0UL) |
+                                                 (has_emoji ? 1UL : 0UL));
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_write_input_channel(writer, id_hi, id_lo, hash_hi, hash_lo);
+    if (st == TG_MTPROTO_TL_OK && has_color)
+        st = tg_mtproto_tl_write_u32(writer, color);
+    if (st == TG_MTPROTO_TL_OK && has_emoji)
+        st = tg_mtproto_tl_write_u64(writer, emoji_hi, emoji_lo);
+    return st;
+}
+
+/* channels.updateEmojiStatus#f0d3e6a8 channel emoji_status: an
+   emojiStatus#e7ff068a with the document, or emojiStatusEmpty. */
+tg_mtproto_tl_status tg_mtproto_build_channel_status(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, int has_doc,
+    unsigned long doc_hi, unsigned long doc_lo)
+{
+    tg_mtproto_tl_status st;
+
+    if (writer == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    st = tg_mtproto_tl_write_u32(writer, 0xf0d3e6a8UL);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_write_input_channel(writer, id_hi, id_lo, hash_hi, hash_lo);
+    if (st == TG_MTPROTO_TL_OK && !has_doc)
+        return tg_mtproto_tl_write_u32(writer, 0x2de11aaeUL);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_mtproto_tl_write_u32(writer, 0xe7ff068aUL);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_mtproto_tl_write_u32(writer, 0UL);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_mtproto_tl_write_u64(writer, doc_hi, doc_lo);
+    return st;
+}
+
+/* messages.setChatWallPaper#8ffacae1 flags:# peer wallpaper:flags.0?
+   InputWallPaper settings:flags.2?WallPaperSettings. how 1: a plain
+   colour (inputWallPaperNoFile#967a462e id 0 with wallPaperSettings
+   #372efcd0 background_color:flags.0 = rgb); 2: a picture uploaded
+   before (inputWallPaper#e630b979 id access_hash = wp); 0: none. */
+tg_mtproto_tl_status tg_mtproto_build_chat_wallpaper(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, int how, unsigned long rgb,
+    const unsigned long *wp)
+{
+    tg_mtproto_tl_status st;
+
+    if (writer == 0 || how < 0 || how > 2 || (how == 2 && wp == 0)) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    st = tg_mtproto_tl_write_u32(writer, 0x8ffacae1UL);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_mtproto_tl_write_u32(writer, how == 1   ? 5UL
+                                             : how == 2 ? 1UL
+                                                        : 0UL);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_write_input_peer(writer, peer_constructor, id_hi, id_lo,
+                                 hash_hi, hash_lo,
+                                 peer_constructor !=
+                                     TG_PEER_CHAT_CONSTRUCTOR);
+    if (st == TG_MTPROTO_TL_OK && how == 2) {
+        st = tg_mtproto_tl_write_u32(writer, 0xe630b979UL);
+        if (st == TG_MTPROTO_TL_OK)
+            st = tg_mtproto_tl_write_u64(writer, wp[0], wp[1]);
+        if (st == TG_MTPROTO_TL_OK)
+            st = tg_mtproto_tl_write_u64(writer, wp[2], wp[3]);
+    } else if (st == TG_MTPROTO_TL_OK && how == 1) {
+        st = tg_mtproto_tl_write_u32(writer, 0x967a462eUL);
+        if (st == TG_MTPROTO_TL_OK)
+            st = tg_mtproto_tl_write_u64(writer, 0UL, 0UL);
+        if (st == TG_MTPROTO_TL_OK)
+            st = tg_mtproto_tl_write_u32(writer, 0x372efcd0UL);
+        if (st == TG_MTPROTO_TL_OK)
+            st = tg_mtproto_tl_write_u32(writer, 1UL);
+        if (st == TG_MTPROTO_TL_OK)
+            st = tg_mtproto_tl_write_u32(writer, rgb & 0xffffffUL);
+    }
+    return st;
+}
+
+/* account.uploadWallPaper#e39a8f03 flags:# for_chat:flags.0?true file:
+   InputFile mime_type:string settings:WallPaperSettings: the parts of a
+   picture (inputFile#f52ff27f id parts name md5_checksum "") become a
+   wallpaper for a chat, with empty settings. */
+tg_mtproto_tl_status tg_mtproto_build_upload_wallpaper(
+    tg_mtproto_tl_writer *writer, unsigned long file_id_hi,
+    unsigned long file_id_lo, unsigned long file_parts,
+    const char *file_name, const char *mime)
+{
+    tg_mtproto_tl_status st;
+
+    if (writer == 0 || file_parts == 0UL || file_name == 0 ||
+        file_name[0] == '\0' || mime == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    st = tg_mtproto_tl_write_u32(writer, 0xe39a8f03UL);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_mtproto_tl_write_u32(writer, 1UL); /* for_chat */
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_mtproto_tl_write_u32(writer, 0xf52ff27fUL);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_mtproto_tl_write_u64(writer, file_id_hi, file_id_lo);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_mtproto_tl_write_u32(writer, file_parts);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_write_string(writer, file_name);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_write_string(writer, "");
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_write_string(writer, mime);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_mtproto_tl_write_u32(writer, 0x372efcd0UL);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_mtproto_tl_write_u32(writer, 0UL);
+    return st;
+}
+
+/* The answer of uploadWallPaper: wallPaper#a437c3ed id:long flags:#
+   access_hash:long ..., its id and access hash in wp[0..3]. 1 = read. */
+int tg_mtproto_parse_uploaded_wallpaper(const unsigned char *body,
+                                        unsigned long body_length,
+                                        unsigned long *wp)
+{
+    tg_mtproto_tl_reader r;
+    unsigned long ctor;
+    unsigned long flags;
+
+    if (body == 0 || wp == 0) {
+        return 0;
+    }
+    tg_mtproto_tl_reader_init(&r, body, body_length);
+    if (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK) {
+        return 0;
+    }
+    if (ctor != 0xa437c3edUL) {
+        /* the body without its constructor */
+        tg_mtproto_tl_reader_init(&r, body, body_length);
+    }
+    return tg_mtproto_tl_read_u64(&r, &wp[0], &wp[1]) == TG_MTPROTO_TL_OK &&
+           tg_mtproto_tl_read_u32(&r, &flags) == TG_MTPROTO_TL_OK &&
+           tg_mtproto_tl_read_u64(&r, &wp[2], &wp[3]) == TG_MTPROTO_TL_OK;
+}
+
+/* channels.setEmojiStickers#3cd930b7 (emoji 1) or channels.setStickers
+   #ea8ca4f9 channel stickerset: inputStickerSetShortName#861cc8a0 when a
+   name is given, inputStickerSetID#9de7a269 id access_hash when set (id
+   and hash, four words) is, else inputStickerSetEmpty#ffb62b95 (the pack
+   taken away). */
+tg_mtproto_tl_status tg_mtproto_build_channel_pack(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, int emoji,
+    const char *short_name, const unsigned long *set)
+{
+    tg_mtproto_tl_status st;
+
+    if (writer == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    st = tg_mtproto_tl_write_u32(writer, emoji ? 0x3cd930b7UL
+                                               : 0xea8ca4f9UL);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_write_input_channel(writer, id_hi, id_lo, hash_hi, hash_lo);
+    if (st != TG_MTPROTO_TL_OK)
+        return st;
+    if (short_name != 0 && short_name[0] != '\0') {
+        st = tg_mtproto_tl_write_u32(writer, 0x861cc8a0UL);
+        if (st == TG_MTPROTO_TL_OK)
+            st = tg_write_string(writer, short_name);
+        return st;
+    }
+    if (set != 0) {
+        st = tg_mtproto_tl_write_u32(writer, 0x9de7a269UL);
+        if (st == TG_MTPROTO_TL_OK)
+            st = tg_mtproto_tl_write_u64(writer, set[0], set[1]);
+        if (st == TG_MTPROTO_TL_OK)
+            st = tg_mtproto_tl_write_u64(writer, set[2], set[3]);
+        return st;
+    }
+    return tg_mtproto_tl_write_u32(writer, 0xffb62b95UL);
+}
+
+/* help.getPeerColors#da80f42f / help.getPeerProfileColors#abcfa9fd with
+   hash 0, account.getChannelDefaultEmojiStatuses#7727a7d5 and (3) the
+   account's emoji packs, messages.getEmojiStickers#fbfca18f, hash 0. */
+tg_mtproto_tl_status tg_mtproto_build_look_list(tg_mtproto_tl_writer *writer,
+                                                int which)
+{
+    tg_mtproto_tl_status st;
+
+    if (writer == 0 || which < 0 || which > 3) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    st = tg_mtproto_tl_write_u32(writer, which == 0   ? 0xda80f42fUL
+                                         : which == 1 ? 0xabcfa9fdUL
+                                         : which == 2 ? 0x7727a7d5UL
+                                                      : 0xfbfca18fUL);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_mtproto_tl_write_u32(writer, 0UL);
+    if (st == TG_MTPROTO_TL_OK && which >= 2)
+        st = tg_mtproto_tl_write_u32(writer, 0UL); /* a long hash */
+    return st;
+}
+
+/* messages.getCustomEmojiDocuments#d9ab0f54 document_id:Vector<long> */
+tg_mtproto_tl_status tg_mtproto_build_custom_emoji_docs(
+    tg_mtproto_tl_writer *writer, const unsigned long *ids, int count)
+{
+    tg_mtproto_tl_status st;
+    int i;
+
+    if (writer == 0 || ids == 0 || count < 0 || count > 64) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    st = tg_mtproto_tl_write_u32(writer, 0xd9ab0f54UL);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_mtproto_tl_write_u32(writer, TG_VECTOR_CONSTRUCTOR);
+    if (st == TG_MTPROTO_TL_OK)
+        st = tg_mtproto_tl_write_u32(writer, (unsigned long)count);
+    for (i = 0; i < count && st == TG_MTPROTO_TL_OK; ++i)
+        st = tg_mtproto_tl_write_u64(writer, ids[2 * i], ids[2 * i + 1]);
+    return st;
+}
+
+/* help.peerColors#f8ed08 hash:int colors:Vector<help.peerColorOption
+   #adec6ebe flags:# hidden:flags.0?true color_id:int colors:flags.1?
+   help.PeerColorSet dark_colors:flags.2? channel_min_level:flags.3?int
+   group_min_level:flags.4?int>; a PeerColorSet is help.peerColorSet
+   #26219a58 colors:Vector<int> or help.peerColorProfileSet#767d61eb
+   palette_colors bg_colors story_colors (the palette kept). The hidden
+   ones are left out. How many, -1 for no such answer. */
+static tg_mtproto_tl_status tg_read_color_set(tg_mtproto_tl_reader *r,
+                                              tg_mtproto_look_color *c)
+{
+    unsigned long ctor;
+    unsigned long count;
+    unsigned long i;
+    unsigned long v;
+    int sets;
+    int s;
+
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
+        (ctor != 0x26219a58UL && ctor != 0x767d61ebUL)) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    sets = ctor == 0x26219a58UL ? 1 : 3;
+    for (s = 0; s < sets; ++s) {
+        if (tg_read_vector_count(r, &count) != TG_MTPROTO_TL_OK ||
+            count > 16UL) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        for (i = 0UL; i < count; ++i) {
+            if (tg_mtproto_tl_read_u32(r, &v) != TG_MTPROTO_TL_OK) {
+                return TG_MTPROTO_TL_INVALID_DATA;
+            }
+            if (c != 0 && s == 0 && c->rgb_count < 3) {
+                c->rgb[c->rgb_count++] = v & 0xffffffUL;
+            }
+        }
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
+int tg_mtproto_parse_look_colors(const unsigned char *body,
+                                 unsigned long body_length,
+                                 tg_mtproto_look_color *out, int max)
+{
+    tg_mtproto_tl_reader r;
+    unsigned long ctor;
+    unsigned long count;
+    unsigned long i;
+    int n = 0;
+
+    if (body == 0 || out == 0 || max <= 0) {
+        return -1;
+    }
+    tg_mtproto_tl_reader_init(&r, body, body_length);
+    /* the body may come with or without its constructor */
+    if (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK ||
+        (ctor == 0x00f8ed08UL &&
+         tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK) ||
+        tg_read_vector_count(&r, &count) != TG_MTPROTO_TL_OK ||
+        count > 256UL) {
+        return -1;
+    }
+    for (i = 0UL; i < count; ++i) {
+        tg_mtproto_look_color one;
+        unsigned long flags;
+
+        memset(&one, 0, sizeof(one));
+        if (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK ||
+            ctor != 0xadec6ebeUL ||
+            tg_mtproto_tl_read_u32(&r, &flags) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(&r, &one.id) != TG_MTPROTO_TL_OK ||
+            ((flags & 2UL) != 0UL &&
+             tg_read_color_set(&r, &one) != TG_MTPROTO_TL_OK) ||
+            ((flags & 4UL) != 0UL &&
+             tg_read_color_set(&r, 0) != TG_MTPROTO_TL_OK) ||
+            ((flags & 8UL) != 0UL &&
+             tg_mtproto_tl_read_u32(&r, &one.channel_level) !=
+                 TG_MTPROTO_TL_OK) ||
+            ((flags & 16UL) != 0UL &&
+             tg_mtproto_tl_read_u32(&r, &one.group_level) !=
+                 TG_MTPROTO_TL_OK)) {
+            return n > 0 ? n : -1;
+        }
+        if ((flags & 1UL) == 0UL && n < max) {
+            out[n++] = one;
+        }
+    }
+    return n;
+}
+
+/* account.emojiStatuses#90c467d1 hash:long statuses:Vector<EmojiStatus>:
+   the documents of the plain ones (emojiStatus#e7ff068a), two words each
+   into ids. How many, -1 for no such answer. */
+int tg_mtproto_parse_emoji_statuses(const unsigned char *body,
+                                    unsigned long body_length,
+                                    unsigned long *ids, int max)
+{
+    tg_mtproto_tl_reader r;
+    unsigned long ctor;
+    unsigned long count;
+    unsigned long i;
+    int n = 0;
+
+    if (body == 0 || ids == 0 || max <= 0) {
+        return -1;
+    }
+    tg_mtproto_tl_reader_init(&r, body, body_length);
+    if (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK ||
+        (ctor == 0x90c467d1UL &&
+         tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK) ||
+        tg_skip_u32s(&r, 1UL) != TG_MTPROTO_TL_OK ||
+        tg_read_vector_count(&r, &count) != TG_MTPROTO_TL_OK ||
+        count > 256UL) {
+        return -1;
+    }
+    for (i = 0UL; i < count; ++i) {
+        unsigned long hi = 0UL;
+        unsigned long lo = 0UL;
+        int set = 0;
+
+        if (tg_read_look_status(&r, &set, &hi, &lo) != TG_MTPROTO_TL_OK) {
+            return n > 0 ? n : -1;
+        }
+        if (set && n < max) {
+            ids[2 * n] = hi;
+            ids[2 * n + 1] = lo;
+            ++n;
+        }
+    }
+    return n;
+}
+
+/* Vector<Document> of messages.getCustomEmojiDocuments: for each wanted
+   document (ids, two words each) the alt text of its
+   documentAttributeCustomEmoji#fd149899 flags:# alt:string stickerset,
+   found after the document's id. alt rows of alt_size. How many found. */
+int tg_mtproto_parse_custom_emoji_alts(const unsigned char *body,
+                                       unsigned long body_length,
+                                       const unsigned long *ids, int count,
+                                       char *alt, unsigned long alt_size)
+{
+    unsigned long at;
+    int found = 0;
+    int k;
+
+    if (body == 0 || ids == 0 || alt == 0 || alt_size == 0UL) {
+        return 0;
+    }
+    for (k = 0; k < count; ++k) {
+        alt[(unsigned long)k * alt_size] = '\0';
+    }
+    for (at = 0UL; at + 12UL <= body_length; at += 4UL) {
+        unsigned long hi;
+        unsigned long lo;
+        unsigned long a;
+
+        if (tg_read_u32_le(body + at) != 0x8fd4c4d8UL) {
+            continue;
+        }
+        lo = tg_read_u32_le(body + at + 8UL);
+        hi = tg_read_u32_le(body + at + 12UL);
+        for (k = 0; k < count; ++k) {
+            if (ids[2 * k] == hi && ids[2 * k + 1] == lo) {
+                break;
+            }
+        }
+        if (k == count) {
+            continue;
+        }
+        for (a = at + 16UL; a + 12UL <= body_length; a += 4UL) {
+            unsigned long c = tg_read_u32_le(body + a);
+            tg_mtproto_tl_reader r;
+
+            if (c == 0x8fd4c4d8UL) {
+                break; /* the next document */
+            }
+            if (c != 0xfd149899UL) {
+                continue;
+            }
+            tg_mtproto_tl_reader_init(&r, body + a + 8UL,
+                                      body_length - a - 8UL);
+            if (tg_read_string_copy(&r, alt + (unsigned long)k * alt_size,
+                                    alt_size) == TG_MTPROTO_TL_OK) {
+                ++found;
+            }
+            break;
+        }
+    }
+    return found;
 }
 
 /* --- 0.9 step 5: invite links and join requests ----------------------- */
@@ -26859,25 +27527,6 @@ static int tg_members_self_test(void)
    filled in, and read through the same parsers: both forms must give the
    same answers. */
 
-/* recentStory#711d692d flags:# live:flags.0?true max_id:flags.1?int, the
-   stories_max_id of a layer-236 user or channel. No reader steps over it
-   yet (they all stop at lang_code, or at a channel's rights): the fixture
-   walk below uses it, and it moves out beside the readers that will. */
-static tg_mtproto_tl_status tg_skip_recent_story(tg_mtproto_tl_reader *reader)
-{
-    unsigned long constructor;
-    unsigned long flags;
-    unsigned long max_id;
-
-    if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK ||
-        constructor != TG_RECENT_STORY_CONSTRUCTOR ||
-        tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
-        ((flags & 2UL) != 0UL &&
-         tg_mtproto_tl_read_u32(reader, &max_id) != TG_MTPROTO_TL_OK)) {
-        return TG_MTPROTO_TL_INVALID_DATA;
-    }
-    return TG_MTPROTO_TL_OK;
-}
 
 #define W32(v) ok = ok && tg_mtproto_tl_write_u32(w, (v)) == TG_MTPROTO_TL_OK
 #define W64(h, l) ok = ok && tg_mtproto_tl_write_u64(w, (h), (l)) == TG_MTPROTO_TL_OK
@@ -29257,6 +29906,177 @@ static int tg_layer236_request_gui_self_test(void)
 }
 #endif /* !TG_NO_GUI */
 
+/* 1.0 step 6: a group's look read from its chat and full chat, the
+   colours and statuses offered, and the requests that change it. */
+static int tg_look_self_test(void)
+{
+    static unsigned char buf[1024];
+    static tg_mtproto_chat_settings cs;
+    static tg_mtproto_look_color col[4];
+    static char alt[2][16];
+    unsigned long ids[8];
+    unsigned long wp[4];
+    tg_mtproto_tl_writer wr;
+    tg_mtproto_tl_writer *w = &wr;
+    unsigned long len;
+    int ok = 1;
+    int n;
+
+#define LW32(v) ok = ok && tg_mtproto_tl_write_u32(w, (v)) == TG_MTPROTO_TL_OK
+#define LW64(h, l) ok = ok && tg_mtproto_tl_write_u64(w, (h), (l)) == TG_MTPROTO_TL_OK
+#define LWSTR(x) ok = ok && tg_write_string(w, (x)) == TG_MTPROTO_TL_OK
+    tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+    LW32(TG_CHANNEL_CONSTRUCTOR_236);
+    LW32((1UL << 13) | (1UL << 6) | (1UL << 17) | (1UL << 18));
+    LW32(1UL | (1UL << 7) | (1UL << 8) | (1UL << 9) | (1UL << 10));
+    LW64(0UL, 0x777UL); LW64(1UL, 2UL);
+    LWSTR("Retro"); LWSTR("retro");
+    LW32(TG_CHAT_PHOTO_EMPTY_CONSTRUCTOR); LW32(1700000000UL);
+    LW32(0x9f120418UL); LW32(0x80UL); LW32(0UL); /* default rights */
+    LW32(42UL);                                  /* participants */
+    LW32(TG_VECTOR_CONSTRUCTOR); LW32(1UL);
+    LW32(0xb4073647UL); LW32(3UL); LWSTR("retro");
+    LW32(0xb54b5acfUL); LW32(3UL); LW32(5UL); LW64(7UL, 8UL);
+    LW32(0xb54b5acfUL); LW32(1UL); LW32(9UL);
+    LW32(0xe7ff068aUL); LW32(0UL); LW64(0xaUL, 0xbUL);
+    LW32(3UL);                                   /* level */
+    /* the full chat's emoji pack and wallpaper */
+    LW32(0x2dd14edcUL); LW32(1UL << 7); LW64(0UL, 1UL); LW64(0UL, 2UL);
+    LWSTR("Retro emoji"); LWSTR("RetroEmoji"); LW32(12UL); LW32(0UL);
+    LW32(0xe0804116UL); LW64(0UL, 3UL); LW32(4UL);
+    LW32(0x372efcd0UL); LW32(1UL); LW32(0x123456UL);
+    len = w->length;
+    ok = ok && tg_mtproto_parse_chat_settings(buf, len, 0UL, 0x777UL, &cs) &&
+         cs.chat_known && cs.default_known && cs.look.known &&
+         cs.look.level == 3UL && cs.look.color_set && cs.look.color == 5UL &&
+         cs.look.color_emoji && cs.look.color_emoji_hi == 7UL &&
+         cs.look.color_emoji_lo == 8UL && cs.look.profile_set &&
+         cs.look.profile == 9UL && cs.look.status_set &&
+         cs.look.status_hi == 0xaUL && cs.look.status_lo == 0xbUL &&
+         strcmp(cs.look.emoji_pack, "RetroEmoji") == 0 &&
+         cs.look.sticker_pack[0] == '\0' && cs.look.wallpaper == 1 &&
+         cs.look.wallpaper_rgb == 0x123456UL;
+    /* cut inside the profile colour: the look is not known */
+    ok = ok && tg_mtproto_parse_chat_settings(buf, 132UL, 0UL, 0x777UL,
+                                              &cs) &&
+         cs.chat_known && !cs.look.known;
+
+    /* help.peerColors: one offered, one hidden, one of two colours */
+    tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+    LW32(0x00f8ed08UL); LW32(77UL);
+    LW32(TG_VECTOR_CONSTRUCTOR); LW32(3UL);
+    LW32(0xadec6ebeUL); LW32(2UL | 8UL); LW32(0UL);
+    LW32(0x26219a58UL); LW32(TG_VECTOR_CONSTRUCTOR); LW32(1UL);
+    LW32(0xff0000UL); LW32(1UL);
+    LW32(0xadec6ebeUL); LW32(1UL); LW32(1UL);
+    LW32(0xadec6ebeUL); LW32(2UL | 4UL | 16UL); LW32(7UL);
+    LW32(0x26219a58UL); LW32(TG_VECTOR_CONSTRUCTOR); LW32(2UL);
+    LW32(0x00ff00UL); LW32(0x0000ffUL);
+    LW32(0x26219a58UL); LW32(TG_VECTOR_CONSTRUCTOR); LW32(1UL); LW32(1UL);
+    LW32(4UL);
+    n = tg_mtproto_parse_look_colors(buf, w->length, col, 4);
+    ok = ok && n == 2 && col[0].id == 0UL && col[0].rgb_count == 1 &&
+         col[0].rgb[0] == 0xff0000UL && col[0].channel_level == 1UL &&
+         col[1].id == 7UL && col[1].rgb_count == 2 &&
+         col[1].rgb[1] == 0x0000ffUL && col[1].group_level == 4UL;
+    /* the same without its constructor */
+    n = tg_mtproto_parse_look_colors(buf + 4, w->length - 4UL, col, 4);
+    ok = ok && n == 2 && col[1].id == 7UL;
+    ok = ok && tg_mtproto_parse_look_colors(buf, 20UL, col, 4) == -1;
+
+    /* account.emojiStatuses: empty, plain, collectible */
+    tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+    LW32(0x90c467d1UL); LW64(0UL, 1UL);
+    LW32(TG_VECTOR_CONSTRUCTOR); LW32(3UL);
+    LW32(0x2de11aaeUL);
+    LW32(0xe7ff068aUL); LW32(1UL); LW64(0UL, 5UL); LW32(99UL);
+    LW32(0x7184603bUL); LW32(0UL); LW64(0UL, 1UL); LW64(0UL, 6UL);
+    LWSTR("Gift"); LWSTR("gift-1"); LW64(0UL, 2UL);
+    LW32(1UL); LW32(2UL); LW32(3UL); LW32(4UL);
+    n = tg_mtproto_parse_emoji_statuses(buf, w->length, ids, 4);
+    ok = ok && n == 2 && ids[1] == 5UL && ids[3] == 6UL;
+
+    /* their alt texts: the first has its custom emoji attribute */
+    tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+    LW32(TG_VECTOR_CONSTRUCTOR); LW32(2UL);
+    LW32(0x8fd4c4d8UL); LW32(0UL); LW64(0UL, 5UL); LW64(0UL, 9UL);
+    LWSTR(""); LW32(0UL); LWSTR("image/webp"); LW64(0UL, 100UL);
+    LW32(1UL); LW32(TG_VECTOR_CONSTRUCTOR); LW32(1UL);
+    LW32(0xfd149899UL); LW32(0UL); LWSTR("\xf0\x9f\x94\xa5");
+    LW32(0xffb62b95UL);
+    LW32(0x8fd4c4d8UL); LW32(0UL); LW64(0UL, 6UL); LW64(0UL, 9UL);
+    LWSTR(""); LW32(0UL); LWSTR("image/webp"); LW64(0UL, 100UL);
+    LW32(1UL); LW32(TG_VECTOR_CONSTRUCTOR); LW32(0UL);
+    ok = ok && tg_mtproto_parse_custom_emoji_alts(buf, w->length, ids, 2,
+                                                  alt[0], sizeof(alt[0])) ==
+                   1 &&
+         strcmp(alt[0], "\xf0\x9f\x94\xa5") == 0 && alt[1][0] == '\0';
+
+    /* uploadWallPaper's answer, with and without its constructor */
+    tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+    LW32(0xa437c3edUL); LW64(0UL, 9UL); LW32(0UL); LW64(1UL, 2UL);
+    ok = ok && tg_mtproto_parse_uploaded_wallpaper(buf, w->length, wp) &&
+         wp[1] == 9UL && wp[2] == 1UL && wp[3] == 2UL;
+    ok = ok && tg_mtproto_parse_uploaded_wallpaper(buf + 4, w->length - 4UL,
+                                                   wp) &&
+         wp[1] == 9UL && wp[3] == 2UL;
+
+    /* the requests, by their sizes and first words */
+#define LBUILT(call, size, ctor) \
+    tg_mtproto_tl_writer_init(w, buf, sizeof(buf)); \
+    ok = ok && (call) == TG_MTPROTO_TL_OK && w->length == (size) && \
+         tg_read_u32_le(buf) == (ctor)
+    LBUILT(tg_mtproto_build_channel_color(w, 0UL, 1UL, 2UL, 3UL, 0, 1, 3UL,
+                                          1, 1UL, 2UL),
+           40UL, 0xd8aa3671UL);
+    ok = ok && tg_read_u32_le(buf + 4) == 5UL;
+    LBUILT(tg_mtproto_build_channel_color(w, 0UL, 1UL, 2UL, 3UL, 1, 0, 0UL,
+                                          0, 0UL, 0UL),
+           28UL, 0xd8aa3671UL);
+    ok = ok && tg_read_u32_le(buf + 4) == 2UL;
+    LBUILT(tg_mtproto_build_channel_status(w, 0UL, 1UL, 2UL, 3UL, 1, 0UL,
+                                           5UL),
+           40UL, 0xf0d3e6a8UL);
+    LBUILT(tg_mtproto_build_channel_status(w, 0UL, 1UL, 2UL, 3UL, 0, 0UL,
+                                           0UL),
+           28UL, 0xf0d3e6a8UL);
+    ok = ok && tg_read_u32_le(buf + 24) == 0x2de11aaeUL;
+    LBUILT(tg_mtproto_build_chat_wallpaper(w, TG_PEER_CHANNEL_CONSTRUCTOR,
+                                           0UL, 1UL, 2UL, 3UL, 1, 0x123456UL,
+                                           0),
+           52UL, 0x8ffacae1UL);
+    ok = ok && tg_read_u32_le(buf + 48) == 0x123456UL;
+    wp[0] = 0UL; wp[1] = 9UL; wp[2] = 1UL; wp[3] = 2UL;
+    LBUILT(tg_mtproto_build_chat_wallpaper(w, TG_PEER_CHANNEL_CONSTRUCTOR,
+                                           0UL, 1UL, 2UL, 3UL, 2, 0UL, wp),
+           48UL, 0x8ffacae1UL);
+    LBUILT(tg_mtproto_build_chat_wallpaper(w, TG_PEER_CHANNEL_CONSTRUCTOR,
+                                           0UL, 1UL, 2UL, 3UL, 0, 0UL, 0),
+           28UL, 0x8ffacae1UL);
+    LBUILT(tg_mtproto_build_upload_wallpaper(w, 0UL, 1UL, 2UL, "a.jpg",
+                                             "image/jpeg"),
+           56UL, 0xe39a8f03UL);
+    LBUILT(tg_mtproto_build_channel_pack(w, 0UL, 1UL, 2UL, 3UL, 1, "abc", 0),
+           32UL, 0x3cd930b7UL);
+    LBUILT(tg_mtproto_build_channel_pack(w, 0UL, 1UL, 2UL, 3UL, 0, "", wp),
+           44UL, 0xea8ca4f9UL);
+    LBUILT(tg_mtproto_build_channel_pack(w, 0UL, 1UL, 2UL, 3UL, 0, 0, 0),
+           28UL, 0xea8ca4f9UL);
+    LBUILT(tg_mtproto_build_look_list(w, 0), 8UL, 0xda80f42fUL);
+    LBUILT(tg_mtproto_build_look_list(w, 2), 12UL, 0x7727a7d5UL);
+    LBUILT(tg_mtproto_build_look_list(w, 3), 12UL, 0xfbfca18fUL);
+    LBUILT(tg_mtproto_build_custom_emoji_docs(w, ids, 2), 28UL,
+           0xd9ab0f54UL);
+    ok = ok && tg_mtproto_build_upload_wallpaper(w, 0UL, 1UL, 0UL, "a.jpg",
+                                                 "image/jpeg") !=
+                   TG_MTPROTO_TL_OK;
+#undef LBUILT
+#undef LW32
+#undef LW64
+#undef LWSTR
+    return ok ? 0 : -1;
+}
+
 /* 1.0 step 5: communities. A getJoinedCommunities answer (a community,
    a min copy of it after, a left one, a group), then a getFullChannel one:
    a chat this account is in, one it is not in and may read, a hidden one
@@ -29740,6 +30560,7 @@ int tg_mtproto_login_self_test(void)
         tg_layer236_request_self_test() != 0
 #if !defined(TG_NO_GUI)
         || tg_community_self_test() != 0
+        || tg_look_self_test() != 0
 #endif
         ) {
         return 2;

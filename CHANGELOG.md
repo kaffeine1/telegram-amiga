@@ -48,6 +48,18 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   starts with that chat, its maker as owner, ready for the admins'
   items above. Tried live: made around a test group, read back from
   Telegram, then deleted.
+- A supergroup's or channel's look, for its admins: Look... in Edit
+  group / Edit channel shows its boost level, name colour (channels),
+  profile colour, emoji status, wallpaper, emoji pack and sticker pack
+  (groups), and changes each. The colours are the ones Telegram offers,
+  named by their hue and marked with the boost level they want; the
+  name and profile colours take a pattern of emoji; statuses are named
+  after their emoji; the wallpaper is a soft colour or a picture from
+  a file; the packs come from the account's own or by name or t.me
+  link. Telegram's "more boosts needed" and "too few members" show as
+  such on the status line. Tried live: every request reaches Telegram
+  (a test group at level 0 is refused for boosts, as Telegram does),
+  and real channels' colours, levels and packs read back right.
 - An account made from the client. When the code was right and no
   account stands behind the number, Telegram sends its terms of
   service with the answer: the window shows them in a requester

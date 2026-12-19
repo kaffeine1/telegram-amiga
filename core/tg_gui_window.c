@@ -17656,6 +17656,543 @@ static void tg_gui_window_chat_settings(tg_gui_state *state,
     }
 }
 
+/* --- 1.0 step 6: a supergroup's or channel's look ------------------------ */
+
+#define TG_GUI_LOOK_LABELS 72
+#define TG_GUI_LOOK_LABEL_MAX 48
+
+/* One of many choices, sixteen to a page: the last switch of a full page
+   turns it. The choice's number, -1 when cancelled. */
+static int tg_gui_window_choice_long(tg_gui_amiga_ctx *ctx, const char *title,
+                                     const char *info,
+                                     const char *const *labels, int count,
+                                     int current)
+{
+    static const char *page[16];
+    int start = 0;
+    int shown;
+    int more;
+    int k;
+
+    for (;;) {
+        more = count - start > 16;
+        shown = more ? 15 : count - start;
+        for (k = 0; k < shown; ++k) {
+            page[k] = labels[start + k];
+        }
+        if (more) {
+            page[15] = TG_STR(MSG_W_MORE_CHOICES);
+        }
+        k = tg_gui_window_choice_dialog(
+            ctx, title, info, page, more ? 16 : shown,
+            current >= start && current < start + shown ? current - start
+                                                        : -1);
+        if (k < 0) {
+            return -1;
+        }
+        if (more && k == 15) {
+            start += 15;
+            continue;
+        }
+        return start + k;
+    }
+}
+
+/* A colour's name, by its hue. */
+static const char *tg_gui_look_hue(unsigned long rgb)
+{
+    long r = (long)((rgb >> 16) & 255UL);
+    long g = (long)((rgb >> 8) & 255UL);
+    long b = (long)(rgb & 255UL);
+    long mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    long mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    long h;
+
+    if (mx - mn < 40L) {
+        return TG_STR(MSG_W_COL_GREY);
+    }
+    if (mx == r) {
+        h = 60L * (g - b) / (mx - mn);
+        if (h < 0L) {
+            h += 360L;
+        }
+    } else if (mx == g) {
+        h = 120L + 60L * (b - r) / (mx - mn);
+    } else {
+        h = 240L + 60L * (r - g) / (mx - mn);
+    }
+    return h < 15L    ? TG_STR(MSG_W_COL_RED)
+           : h < 42L  ? TG_STR(MSG_W_COL_ORANGE)
+           : h < 70L  ? TG_STR(MSG_W_COL_YELLOW)
+           : h < 165L ? TG_STR(MSG_W_COL_GREEN)
+           : h < 200L ? TG_STR(MSG_W_COL_CYAN)
+           : h < 255L ? TG_STR(MSG_W_COL_BLUE)
+           : h < 290L ? TG_STR(MSG_W_COL_VIOLET)
+           : h < 345L ? TG_STR(MSG_W_COL_PINK)
+                      : TG_STR(MSG_W_COL_RED);
+}
+
+/* A colour of the list as the choices name it: the seven of old by their
+   number, the others by their first colour and how many they have; with
+   the boost level it wants when annotate and this chat's is lower. */
+static void tg_gui_look_color_label(char *out, unsigned long size,
+                                    const struct tg_mtproto_look_color *c,
+                                    int channel, unsigned long level,
+                                    int annotate)
+{
+    const char *base[7];
+    char name[TG_GUI_LOOK_LABEL_MAX];
+    unsigned long need = channel ? c->channel_level : c->group_level;
+
+    /* Telegram's seven of old, in its order (TG_STR wants the name) */
+    base[0] = TG_STR(MSG_W_COL_RED);
+    base[1] = TG_STR(MSG_W_COL_ORANGE);
+    base[2] = TG_STR(MSG_W_COL_VIOLET);
+    base[3] = TG_STR(MSG_W_COL_GREEN);
+    base[4] = TG_STR(MSG_W_COL_CYAN);
+    base[5] = TG_STR(MSG_W_COL_BLUE);
+    base[6] = TG_STR(MSG_W_COL_PINK);
+    if (c->rgb_count == 0 && c->id < 7UL) {
+        tg_gui_window_copy(name, sizeof(name), base[c->id]);
+    } else if (c->rgb_count >= 3) {
+        tg_locale_format(name, sizeof(name), TG_STR(MSG_W_COL_S_THREE),
+                         tg_gui_look_hue(c->rgb[0]));
+    } else if (c->rgb_count == 2) {
+        tg_locale_format(name, sizeof(name), TG_STR(MSG_W_COL_S_TWO),
+                         tg_gui_look_hue(c->rgb[0]));
+    } else {
+        tg_gui_window_copy(name, sizeof(name),
+                           c->rgb_count == 1 ? tg_gui_look_hue(c->rgb[0])
+                                             : TG_STR(MSG_W_V_NOT_KNOWN));
+    }
+    if (annotate && need > level) {
+        tg_locale_format(out, size, TG_STR(MSG_W_S_LEVEL_LU), name, need);
+    } else {
+        tg_gui_window_copy(out, size, name);
+    }
+}
+
+/* A colour now set, by its id: as the list names it. */
+static void tg_gui_look_color_now(char *out, unsigned long size, int profile,
+                                  int set, unsigned long id)
+{
+    int n = tg_gui_session_look_colors(profile, 0);
+    int k;
+
+    if (!set) {
+        tg_gui_window_copy(out, size, TG_STR(MSG_W_V_DEFAULT));
+        return;
+    }
+    for (k = 0; k < n; ++k) {
+        const struct tg_mtproto_look_color *c =
+            tg_gui_session_look_color(profile, k);
+
+        if (c->id == id) {
+            tg_gui_look_color_label(out, size, c, 1, 0UL, 0);
+            return;
+        }
+    }
+    tg_gui_window_copy(out, size,
+                       id == TG_MTPROTO_COLOR_GIFT ? TG_STR(MSG_W_V_A_GIFT)
+                                                   : TG_STR(MSG_W_V_NOT_KNOWN));
+}
+
+/* The k-th status emoji as the choices name it: "3. wave", or "emoji 3". */
+static void tg_gui_look_emoji_label(char *out, unsigned long size, int k)
+{
+    char name[24];
+
+    tg_gui_session_look_emoji_name(k, name, sizeof(name));
+    if (name[0] != '\0') {
+        sprintf(out, "%d. %.30s", k + 1, name);
+    } else {
+        tg_locale_format(out, size, TG_STR(MSG_W_V_EMOJI_LU),
+                         (unsigned long)(k + 1));
+    }
+}
+
+/* The plain colours a wallpaper may be: soft ones, as Telegram's are. */
+static const unsigned long tg_gui_look_walls[9] = {
+    0xf4c7c3UL, 0xf9dcb4UL, 0xf6efb0UL, 0xc9e8bfUL, 0xbfe6ecUL,
+    0xbfd6f2UL, 0xd2bdf2UL, 0xf2c6dcUL, 0xd6dadfUL
+};
+
+/* What a refused change of the look means on the status line. */
+static void tg_gui_look_refusal(char *said, unsigned long size, int rc,
+                                const char *why)
+{
+    if (rc == -2 && (strcmp(why, "BOOSTS_REQUIRED") == 0 ||
+                     strncmp(why, "BOOST", 5) == 0)) {
+        tg_gui_window_copy(said, size, TG_STR(MSG_ST_BOOSTS_REQUIRED));
+    } else if (rc == -2 && strcmp(why, "PARTICIPANTS_TOO_FEW") == 0) {
+        tg_gui_window_copy(said, size, TG_STR(MSG_ST_TOO_FEW_FOR_STICKERS));
+    } else if (rc == -2 && strcmp(why, "STICKERSET_INVALID") == 0) {
+        tg_gui_window_copy(said, size, TG_STR(MSG_ST_NO_SUCH_PACK));
+    } else {
+        tg_gui_chat_edit_refusal(said, size, rc, why);
+    }
+}
+
+/* Look... of Edit group / Edit channel: its colours, emoji status,
+   wallpaper and packs as Telegram has them, in a requester with a button
+   for each; each one offers the choices, sends the one taken, and the
+   requester comes back with what Telegram says now, until Done. A channel:
+   name colour, profile colour, status, wallpaper, emoji pack; a
+   supergroup: profile colour, status, wallpaper, emoji pack, sticker pack
+   (a group's name keeps the members' colours). Most of it wants boosts:
+   Telegram says so, and the status line passes it on. */
+static void tg_gui_window_chat_look(tg_gui_state *state,
+                                    tg_gui_amiga_ctx *ctx,
+                                    unsigned long index, const char *who,
+                                    tg_gui_backend *backend)
+{
+    static char body[900];
+    static char line[160];
+    static char val[96];
+    static char text[64];
+    static char path[TG_NOTIFY_SOUND_MAX];
+    static char store[TG_GUI_LOOK_LABELS][TG_GUI_LOOK_LABEL_MAX];
+    static const char *labels[TG_GUI_LOOK_LABELS];
+    static unsigned long ids[TG_GUI_LOOK_LABELS];
+    const struct tg_mtproto_chat_settings *s;
+    const struct tg_mtproto_chat_look *lk;
+    char utf8[TG_GUI_LOOK_LABEL_MAX * 2];
+    char why[48];
+    char said[sizeof(((tg_gui_state *)0)->status)];
+    struct EasyStruct es;
+    int channel;
+    int reread = 1;
+    int act;
+    int rc;
+    int k;
+    int n;
+    int ne;
+    long a;
+    long b;
+    LONG r;
+
+    said[0] = '\0';
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    for (k = 0; k < TG_GUI_LOOK_LABELS; ++k) {
+        labels[k] = store[k];
+    }
+    /* what Telegram offers, once a session */
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_READING_WHAT_TELEGRAM_OFFERS));
+    tg_gui_window_paint(state, backend);
+    (void)tg_gui_session_look_colors(0, stdout);
+    (void)tg_gui_session_look_colors(1, stdout);
+    ne = tg_gui_session_look_emoji(stdout);
+    if (ne < 0) {
+        ne = 0;
+    }
+    for (;;) {
+        if (reread) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_READING_THE_SETTINGS));
+            tg_gui_window_paint(state, backend);
+            if (tg_gui_session_chat_settings_read(index, stdout) != 0) {
+                tg_gui_window_copy(state->status, sizeof(state->status),
+                                   TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+                tg_gui_window_paint(state, backend);
+                return;
+            }
+            reread = 0;
+        }
+        tg_gui_window_copy(state->status, sizeof(state->status), said);
+        tg_gui_window_paint(state, backend);
+        s = tg_gui_session_chat_settings_now();
+        lk = tg_gui_session_chat_look();
+        if (!s->channel) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_A_BASIC_GROUP_HAS_NO_LOOK));
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        channel = s->broadcast;
+        tg_locale_format(body, sizeof(body), TG_STR(MSG_W_LOOK_OF_S_LU), who,
+                         lk->level);
+        if (channel) {
+            tg_gui_look_color_now(val, sizeof(val), 0, lk->color_set,
+                                  lk->color);
+            if (lk->color_set && lk->color_emoji) {
+                tg_locale_format(line, sizeof(line),
+                                 TG_STR(MSG_W_V_S_WITH_PATTERN), val);
+                tg_gui_window_copy(val, sizeof(val), line);
+            }
+            tg_locale_format(line, sizeof(line),
+                             TG_STR(MSG_W_LOOK_NAME_COLOR_S), val);
+            tg_gui_settings_line(body, sizeof(body), line);
+        }
+        tg_gui_look_color_now(val, sizeof(val), 1, lk->profile_set,
+                              lk->profile);
+        tg_locale_format(line, sizeof(line),
+                         TG_STR(MSG_W_LOOK_PROFILE_COLOR_S), val);
+        tg_gui_settings_line(body, sizeof(body), line);
+        if (!lk->status_set) {
+            tg_gui_window_copy(val, sizeof(val), TG_STR(MSG_W_V_NONE));
+        } else if ((k = tg_gui_session_look_emoji_find(lk->status_hi,
+                                                       lk->status_lo)) >= 0) {
+            tg_gui_look_emoji_label(val, sizeof(val), k);
+        } else {
+            tg_gui_window_copy(val, sizeof(val), TG_STR(MSG_W_V_AN_EMOJI));
+        }
+        tg_locale_format(line, sizeof(line), TG_STR(MSG_W_LOOK_STATUS_S),
+                         val);
+        tg_gui_settings_line(body, sizeof(body), line);
+        tg_gui_window_copy(val, sizeof(val),
+                           lk->wallpaper == 2   ? TG_STR(MSG_W_V_A_PICTURE)
+                           : lk->wallpaper == 1 ? tg_gui_look_hue(
+                                                      lk->wallpaper_rgb)
+                                                : TG_STR(MSG_W_V_NONE));
+        tg_locale_format(line, sizeof(line), TG_STR(MSG_W_LOOK_WALLPAPER_S),
+                         val);
+        tg_gui_settings_line(body, sizeof(body), line);
+        tg_locale_format(line, sizeof(line), TG_STR(MSG_W_LOOK_EMOJI_PACK_S),
+                         lk->emoji_pack[0] != '\0' ? lk->emoji_pack
+                                                   : TG_STR(MSG_W_V_NONE));
+        tg_gui_settings_line(body, sizeof(body), line);
+        if (!channel) {
+            tg_locale_format(line, sizeof(line),
+                             TG_STR(MSG_W_LOOK_STICKER_PACK_S),
+                             lk->sticker_pack[0] != '\0'
+                                 ? lk->sticker_pack
+                                 : TG_STR(MSG_W_V_NONE));
+            tg_gui_settings_line(body, sizeof(body), line);
+        }
+        es.es_Title = (APTR)TG_STR(MSG_RQ_LOOK);
+        es.es_TextFormat = (APTR)body;
+        es.es_GadgetFormat = (APTR)(channel ? TG_STR(MSG_RQ_LOOK_CHANNEL)
+                                            : TG_STR(MSG_RQ_LOOK_GROUP));
+        r = tg_gui_amiga_easyreq_args(ctx->window, &es);
+        tg_gui_window_paint(state, backend);
+        /* 1 name colour, 2 profile colour, 3 status, 4 wallpaper,
+           5 emoji pack, 6 sticker pack; 0 done */
+        if (channel) {
+            act = r >= 1L && r <= 5L ? (int)r : 0;
+        } else {
+            act = r >= 1L && r <= 5L ? (int)r + 1 : 0;
+        }
+        if (act == 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status), said);
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        said[0] = '\0';
+        rc = 99; /* nothing sent */
+        a = -1L;
+        b = -1L;
+        if (act == 1 || act == 2) {
+            int profile = act == 2;
+            int nc = tg_gui_session_look_colors(profile, stdout);
+
+            if (nc < 0) {
+                tg_gui_window_copy(said, sizeof(said),
+                                   TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+                continue;
+            }
+            tg_gui_window_copy(store[0], TG_GUI_LOOK_LABEL_MAX,
+                               TG_STR(MSG_W_V_DEFAULT));
+            n = 1;
+            for (k = 0; k < nc && n < TG_GUI_LOOK_LABELS; ++k) {
+                const struct tg_mtproto_look_color *c =
+                    tg_gui_session_look_color(profile, k);
+
+                tg_gui_look_color_label(store[n], TG_GUI_LOOK_LABEL_MAX, c,
+                                        channel, lk->level, 1);
+                ids[n] = c->id;
+                ++n;
+            }
+            k = tg_gui_window_choice_long(
+                ctx, TG_STR(MSG_RQ_LOOK),
+                profile ? TG_STR(MSG_W_LOOK_PROFILE_INFO)
+                        : TG_STR(MSG_W_LOOK_COLOR_INFO),
+                labels, n, -1);
+            if (k < 0) {
+                continue;
+            }
+            a = k == 0 ? -1L : (long)ids[k];
+            b = -1L;
+            if (a >= 0L && ne > 0) {
+                /* the pattern: none, the one it has, or a status emoji */
+                int keep = !profile && lk->color_emoji;
+
+                tg_gui_window_copy(store[0], TG_GUI_LOOK_LABEL_MAX,
+                                   TG_STR(MSG_W_V_NONE));
+                n = 1;
+                if (keep) {
+                    tg_gui_window_copy(store[1], TG_GUI_LOOK_LABEL_MAX,
+                                       TG_STR(MSG_W_KEEP_PATTERN));
+                    n = 2;
+                }
+                for (k = 0; k < ne && n < TG_GUI_LOOK_LABELS; ++k) {
+                    tg_gui_look_emoji_label(store[n], TG_GUI_LOOK_LABEL_MAX,
+                                            k);
+                    ++n;
+                }
+                k = tg_gui_window_choice_long(
+                    ctx, TG_STR(MSG_RQ_LOOK), TG_STR(MSG_W_LOOK_PATTERN_INFO),
+                    labels, n, keep ? 1 : 0);
+                if (k < 0) {
+                    continue;
+                }
+                b = k == 0 ? -1L : keep && k == 1 ? -2L
+                                                  : (long)(k - (keep ? 2 : 1));
+            }
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_CHANGING_THE_LOOK));
+            tg_gui_window_paint(state, backend);
+            rc = tg_gui_session_chat_look_set(
+                index,
+                profile ? TG_GUI_LOOK_PROFILE_COLOR : TG_GUI_LOOK_NAME_COLOR,
+                a, b, 0, why, sizeof(why), stdout);
+        } else if (act == 3) {
+            tg_gui_window_copy(store[0], TG_GUI_LOOK_LABEL_MAX,
+                               TG_STR(MSG_W_V_NONE));
+            n = 1;
+            for (k = 0; k < ne && n < TG_GUI_LOOK_LABELS; ++k) {
+                tg_gui_look_emoji_label(store[n], TG_GUI_LOOK_LABEL_MAX, k);
+                ++n;
+            }
+            k = tg_gui_window_choice_long(ctx, TG_STR(MSG_RQ_LOOK),
+                                          TG_STR(MSG_W_LOOK_STATUS_INFO),
+                                          labels, n, -1);
+            if (k < 0) {
+                continue;
+            }
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_CHANGING_THE_LOOK));
+            tg_gui_window_paint(state, backend);
+            rc = tg_gui_session_chat_look_set(index, TG_GUI_LOOK_STATUS,
+                                              (long)k - 1L, 0L, 0, why,
+                                              sizeof(why), stdout);
+        } else if (act == 4) {
+            /* the names of tg_gui_look_walls, by their hues */
+            tg_gui_window_copy(store[0], TG_GUI_LOOK_LABEL_MAX,
+                               TG_STR(MSG_W_V_NONE));
+            for (k = 0; k < 9; ++k) {
+                tg_gui_window_copy(store[k + 1], TG_GUI_LOOK_LABEL_MAX,
+                                   tg_gui_look_hue(tg_gui_look_walls[k]));
+            }
+            tg_gui_window_copy(store[10], TG_GUI_LOOK_LABEL_MAX,
+                               TG_STR(MSG_W_A_PICTURE_CHOICE));
+            k = tg_gui_window_choice_long(ctx, TG_STR(MSG_RQ_LOOK),
+                                          TG_STR(MSG_W_LOOK_WALL_INFO),
+                                          labels, 11, -1);
+            if (k < 0) {
+                continue;
+            }
+            if (k == 10) {
+                tg_locale_format(line, sizeof(line),
+                                 TG_STR(MSG_W_A_WALLPAPER_FOR_S), who);
+                if (!tg_gui_window_pick_file(state, ctx->window, line, path,
+                                             sizeof(path))) {
+                    continue;
+                }
+                tg_gui_window_copy(state->status, sizeof(state->status),
+                                   TG_STR(MSG_ST_SENDING_THE_PICTURE));
+                tg_gui_window_paint(state, backend);
+                rc = tg_gui_session_chat_wallpaper_picture(index, path,
+                                                           stdout);
+                if (rc == 2) {
+                    tg_gui_window_copy(said, sizeof(said),
+                                       TG_STR(MSG_ST_PICTURE_TOO_BIG));
+                } else if (rc == 3) {
+                    tg_gui_window_copy(said, sizeof(said),
+                                       TG_STR(MSG_ST_COULD_NOT_READ_THAT_FILE));
+                } else if (rc == 7) {
+                    tg_locale_format(said, sizeof(said),
+                                     TG_STR(MSG_ST_NOT_A_PICTURE_S),
+                                     tg_gui_session_last_transfer_error());
+                } else if (rc != 0) {
+                    const char *e = tg_gui_session_last_transfer_error();
+
+                    tg_gui_window_copy(why, sizeof(why), e != 0 ? e : "");
+                    tg_gui_look_refusal(said, sizeof(said),
+                                        why[0] != '\0' ? -2 : -1, why);
+                } else {
+                    tg_gui_window_copy(said, sizeof(said),
+                                       TG_STR(MSG_ST_LOOK_CHANGED));
+                }
+                reread = 1;
+                continue;
+            }
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_CHANGING_THE_LOOK));
+            tg_gui_window_paint(state, backend);
+            rc = tg_gui_session_chat_look_set(
+                index, TG_GUI_LOOK_WALLPAPER,
+                k == 0 ? -1L : (long)tg_gui_look_walls[k - 1], 0L, 0, why,
+                sizeof(why), stdout);
+        } else {
+            int emoji = act == 5;
+            int sets;
+
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_READING_WHAT_TELEGRAM_OFFERS));
+            tg_gui_window_paint(state, backend);
+            sets = emoji ? tg_gui_session_look_emoji_sets(stdout)
+                         : tg_gui_session_sticker_sets(stdout);
+            tg_gui_window_copy(state->status, sizeof(state->status), "");
+            tg_gui_window_paint(state, backend);
+            tg_gui_window_copy(store[0], TG_GUI_LOOK_LABEL_MAX,
+                               TG_STR(MSG_W_V_NONE));
+            tg_gui_window_copy(store[1], TG_GUI_LOOK_LABEL_MAX,
+                               TG_STR(MSG_W_BY_NAME_OR_LINK));
+            n = 2;
+            for (k = 0; k < sets && n < TG_GUI_LOOK_LABELS; ++k) {
+                if (emoji) {
+                    tg_gui_session_look_emoji_set_title(k, utf8,
+                                                        sizeof(utf8));
+                } else {
+                    tg_gui_session_sticker_set_title(k, utf8, sizeof(utf8));
+                }
+                tg_gui_driver_text_from_utf8(val, sizeof(val), utf8);
+                tg_gui_requester_text(store[n], TG_GUI_LOOK_LABEL_MAX, val,
+                                      1);
+                ++n;
+            }
+            k = tg_gui_window_choice_long(
+                ctx, TG_STR(MSG_RQ_LOOK),
+                emoji ? TG_STR(MSG_W_LOOK_EMOJI_INFO)
+                      : TG_STR(MSG_W_LOOK_STICKER_INFO),
+                labels, n, -1);
+            if (k < 0) {
+                continue;
+            }
+            text[0] = '\0';
+            if (k == 1) {
+                tg_gui_window_copy(text, sizeof(text),
+                                   emoji ? lk->emoji_pack : lk->sticker_pack);
+                if (!tg_gui_window_text_dialog(
+                        ctx, ctx->window, TG_STR(MSG_RQ_LOOK),
+                        TG_STR(MSG_W_PACK_NAME_INFO), TG_STR(MSG_W_PACK_FIELD),
+                        TG_STR(MSG_W_SAVE), text, sizeof(text)) ||
+                    text[0] == '\0') {
+                    continue;
+                }
+            }
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_CHANGING_THE_LOOK));
+            tg_gui_window_paint(state, backend);
+            rc = tg_gui_session_chat_look_set(
+                index,
+                emoji ? TG_GUI_LOOK_EMOJI_PACK : TG_GUI_LOOK_STICKER_PACK,
+                k == 0 ? -1L : (long)k - 2L, 0L, k == 1 ? text : 0, why,
+                sizeof(why), stdout);
+        }
+        if (rc == 0) {
+            tg_gui_window_copy(said, sizeof(said),
+                               TG_STR(MSG_ST_LOOK_CHANGED));
+            reread = 1;
+        } else if (rc != 99) {
+            tg_gui_look_refusal(said, sizeof(said), rc, why);
+        }
+    }
+}
+
+
 /* The description as typed: Telegram takes 255 characters. */
 #define TG_GUI_CHAT_ABOUT_MAX 256
 
@@ -19561,7 +20098,7 @@ static void tg_gui_window_chat_edit(tg_gui_state *state,
                                  : TG_STR(MSG_RQ_EDIT_GROUP));
     es.es_TextFormat = (APTR)body;
     tg_locale_format(body, sizeof(body), TG_STR(MSG_W_CHANGE_WHAT_OF_S), who);
-    es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_EDIT_GROUP_BUTTONS);
+    es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_EDIT_GROUP_BUTTONS2);
     /* the menu is closed: the window without it under the requester */
     tg_gui_window_paint(state, backend);
     r = tg_gui_amiga_easyreq_args(ctx->window, &es);
@@ -19572,6 +20109,10 @@ static void tg_gui_window_chat_edit(tg_gui_state *state,
         return;
     }
     if (r == 5L) {
+        tg_gui_window_chat_look(state, ctx, index, who, backend);
+        return;
+    }
+    if (r == 6L) {
         tg_gui_window_invites(state, ctx, index, name, who, backend);
         return;
     }

@@ -1126,6 +1126,43 @@ int tg_gui_session_chat_edit_check(unsigned long peer_index, FILE *stream);
 #define TG_GUI_SET_SIGNATURES 6
 #define TG_GUI_SET_DISCUSSION 7
 int tg_gui_session_chat_settings_read(unsigned long peer_index, FILE *stream);
+/* 1.0 step 6: a supergroup's or channel's look, as the last settings read
+   found it; the colours offered for a name (profile 0) or a profile, read
+   once a session (how many, -1 no answer) and the k-th; the custom emoji a
+   channel may wear as its status, also the patterns behind a name (how
+   many), the k-th's name (Latin-1, "" when it has none to give) and which
+   one an emoji is (-1 none); the account's emoji packs and the k-th's
+   title (UTF-8). chat_look_set changes one piece: a colour (a = its id,
+   -1 the default; b = the pattern, the k-th emoji, -1 none, -2 the one it
+   has), the status (a = the k-th emoji, -1 none), the wallpaper (a = an
+   RGB colour, -1 none), a pack (text = a name or link, else a = the k-th
+   of the account's emoji or sticker packs, -1 none): 0 done, -1 no
+   answer, -2 refused (why). chat_wallpaper_picture: a JPEG or PNG as the
+   wallpaper, blocking, answers as tg_gui_session_chat_photo. */
+#define TG_GUI_LOOK_NAME_COLOR 1
+#define TG_GUI_LOOK_PROFILE_COLOR 2
+#define TG_GUI_LOOK_STATUS 3
+#define TG_GUI_LOOK_WALLPAPER 4
+#define TG_GUI_LOOK_EMOJI_PACK 5
+#define TG_GUI_LOOK_STICKER_PACK 6
+struct tg_mtproto_chat_look;
+struct tg_mtproto_look_color;
+const struct tg_mtproto_chat_look *tg_gui_session_chat_look(void);
+int tg_gui_session_look_colors(int profile, FILE *stream);
+const struct tg_mtproto_look_color *tg_gui_session_look_color(int profile,
+                                                              int k);
+int tg_gui_session_look_emoji(FILE *stream);
+void tg_gui_session_look_emoji_name(int k, char *out, unsigned long size);
+const char *tg_gui_session_look_emoji_alt(int k);
+int tg_gui_session_look_emoji_find(unsigned long id_hi, unsigned long id_lo);
+int tg_gui_session_look_emoji_sets(FILE *stream);
+void tg_gui_session_look_emoji_set_title(int k, char *out,
+                                         unsigned long size);
+int tg_gui_session_chat_look_set(unsigned long peer_index, int what, long a,
+                                 long b, const char *text, char *why,
+                                 unsigned long why_size, FILE *stream);
+int tg_gui_session_chat_wallpaper_picture(unsigned long peer_index,
+                                          const char *path, FILE *stream);
 struct tg_mtproto_chat_settings;
 const struct tg_mtproto_chat_settings *tg_gui_session_chat_settings_now(void);
 const char *tg_gui_session_chat_linked_title(void);

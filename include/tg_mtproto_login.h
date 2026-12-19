@@ -1326,6 +1326,40 @@ int tg_mtproto_parse_chat_photo_before(const unsigned char *body,
    answer says of them: from the full chat (slow mode, auto-delete, the
    discussion group, the reactions) and from the chat itself (its public
    username, the members' default rights, signatures). */
+/* 1.0 step 6: a supergroup's or channel's look, as far as Amigram reads
+   it: from the chat its colours, emoji status and boost level, from the
+   full chat its packs and wallpaper. */
+#define TG_MTPROTO_COLOR_GIFT 0xffffffffUL /* a collectible's colours */
+#define TG_MTPROTO_PACK_NAME_MAX 48
+typedef struct tg_mtproto_chat_look {
+    int known;          /* the chat read as far as its level */
+    unsigned long level;
+    int color_set;      /* the name's colour, else the default */
+    unsigned long color;
+    int color_emoji;    /* a pattern of custom emoji behind it */
+    unsigned long color_emoji_hi, color_emoji_lo;
+    int profile_set;
+    unsigned long profile;
+    int status_set;     /* an emoji status: its custom emoji */
+    unsigned long status_hi, status_lo;
+    int can_set_stickers;
+    int wallpaper;      /* 0 none, 1 a plain colour, 2 a picture */
+    unsigned long wallpaper_rgb;
+    char emoji_pack[TG_MTPROTO_PACK_NAME_MAX];   /* short names, "" none */
+    char sticker_pack[TG_MTPROTO_PACK_NAME_MAX];
+} tg_mtproto_chat_look;
+
+/* One colour of help.getPeerColors / getPeerProfileColors: its id, up to
+   three RGB values (the light theme's), and the boost level a channel
+   and a group need for it. */
+typedef struct tg_mtproto_look_color {
+    unsigned long id;
+    unsigned long rgb[3];
+    int rgb_count;
+    unsigned long channel_level;
+    unsigned long group_level;
+} tg_mtproto_look_color;
+
 typedef struct tg_mtproto_chat_settings {
     int full_known;      /* the full chat read as far as its auto-delete */
     int chat_known;      /* the chat itself found in the answer */
@@ -1345,7 +1379,63 @@ typedef struct tg_mtproto_chat_settings {
     int reactions_known;
     tg_reactions_allowed reactions;
     char username[40];
+    tg_mtproto_chat_look look; /* 1.0 step 6 */
 } tg_mtproto_chat_settings;
+
+/* 1.0 step 6: a supergroup's or channel's look changed. color: the name's
+   (profile 0) or the profile's colour, has_color 0 = the default again,
+   with a pattern of custom emoji or not; status: a custom emoji, or none;
+   wallpaper: how 1 a plain RGB colour, 2 a picture uploaded with
+   upload_wallpaper (wp = id and access hash, read back by
+   parse_uploaded_wallpaper), 0 none; pack: the group's emoji (emoji 1)
+   or sticker pack by its short name or its id and hash (set), else none. look_list asks for the
+   name colours (0), the profile colours (1), the default channel emoji
+   statuses (2) or the account's emoji packs (3, a messages.AllStickers
+   as getAllStickers gives). */
+tg_mtproto_tl_status tg_mtproto_build_channel_color(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, int profile, int has_color,
+    unsigned long color, int has_emoji, unsigned long emoji_hi,
+    unsigned long emoji_lo);
+tg_mtproto_tl_status tg_mtproto_build_channel_status(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, int has_doc,
+    unsigned long doc_hi, unsigned long doc_lo);
+tg_mtproto_tl_status tg_mtproto_build_chat_wallpaper(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, int how, unsigned long rgb,
+    const unsigned long *wp);
+tg_mtproto_tl_status tg_mtproto_build_upload_wallpaper(
+    tg_mtproto_tl_writer *writer, unsigned long file_id_hi,
+    unsigned long file_id_lo, unsigned long file_parts,
+    const char *file_name, const char *mime);
+int tg_mtproto_parse_uploaded_wallpaper(const unsigned char *body,
+                                        unsigned long body_length,
+                                        unsigned long *wp);
+tg_mtproto_tl_status tg_mtproto_build_channel_pack(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, int emoji,
+    const char *short_name, const unsigned long *set);
+tg_mtproto_tl_status tg_mtproto_build_look_list(tg_mtproto_tl_writer *writer,
+                                                int which);
+tg_mtproto_tl_status tg_mtproto_build_custom_emoji_docs(
+    tg_mtproto_tl_writer *writer, const unsigned long *ids, int count);
+/* the colours offered (hidden ones left out), at most max: how many, -1
+   for no such answer */
+int tg_mtproto_parse_look_colors(const unsigned char *body,
+                                 unsigned long body_length,
+                                 tg_mtproto_look_color *out, int max);
+/* the plain statuses' custom emoji, two words each in ids: how many */
+int tg_mtproto_parse_emoji_statuses(const unsigned char *body,
+                                    unsigned long body_length,
+                                    unsigned long *ids, int max);
+/* the alt text (UTF-8) of each of count custom emoji, rows of alt_size:
+   how many found */
+int tg_mtproto_parse_custom_emoji_alts(const unsigned char *body,
+                                       unsigned long body_length,
+                                       const unsigned long *ids, int count,
+                                       char *alt, unsigned long alt_size);
 
 /* 0.9 step 5: an invite link of this account's, as Telegram describes it */
 typedef struct tg_mtproto_invite {

@@ -6676,3 +6676,132 @@ Luodaan yhteisöä...
 MSG_ST_COMMUNITY_S_MADE
 Yhteisö %s luotu.
 ; Community %s made.
+MSG_RQ_EDIT_GROUP_BUTTONS2
+Nimi|Kuvaus|Kuva|Asetukset...|Ulkoasu...|Kutsut...|Peruuta
+; Name|Description|Picture|Settings...|Look...|Invites...|Cancel
+MSG_RQ_LOOK
+Ulkoasu
+; Look
+MSG_W_LOOK_OF_S_LU
+Ulkoasu: %s (tehostustaso %lu):
+; The look of %s (boost level %lu):
+MSG_W_LOOK_NAME_COLOR_S
+Nimen väri: %s
+; Name colour: %s
+MSG_W_LOOK_PROFILE_COLOR_S
+Profiilin väri: %s
+; Profile colour: %s
+MSG_W_LOOK_STATUS_S
+Emojitila: %s
+; Emoji status: %s
+MSG_W_LOOK_WALLPAPER_S
+Taustakuva: %s
+; Wallpaper: %s
+MSG_W_LOOK_EMOJI_PACK_S
+Emojipaketti: %s
+; Emoji pack: %s
+MSG_W_LOOK_STICKER_PACK_S
+Tarrapaketti: %s
+; Sticker pack: %s
+MSG_RQ_LOOK_CHANNEL
+Nimen väri|Profiilin väri|Tila|Tausta|Emojit|Valmis
+; Name colour|Profile colour|Status|Wallpaper|Emoji pack|Done
+MSG_RQ_LOOK_GROUP
+Profiilin väri|Tila|Tausta|Emojit|Tarrat|Valmis
+; Profile colour|Status|Wallpaper|Emoji pack|Sticker pack|Done
+MSG_W_V_DEFAULT
+oletus
+; the default
+MSG_W_V_S_WITH_PATTERN
+%s, kuvioitu
+; %s, with a pattern
+MSG_W_V_A_PICTURE
+kuva
+; a picture
+MSG_W_V_A_GIFT
+lahjan värit
+; a gift's colours
+MSG_W_V_AN_EMOJI
+emoji
+; an emoji
+MSG_W_V_EMOJI_LU
+emoji %lu
+; emoji %lu
+MSG_W_COL_YELLOW
+Keltainen
+; Yellow
+MSG_W_COL_GREY
+Harmaa
+; Grey
+MSG_W_COL_S_TWO
+%s, kaksi väriä
+; %s, two colours
+MSG_W_COL_S_THREE
+%s, kolme väriä
+; %s, three colours
+MSG_W_S_LEVEL_LU
+%s (taso %lu)
+; %s (level %lu)
+MSG_W_MORE_CHOICES
+Lisää...
+; More...
+MSG_W_LOOK_COLOR_INFO
+Nimen väri julkaisujen vieressä ja vastauksissa:
+; The colour of its name, beside its posts and in replies:
+MSG_W_LOOK_PROFILE_INFO
+Profiilin väri kuvan takana:
+; The colour of its profile, behind its picture:
+MSG_W_LOOK_PATTERN_INFO
+Pienet emojit värin päällä:
+; Small emoji drawn over the colour:
+MSG_W_KEEP_PATTERN
+Nykyinen
+; The one it has
+MSG_W_LOOK_STATUS_INFO
+Nimen vieressä näkyvä emoji:
+; The emoji shown beside its name:
+MSG_W_LOOK_WALL_INFO
+Mitä kaikki näkevät viestien takana:
+; What everyone in it sees behind the messages:
+MSG_W_A_PICTURE_CHOICE
+Kuva...
+; A picture...
+MSG_W_LOOK_EMOJI_INFO
+Omat emojit, joita kaikki voivat käyttää:
+; Custom emoji everyone in it may use:
+MSG_W_LOOK_STICKER_INFO
+Tarrat kaikille jäsenille:
+; Stickers offered to everyone in it:
+MSG_W_BY_NAME_OR_LINK
+Nimellä tai linkillä...
+; By name or link...
+MSG_W_PACK_NAME_INFO
+Paketin lyhyt nimi tai sen t.me-linkki:
+; The pack's short name, or its t.me link:
+MSG_W_PACK_FIELD
+Paketti
+; Pack
+MSG_W_A_WALLPAPER_FOR_S
+Taustakuva: %s
+; A wallpaper for %s
+MSG_ST_LOOK_CHANGED
+Ulkoasu muutettu
+; Look changed
+MSG_ST_BOOSTS_REQUIRED
+Telegram vaatii siihen lisää tehostuksia
+; Telegram wants more boosts for that
+MSG_ST_TOO_FEW_FOR_STICKERS
+Liian vähän jäseniä tarrapakettiin
+; Too few members for a sticker pack
+MSG_ST_NO_SUCH_PACK
+Ei pakettia sillä nimellä
+; No pack by that name
+MSG_ST_CHANGING_THE_LOOK
+Muutan ulkoasua...
+; Changing the look...
+MSG_ST_READING_WHAT_TELEGRAM_OFFERS
+Luen, mitä Telegram tarjoaa...
+; Reading what Telegram offers...
+MSG_ST_A_BASIC_GROUP_HAS_NO_LOOK
+Tavallisella ryhmällä ei ole omaa ulkoasua
+; A basic group has no look of its own

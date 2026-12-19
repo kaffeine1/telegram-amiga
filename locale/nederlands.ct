@@ -6675,3 +6675,132 @@ Community wordt gemaakt...
 MSG_ST_COMMUNITY_S_MADE
 Community %s gemaakt.
 ; Community %s made.
+MSG_RQ_EDIT_GROUP_BUTTONS2
+Naam|Beschrijving|Afbeelding|Instellingen...|Uiterlijk...|Uitnodigingen...|Annuleren
+; Name|Description|Picture|Settings...|Look...|Invites...|Cancel
+MSG_RQ_LOOK
+Uiterlijk
+; Look
+MSG_W_LOOK_OF_S_LU
+Uiterlijk van %s (boostniveau %lu):
+; The look of %s (boost level %lu):
+MSG_W_LOOK_NAME_COLOR_S
+Naamkleur: %s
+; Name colour: %s
+MSG_W_LOOK_PROFILE_COLOR_S
+Profielkleur: %s
+; Profile colour: %s
+MSG_W_LOOK_STATUS_S
+Emojistatus: %s
+; Emoji status: %s
+MSG_W_LOOK_WALLPAPER_S
+Achtergrond: %s
+; Wallpaper: %s
+MSG_W_LOOK_EMOJI_PACK_S
+Emojipakket: %s
+; Emoji pack: %s
+MSG_W_LOOK_STICKER_PACK_S
+Stickerpakket: %s
+; Sticker pack: %s
+MSG_RQ_LOOK_CHANNEL
+Naamkleur|Profielkleur|Status|Achtergrond|Emoji|Klaar
+; Name colour|Profile colour|Status|Wallpaper|Emoji pack|Done
+MSG_RQ_LOOK_GROUP
+Profielkleur|Status|Achtergrond|Emoji|Stickers|Klaar
+; Profile colour|Status|Wallpaper|Emoji pack|Sticker pack|Done
+MSG_W_V_DEFAULT
+standaard
+; the default
+MSG_W_V_S_WITH_PATTERN
+%s, met patroon
+; %s, with a pattern
+MSG_W_V_A_PICTURE
+een afbeelding
+; a picture
+MSG_W_V_A_GIFT
+kleuren van een cadeau
+; a gift's colours
+MSG_W_V_AN_EMOJI
+een emoji
+; an emoji
+MSG_W_V_EMOJI_LU
+emoji %lu
+; emoji %lu
+MSG_W_COL_YELLOW
+Geel
+; Yellow
+MSG_W_COL_GREY
+Grijs
+; Grey
+MSG_W_COL_S_TWO
+%s, twee kleuren
+; %s, two colours
+MSG_W_COL_S_THREE
+%s, drie kleuren
+; %s, three colours
+MSG_W_S_LEVEL_LU
+%s (niveau %lu)
+; %s (level %lu)
+MSG_W_MORE_CHOICES
+Meer...
+; More...
+MSG_W_LOOK_COLOR_INFO
+De kleur van de naam bij berichten en in antwoorden:
+; The colour of its name, beside its posts and in replies:
+MSG_W_LOOK_PROFILE_INFO
+De kleur van het profiel achter de afbeelding:
+; The colour of its profile, behind its picture:
+MSG_W_LOOK_PATTERN_INFO
+Kleine emoji over de kleur:
+; Small emoji drawn over the colour:
+MSG_W_KEEP_PATTERN
+Het huidige
+; The one it has
+MSG_W_LOOK_STATUS_INFO
+De emoji naast de naam:
+; The emoji shown beside its name:
+MSG_W_LOOK_WALL_INFO
+Wat iedereen erin achter de berichten ziet:
+; What everyone in it sees behind the messages:
+MSG_W_A_PICTURE_CHOICE
+Een afbeelding...
+; A picture...
+MSG_W_LOOK_EMOJI_INFO
+Eigen emoji die iedereen erin mag gebruiken:
+; Custom emoji everyone in it may use:
+MSG_W_LOOK_STICKER_INFO
+Stickers voor iedereen erin:
+; Stickers offered to everyone in it:
+MSG_W_BY_NAME_OR_LINK
+Op naam of link...
+; By name or link...
+MSG_W_PACK_NAME_INFO
+De korte naam van het pakket of de t.me-link:
+; The pack's short name, or its t.me link:
+MSG_W_PACK_FIELD
+Pakket
+; Pack
+MSG_W_A_WALLPAPER_FOR_S
+Een achtergrond voor %s
+; A wallpaper for %s
+MSG_ST_LOOK_CHANGED
+Uiterlijk gewijzigd
+; Look changed
+MSG_ST_BOOSTS_REQUIRED
+Telegram wil daarvoor meer boosts
+; Telegram wants more boosts for that
+MSG_ST_TOO_FEW_FOR_STICKERS
+Te weinig leden voor een stickerpakket
+; Too few members for a sticker pack
+MSG_ST_NO_SUCH_PACK
+Geen pakket met die naam
+; No pack by that name
+MSG_ST_CHANGING_THE_LOOK
+Uiterlijk wijzigen...
+; Changing the look...
+MSG_ST_READING_WHAT_TELEGRAM_OFFERS
+Lezen wat Telegram aanbiedt...
+; Reading what Telegram offers...
+MSG_ST_A_BASIC_GROUP_HAS_NO_LOOK
+Een gewone groep heeft geen eigen uiterlijk
+; A basic group has no look of its own

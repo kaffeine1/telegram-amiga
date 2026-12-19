@@ -6672,3 +6672,132 @@ Lager fellesskapet...
 MSG_ST_COMMUNITY_S_MADE
 Fellesskapet %s er laget.
 ; Community %s made.
+MSG_RQ_EDIT_GROUP_BUTTONS2
+Navn|Beskrivelse|Bilde|Innstillinger...|Utseende...|Invitasjoner...|Avbryt
+; Name|Description|Picture|Settings...|Look...|Invites...|Cancel
+MSG_RQ_LOOK
+Utseende
+; Look
+MSG_W_LOOK_OF_S_LU
+Utseendet til %s (boost-nivå %lu):
+; The look of %s (boost level %lu):
+MSG_W_LOOK_NAME_COLOR_S
+Navnefarge: %s
+; Name colour: %s
+MSG_W_LOOK_PROFILE_COLOR_S
+Profilfarge: %s
+; Profile colour: %s
+MSG_W_LOOK_STATUS_S
+Emoji-status: %s
+; Emoji status: %s
+MSG_W_LOOK_WALLPAPER_S
+Bakgrunn: %s
+; Wallpaper: %s
+MSG_W_LOOK_EMOJI_PACK_S
+Emoji-pakke: %s
+; Emoji pack: %s
+MSG_W_LOOK_STICKER_PACK_S
+Klistremerkepakke: %s
+; Sticker pack: %s
+MSG_RQ_LOOK_CHANNEL
+Navnefarge|Profilfarge|Status|Bakgrunn|Emoji|Ferdig
+; Name colour|Profile colour|Status|Wallpaper|Emoji pack|Done
+MSG_RQ_LOOK_GROUP
+Profilfarge|Status|Bakgrunn|Emoji|Klistremerker|Ferdig
+; Profile colour|Status|Wallpaper|Emoji pack|Sticker pack|Done
+MSG_W_V_DEFAULT
+standard
+; the default
+MSG_W_V_S_WITH_PATTERN
+%s, med mønster
+; %s, with a pattern
+MSG_W_V_A_PICTURE
+et bilde
+; a picture
+MSG_W_V_A_GIFT
+farger fra en gave
+; a gift's colours
+MSG_W_V_AN_EMOJI
+en emoji
+; an emoji
+MSG_W_V_EMOJI_LU
+emoji %lu
+; emoji %lu
+MSG_W_COL_YELLOW
+Gul
+; Yellow
+MSG_W_COL_GREY
+Grå
+; Grey
+MSG_W_COL_S_TWO
+%s, to farger
+; %s, two colours
+MSG_W_COL_S_THREE
+%s, tre farger
+; %s, three colours
+MSG_W_S_LEVEL_LU
+%s (nivå %lu)
+; %s (level %lu)
+MSG_W_MORE_CHOICES
+Flere...
+; More...
+MSG_W_LOOK_COLOR_INFO
+Fargen på navnet ved innleggene og i svar:
+; The colour of its name, beside its posts and in replies:
+MSG_W_LOOK_PROFILE_INFO
+Profilens farge bak bildet:
+; The colour of its profile, behind its picture:
+MSG_W_LOOK_PATTERN_INFO
+Små emoji tegnet over fargen:
+; Small emoji drawn over the colour:
+MSG_W_KEEP_PATTERN
+Det nåværende
+; The one it has
+MSG_W_LOOK_STATUS_INFO
+Emojien ved siden av navnet:
+; The emoji shown beside its name:
+MSG_W_LOOK_WALL_INFO
+Det alle i den ser bak meldingene:
+; What everyone in it sees behind the messages:
+MSG_W_A_PICTURE_CHOICE
+Et bilde...
+; A picture...
+MSG_W_LOOK_EMOJI_INFO
+Egne emoji som alle i den kan bruke:
+; Custom emoji everyone in it may use:
+MSG_W_LOOK_STICKER_INFO
+Klistremerker til alle i den:
+; Stickers offered to everyone in it:
+MSG_W_BY_NAME_OR_LINK
+Etter navn eller lenke...
+; By name or link...
+MSG_W_PACK_NAME_INFO
+Pakkens korte navn eller t.me-lenken:
+; The pack's short name, or its t.me link:
+MSG_W_PACK_FIELD
+Pakke
+; Pack
+MSG_W_A_WALLPAPER_FOR_S
+En bakgrunn til %s
+; A wallpaper for %s
+MSG_ST_LOOK_CHANGED
+Utseende endret
+; Look changed
+MSG_ST_BOOSTS_REQUIRED
+Telegram krever flere boosts for det
+; Telegram wants more boosts for that
+MSG_ST_TOO_FEW_FOR_STICKERS
+For få medlemmer til en klistremerkepakke
+; Too few members for a sticker pack
+MSG_ST_NO_SUCH_PACK
+Ingen pakke med det navnet
+; No pack by that name
+MSG_ST_CHANGING_THE_LOOK
+Endrer utseendet...
+; Changing the look...
+MSG_ST_READING_WHAT_TELEGRAM_OFFERS
+Leser hva Telegram tilbyr...
+; Reading what Telegram offers...
+MSG_ST_A_BASIC_GROUP_HAS_NO_LOOK
+En vanlig gruppe har ikke eget utseende
+; A basic group has no look of its own

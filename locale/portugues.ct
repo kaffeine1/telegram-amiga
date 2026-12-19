@@ -6672,3 +6672,132 @@ A criar a comunidade...
 MSG_ST_COMMUNITY_S_MADE
 Comunidade %s criada.
 ; Community %s made.
+MSG_RQ_EDIT_GROUP_BUTTONS2
+Nome|Descrição|Imagem|Configurações...|Aparência...|Convites...|Cancelar
+; Name|Description|Picture|Settings...|Look...|Invites...|Cancel
+MSG_RQ_LOOK
+Aparência
+; Look
+MSG_W_LOOK_OF_S_LU
+Aparência de %s (nível de impulsos %lu):
+; The look of %s (boost level %lu):
+MSG_W_LOOK_NAME_COLOR_S
+Cor do nome: %s
+; Name colour: %s
+MSG_W_LOOK_PROFILE_COLOR_S
+Cor do perfil: %s
+; Profile colour: %s
+MSG_W_LOOK_STATUS_S
+Status de emoji: %s
+; Emoji status: %s
+MSG_W_LOOK_WALLPAPER_S
+Papel de parede: %s
+; Wallpaper: %s
+MSG_W_LOOK_EMOJI_PACK_S
+Pacote de emoji: %s
+; Emoji pack: %s
+MSG_W_LOOK_STICKER_PACK_S
+Pacote de figurinhas: %s
+; Sticker pack: %s
+MSG_RQ_LOOK_CHANNEL
+Cor do nome|Cor do perfil|Status|Fundo|Emoji|Pronto
+; Name colour|Profile colour|Status|Wallpaper|Emoji pack|Done
+MSG_RQ_LOOK_GROUP
+Cor do perfil|Status|Fundo|Emoji|Figurinhas|Pronto
+; Profile colour|Status|Wallpaper|Emoji pack|Sticker pack|Done
+MSG_W_V_DEFAULT
+o padrão
+; the default
+MSG_W_V_S_WITH_PATTERN
+%s, com padrão
+; %s, with a pattern
+MSG_W_V_A_PICTURE
+uma imagem
+; a picture
+MSG_W_V_A_GIFT
+cores de um presente
+; a gift's colours
+MSG_W_V_AN_EMOJI
+um emoji
+; an emoji
+MSG_W_V_EMOJI_LU
+emoji %lu
+; emoji %lu
+MSG_W_COL_YELLOW
+Amarelo
+; Yellow
+MSG_W_COL_GREY
+Cinza
+; Grey
+MSG_W_COL_S_TWO
+%s, duas cores
+; %s, two colours
+MSG_W_COL_S_THREE
+%s, três cores
+; %s, three colours
+MSG_W_S_LEVEL_LU
+%s (nível %lu)
+; %s (level %lu)
+MSG_W_MORE_CHOICES
+Mais...
+; More...
+MSG_W_LOOK_COLOR_INFO
+A cor do nome junto às publicações e nas respostas:
+; The colour of its name, beside its posts and in replies:
+MSG_W_LOOK_PROFILE_INFO
+A cor do perfil, atrás da imagem:
+; The colour of its profile, behind its picture:
+MSG_W_LOOK_PATTERN_INFO
+Pequenos emoji desenhados sobre a cor:
+; Small emoji drawn over the colour:
+MSG_W_KEEP_PATTERN
+O que tem
+; The one it has
+MSG_W_LOOK_STATUS_INFO
+O emoji ao lado do nome:
+; The emoji shown beside its name:
+MSG_W_LOOK_WALL_INFO
+O que todos veem atrás das mensagens:
+; What everyone in it sees behind the messages:
+MSG_W_A_PICTURE_CHOICE
+Uma imagem...
+; A picture...
+MSG_W_LOOK_EMOJI_INFO
+Emoji personalizados que todos podem usar:
+; Custom emoji everyone in it may use:
+MSG_W_LOOK_STICKER_INFO
+Figurinhas para todos os membros:
+; Stickers offered to everyone in it:
+MSG_W_BY_NAME_OR_LINK
+Por nome ou link...
+; By name or link...
+MSG_W_PACK_NAME_INFO
+O nome curto do pacote ou o link t.me:
+; The pack's short name, or its t.me link:
+MSG_W_PACK_FIELD
+Pacote
+; Pack
+MSG_W_A_WALLPAPER_FOR_S
+Um papel de parede para %s
+; A wallpaper for %s
+MSG_ST_LOOK_CHANGED
+Aparência alterada
+; Look changed
+MSG_ST_BOOSTS_REQUIRED
+O Telegram pede mais impulsos para isso
+; Telegram wants more boosts for that
+MSG_ST_TOO_FEW_FOR_STICKERS
+Poucos membros para um pacote de figurinhas
+; Too few members for a sticker pack
+MSG_ST_NO_SUCH_PACK
+Nenhum pacote com esse nome
+; No pack by that name
+MSG_ST_CHANGING_THE_LOOK
+Alterando a aparência...
+; Changing the look...
+MSG_ST_READING_WHAT_TELEGRAM_OFFERS
+Lendo o que o Telegram oferece...
+; Reading what Telegram offers...
+MSG_ST_A_BASIC_GROUP_HAS_NO_LOOK
+Um grupo básico não tem aparência própria
+; A basic group has no look of its own

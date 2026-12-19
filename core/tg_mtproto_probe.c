@@ -43271,6 +43271,395 @@ int tg_gui_session_chat_settings_set(unsigned long peer_index, int what,
     return rc == 0 ? 0 : rc == 1 ? -2 : -1;
 }
 
+/* --- 1.0 step 6: a supergroup's or channel's look ------------------------
+   What the last settings read says of it (tg_gui_session_chat_look), the
+   colours Telegram offers for a name and a profile, the custom emoji a
+   channel may wear as its status (their alt text names them, as the
+   window can draw no custom emoji), the account's emoji packs, and each
+   piece changed. */
+#if defined(__m68k__)
+#define TG_GUI_LOOK_COLORS_MAX 24
+#define TG_GUI_LOOK_EMOJI_MAX 16
+#else
+#define TG_GUI_LOOK_COLORS_MAX 32
+#define TG_GUI_LOOK_EMOJI_MAX 32
+#endif
+#define TG_GUI_LOOK_ALT_MAX 16
+static tg_mtproto_look_color tg_gui_look_colors[2][TG_GUI_LOOK_COLORS_MAX];
+static int tg_gui_look_color_n[2] = { -1, -1 };
+static unsigned long tg_gui_look_emoji_ids[2 * TG_GUI_LOOK_EMOJI_MAX];
+static char tg_gui_look_emoji_alt[TG_GUI_LOOK_EMOJI_MAX][TG_GUI_LOOK_ALT_MAX];
+static int tg_gui_look_emoji_n = -1;
+static tg_mtproto_sticker_sets tg_gui_look_emoji_sets;
+static int tg_gui_look_emoji_sets_n = -1;
+
+const struct tg_mtproto_chat_look *tg_gui_session_chat_look(void)
+{
+    return &tg_gui_chat_settings.look;
+}
+
+/* One request on the session for the look's lists: 0 answered. */
+static int tg_gui_look_ask(const unsigned char *query, unsigned long length,
+                           tg_mtproto_rpc_result *result, const char *label,
+                           FILE *stream)
+{
+    unsigned long prev_timeout;
+    FILE *quiet;
+    int rc;
+
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, length, result, label, 0, 0UL,
+                                     quiet);
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(result, quiet, label) != 0) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc;
+}
+
+int tg_gui_session_look_colors(int profile, FILE *stream)
+{
+    static unsigned char query[16];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int p = profile ? 1 : 0;
+    int n;
+
+    if (tg_gui_look_color_n[p] >= 0) {
+        return tg_gui_look_color_n[p];
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_look_list(&writer, p) != TG_MTPROTO_TL_OK ||
+        tg_gui_look_ask(query, writer.length, &result,
+                        p ? "gui getPeerProfileColors" : "gui getPeerColors",
+                        stream) != 0) {
+        return -1;
+    }
+    n = tg_mtproto_parse_look_colors(result.result_body - 4U,
+                                     result.result_body_length + 4U,
+                                     tg_gui_look_colors[p],
+                                     TG_GUI_LOOK_COLORS_MAX);
+    if (n >= 0) {
+        tg_gui_look_color_n[p] = n; /* once a session */
+    }
+    return n;
+}
+
+const struct tg_mtproto_look_color *tg_gui_session_look_color(int profile,
+                                                              int k)
+{
+    int p = profile ? 1 : 0;
+
+    return k >= 0 && k < tg_gui_look_color_n[p] ? &tg_gui_look_colors[p][k]
+                                                : 0;
+}
+
+int tg_gui_session_look_emoji(FILE *stream)
+{
+    static unsigned char query[16 + 16 * TG_GUI_LOOK_EMOJI_MAX];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int n;
+
+    if (tg_gui_look_emoji_n >= 0) {
+        return tg_gui_look_emoji_n;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_look_list(&writer, 2) != TG_MTPROTO_TL_OK ||
+        tg_gui_look_ask(query, writer.length, &result,
+                        "gui getChannelDefaultEmojiStatuses", stream) != 0) {
+        return -1;
+    }
+    n = tg_mtproto_parse_emoji_statuses(result.result_body - 4U,
+                                        result.result_body_length + 4U,
+                                        tg_gui_look_emoji_ids,
+                                        TG_GUI_LOOK_EMOJI_MAX);
+    if (n < 0) {
+        return -1;
+    }
+    memset(tg_gui_look_emoji_alt, 0, sizeof(tg_gui_look_emoji_alt));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (n > 0 &&
+        tg_mtproto_build_custom_emoji_docs(&writer, tg_gui_look_emoji_ids,
+                                           n) == TG_MTPROTO_TL_OK &&
+        tg_gui_look_ask(query, writer.length, &result,
+                        "gui getCustomEmojiDocuments", stream) == 0) {
+        (void)tg_mtproto_parse_custom_emoji_alts(
+            result.result_body, result.result_body_length,
+            tg_gui_look_emoji_ids, n, tg_gui_look_emoji_alt[0],
+            TG_GUI_LOOK_ALT_MAX);
+    }
+    tg_gui_look_emoji_n = n;
+    return n;
+}
+
+/* The first character of an emoji in UTF-8, 0 for none. */
+static unsigned long tg_gui_look_first_cp(const char *text)
+{
+    const unsigned char *u = (const unsigned char *)text;
+    unsigned long cp;
+    int n;
+    int i;
+
+    if (u[0] >= 0xf0U && u[0] <= 0xf4U) {
+        cp = u[0] & 7U;
+        n = 4;
+    } else if (u[0] >= 0xe0U && u[0] < 0xf0U) {
+        cp = u[0] & 15U;
+        n = 3;
+    } else {
+        return 0UL;
+    }
+    for (i = 1; i < n; ++i) {
+        if ((u[i] & 0xc0U) != 0x80U) {
+            return 0UL;
+        }
+        cp = (cp << 6) | (u[i] & 63U);
+    }
+    return cp;
+}
+
+/* Names for the emoji a channel's status is offered with that are no
+   standard reaction (Telegram's list of 2026-12-19), in the reactions'
+   manner: short English words. */
+static const struct {
+    unsigned long cp;
+    const char *name;
+} tg_gui_look_status_names[] = {
+    {0x1f44bUL, "wave"},   {0x1f468UL, "at work"}, {0x1f6c1UL, "bath"},
+    {0x1f6bdUL, "toilet"}, {0x1f354UL, "burger"},  {0x26d4UL, "no entry"},
+    {0x1f3e0UL, "home"},   {0x1f3d6UL, "beach"},   {0x2615UL, "coffee"},
+    {0x1f355UL, "pizza"},  {0x1f9d1UL, "student"}, {0x1f3cbUL, "gym"},
+    {0x1f6cdUL, "shopping"}, {0x1f697UL, "car"},   {0x2708UL, "plane"},
+    {0x1f4deUL, "phone"},  {0x1f512UL, "lock"},    {0x1f4aaUL, "muscle"},
+    {0UL, 0}
+};
+
+/* The k-th status's emoji as the window may write it (Latin-1): the name
+   the text client gives a standard reaction, else "" (the window numbers
+   it). */
+void tg_gui_session_look_emoji_name(int k, char *out, unsigned long size)
+{
+    unsigned long cp;
+    int i;
+
+    if (out == 0 || size == 0UL) {
+        return;
+    }
+    out[0] = '\0';
+    if (k < 0 || k >= tg_gui_look_emoji_n) {
+        return;
+    }
+    cp = tg_gui_look_first_cp(tg_gui_look_emoji_alt[k]);
+    for (i = 0; cp != 0UL && i < TG_REACTION_STANDARD; ++i) {
+        if (tg_reaction_standard(i) == cp) {
+            strncpy(out, tg_reaction_standard_name(i), size - 1UL);
+            out[size - 1UL] = '\0';
+            return;
+        }
+    }
+    for (i = 0; cp != 0UL && tg_gui_look_status_names[i].cp != 0UL; ++i) {
+        if (tg_gui_look_status_names[i].cp == cp) {
+            strncpy(out, tg_gui_look_status_names[i].name, size - 1UL);
+            out[size - 1UL] = '\0';
+            return;
+        }
+    }
+}
+
+/* The k-th status's emoji as Telegram gives it (UTF-8), "" none. */
+const char *tg_gui_session_look_emoji_alt(int k)
+{
+    return k >= 0 && k < tg_gui_look_emoji_n ? tg_gui_look_emoji_alt[k] : "";
+}
+
+/* Which of the statuses offered a custom emoji is, -1 when none. */
+int tg_gui_session_look_emoji_find(unsigned long id_hi, unsigned long id_lo)
+{
+    int k;
+
+    for (k = 0; k < tg_gui_look_emoji_n; ++k) {
+        if (tg_gui_look_emoji_ids[2 * k] == id_hi &&
+            tg_gui_look_emoji_ids[2 * k + 1] == id_lo) {
+            return k;
+        }
+    }
+    return -1;
+}
+
+int tg_gui_session_look_emoji_sets(FILE *stream)
+{
+    static unsigned char query[16];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+
+    if (tg_gui_look_emoji_sets_n >= 0) {
+        return tg_gui_look_emoji_sets_n;
+    }
+    memset(&tg_gui_look_emoji_sets, 0, sizeof(tg_gui_look_emoji_sets));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_look_list(&writer, 3) != TG_MTPROTO_TL_OK ||
+        tg_gui_look_ask(query, writer.length, &result,
+                        "gui getEmojiStickers", stream) != 0 ||
+        tg_mtproto_parse_all_stickers(result.result_constructor,
+                                      result.result_body,
+                                      result.result_body_length,
+                                      &tg_gui_look_emoji_sets) < 0) {
+        return -1;
+    }
+    tg_gui_look_emoji_sets_n = (int)tg_gui_look_emoji_sets.count;
+    return tg_gui_look_emoji_sets_n;
+}
+
+void tg_gui_session_look_emoji_set_title(int k, char *out,
+                                         unsigned long size)
+{
+    if (out == 0 || size == 0UL) {
+        return;
+    }
+    out[0] = '\0';
+    if (k >= 0 && k < tg_gui_look_emoji_sets_n) {
+        tg_sticker_copy(out, size, tg_gui_look_emoji_sets.sets[k].title);
+    }
+}
+
+/* A pack name as the user may give it: the short name, or a link to it
+   (t.me/addstickers/NAME, t.me/addemoji/NAME, with or without https://). */
+static void tg_gui_look_pack_name(const char *text, char *out,
+                                  unsigned long size)
+{
+    const char *t = text;
+    const char *slash;
+    unsigned long n;
+
+    if (strncmp(t, "https://", 8) == 0) {
+        t += 8;
+    } else if (strncmp(t, "http://", 7) == 0) {
+        t += 7;
+    }
+    if (strncmp(t, "t.me/", 5) == 0 || strncmp(t, "telegram.me/", 12) == 0) {
+        slash = strrchr(t, '/');
+        t = slash != 0 ? slash + 1 : t;
+    }
+    for (n = 0UL; t[n] != '\0' && t[n] != '/' && t[n] != '?' &&
+                  n + 1UL < size;
+         ++n) {
+        out[n] = t[n];
+    }
+    out[n] = '\0';
+}
+
+int tg_gui_session_chat_look_set(unsigned long peer_index, int what, long a,
+                                 long b, const char *text, char *why,
+                                 unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[160];
+    static const char label[] = "gui chat look";
+    const tg_mtproto_chat_look *now = &tg_gui_chat_settings.look;
+    const tg_mtproto_sticker_set_ref *set = 0;
+    char index_text[24];
+    char name[TG_MTPROTO_PACK_NAME_MAX];
+    unsigned long pc, ph, pl, ahh, ahl;
+    unsigned long prev_timeout;
+    unsigned long ids[4];
+    unsigned long eh = 0UL, el = 0UL;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_tl_status built = TG_MTPROTO_TL_INVALID_ARGUMENT;
+    FILE *quiet;
+    int has_emoji = 0;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_gui_chat_edit_peer(peer_index, index_text, &pc, &ph, &pl, &ahh,
+                              &ahl, quiet) != 0) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (what == TG_GUI_LOOK_NAME_COLOR || what == TG_GUI_LOOK_PROFILE_COLOR) {
+        /* b: the pattern's emoji, -1 none, -2 the one it has */
+        if (b == -2L && what == TG_GUI_LOOK_NAME_COLOR && now->color_emoji) {
+            has_emoji = 1;
+            eh = now->color_emoji_hi;
+            el = now->color_emoji_lo;
+        } else if (b >= 0L && b < (long)tg_gui_look_emoji_n) {
+            has_emoji = 1;
+            eh = tg_gui_look_emoji_ids[2 * b];
+            el = tg_gui_look_emoji_ids[2 * b + 1];
+        }
+        if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+            built = tg_mtproto_build_channel_color(
+                &writer, ph, pl, ahh, ahl,
+                what == TG_GUI_LOOK_PROFILE_COLOR, a >= 0L,
+                a >= 0L ? (unsigned long)a : 0UL, has_emoji, eh, el);
+        }
+    } else if (what == TG_GUI_LOOK_STATUS) {
+        if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
+            a < (long)tg_gui_look_emoji_n) {
+            built = tg_mtproto_build_channel_status(
+                &writer, ph, pl, ahh, ahl, a >= 0L,
+                a >= 0L ? tg_gui_look_emoji_ids[2 * a] : 0UL,
+                a >= 0L ? tg_gui_look_emoji_ids[2 * a + 1] : 0UL);
+        }
+    } else if (what == TG_GUI_LOOK_WALLPAPER) {
+        built = tg_mtproto_build_chat_wallpaper(
+            &writer, pc, ph, pl, ahh, ahl, a >= 0L ? 1 : 0,
+            a >= 0L ? (unsigned long)a : 0UL, 0);
+    } else if (what == TG_GUI_LOOK_EMOJI_PACK ||
+               what == TG_GUI_LOOK_STICKER_PACK) {
+        /* text: a name or link; else a: one of the account's sets, -1 none */
+        name[0] = '\0';
+        if (text != 0) {
+            tg_gui_look_pack_name(text, name, sizeof(name));
+        } else if (what == TG_GUI_LOOK_EMOJI_PACK && a >= 0L &&
+                   a < (long)tg_gui_look_emoji_sets_n) {
+            set = &tg_gui_look_emoji_sets.sets[a];
+        } else if (what == TG_GUI_LOOK_STICKER_PACK && a >= 0L &&
+                   a < (long)tg_sticker_sets.count) {
+            set = &tg_sticker_sets.sets[a];
+        }
+        if (set != 0) {
+            ids[0] = set->id_hi;
+            ids[1] = set->id_lo;
+            ids[2] = set->access_hash_hi;
+            ids[3] = set->access_hash_lo;
+        }
+        if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+            built = tg_mtproto_build_channel_pack(
+                &writer, ph, pl, ahh, ahl, what == TG_GUI_LOOK_EMOJI_PACK,
+                name, set != 0 ? ids : 0);
+        }
+    }
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = built == TG_MTPROTO_TL_OK
+             ? tg_gui_session_peer_request(query, writer.length, &result,
+                                           label, why, why_size, quiet)
+             : 2;
+    if (rc == 0 && result.result_constructor == 0xbc799737UL) {
+        rc = 2; /* boolFalse */
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0   ? "chat look: changed"
+               : rc == 1 ? "chat look: Telegram refused"
+                         : "chat look: not changed");
+    return rc == 0 ? 0 : rc == 1 ? -2 : -1;
+}
+
 /* 0.9 step 5: this account's invite links of a group or channel, and
    the one just made (or the new permanent link a revoke brought). */
 #define TG_GUI_INVITES_MAX 16
@@ -49141,6 +49530,7 @@ typedef struct tg_gui_ul_state {
     int doc_album; /* ...a file, for an album of files */
     int chat_photo; /* 0.9: a group's new picture, editPhoto, no message */
     int profile_photo; /* 0.9: one's own picture, uploadProfilePhoto */
+    int wallpaper; /* 1.0: a chat's wallpaper, uploadWallPaper + set */
     int batch; /* one of several picked together: the batch's chat */
     int part_retry;
     /* the link failed (the window dropped or a part went unanswered) and
@@ -50392,6 +50782,58 @@ static int tg_mtproto_upload_step(void)
                 result.result_constructor ==
                     TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
                 tg_mtproto_keep_rpc_error(&result); /* why, for the window */
+                return 0; /* rc 1 */
+            }
+            tg_gui_ul.rc = 0;
+            return 0;
+        }
+        if (tg_gui_ul.wallpaper) {
+            /* the parts become a wallpaper, then the chat's (1.0 step 6) */
+            unsigned long wp[4];
+            unsigned long nl = (unsigned long)strlen(tg_gui_ul.name);
+            int png = nl > 4UL &&
+                      (strcmp(tg_gui_ul.name + nl - 4UL, ".png") == 0 ||
+                       strcmp(tg_gui_ul.name + nl - 4UL, ".PNG") == 0);
+
+            if (tg_mtproto_build_upload_wallpaper(
+                    &writer, tg_gui_ul.file_id_hi, tg_gui_ul.file_id_lo,
+                    tg_gui_ul.parts, tg_gui_ul.name,
+                    png ? "image/png" : "image/jpeg") != TG_MTPROTO_TL_OK) {
+                return 0; /* rc 1 */
+            }
+            memset(&result, 0, sizeof(result));
+            if (tg_mtproto_send_saved_query_on_context(
+                    tg_gui_ul.fc.host, tg_gui_ul.fc.port,
+                    tg_gui_ul.fc.api_id, tg_gui_ul.fc.auth_file,
+                    tg_gui_ul.fc.dc_id_text, tg_gui_ul.fc.context,
+                    query, writer.length, &result, tg_gui_ul.quiet,
+                    "mtproto account.uploadWallPaper", 600U) != 0 ||
+                result.result_constructor ==
+                    TG_MTPROTO_RPC_ERROR_CONSTRUCTOR ||
+                tg_mtproto_unpack_gzip_result(
+                    &result, tg_gui_ul.quiet,
+                    "mtproto account.uploadWallPaper") != 0 ||
+                !tg_mtproto_parse_uploaded_wallpaper(
+                    result.result_body - 4U, result.result_body_length + 4U,
+                    wp)) {
+                tg_mtproto_keep_rpc_error(&result); /* why, for the window */
+                return 0; /* rc 1 */
+            }
+            tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+            memset(&result, 0, sizeof(result));
+            if (tg_mtproto_build_chat_wallpaper(
+                    &writer, tg_gui_ul.pc, tg_gui_ul.ph, tg_gui_ul.pl,
+                    tg_gui_ul.ahh, tg_gui_ul.ahl, 2, 0UL, wp) !=
+                    TG_MTPROTO_TL_OK ||
+                tg_mtproto_send_saved_query_on_context(
+                    tg_gui_ul.fc.host, tg_gui_ul.fc.port,
+                    tg_gui_ul.fc.api_id, tg_gui_ul.fc.auth_file,
+                    tg_gui_ul.fc.dc_id_text, tg_gui_ul.fc.context,
+                    query, writer.length, &result, tg_gui_ul.quiet,
+                    "mtproto setChatWallPaper", 600U) != 0 ||
+                result.result_constructor ==
+                    TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
+                tg_mtproto_keep_rpc_error(&result);
                 return 0; /* rc 1 */
             }
             tg_gui_ul.rc = 0;
@@ -52535,6 +52977,49 @@ int tg_gui_session_send_photo(const char *path, FILE *stream,
    channel at this cache index. Blocking, like the text client's uploads.
    0 = done, 2 = too big, 3 = unreadable, 7 = not a picture (the reason
    via tg_gui_session_last_transfer_error), 1 = failed (the same). */
+/* A picture as the chat's wallpaper: uploaded with the upload machinery,
+   made a wallpaper (account.uploadWallPaper) and set when the last part
+   is up (see the wallpaper branch of the upload's end). 0 done, 2 too
+   big, 3 unreadable, 7 not a picture, 1 failed. */
+int tg_gui_session_chat_wallpaper_picture(unsigned long peer_index,
+                                          const char *path, FILE *stream)
+{
+    char index_text[24];
+    unsigned long pc, ph, pl, ahh, ahl;
+    tg_mtproto_file_ctx fc;
+    FILE *quiet;
+    int rc;
+
+    if (!tg_gui_session_state.open || stream == 0 || path == 0 ||
+        tg_gui_ul.active) {
+        return 1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_gui_chat_edit_peer(peer_index, index_text, &pc, &ph, &pl, &ahh,
+                               &ahl, quiet);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0) {
+        return 1;
+    }
+    tg_gui_session_file_ctx(&fc);
+    fc.peer_index = index_text;
+    rc = tg_mtproto_upload_begin(&fc, 0, path, stream, 1);
+    if (rc != 0) {
+        return rc;
+    }
+    if (!tg_gui_ul.as_photo) { /* over 10 MiB */
+        tg_mtproto_upload_cancel();
+        (void)tg_mtproto_upload_end();
+        return 2;
+    }
+    tg_gui_ul.wallpaper = 1;
+    while (tg_mtproto_upload_step()) {
+    }
+    rc = tg_mtproto_upload_end();
+    tg_gui_log(rc == 0 ? "chat wallpaper: done" : "chat wallpaper: failed");
+    return rc;
+}
+
 int tg_gui_session_chat_photo(unsigned long peer_index, const char *path,
                               FILE *stream)
 {
