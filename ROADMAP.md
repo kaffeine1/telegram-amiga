@@ -492,7 +492,9 @@ constructor checked on the layer it is sent on. In the order of work:
     Reggae. Done in code 2026-12-19, tried on MorphOS 3.20; music sent
     from Amigram now goes as music, with its length.
 16. An AmigaGuide manual beside the text ones, in English and
-    Italian.
+    Italian. Done 2026-12-20: made from the text manuals when packaging
+    (scripts/txt2guide.py), opened by Help in the window; tried in
+    MultiView on MorphOS.
 
 Known faults to fix before the candidate:
 

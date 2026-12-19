@@ -6850,3 +6850,6 @@ Lu jusqu'à la fin
 MSG_ST_MUSIC_NOT_READ
 Ce fichier son n'a pas pu être lu
 ; This sound file could not be played
+MSG_RQ_MANUAL_OK
+Manuel|OK
+; Manual|OK

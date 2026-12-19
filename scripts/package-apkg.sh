@@ -116,7 +116,7 @@ depends_checked = true
 post_install_notes = [
   $when
   "Start the network (AROSTCP) before Amigram, then sign in with the QR code or your phone number.",
-  "Update Amigram with PkgManager. The manuals are Manual-EN.txt and Manuale-IT.txt in its drawer.",
+  "Update Amigram with PkgManager. The manuals are in its drawer, as text and as AmigaGuide (Help in the Amigram menu opens them).",
 ]
 $req
 [source]

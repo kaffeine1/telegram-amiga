@@ -6854,3 +6854,6 @@ Soitettu loppuun
 MSG_ST_MUSIC_NOT_READ
 Tätä äänitiedostoa ei voitu soittaa
 ; This sound file could not be played
+MSG_RQ_MANUAL_OK
+Ohjekirja|OK
+; Manual|OK

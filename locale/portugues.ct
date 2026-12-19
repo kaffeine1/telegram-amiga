@@ -6850,3 +6850,6 @@ Reproduzido até ao fim
 MSG_ST_MUSIC_NOT_READ
 Não foi possível tocar este ficheiro de som
 ; This sound file could not be played
+MSG_RQ_MANUAL_OK
+Manual|OK
+; Manual|OK

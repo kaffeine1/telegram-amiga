@@ -6849,3 +6849,6 @@ Ascoltato fino alla fine
 MSG_ST_MUSIC_NOT_READ
 Questo file audio non si è potuto riprodurre
 ; This sound file could not be played
+MSG_RQ_MANUAL_OK
+Manuale|OK
+; Manual|OK

@@ -6851,3 +6851,6 @@ Odtworzono do końca
 MSG_ST_MUSIC_NOT_READ
 Nie udało się odtworzyć tego pliku dźwiękowego
 ; This sound file could not be played
+MSG_RQ_MANUAL_OK
+Podręcznik|OK
+; Manual|OK

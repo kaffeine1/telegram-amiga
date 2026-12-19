@@ -6853,3 +6853,6 @@ Tot het eind afgespeeld
 MSG_ST_MUSIC_NOT_READ
 Dit geluidsbestand kon niet worden afgespeeld
 ; This sound file could not be played
+MSG_RQ_MANUAL_OK
+Handleiding|OK
+; Manual|OK

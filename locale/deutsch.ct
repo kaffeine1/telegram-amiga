@@ -6855,3 +6855,6 @@ Bis zum Ende abgespielt
 MSG_ST_MUSIC_NOT_READ
 Diese Tondatei ließ sich nicht abspielen
 ; This sound file could not be played
+MSG_RQ_MANUAL_OK
+Handbuch|OK
+; Manual|OK

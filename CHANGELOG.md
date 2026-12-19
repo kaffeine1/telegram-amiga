@@ -9,6 +9,10 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 ## [Unreleased]
 
 ### Added
+- The manuals come as AmigaGuide too, Manual-EN.guide and
+  Manuale-IT.guide, one page per section with a contents page; Help in
+  the Amigram menu has a Manual button that opens the one of your
+  language in MultiView.
 - On MorphOS, Play on a music message (MP3, FLAC, Ogg Vorbis) plays it
   in the window through Reggae, with Stop in its menu and a line when
   it ends; what Reggae cannot read (an Opus voice message, today) goes

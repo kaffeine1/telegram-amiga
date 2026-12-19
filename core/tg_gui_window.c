@@ -15646,6 +15646,46 @@ static int tg_gui_window_run_player(const char *player, const char *path)
     return 1;
 }
 
+/* 1.0: Help shows the keys, and opens the AmigaGuide manual beside the
+   program when it is there: the Italian one when the Locale puts Italian
+   first, the English one otherwise, in MultiView. */
+static void tg_gui_window_help(struct Window *win)
+{
+    struct EasyStruct es;
+    const char *guide = 0;
+    char want[48];
+    BPTR lock;
+
+    if (tg_locale_wanted(0, want, sizeof(want)) &&
+        (strcmp(want, "italiano") == 0 || strcmp(want, "italian") == 0)) {
+        lock = Lock((CONST_STRPTR)"Manuale-IT.guide", SHARED_LOCK);
+        if (lock != 0) {
+            UnLock(lock);
+            guide = "Manuale-IT.guide";
+        }
+    }
+    if (guide == 0) {
+        lock = Lock((CONST_STRPTR)"Manual-EN.guide", SHARED_LOCK);
+        if (lock != 0) {
+            UnLock(lock);
+            guide = "Manual-EN.guide";
+        }
+    }
+    if (guide == 0) {
+        tg_gui_amiga_easyreq(win, TG_STR(MSG_HELP_TITLE),
+                             TG_STR(MSG_HELP_TEXT));
+        return;
+    }
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    es.es_Title = (APTR)TG_STR(MSG_HELP_TITLE);
+    es.es_TextFormat = (APTR)TG_STR(MSG_HELP_TEXT);
+    es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_MANUAL_OK);
+    if (tg_gui_amiga_easyreq_args(win, &es) == 1L) {
+        (void)tg_gui_window_run_player("SYS:Utilities/MultiView", guide);
+    }
+}
+
 /* ---- Play while the video downloads ---------------------------------- */
 /* A video Telegram marks streamable (its index first) need not wait for
    the end of its download: the player of the settings reads it from
@@ -29282,9 +29322,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             tg_gui_window_support(state, ctx.window);
                             tg_gui_window_paint(state, &backend);
                         } else if (ud == (APTR)TG_MENU_HELP) {
-                            tg_gui_amiga_easyreq(ctx.window,
-                                                 TG_STR(MSG_HELP_TITLE),
-                                                 TG_STR(MSG_HELP_TEXT));
+                            tg_gui_window_help(ctx.window);
                         } else if (ud == (APTR)TG_MENU_REMOVE) {
                             tg_gui_window_remove_chat(state, ctx.window,
                                                        state->selected_chat,

@@ -6850,3 +6850,6 @@ Afspillet til ende
 MSG_ST_MUSIC_NOT_READ
 Denne lydfil kunne ikke afspilles
 ; This sound file could not be played
+MSG_RQ_MANUAL_OK
+Manual|OK
+; Manual|OK

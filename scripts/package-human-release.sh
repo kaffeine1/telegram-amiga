@@ -841,7 +841,9 @@ $readme_programs
 
 $readme_start
 
-${arm_block_en}${coming_en}Manuals: Manual-EN.txt (English), Manuale-IT.txt (Italiano).
+${arm_block_en}${coming_en}Manuals: Manual-EN.txt (English), Manuale-IT.txt (Italiano), and the
+same as AmigaGuide, Manual-EN.guide and Manuale-IT.guide (Help in the
+Amigram menu opens the one of your language).
 Changes: CHANGELOG.txt.
 
 Never share telegram-auth.bin: after the first login it holds your
@@ -2009,6 +2011,9 @@ It needs no MUI, no ixemul and no AmiSSL: the cryptography is built in.
 It uses the Telegram API and is part of the Telegram ecosystem, but it is
 not made by Telegram.
 
+This manual is also an AmigaGuide, Manual-EN.guide: Help... in the
+Amigram menu shows the keys and opens it.
+
 System requirements
 -------------------
 $req_en
@@ -2169,6 +2174,9 @@ MTProto di Telegram. Accedi con un normale account Telegram. Non servono
 MUI, ixemul o AmiSSL: la crittografia e' integrata. Usa le API di
 Telegram e fa parte dell'ecosistema Telegram, ma non e' fatto da
 Telegram.
+
+Questo manuale c'e' anche come AmigaGuide, Manuale-IT.guide: Aiuto...
+nel menu di Amigram mostra i tasti e lo apre.
 
 Requisiti di sistema
 --------------------
@@ -2772,6 +2780,14 @@ package_one() {
     write_readme "$dest/README.txt" "$platform"
     write_manual_en "$dest/Manual-EN.txt" "$platform"
     write_manual_it "$dest/Manuale-IT.txt" "$platform"
+    # 1.0: the same manuals as AmigaGuide, which Help in the window opens
+    python3 "$ROOT_DIR/scripts/txt2guide.py" "$dest/Manual-EN.txt" \
+        "$dest/Manual-EN.guide" Contents &&
+        python3 "$ROOT_DIR/scripts/txt2guide.py" "$dest/Manuale-IT.txt" \
+            "$dest/Manuale-IT.guide" Indice || {
+        echo "ERROR: the AmigaGuide manuals could not be made" >&2
+        exit 1
+    }
     cp "$ROOT_DIR/LICENSE" "$dest/LICENSE"
     # The emoji sheet is derived from Noto Emoji (OFL 1.1): the licence and the
     # notice travel with every package, next to our own MIT text, so the
