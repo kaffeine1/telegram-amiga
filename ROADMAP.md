@@ -58,8 +58,6 @@ Open, each in its section below:
   panel of the sets is planned for the release after 0.9;
 - for the version after the next one: group administration, voice in
   the window;
-- videos: the resolution in the details, and playing while the video
-  still downloads;
 - creating an account, AmiUpdate on AmigaOS 4;
 - transfer speed, photo speed under AfA_OS, avatars on paletted
   screens, the send-photo dialog's preview, a MorphOS popup flicker;
@@ -67,9 +65,8 @@ Open, each in its section below:
 - voice messages heard in the window on 68k, through opusfile.library
   when it is installed;
 - letters outside Latin-1: on `main` for 0.8 one set at a time (see
-  "Letters outside Latin-1"); a second font for Cyrillic beside a Latin
-  one is still open;
-- in the text client: a line longer than one message.
+  "Letters outside Latin-1"), and from 1.0 a second font for Cyrillic
+  beside a Latin one.
 
 A Bot-API text path stays available as a fallback for tokens and bots.
 TLS certificate validation passed a live CA-bundle smoke test on all four
@@ -2054,8 +2051,8 @@ end, since the box shows its last rows only.
 
 What stays one message: an edit, which says so when it grows longer,
 and a draft, which keeps the first part of a long text, here and on
-Telegram. Still to do: the same in the text client, whose line holds
-one message, 4096 characters, and says so when it is full.
+Telegram. The text client does the same since 1.0: its line holds four
+messages (two on the 68000 build) and says so when it is full.
 
 ## Done in 0.0.97: new-message notification without stealing focus
 
