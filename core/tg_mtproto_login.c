@@ -17903,20 +17903,23 @@ tg_mtproto_tl_status tg_mtproto_build_channel_pack(
 }
 
 /* help.getPeerColors#da80f42f / help.getPeerProfileColors#abcfa9fd with
-   hash 0, account.getChannelDefaultEmojiStatuses#7727a7d5 and (3) the
-   account's emoji packs, messages.getEmojiStickers#fbfca18f, hash 0. */
+   hash 0, account.getChannelDefaultEmojiStatuses#7727a7d5, (3) the
+   account's emoji packs, messages.getEmojiStickers#fbfca18f, and (4) the
+   emoji a colour's pattern may use, account.getDefaultBackgroundEmojis
+   #a60ab9ce, hash 0. */
 tg_mtproto_tl_status tg_mtproto_build_look_list(tg_mtproto_tl_writer *writer,
                                                 int which)
 {
     tg_mtproto_tl_status st;
 
-    if (writer == 0 || which < 0 || which > 3) {
+    if (writer == 0 || which < 0 || which > 4) {
         return TG_MTPROTO_TL_INVALID_ARGUMENT;
     }
     st = tg_mtproto_tl_write_u32(writer, which == 0   ? 0xda80f42fUL
                                          : which == 1 ? 0xabcfa9fdUL
                                          : which == 2 ? 0x7727a7d5UL
-                                                      : 0xfbfca18fUL);
+                                         : which == 3 ? 0xfbfca18fUL
+                                                      : 0xa60ab9ceUL);
     if (st == TG_MTPROTO_TL_OK)
         st = tg_mtproto_tl_write_u32(writer, 0UL);
     if (st == TG_MTPROTO_TL_OK && which >= 2)
@@ -18067,6 +18070,52 @@ int tg_mtproto_parse_emoji_statuses(const unsigned char *body,
             return n > 0 ? n : -1;
         }
         if (set && n < max) {
+            ids[2 * n] = hi;
+            ids[2 * n + 1] = lo;
+            ++n;
+        }
+    }
+    return n;
+}
+
+/* emojiList#7a1e11d1 hash:long document_id:Vector<long>, the answer of
+   account.getDefaultBackgroundEmojis: the documents, two words each into
+   ids. emojiListNotModified#481eadfa is none. How many, -1 for no such
+   answer. */
+int tg_mtproto_parse_emoji_list(const unsigned char *body,
+                                unsigned long body_length,
+                                unsigned long *ids, int max)
+{
+    tg_mtproto_tl_reader r;
+    unsigned long ctor;
+    unsigned long count;
+    unsigned long i;
+    int n = 0;
+
+    if (body == 0 || ids == 0 || max <= 0) {
+        return -1;
+    }
+    tg_mtproto_tl_reader_init(&r, body, body_length);
+    if (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    if (ctor == 0x481eadfaUL) {
+        return 0;
+    }
+    if (ctor != 0x7a1e11d1UL ||
+        tg_skip_u32s(&r, 2UL) != TG_MTPROTO_TL_OK ||
+        tg_read_vector_count(&r, &count) != TG_MTPROTO_TL_OK ||
+        count > 1024UL) {
+        return -1;
+    }
+    for (i = 0UL; i < count; ++i) {
+        unsigned long hi;
+        unsigned long lo;
+
+        if (tg_mtproto_tl_read_u64(&r, &hi, &lo) != TG_MTPROTO_TL_OK) {
+            return n > 0 ? n : -1;
+        }
+        if (n < max) {
             ids[2 * n] = hi;
             ids[2 * n + 1] = lo;
             ++n;
@@ -29915,6 +29964,7 @@ static int tg_look_self_test(void)
     static tg_mtproto_look_color col[4];
     static char alt[2][16];
     unsigned long ids[8];
+    unsigned long pat[4];
     unsigned long wp[4];
     tg_mtproto_tl_writer wr;
     tg_mtproto_tl_writer *w = &wr;
@@ -30012,6 +30062,20 @@ static int tg_look_self_test(void)
                    1 &&
          strcmp(alt[0], "\xf0\x9f\x94\xa5") == 0 && alt[1][0] == '\0';
 
+    /* emojiList (a colour's patterns): three, one beyond max; not
+       modified; another constructor */
+    tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+    LW32(0x7a1e11d1UL); LW64(0UL, 1UL);
+    LW32(TG_VECTOR_CONSTRUCTOR); LW32(3UL);
+    LW64(0UL, 11UL); LW64(0UL, 12UL); LW64(0UL, 13UL);
+    ok = ok && tg_mtproto_parse_emoji_list(buf, w->length, pat, 2) == 2 &&
+         pat[1] == 11UL && pat[3] == 12UL;
+    ok = ok && tg_mtproto_parse_emoji_list(buf, 20UL, pat, 4) == -1;
+    tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+    LW32(0x481eadfaUL);
+    ok = ok && tg_mtproto_parse_emoji_list(buf, w->length, pat, 4) == 0;
+    ok = ok && tg_mtproto_parse_emoji_list(buf + 4, 4UL, pat, 4) == -1;
+
     /* uploadWallPaper's answer, with and without its constructor */
     tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
     LW32(0xa437c3edUL); LW64(0UL, 9UL); LW32(0UL); LW64(1UL, 2UL);
@@ -30065,6 +30129,8 @@ static int tg_look_self_test(void)
     LBUILT(tg_mtproto_build_look_list(w, 0), 8UL, 0xda80f42fUL);
     LBUILT(tg_mtproto_build_look_list(w, 2), 12UL, 0x7727a7d5UL);
     LBUILT(tg_mtproto_build_look_list(w, 3), 12UL, 0xfbfca18fUL);
+    LBUILT(tg_mtproto_build_look_list(w, 4), 12UL, 0xa60ab9ceUL);
+    ok = ok && tg_mtproto_build_look_list(w, 5) != TG_MTPROTO_TL_OK;
     LBUILT(tg_mtproto_build_custom_emoji_docs(w, ids, 2), 28UL,
            0xd9ab0f54UL);
     ok = ok && tg_mtproto_build_upload_wallpaper(w, 0UL, 1UL, 0UL, "a.jpg",

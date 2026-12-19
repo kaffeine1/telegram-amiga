@@ -1430,6 +1430,11 @@ int tg_mtproto_parse_look_colors(const unsigned char *body,
 int tg_mtproto_parse_emoji_statuses(const unsigned char *body,
                                     unsigned long body_length,
                                     unsigned long *ids, int max);
+/* the custom emoji of an emojiList (a colour's patterns), two words each
+   in ids: how many, 0 not modified, -1 for no such answer */
+int tg_mtproto_parse_emoji_list(const unsigned char *body,
+                                unsigned long body_length,
+                                unsigned long *ids, int max);
 /* the alt text (UTF-8) of each of count custom emoji, rows of alt_size:
    how many found */
 int tg_mtproto_parse_custom_emoji_alts(const unsigned char *body,

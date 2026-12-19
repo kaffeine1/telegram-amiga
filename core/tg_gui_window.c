@@ -17797,12 +17797,14 @@ static void tg_gui_look_color_now(char *out, unsigned long size, int profile,
                                                    : TG_STR(MSG_W_V_NOT_KNOWN));
 }
 
-/* The k-th status emoji as the choices name it: "3. wave", or "emoji 3". */
-static void tg_gui_look_emoji_label(char *out, unsigned long size, int k)
+/* The k-th emoji of a list (statuses or patterns) as the choices name it:
+   "3. wave", or "emoji 3". */
+static void tg_gui_look_emoji_label(char *out, unsigned long size, int list,
+                                    int k)
 {
     char name[24];
 
-    tg_gui_session_look_emoji_name(k, name, sizeof(name));
+    tg_gui_session_look_emoji_name(list, k, name, sizeof(name));
     if (name[0] != '\0') {
         sprintf(out, "%d. %.30s", k + 1, name);
     } else {
@@ -17867,6 +17869,7 @@ static void tg_gui_window_chat_look(tg_gui_state *state,
     int k;
     int n;
     int ne;
+    int np;
     long a;
     long b;
     LONG r;
@@ -17883,9 +17886,13 @@ static void tg_gui_window_chat_look(tg_gui_state *state,
     tg_gui_window_paint(state, backend);
     (void)tg_gui_session_look_colors(0, stdout);
     (void)tg_gui_session_look_colors(1, stdout);
-    ne = tg_gui_session_look_emoji(stdout);
+    ne = tg_gui_session_look_emoji(TG_GUI_LOOK_LIST_STATUSES, stdout);
     if (ne < 0) {
         ne = 0;
+    }
+    np = tg_gui_session_look_emoji(TG_GUI_LOOK_LIST_PATTERNS, stdout);
+    if (np < 0) {
+        np = 0;
     }
     for (;;) {
         if (reread) {
@@ -17931,10 +17938,12 @@ static void tg_gui_window_chat_look(tg_gui_state *state,
                          TG_STR(MSG_W_LOOK_PROFILE_COLOR_S), val);
         tg_gui_settings_line(body, sizeof(body), line);
         if (!lk->status_set) {
-            tg_gui_window_copy(val, sizeof(val), TG_STR(MSG_W_V_NONE));
-        } else if ((k = tg_gui_session_look_emoji_find(lk->status_hi,
-                                                       lk->status_lo)) >= 0) {
-            tg_gui_look_emoji_label(val, sizeof(val), k);
+            tg_gui_window_copy(val, sizeof(val), TG_STR(MSG_W_V_LOOK_NONE));
+        } else if ((k = tg_gui_session_look_emoji_find(
+                        TG_GUI_LOOK_LIST_STATUSES, lk->status_hi,
+                        lk->status_lo)) >= 0) {
+            tg_gui_look_emoji_label(val, sizeof(val),
+                                    TG_GUI_LOOK_LIST_STATUSES, k);
         } else {
             tg_gui_window_copy(val, sizeof(val), TG_STR(MSG_W_V_AN_EMOJI));
         }
@@ -17945,20 +17954,24 @@ static void tg_gui_window_chat_look(tg_gui_state *state,
                            lk->wallpaper == 2   ? TG_STR(MSG_W_V_A_PICTURE)
                            : lk->wallpaper == 1 ? tg_gui_look_hue(
                                                       lk->wallpaper_rgb)
-                                                : TG_STR(MSG_W_V_NONE));
+                                                : TG_STR(MSG_W_V_LOOK_NONE));
         tg_locale_format(line, sizeof(line), TG_STR(MSG_W_LOOK_WALLPAPER_S),
                          val);
         tg_gui_settings_line(body, sizeof(body), line);
-        tg_locale_format(line, sizeof(line), TG_STR(MSG_W_LOOK_EMOJI_PACK_S),
-                         lk->emoji_pack[0] != '\0' ? lk->emoji_pack
-                                                   : TG_STR(MSG_W_V_NONE));
-        tg_gui_settings_line(body, sizeof(body), line);
+        /* the packs are a group's: Telegram refuses them on a channel
+           (CHAT_ID_INVALID) */
         if (!channel) {
+            tg_locale_format(line, sizeof(line),
+                             TG_STR(MSG_W_LOOK_EMOJI_PACK_S),
+                             lk->emoji_pack[0] != '\0'
+                                 ? lk->emoji_pack
+                                 : TG_STR(MSG_W_V_LOOK_NONE));
+            tg_gui_settings_line(body, sizeof(body), line);
             tg_locale_format(line, sizeof(line),
                              TG_STR(MSG_W_LOOK_STICKER_PACK_S),
                              lk->sticker_pack[0] != '\0'
                                  ? lk->sticker_pack
-                                 : TG_STR(MSG_W_V_NONE));
+                                 : TG_STR(MSG_W_V_LOOK_NONE));
             tg_gui_settings_line(body, sizeof(body), line);
         }
         es.es_Title = (APTR)TG_STR(MSG_RQ_LOOK);
@@ -17970,7 +17983,7 @@ static void tg_gui_window_chat_look(tg_gui_state *state,
         /* 1 name colour, 2 profile colour, 3 status, 4 wallpaper,
            5 emoji pack, 6 sticker pack; 0 done */
         if (channel) {
-            act = r >= 1L && r <= 5L ? (int)r : 0;
+            act = r >= 1L && r <= 4L ? (int)r : 0;
         } else {
             act = r >= 1L && r <= 5L ? (int)r + 1 : 0;
         }
@@ -18014,8 +18027,9 @@ static void tg_gui_window_chat_look(tg_gui_state *state,
             }
             a = k == 0 ? -1L : (long)ids[k];
             b = -1L;
-            if (a >= 0L && ne > 0) {
-                /* the pattern: none, the one it has, or a status emoji */
+            if (a >= 0L && np > 0) {
+                /* the pattern: none, the one it has, or one of the emoji
+                   Telegram offers for patterns */
                 int keep = !profile && lk->color_emoji;
 
                 tg_gui_window_copy(store[0], TG_GUI_LOOK_LABEL_MAX,
@@ -18026,9 +18040,9 @@ static void tg_gui_window_chat_look(tg_gui_state *state,
                                        TG_STR(MSG_W_KEEP_PATTERN));
                     n = 2;
                 }
-                for (k = 0; k < ne && n < TG_GUI_LOOK_LABELS; ++k) {
+                for (k = 0; k < np && n < TG_GUI_LOOK_LABELS; ++k) {
                     tg_gui_look_emoji_label(store[n], TG_GUI_LOOK_LABEL_MAX,
-                                            k);
+                                            TG_GUI_LOOK_LIST_PATTERNS, k);
                     ++n;
                 }
                 k = tg_gui_window_choice_long(
@@ -18052,7 +18066,8 @@ static void tg_gui_window_chat_look(tg_gui_state *state,
                                TG_STR(MSG_W_V_NONE));
             n = 1;
             for (k = 0; k < ne && n < TG_GUI_LOOK_LABELS; ++k) {
-                tg_gui_look_emoji_label(store[n], TG_GUI_LOOK_LABEL_MAX, k);
+                tg_gui_look_emoji_label(store[n], TG_GUI_LOOK_LABEL_MAX,
+                                        TG_GUI_LOOK_LIST_STATUSES, k);
                 ++n;
             }
             k = tg_gui_window_choice_long(ctx, TG_STR(MSG_RQ_LOOK),

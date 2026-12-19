@@ -460,9 +460,10 @@ constructor checked on the layer it is sent on. In the order of work:
    beside its name and picture. Done in code 2026-12-19, all of it:
    name colour (channels) and profile colour with their emoji pattern,
    emoji status, wallpaper (a colour or a picture), emoji pack and a
-   supergroup's sticker pack, under Look... in Edit group. Every request
-   tried live up to Telegram's boost check, the reading tried on real
-   channels; a change that goes through wants a boosted channel.
+   supergroup's sticker pack, under Look... in Edit group. Tried on the
+   G5 with a test channel boosted to level 8: name and profile colours
+   with their patterns and the status go through, the wallpaper wants a
+   higher level.
 7. Who reacted: the small avatars beside the reaction, from the
    recent reactions the message already carries (the list on a click
    is done).

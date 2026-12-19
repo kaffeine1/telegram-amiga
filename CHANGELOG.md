@@ -53,13 +53,15 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   profile colour, emoji status, wallpaper, emoji pack and sticker pack
   (groups), and changes each. The colours are the ones Telegram offers,
   named by their hue and marked with the boost level they want; the
-  name and profile colours take a pattern of emoji; statuses are named
-  after their emoji; the wallpaper is a soft colour or a picture from
-  a file; the packs come from the account's own or by name or t.me
-  link. Telegram's "more boosts needed" and "too few members" show as
-  such on the status line. Tried live: every request reaches Telegram
-  (a test group at level 0 is refused for boosts, as Telegram does),
-  and real channels' colours, levels and packs read back right.
+  name and profile colours take a pattern from the emoji Telegram
+  offers for patterns; statuses are named after their emoji; the
+  wallpaper is a soft colour or a picture from a file; the packs come
+  from the account's own or by name or t.me link. Telegram's "more
+  boosts needed" and "too few members" show as such on the status
+  line. Tried live on a boosted test channel (level 8): name and
+  profile colours with their patterns and the status change, the
+  wallpaper asks for more boosts as Telegram says. The emoji pack is a
+  group's only: a channel's panel no longer offers it.
 - An account made from the client. When the code was right and no
   account stands behind the number, Telegram sends its terms of
   service with the answer: the window shows them in a requester

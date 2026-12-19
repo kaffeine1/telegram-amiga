@@ -6699,8 +6699,8 @@ MSG_W_LOOK_STICKER_PACK_S
 Pacchetto sticker: %s
 ; Sticker pack: %s
 MSG_RQ_LOOK_CHANNEL
-Colore nome|Colore profilo|Stato|Sfondo|Emoji|Fatto
-; Name colour|Profile colour|Status|Wallpaper|Emoji pack|Done
+Colore nome|Colore profilo|Stato|Sfondo|Fatto
+; Name colour|Profile colour|Status|Wallpaper|Done
 MSG_RQ_LOOK_GROUP
 Colore profilo|Stato|Sfondo|Emoji|Sticker|Fatto
 ; Profile colour|Status|Wallpaper|Emoji pack|Sticker pack|Done
@@ -6800,3 +6800,6 @@ Leggo cosa offre Telegram...
 MSG_ST_A_BASIC_GROUP_HAS_NO_LOOK
 Un gruppo base non ha un aspetto suo
 ; A basic group has no look of its own
+MSG_W_V_LOOK_NONE
+nessuno
+; none

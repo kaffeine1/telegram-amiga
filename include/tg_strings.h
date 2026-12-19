@@ -4458,7 +4458,7 @@
 #define MSG_W_LOOK_STICKER_PACK_S 4227
 #define MSG_W_LOOK_STICKER_PACK_S_STR "Sticker pack: %s"
 #define MSG_RQ_LOOK_CHANNEL 4228
-#define MSG_RQ_LOOK_CHANNEL_STR "Name colour|Profile colour|Status|Wallpaper|Emoji pack|Done"
+#define MSG_RQ_LOOK_CHANNEL_STR "Name colour|Profile colour|Status|Wallpaper|Done"
 #define MSG_RQ_LOOK_GROUP 4229
 #define MSG_RQ_LOOK_GROUP_STR "Profile colour|Status|Wallpaper|Emoji pack|Sticker pack|Done"
 #define MSG_W_V_DEFAULT 4230
@@ -4525,8 +4525,10 @@
 #define MSG_ST_READING_WHAT_TELEGRAM_OFFERS_STR "Reading what Telegram offers..."
 #define MSG_ST_A_BASIC_GROUP_HAS_NO_LOOK 4261
 #define MSG_ST_A_BASIC_GROUP_HAS_NO_LOOK_STR "A basic group has no look of its own"
+#define MSG_W_V_LOOK_NONE 4262
+#define MSG_W_V_LOOK_NONE_STR "none"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4261
+#define TG_STRINGS_ID_MAX 4262
 
 #endif

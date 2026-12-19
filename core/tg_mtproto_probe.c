@@ -43287,9 +43287,10 @@ int tg_gui_session_chat_settings_set(unsigned long peer_index, int what,
 #define TG_GUI_LOOK_ALT_MAX 16
 static tg_mtproto_look_color tg_gui_look_colors[2][TG_GUI_LOOK_COLORS_MAX];
 static int tg_gui_look_color_n[2] = { -1, -1 };
-static unsigned long tg_gui_look_emoji_ids[2 * TG_GUI_LOOK_EMOJI_MAX];
-static char tg_gui_look_emoji_alt[TG_GUI_LOOK_EMOJI_MAX][TG_GUI_LOOK_ALT_MAX];
-static int tg_gui_look_emoji_n = -1;
+/* two lists of custom emoji: 0 the statuses, 1 a colour's patterns */
+static unsigned long tg_gui_look_emoji_ids[2][2 * TG_GUI_LOOK_EMOJI_MAX];
+static char tg_gui_look_emoji_alt[2][TG_GUI_LOOK_EMOJI_MAX][TG_GUI_LOOK_ALT_MAX];
+static int tg_gui_look_emoji_n[2] = { -1, -1 };
 static tg_mtproto_sticker_sets tg_gui_look_emoji_sets;
 static int tg_gui_look_emoji_sets_n = -1;
 
@@ -43360,42 +43361,55 @@ const struct tg_mtproto_look_color *tg_gui_session_look_color(int profile,
                                                 : 0;
 }
 
-int tg_gui_session_look_emoji(FILE *stream)
+/* list 0: the statuses a channel may show; list 1: the emoji a colour's
+   pattern may use (Telegram refuses a status there, DOCUMENT_INVALID). */
+int tg_gui_session_look_emoji(int list, FILE *stream)
 {
     static unsigned char query[16 + 16 * TG_GUI_LOOK_EMOJI_MAX];
     tg_mtproto_rpc_result result;
     tg_mtproto_tl_writer writer;
+    unsigned long *ids;
     int n;
 
-    if (tg_gui_look_emoji_n >= 0) {
-        return tg_gui_look_emoji_n;
-    }
-    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
-    if (tg_mtproto_build_look_list(&writer, 2) != TG_MTPROTO_TL_OK ||
-        tg_gui_look_ask(query, writer.length, &result,
-                        "gui getChannelDefaultEmojiStatuses", stream) != 0) {
+    if (list < 0 || list > 1) {
         return -1;
     }
-    n = tg_mtproto_parse_emoji_statuses(result.result_body - 4U,
-                                        result.result_body_length + 4U,
-                                        tg_gui_look_emoji_ids,
-                                        TG_GUI_LOOK_EMOJI_MAX);
+    if (tg_gui_look_emoji_n[list] >= 0) {
+        return tg_gui_look_emoji_n[list];
+    }
+    ids = tg_gui_look_emoji_ids[list];
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_look_list(&writer, list == 0 ? 2 : 4) !=
+            TG_MTPROTO_TL_OK ||
+        tg_gui_look_ask(query, writer.length, &result,
+                        list == 0 ? "gui getChannelDefaultEmojiStatuses"
+                                  : "gui getDefaultBackgroundEmojis",
+                        stream) != 0) {
+        return -1;
+    }
+    n = list == 0 ? tg_mtproto_parse_emoji_statuses(
+                        result.result_body - 4U,
+                        result.result_body_length + 4U, ids,
+                        TG_GUI_LOOK_EMOJI_MAX)
+                  : tg_mtproto_parse_emoji_list(
+                        result.result_body - 4U,
+                        result.result_body_length + 4U, ids,
+                        TG_GUI_LOOK_EMOJI_MAX);
     if (n < 0) {
         return -1;
     }
-    memset(tg_gui_look_emoji_alt, 0, sizeof(tg_gui_look_emoji_alt));
+    memset(tg_gui_look_emoji_alt[list], 0, sizeof(tg_gui_look_emoji_alt[list]));
     tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
     if (n > 0 &&
-        tg_mtproto_build_custom_emoji_docs(&writer, tg_gui_look_emoji_ids,
-                                           n) == TG_MTPROTO_TL_OK &&
+        tg_mtproto_build_custom_emoji_docs(&writer, ids, n) ==
+            TG_MTPROTO_TL_OK &&
         tg_gui_look_ask(query, writer.length, &result,
                         "gui getCustomEmojiDocuments", stream) == 0) {
         (void)tg_mtproto_parse_custom_emoji_alts(
-            result.result_body, result.result_body_length,
-            tg_gui_look_emoji_ids, n, tg_gui_look_emoji_alt[0],
-            TG_GUI_LOOK_ALT_MAX);
+            result.result_body, result.result_body_length, ids, n,
+            tg_gui_look_emoji_alt[list][0], TG_GUI_LOOK_ALT_MAX);
     }
-    tg_gui_look_emoji_n = n;
+    tg_gui_look_emoji_n[list] = n;
     return n;
 }
 
@@ -43444,7 +43458,8 @@ static const struct {
 /* The k-th status's emoji as the window may write it (Latin-1): the name
    the text client gives a standard reaction, else "" (the window numbers
    it). */
-void tg_gui_session_look_emoji_name(int k, char *out, unsigned long size)
+void tg_gui_session_look_emoji_name(int list, int k, char *out,
+                                    unsigned long size)
 {
     unsigned long cp;
     int i;
@@ -43453,10 +43468,10 @@ void tg_gui_session_look_emoji_name(int k, char *out, unsigned long size)
         return;
     }
     out[0] = '\0';
-    if (k < 0 || k >= tg_gui_look_emoji_n) {
+    if (list < 0 || list > 1 || k < 0 || k >= tg_gui_look_emoji_n[list]) {
         return;
     }
-    cp = tg_gui_look_first_cp(tg_gui_look_emoji_alt[k]);
+    cp = tg_gui_look_first_cp(tg_gui_look_emoji_alt[list][k]);
     for (i = 0; cp != 0UL && i < TG_REACTION_STANDARD; ++i) {
         if (tg_reaction_standard(i) == cp) {
             strncpy(out, tg_reaction_standard_name(i), size - 1UL);
@@ -43474,19 +43489,25 @@ void tg_gui_session_look_emoji_name(int k, char *out, unsigned long size)
 }
 
 /* The k-th status's emoji as Telegram gives it (UTF-8), "" none. */
-const char *tg_gui_session_look_emoji_alt(int k)
+const char *tg_gui_session_look_emoji_alt(int list, int k)
 {
-    return k >= 0 && k < tg_gui_look_emoji_n ? tg_gui_look_emoji_alt[k] : "";
+    return list >= 0 && list <= 1 && k >= 0 && k < tg_gui_look_emoji_n[list]
+               ? tg_gui_look_emoji_alt[list][k]
+               : "";
 }
 
 /* Which of the statuses offered a custom emoji is, -1 when none. */
-int tg_gui_session_look_emoji_find(unsigned long id_hi, unsigned long id_lo)
+int tg_gui_session_look_emoji_find(int list, unsigned long id_hi,
+                                   unsigned long id_lo)
 {
     int k;
 
-    for (k = 0; k < tg_gui_look_emoji_n; ++k) {
-        if (tg_gui_look_emoji_ids[2 * k] == id_hi &&
-            tg_gui_look_emoji_ids[2 * k + 1] == id_lo) {
+    if (list < 0 || list > 1) {
+        return -1;
+    }
+    for (k = 0; k < tg_gui_look_emoji_n[list]; ++k) {
+        if (tg_gui_look_emoji_ids[list][2 * k] == id_hi &&
+            tg_gui_look_emoji_ids[list][2 * k + 1] == id_lo) {
             return k;
         }
     }
@@ -43595,10 +43616,10 @@ int tg_gui_session_chat_look_set(unsigned long peer_index, int what, long a,
             has_emoji = 1;
             eh = now->color_emoji_hi;
             el = now->color_emoji_lo;
-        } else if (b >= 0L && b < (long)tg_gui_look_emoji_n) {
+        } else if (b >= 0L && b < (long)tg_gui_look_emoji_n[1]) {
             has_emoji = 1;
-            eh = tg_gui_look_emoji_ids[2 * b];
-            el = tg_gui_look_emoji_ids[2 * b + 1];
+            eh = tg_gui_look_emoji_ids[1][2 * b];
+            el = tg_gui_look_emoji_ids[1][2 * b + 1];
         }
         if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
             built = tg_mtproto_build_channel_color(
@@ -43608,11 +43629,11 @@ int tg_gui_session_chat_look_set(unsigned long peer_index, int what, long a,
         }
     } else if (what == TG_GUI_LOOK_STATUS) {
         if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
-            a < (long)tg_gui_look_emoji_n) {
+            a < (long)tg_gui_look_emoji_n[0]) {
             built = tg_mtproto_build_channel_status(
                 &writer, ph, pl, ahh, ahl, a >= 0L,
-                a >= 0L ? tg_gui_look_emoji_ids[2 * a] : 0UL,
-                a >= 0L ? tg_gui_look_emoji_ids[2 * a + 1] : 0UL);
+                a >= 0L ? tg_gui_look_emoji_ids[0][2 * a] : 0UL,
+                a >= 0L ? tg_gui_look_emoji_ids[0][2 * a + 1] : 0UL);
         }
     } else if (what == TG_GUI_LOOK_WALLPAPER) {
         built = tg_mtproto_build_chat_wallpaper(
