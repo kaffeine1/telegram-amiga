@@ -26770,7 +26770,11 @@ static int tg_mtproto_reactions_parse_self_test(void)
          tg_reaction_codepoint(&reactions.items[2]) == 0UL &&
          tg_reaction_count(&reactions.items[2]) == 7UL &&
          tg_reaction_codepoint(&reactions.items[3]) == 0UL &&
-         tg_reaction_count(&reactions.items[3]) == 9UL;
+         tg_reaction_count(&reactions.items[3]) == 9UL &&
+         /* the recent reactor, on the heart's chip; too few for faces */
+         reactions.recent_count == 1U && reactions.recent_item[0] == 1U &&
+         tg_reactions_recent(&reactions, 0, 0, &start, &cut) &&
+         start == 0UL && cut == 17UL && !tg_reactions_faces(&reactions);
     /* A truncated optional tail must not publish a half-read summary. */
     for (cut = 0UL; cut < size && ok; ++cut) {
         memset(&reactions, 0xa5, sizeof(reactions));

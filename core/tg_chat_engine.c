@@ -114,6 +114,79 @@ unsigned long tg_reaction_choice_cp(const tg_reactions *reactions,
     return cp;
 }
 
+int tg_reactions_add_recent(tg_reactions *reactions, unsigned long cp,
+                            unsigned long id_hi, unsigned long id_lo)
+{
+    int found = -1;
+    int i;
+    int k;
+
+    if (reactions == 0 || (id_hi == 0UL && id_lo == 0UL) ||
+        reactions->recent_count >= TG_REACTION_RECENT_MAX)
+        return 0;
+    for (i = 0; i < reactions->count && i < TG_REACTION_MAX; ++i) {
+        if (tg_reaction_codepoint(&reactions->items[i]) != cp) continue;
+        /* two custom emoji share codepoint 0: whose chip is unknown */
+        if (found >= 0) return 0;
+        found = i;
+    }
+    if (found < 0) return 0;
+    k = reactions->recent_count++;
+    reactions->recent_item[k] = (unsigned char)found;
+    for (i = 0; i < 4; ++i) {
+        reactions->recent_id[k][i] =
+            (unsigned char)((id_hi >> (24 - 8 * i)) & 255UL);
+        reactions->recent_id[k][4 + i] =
+            (unsigned char)((id_lo >> (24 - 8 * i)) & 255UL);
+    }
+    return 1;
+}
+
+int tg_reactions_recent(const tg_reactions *reactions, int k, int *item,
+                        unsigned long *id_hi, unsigned long *id_lo)
+{
+    unsigned long hi = 0UL;
+    unsigned long lo = 0UL;
+    int i;
+
+    if (reactions == 0 || k < 0 || k >= reactions->recent_count ||
+        k >= TG_REACTION_RECENT_MAX)
+        return 0;
+    for (i = 0; i < 4; ++i) {
+        hi = (hi << 8) | reactions->recent_id[k][i];
+        lo = (lo << 8) | reactions->recent_id[k][4 + i];
+    }
+    if (item != 0) *item = reactions->recent_item[k];
+    if (id_hi != 0) *id_hi = hi;
+    if (id_lo != 0) *id_lo = lo;
+    return 1;
+}
+
+int tg_reactions_faces(const tg_reactions *reactions)
+{
+    unsigned long total = 0UL;
+    int i;
+
+    if (reactions == 0 || reactions->count == 0 ||
+        reactions->recent_count == 0)
+        return 0;
+    for (i = 0; i < reactions->count && i < TG_REACTION_MAX; ++i)
+        total += tg_reaction_count(&reactions->items[i]);
+    if (total > TG_REACTION_RECENT_MAX ||
+        total != (unsigned long)reactions->recent_count)
+        return 0;
+    /* each chip holds as many faces as its count */
+    for (i = 0; i < reactions->count && i < TG_REACTION_MAX; ++i) {
+        unsigned long n = 0UL;
+        int k;
+
+        for (k = 0; k < reactions->recent_count; ++k)
+            if (reactions->recent_item[k] == (unsigned char)i) ++n;
+        if (n != tg_reaction_count(&reactions->items[i])) return 0;
+    }
+    return 1;
+}
+
 unsigned long tg_reaction_default(int index)
 {
     static const unsigned long cps[TG_REACTION_DEFAULTS] = {
@@ -292,12 +365,61 @@ int tg_chat_engine_self_test(void)
     memset(&reactions, 0, sizeof(reactions));
     reactions.count = 1;
     tg_reaction_set(&reactions.items[0], 0x1f44dUL, 2147483647UL, 1);
-    if (sizeof(reactions) != 34U ||
+    if (sizeof(reactions) != 62U ||
         tg_reaction_count(&reactions.items[0]) != 2147483647UL ||
         tg_reaction_choice(&reactions, 0) != -1 ||
         tg_reaction_choice(&reactions, 1) != 1) {
         puts("chat engine self-test: reaction count/toggle failed");
         return 2;
+    }
+    {
+        /* who reacted: faces only when they stand for every count */
+        tg_reactions r;
+        unsigned long hi;
+        unsigned long lo;
+        int item;
+
+        memset(&r, 0, sizeof(r));
+        r.count = 2;
+        tg_reaction_set(&r.items[0], 0x1f44dUL, 2UL, 0);
+        tg_reaction_set(&r.items[1], 0x2764UL, 1UL, 1);
+        if (tg_reactions_faces(&r) ||
+            !tg_reactions_add_recent(&r, 0x2764UL, 0x1UL, 0x2345678aUL) ||
+            !tg_reactions_add_recent(&r, 0x1f44dUL, 0UL, 77UL) ||
+            tg_reactions_add_recent(&r, 0x1f525UL, 0UL, 78UL) ||
+            tg_reactions_add_recent(&r, 0x1f44dUL, 0UL, 0UL) ||
+            tg_reactions_faces(&r) ||
+            !tg_reactions_add_recent(&r, 0x1f44dUL, 0UL, 79UL) ||
+            !tg_reactions_faces(&r) ||
+            tg_reactions_add_recent(&r, 0x1f44dUL, 0UL, 80UL) ||
+            !tg_reactions_recent(&r, 0, &item, &hi, &lo) || item != 1 ||
+            hi != 0x1UL || lo != 0x2345678aUL ||
+            !tg_reactions_recent(&r, 2, &item, &hi, &lo) || item != 0 ||
+            lo != 79UL || tg_reactions_recent(&r, 3, &item, &hi, &lo)) {
+            puts("chat engine self-test: recent reactors failed");
+            return 2;
+        }
+        /* one more reaction than faces, or a face on the wrong chip */
+        tg_reaction_set(&r.items[0], 0x1f44dUL, 3UL, 0);
+        if (tg_reactions_faces(&r)) {
+            puts("chat engine self-test: faces past three");
+            return 2;
+        }
+        tg_reaction_set(&r.items[0], 0x1f44dUL, 1UL, 0);
+        tg_reaction_set(&r.items[1], 0x2764UL, 2UL, 1);
+        if (tg_reactions_faces(&r)) {
+            puts("chat engine self-test: faces on the wrong chip");
+            return 2;
+        }
+        /* two custom emoji (codepoint 0): nobody's chip is known */
+        memset(&r, 0, sizeof(r));
+        r.count = 2;
+        tg_reaction_set(&r.items[0], 0UL, 1UL, 0);
+        tg_reaction_set(&r.items[1], 0UL, 1UL, 0);
+        if (tg_reactions_add_recent(&r, 0UL, 0UL, 5UL)) {
+            puts("chat engine self-test: custom emoji face");
+            return 2;
+        }
     }
     reactions.items[0].chosen = 0;
     if (tg_reaction_choice(&reactions, 0) != 0 ||

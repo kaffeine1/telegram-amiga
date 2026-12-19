@@ -14,10 +14,18 @@ typedef struct tg_reaction {
     unsigned char chosen;
 } tg_reaction;
 
+/* Who reacted lately (messageReactions' recent_reactions), at most three,
+   as the official clients draw no more faces than that: each one's peer id
+   (eight bytes, high word first) and the chip (items[]) it belongs to. */
+#define TG_REACTION_RECENT_MAX 3
+
 typedef struct tg_reactions {
     unsigned char count;
     unsigned char min; /* TG_REACTIONS_MIN | TG_REACTIONS_NAMED */
     tg_reaction items[TG_REACTION_MAX];
+    unsigned char recent_count;
+    unsigned char recent_item[TG_REACTION_RECENT_MAX];
+    unsigned char recent_id[TG_REACTION_RECENT_MAX][8];
 } tg_reactions;
 
 /* min's bits: a min update (no chosen order), and Telegram names who
@@ -41,6 +49,16 @@ int tg_reaction_choice(const tg_reactions *reactions, int index);
 unsigned long tg_reaction_standard(int index);
 const char *tg_reaction_standard_name(int index);
 unsigned long tg_reaction_standard_find(const char *name);
+/* Who reacted: note peer (hi, lo) on the chip whose codepoint is cp
+   (0 when it was not shown or no room is left); read entry k back, its chip
+   in *item (0 past the end). */
+int tg_reactions_add_recent(tg_reactions *reactions, unsigned long cp,
+                            unsigned long id_hi, unsigned long id_lo);
+int tg_reactions_recent(const tg_reactions *reactions, int k, int *item,
+                        unsigned long *id_hi, unsigned long *id_lo);
+/* 1 when the faces can stand for the counts, as on the official clients:
+   three reactions at most on the message, and every one of them known. */
+int tg_reactions_faces(const tg_reactions *reactions);
 /* The codepoint to send for `cp` on a message: 0 (take it back) when it is
    already the user's own reaction there. */
 unsigned long tg_reaction_choice_cp(const tg_reactions *reactions,

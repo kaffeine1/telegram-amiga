@@ -466,7 +466,8 @@ constructor checked on the layer it is sent on. In the order of work:
    higher level.
 7. Who reacted: the small avatars beside the reaction, from the
    recent reactions the message already carries (the list on a click
-   is done).
+   is done). Done in code 2026-12-19: up to three faces in place of
+   the counts, where Telegram names every reaction of the message.
 8. The Archive past its latest 32 chats.
 9. Videos: the resolution in the details, and playing while the
    video still downloads.

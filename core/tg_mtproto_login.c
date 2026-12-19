@@ -11681,7 +11681,8 @@ static void tg_read_views_after_media(const tg_mtproto_tl_reader *reader,
 
 /* Reaction constructors already used by the old skip walker. The optional
    lists follow core.telegram.org/constructor/messagePeerReaction and
-   /constructor/messageReactor; none of those peers need to be retained. */
+   /constructor/messageReactor; the first three recent reactors are kept
+   for the faces on the chips, the top reactors are not. */
 static tg_mtproto_tl_status tg_read_reaction(tg_mtproto_tl_reader *reader,
                                             unsigned long *cp)
 {
@@ -11832,6 +11833,8 @@ tg_mtproto_tl_status tg_mtproto_read_message_reactions(
                 tg_skip_u32s(reader, 1UL) != TG_MTPROTO_TL_OK ||
                 tg_read_reaction(reader, &cp) != TG_MTPROTO_TL_OK)
                 return TG_MTPROTO_TL_INVALID_DATA;
+            /* the first three, newest first, for the faces on the chips */
+            (void)tg_reactions_add_recent(&parsed, cp, peer.id_hi, peer.id_lo);
         }
     }
     if ((flags & 16UL) != 0UL) { /* top_reactors: flags.4 */

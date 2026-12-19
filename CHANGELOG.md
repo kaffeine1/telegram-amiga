@@ -62,6 +62,14 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   profile colours with their patterns and the status change, the
   wallpaper asks for more boosts as Telegram says. The emoji pack is a
   group's only: a channel's panel no longer offers it.
+- Who reacted, on the message itself: when a message has three
+  reactions at most and Telegram names who gave them (private chats
+  and small groups), each reaction shows the small round pictures of
+  those people in place of its count, overlapping as on the official
+  apps, from the recent reactions the message already carries. A
+  picture not at hand yet is a coloured disc; with Avatars off all of
+  them are; a chip too narrow for them goes back to the count. Who
+  reacted... in the message's menu still lists everyone.
 - An account made from the client. When the code was right and no
   account stands behind the number, Telegram sends its terms of
   service with the answer: the window shows them in a requester

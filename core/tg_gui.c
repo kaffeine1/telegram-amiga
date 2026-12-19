@@ -4703,8 +4703,56 @@ static const char *tg_gui_photo_placeholder(const tg_gui_message *message)
     return TG_STR(MSG_S_LBL_PHOTO);
 }
 
+/* The pictures of who reacted: the avatars setting, seen by the paint that
+   draws the chips (tg_gui_paint_main). Off, the faces are coloured discs of
+   the same size, so the layout never depends on it. */
+static int tg_gui_reaction_pictures = 0;
+
+/* Who reacted on chip `item`, drawn as small overlapping faces from x on a
+   chip ih high at y; returns the width they take. With draw 0 it only
+   measures. */
+static int tg_gui_reaction_faces(tg_gui_backend *backend,
+                                 const tg_reactions *reactions, int item,
+                                 int x, int y, int ih, int chip_pen, int draw)
+{
+    int d = ih - 4;
+    int step;
+    int n = 0;
+    int k;
+
+    if (d < 6) d = 6;
+    step = (d * 2) / 3;
+    for (k = 0; k < reactions->recent_count && k < TG_REACTION_RECENT_MAX; ++k) {
+        unsigned long hi;
+        unsigned long lo;
+        int at;
+        tg_gui_rect face;
+
+        if (!tg_reactions_recent(reactions, k, &at, &hi, &lo) || at != item)
+            continue;
+        if (draw) {
+            face = tg_gui_make_rect(x + n * step, y + (ih - d) / 2, d, d);
+            if (n > 0) {
+                /* a ring of the chip's colour parts it from the one before */
+                tg_gui_fill_pill(backend, chip_pen,
+                    tg_gui_make_rect(face.x - 1, face.y - 1, d + 2, d + 2));
+            }
+            backend->round_bg = chip_pen;
+            if (!tg_gui_reaction_pictures || backend->avatar_image == 0 ||
+                !backend->avatar_image(backend, hi, lo, face)) {
+                backend->avatar_fill(backend,
+                                     (int)(lo % TG_GUI_AVATAR_COLORS), face);
+            }
+        }
+        ++n;
+    }
+    return n > 0 ? d + (n - 1) * step : 0;
+}
+
 /* One layout for measuring and painting the reaction chips. A narrow window
-   wraps whole chips, so the transcript's kept heights and hit rows agree. */
+   wraps whole chips, so the transcript's kept heights and hit rows agree.
+   When the message has three reactions at most and Telegram said whose they
+   are, each chip shows their faces in place of its count. */
 static int tg_gui_reactions_layout(tg_gui_backend *backend,
                                     const tg_reactions *reactions, int width,
                                     int lh, int x, int y, int top, int bottom,
@@ -4721,15 +4769,20 @@ static int tg_gui_reactions_layout(tg_gui_backend *backend,
     int w;
     int gi;
     int n;
+    int faces;
     char symbol[8];
     char label[32];
 
     *widest = 0;
     if (pad < 5) pad = 5;
     if (reactions->count == 0 || width <= 0) return 0;
+    faces = tg_reactions_faces(reactions);
     for (i = 0; i < reactions->count && i < TG_REACTION_MAX; ++i) {
         const tg_reaction *reaction = &reactions->items[i];
         unsigned long cp = tg_reaction_codepoint(reaction);
+        int chip_pen = reaction->chosen ? TG_GUI_PEN_ACCENT : TG_GUI_PEN_SURFACE;
+        int text_pen = reaction->chosen ? TG_GUI_PEN_ACCENT_TEXT
+                                        : TG_GUI_PEN_TEXT;
 
         memset(symbol, 0, sizeof(symbol));
         gi = tg_gui_emoji_index_of(cp);
@@ -4738,9 +4791,46 @@ static int tg_gui_reactions_layout(tg_gui_backend *backend,
                                                            sizeof(symbol));
             if (n == 0 || symbol[0] == '\0') strcpy(symbol, "*");
         }
+        cpad = pad;
+        if (faces) {
+            /* the emoji, the faces, and "+" on the account's own */
+            int sw;
+            int fw = tg_gui_reaction_faces(backend, reactions, i, 0, 0, ih,
+                                           chip_pen, 0);
+            int mw = reaction->chosen
+                         ? backend->text_width(backend, "+", 1UL) + 2 : 0;
+
+            sprintf(label, "%.7s", symbol);
+            sw = backend->text_width(backend, label,
+                                     (unsigned long)strlen(label));
+            w = sw + 4 + fw + mw + 2 * cpad;
+            if (fw > 0 && w <= width) {
+                if (dx > 0 && dx + w > width) { dx = 0; dy += ih + 2; }
+                if (dx + w > *widest) *widest = dx + w;
+                if (draw && y + dy >= top && y + dy + ih <= bottom) {
+                    int fx = x + dx + cpad + sw + 4;
+
+                    backend->round_bg = TG_GUI_PEN_WINDOW;
+                    tg_gui_fill_pill(backend, chip_pen,
+                                     tg_gui_make_rect(x + dx, y + dy, w, ih));
+                    tg_gui_draw_clipped(backend, text_pen, x + dx + cpad,
+                        tg_gui_centred_baseline(backend, y + dy, ih), label,
+                        sw);
+                    (void)tg_gui_reaction_faces(backend, reactions, i, fx,
+                                                y + dy, ih, chip_pen, 1);
+                    if (mw > 0) {
+                        tg_gui_draw_clipped(backend, text_pen, fx + fw + 2,
+                            tg_gui_centred_baseline(backend, y + dy, ih), "+",
+                            mw);
+                    }
+                }
+                dx += w + 4;
+                continue;
+            }
+            /* no room for the faces: the count, as without them */
+        }
         sprintf(label, "%.7s %lu%.1s", symbol, tg_reaction_count(reaction),
                 reaction->chosen ? "+" : "");
-        cpad = pad;
         w = backend->text_width(backend, label, (unsigned long)strlen(label)) +
             2 * cpad;
         if (w > width) {
@@ -4761,10 +4851,9 @@ static int tg_gui_reactions_layout(tg_gui_backend *backend,
         if (dx + w > *widest) *widest = dx + w;
         if (draw && y + dy >= top && y + dy + ih <= bottom) {
             backend->round_bg = TG_GUI_PEN_WINDOW;
-            tg_gui_fill_pill(backend, reaction->chosen ? TG_GUI_PEN_ACCENT :
-                TG_GUI_PEN_SURFACE, tg_gui_make_rect(x + dx, y + dy, w, ih));
-            tg_gui_draw_clipped(backend, reaction->chosen ?
-                TG_GUI_PEN_ACCENT_TEXT : TG_GUI_PEN_TEXT, x + dx + cpad,
+            tg_gui_fill_pill(backend, chip_pen,
+                             tg_gui_make_rect(x + dx, y + dy, w, ih));
+            tg_gui_draw_clipped(backend, text_pen, x + dx + cpad,
                 tg_gui_centred_baseline(backend, y + dy, ih), label,
                 w - 2 * cpad);
         }
@@ -7015,6 +7104,7 @@ static void tg_gui_paint_main(const tg_gui_state *state,
     backend->fill_rect(backend, TG_GUI_PEN_WINDOW,
                        tg_gui_make_rect(sidebar_w, 0, width - sidebar_w,
                                         content_h));
+    tg_gui_reaction_pictures = state->avatars_enabled;
 
     area_x = sidebar_w + 12;
     area_w = width - sidebar_w - 24 - TG_GUI_SCROLLBAR_W;
@@ -14701,6 +14791,40 @@ static int tg_gui_reactions_self_test(void)
     (void)tg_gui_reactions_layout(&backend, &message->reactions, 300, 18,
                                    0, 10, 0, 200, 1, &w);
     ok = ok && record.watch_hits[0] == 1 && record.watch_x[0] == 9;
+    /* Who reacted: three reactions whose people Telegram named show their
+       faces in place of the counts, chip by chip, overlapping by a third;
+       with no room for them the counts come back. */
+    {
+        tg_reactions r;
+        char thumb[8];
+
+        memset(&r, 0, sizeof(r));
+        r.count = 2;
+        tg_reaction_set(&r.items[0], 0x1f44dUL, 2UL, 1);
+        tg_reaction_set(&r.items[1], 0x2764UL, 1UL, 0);
+        (void)tg_reactions_add_recent(&r, 0x2764UL, 0UL, 7UL);
+        (void)tg_reactions_add_recent(&r, 0x1f44dUL, 0UL, 8UL);
+        (void)tg_reactions_add_recent(&r, 0x1f44dUL, 0UL, 9UL);
+        memset(thumb, 0, sizeof(thumb));
+        (void)tg_gui_emoji_encode(
+            (unsigned long)tg_gui_emoji_index_of(0x1f44dUL), thumb);
+        record.avatars = 0;
+        record.watch_hits[0] = 0;
+        record.watch_hits[1] = 0;
+        record.watch_text[0] = thumb;
+        record.watch_text[1] = "+";
+        (void)tg_gui_reactions_layout(&backend, &r, 300, 18, 0, 10, 0, 200,
+                                       1, &w);
+        ok = ok && record.avatars == 3 && record.watch_hits[0] == 1 &&
+             record.watch_hits[1] == 1 && record.first_avatar.w == 18 &&
+             record.second_avatar.x - record.first_avatar.x == 12 &&
+             record.last_avatar_color == 7 % TG_GUI_AVATAR_COLORS;
+        record.avatars = 0;
+        (void)tg_gui_reactions_layout(&backend, &r, 40, 18, 0, 10, 0, 200,
+                                       1, &w);
+        ok = ok && record.avatars == 0 && w <= 40;
+        if (!ok) puts("gui self-test: faces of who reacted");
+    }
     metrics = tg_gui_layout_metrics(&backend, 100, 18, 0);
     (void)tg_gui_message_height_kept(state, &backend, 0, 100, 18, 0, metrics);
     key = message->layout_key;
