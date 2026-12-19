@@ -4746,3 +4746,9 @@ This Amigram came with PkgManager: update it\n\
 there, so that PkgManager keeps knowing its files.
 MSG_UPDATE_PKGMANAGER_LINE (59//)
 This Amigram came with PkgManager: update it there.
+MSG_ST_MUSIC_PLAYING (4271//)
+Playing: Stop is in its menu
+MSG_ST_MUSIC_ENDED (4272//)
+Played to the end
+MSG_ST_MUSIC_NOT_READ (4273//)
+This sound file could not be played

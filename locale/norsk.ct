@@ -6841,3 +6841,12 @@ der, så PkgManager fortsatt kjenner filene.
 MSG_UPDATE_PKGMANAGER_LINE
 Denne Amigram kom med PkgManager: oppdater den der.
 ; This Amigram came with PkgManager: update it there.
+MSG_ST_MUSIC_PLAYING
+Spiller av: Stopp er i menyen
+; Playing: Stop is in its menu
+MSG_ST_MUSIC_ENDED
+Spilt av til slutten
+; Played to the end
+MSG_ST_MUSIC_NOT_READ
+Denne lydfilen kunne ikke spilles av
+; This sound file could not be played

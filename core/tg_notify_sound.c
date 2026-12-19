@@ -1308,6 +1308,11 @@ unsigned long tg_voice_sigmask(void)
     return tg_voice.port != 0 ? 1UL << tg_voice.port->mp_SigBit : 0UL;
 }
 
+void tg_voice_woke(unsigned long signals)
+{
+    (void)signals; /* the replies stay on the port: CheckIO sees them */
+}
+
 int tg_voice_cli(const char *path, FILE *out)
 {
     static const char *why[] = {
@@ -1404,7 +1409,242 @@ void tg_notify_sound_shutdown(void)
 
 #endif
 
-#if !defined(__amigaos3__) || defined(TG_LOWMEM)
+#if defined(__MORPHOS__)
+/* 1.0: on MorphOS Play plays music (MP3, FLAC, Ogg Vorbis) and voice
+   messages in the window through Reggae: MediaNewObject builds the chain
+   of stream, demuxer and decoder for the file, audio.output plays it in
+   a task of its own and signals at the end. Nothing to decode here, so
+   poll only looks at the signal. A file Reggae has no decoder for (an
+   Opus voice message on a Reggae without one) says TG_VOICE_NO_LIBRARY,
+   and the window hands it to the media player as before. */
+#include <proto/intuition.h>
+#include <proto/multimedia.h>
+#include <classes/multimedia/multimedia.h>
+
+struct Library *MultimediaBase = 0;
+
+static struct {
+    unsigned long id; /* 0: nothing playing */
+    Object *source;   /* the decoder, at the end of its chain */
+    Object *output;   /* audio.output */
+    struct Library *ibase; /* our own hold on intuition.library */
+    BYTE sigbit;
+    int news;
+    int ended; /* the end signal, taken by someone else's Wait */
+} tg_music = {0UL, 0, 0, 0, -1, 0, 0};
+/* where the last start stopped, and Reggae's code, for --voice-play */
+static const char *tg_music_step = "";
+static unsigned long tg_music_err = 0UL;
+
+static struct IntuitionBase *tg_music_intuition_in(void)
+{
+    struct IntuitionBase *was = IntuitionBase;
+
+    if (IntuitionBase == 0) {
+        IntuitionBase = (struct IntuitionBase *)tg_music.ibase;
+    }
+    return was;
+}
+
+int tg_voice_available(void)
+{
+    if (MultimediaBase == 0) {
+        MultimediaBase =
+            OpenLibrary((CONST_STRPTR)"multimedia/multimedia.class", 51L);
+    }
+    return MultimediaBase != 0;
+}
+
+void tg_voice_stop(void)
+{
+    struct IntuitionBase *was;
+    int news = tg_music.news;
+
+    if (tg_music.ibase != 0) {
+        was = tg_music_intuition_in();
+        if (tg_music.output != 0) {
+            struct mmopStop stop;
+            struct mmopSignalAtEnd off;
+
+            stop.MethodID = MMM_Stop;
+            stop.Port = 0UL;
+            (void)DoMethodA(tg_music.output, (Msg)&stop);
+            off.MethodID = MMM_SignalAtEnd;
+            off.SigTask = (struct Process *)FindTask(0);
+            off.SigBit = MMV_SignalAtEnd_Remove;
+            (void)DoMethodA(tg_music.output, (Msg)&off);
+            DisposeObject(tg_music.output);
+        }
+        if (tg_music.source != 0) {
+            DisposeObject(tg_music.source); /* and the chain before it */
+        }
+        IntuitionBase = was;
+        CloseLibrary(tg_music.ibase);
+    }
+    if (tg_music.sigbit >= 0) {
+        FreeSignal(tg_music.sigbit);
+    }
+    memset(&tg_music, 0, sizeof(tg_music));
+    tg_music.sigbit = -1;
+    tg_music.news = news;
+}
+
+int tg_voice_start(const char *path, unsigned long message_id)
+{
+    struct IntuitionBase *was;
+    struct mmopSignalAtEnd at_end;
+    struct mmopPlay play;
+    struct TagItem tags[6];
+    ULONG err = 0UL;
+    int rc = TG_VOICE_OK;
+
+    tg_voice_stop();
+    tg_music.news = TG_VOICE_IDLE;
+    tg_music_step = "multimedia.class";
+    tg_music_err = 0UL;
+    if (!tg_voice_available()) {
+        return TG_VOICE_NO_LIBRARY;
+    }
+    tg_music.ibase = OpenLibrary((CONST_STRPTR)"intuition.library", 50L);
+    tg_music.sigbit = AllocSignal(-1);
+    if (tg_music.ibase == 0 || tg_music.sigbit < 0) {
+        tg_voice_stop();
+        return TG_VOICE_NO_MEMORY;
+    }
+    was = tg_music_intuition_in();
+    tags[0].ti_Tag = MMA_StreamName;
+    tags[0].ti_Data = (IPTR)path;
+    tags[1].ti_Tag = MMA_StreamType;
+    tags[1].ti_Data = (IPTR)"file.stream";
+    tags[2].ti_Tag = MMA_MediaType;
+    tags[2].ti_Data = MMT_SOUND;
+    tags[3].ti_Tag = MMA_ErrorCode;
+    tags[3].ti_Data = (IPTR)&err;
+    tags[4].ti_Tag = MMA_Decode; /* the decoder too, not only the demuxer */
+    tags[4].ti_Data = TRUE;
+    tags[5].ti_Tag = TAG_END;
+    tags[5].ti_Data = 0;
+    tg_music.source = MediaNewObjectTagList(tags);
+    tg_music_err = err;
+    if (tg_music.source == 0) {
+        tg_music_step = "MediaNewObject";
+        rc = err == MMERR_NO_DECODER || err == MMERR_NOT_RECOGNIZED ||
+                     err == MMERR_RESOURCE_MISSING
+                 ? TG_VOICE_NO_LIBRARY
+                 : err == MMERR_OUT_OF_MEMORY ? TG_VOICE_NO_MEMORY
+                                              : TG_VOICE_BAD_FILE;
+    } else {
+        tg_music.output = NewObject(0, (CONST_STRPTR)"audio.output",
+                                    TAG_END);
+        if (tg_music.output == 0) {
+            tg_music_step = "audio.output";
+            rc = TG_VOICE_NO_AHI;
+        } else if (!MediaConnectTagList(tg_music.source, 0UL,
+                                        tg_music.output, 0UL, 0)) {
+            /* the decoded sound is the object's only port (seen with
+               multimedia.class 55.15: one port, 16-bit samples) */
+            tg_music_step = "MediaConnect";
+            rc = TG_VOICE_NO_LIBRARY; /* no way from this decoder */
+        }
+    }
+    if (rc == TG_VOICE_OK) {
+        at_end.MethodID = MMM_SignalAtEnd;
+        at_end.SigTask = (struct Process *)FindTask(0);
+        at_end.SigBit = tg_music.sigbit;
+        (void)DoMethodA(tg_music.output, (Msg)&at_end);
+        play.MethodID = MMM_Play;
+        play.Port = 0UL;
+        (void)DoMethodA(tg_music.output, (Msg)&play);
+        tg_music.id = message_id;
+    }
+    IntuitionBase = was;
+    if (rc != TG_VOICE_OK) {
+        tg_voice_stop();
+    }
+    return rc;
+}
+
+int tg_voice_poll(void)
+{
+    int news;
+
+    if (tg_music.id == 0UL) {
+        news = tg_music.news;
+        tg_music.news = TG_VOICE_IDLE;
+        return news;
+    }
+    if (tg_music.ended ||
+        (SetSignal(0UL, 1UL << tg_music.sigbit) &
+         (1UL << tg_music.sigbit)) != 0UL) {
+        tg_voice_stop();
+        return TG_VOICE_ENDED;
+    }
+    return TG_VOICE_PLAYING;
+}
+
+void tg_voice_woke(unsigned long signals)
+{
+    if (tg_music.id != 0UL && tg_music.sigbit >= 0 &&
+        (signals & (1UL << tg_music.sigbit)) != 0UL) {
+        tg_music.ended = 1;
+    }
+}
+
+unsigned long tg_voice_message(void)
+{
+    return tg_music.id;
+}
+
+int tg_voice_percent(void)
+{
+    return 100;
+}
+
+int tg_voice_wants_cpu(void)
+{
+    return 0;
+}
+
+unsigned long tg_voice_sigmask(void)
+{
+    return tg_music.sigbit >= 0 ? 1UL << tg_music.sigbit : 0UL;
+}
+
+void tg_voice_shutdown(void)
+{
+    tg_voice_stop();
+    if (MultimediaBase != 0) {
+        CloseLibrary(MultimediaBase);
+        MultimediaBase = 0;
+    }
+}
+
+/* --voice-play <file>: the same player from the Shell. 0 = heard. */
+int tg_voice_cli(const char *path, FILE *out)
+{
+    static const char *why[] = {
+        "", "Reggae has no decoder for it", "no audio.output",
+        "not enough memory", "not a sound file Reggae reads", "too big"
+    };
+    int rc = tg_voice_start(path, 1UL);
+    ULONG got;
+
+    if (rc != TG_VOICE_OK) {
+        fprintf(out, "voice: %s (%s, error %lu)\n", why[rc], tg_music_step,
+                tg_music_err);
+        tg_voice_shutdown();
+        return 1;
+    }
+    fprintf(out, "voice: playing through Reggae, Ctrl-C stops\n");
+    got = Wait(tg_voice_sigmask() | SIGBREAKF_CTRL_C);
+    fprintf(out, "voice: %s\n",
+            (got & SIGBREAKF_CTRL_C) != 0UL ? "stopped" : "played");
+    tg_voice_shutdown();
+    return (got & SIGBREAKF_CTRL_C) != 0UL;
+}
+#endif
+
+#if (!defined(__amigaos3__) && !defined(__MORPHOS__)) || defined(TG_LOWMEM)
 /* No opusfile.library for these systems: Play hands a voice message to
    the media player, as it does a video. */
 int tg_voice_available(void)
@@ -1446,6 +1686,11 @@ int tg_voice_wants_cpu(void)
 unsigned long tg_voice_sigmask(void)
 {
     return 0UL;
+}
+
+void tg_voice_woke(unsigned long signals)
+{
+    (void)signals;
 }
 
 void tg_voice_shutdown(void)

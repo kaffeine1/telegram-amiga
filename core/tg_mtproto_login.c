@@ -5096,9 +5096,219 @@ void tg_mtproto_upload_video_set(unsigned long duration, unsigned long width,
     tg_upload_video.streaming = streaming;
 }
 
+/* 1.0: the music the next document send describes (seconds, 0 none) */
+static unsigned long tg_upload_audio_secs = 0UL;
+
+void tg_mtproto_upload_audio_set(unsigned long duration)
+{
+    tg_upload_audio_secs = duration;
+}
+
 void tg_mtproto_upload_video_clear(void)
 {
     memset(&tg_upload_video, 0, sizeof(tg_upload_video));
+    tg_upload_audio_secs = 0UL;
+}
+
+/* 1.0: a sound file's length, so that it goes as music (a player in every
+   app, and Play in ours) instead of a plain file: MP3 by its Xing, Info
+   or VBRI header or else its bit rate, FLAC by its STREAMINFO, Ogg Vorbis
+   and Ogg Opus by the granule of the last page. */
+static unsigned long tg_audio_be32(const unsigned char *p)
+{
+    return ((unsigned long)p[0] << 24) | ((unsigned long)p[1] << 16) |
+           ((unsigned long)p[2] << 8) | (unsigned long)p[3];
+}
+
+static unsigned long tg_audio_le32(const unsigned char *p)
+{
+    return ((unsigned long)p[3] << 24) | ((unsigned long)p[2] << 16) |
+           ((unsigned long)p[1] << 8) | (unsigned long)p[0];
+}
+
+/* frames * per / rate, without passing 32 bits on the way */
+static unsigned long tg_audio_seconds(unsigned long frames, unsigned long per,
+                                      unsigned long rate)
+{
+    if (rate == 0UL) {
+        return 0UL;
+    }
+    return (frames / rate) * per + ((frames % rate) * per) / rate;
+}
+
+static unsigned long tg_audio_mp3(FILE *f, unsigned long size)
+{
+    static const unsigned short kbps1[16] = {
+        0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0
+    };
+    static const unsigned short kbps2[16] = {
+        0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0
+    };
+    static const unsigned short rates[3] = {44100, 48000, 32000};
+    unsigned char b[192];
+    unsigned long at = 0UL;
+    unsigned long n;
+    unsigned long i;
+    unsigned long rate;
+    unsigned long kbps;
+    unsigned long per;
+    unsigned long side;
+    int version; /* 3 MPEG-1, 2 MPEG-2, 0 MPEG-2.5 */
+    int mono;
+
+    if (fseek(f, 0L, SEEK_SET) != 0 || fread(b, 1, 10, f) != 10U) {
+        return 0UL;
+    }
+    if (b[0] == 'I' && b[1] == 'D' && b[2] == '3') { /* an ID3v2 tag first */
+        at = 10UL + (((unsigned long)(b[6] & 0x7f) << 21) |
+                     ((unsigned long)(b[7] & 0x7f) << 14) |
+                     ((unsigned long)(b[8] & 0x7f) << 7) |
+                     (unsigned long)(b[9] & 0x7f));
+        if ((b[5] & 0x10) != 0) {
+            at += 10UL; /* its footer */
+        }
+    }
+    /* the first frame: a sync within the next 4 KB */
+    for (i = 0UL; i < 4096UL; ++i) {
+        if (fseek(f, (long)(at + i), SEEK_SET) != 0 ||
+            fread(b, 1, 4, f) != 4U) {
+            return 0UL;
+        }
+        if (b[0] == 0xff && (b[1] & 0xe0) == 0xe0 &&
+            (b[1] & 0x06) == 0x02 &&              /* Layer III */
+            (b[1] & 0x18) != 0x08 &&              /* a version */
+            (b[2] & 0xf0) != 0xf0 && (b[2] & 0xf0) != 0 &&
+            (b[2] & 0x0c) != 0x0c) {
+            break;
+        }
+    }
+    if (i == 4096UL) {
+        return 0UL;
+    }
+    at += i;
+    version = (b[1] >> 3) & 3;
+    rate = rates[(b[2] >> 2) & 3];
+    if (version == 2) {
+        rate /= 2UL;
+    } else if (version == 0) {
+        rate /= 4UL;
+    }
+    kbps = version == 3 ? kbps1[b[2] >> 4] : kbps2[b[2] >> 4];
+    per = version == 3 ? 1152UL : 576UL;
+    mono = (b[3] >> 6) == 3;
+    side = version == 3 ? (mono ? 17UL : 32UL) : (mono ? 9UL : 17UL);
+    n = (unsigned long)fread(b + 4, 1, sizeof(b) - 4U, f) + 4UL;
+    if (4UL + side + 12UL <= n &&
+        (memcmp(b + 4 + side, "Xing", 4) == 0 ||
+         memcmp(b + 4 + side, "Info", 4) == 0) &&
+        (b[4 + side + 7] & 1) != 0) {
+        return tg_audio_seconds(tg_audio_be32(b + 4 + side + 8), per, rate);
+    }
+    if (n >= 36UL + 18UL && memcmp(b + 36, "VBRI", 4) == 0) {
+        return tg_audio_seconds(tg_audio_be32(b + 36 + 14), per, rate);
+    }
+    if (kbps == 0UL || size <= at) {
+        return 0UL;
+    }
+    return (size - at) / (kbps * 125UL); /* a constant bit rate */
+}
+
+static unsigned long tg_audio_flac(FILE *f)
+{
+    unsigned char b[42];
+    unsigned long rate;
+    unsigned long total;
+
+    if (fseek(f, 0L, SEEK_SET) != 0 || fread(b, 1, 42, f) != 42U ||
+        memcmp(b, "fLaC", 4) != 0 || (b[4] & 0x7f) != 0) {
+        return 0UL;
+    }
+    /* STREAMINFO: 20 bits of rate at byte 18, 36 bits of samples */
+    rate = ((unsigned long)b[18] << 12) | ((unsigned long)b[19] << 4) |
+           (unsigned long)(b[20] >> 4);
+    if ((b[21] & 0x0f) != 0) {
+        return 0UL; /* past 32 bits of samples: more than a day */
+    }
+    total = tg_audio_be32(b + 22);
+    return rate != 0UL ? total / rate : 0UL;
+}
+
+static unsigned long tg_audio_ogg(FILE *f, unsigned long size, int *opus)
+{
+    unsigned char b[4096];
+    unsigned long rate = 0UL;
+    unsigned long from;
+    unsigned long n;
+    unsigned long i;
+    long last = -1L;
+
+    if (fseek(f, 0L, SEEK_SET) != 0 ||
+        (n = (unsigned long)fread(b, 1, 128, f)) < 64UL ||
+        memcmp(b, "OggS", 4) != 0) {
+        return 0UL;
+    }
+    for (i = 27UL; i + 16UL <= n; ++i) {
+        if (memcmp(b + i, "\001vorbis", 7) == 0) {
+            rate = tg_audio_le32(b + i + 12);
+            *opus = 0;
+            break;
+        }
+        if (memcmp(b + i, "OpusHead", 8) == 0) {
+            rate = 48000UL; /* granules are always 48 kHz */
+            *opus = 1;
+            break;
+        }
+    }
+    if (rate == 0UL) {
+        return 0UL;
+    }
+    /* the last page: searched in the last 4 KB, a page header is 27 */
+    from = size > sizeof(b) ? size - (unsigned long)sizeof(b) : 0UL;
+    if (fseek(f, (long)from, SEEK_SET) != 0) {
+        return 0UL;
+    }
+    n = (unsigned long)fread(b, 1, sizeof(b), f);
+    for (i = 0UL; i + 14UL <= n; ++i) {
+        if (b[i] == 'O' && memcmp(b + i, "OggS", 4) == 0) {
+            last = (long)i;
+        }
+    }
+    if (last < 0L || tg_audio_le32(b + last + 10) != 0UL) {
+        return 0UL; /* none, or past 32 bits */
+    }
+    return tg_audio_le32(b + last + 6) / rate;
+}
+
+int tg_mtproto_audio_probe(FILE *f, const char *name, unsigned long *duration,
+                           const char **mime)
+{
+    unsigned long n = (unsigned long)strlen(name);
+    unsigned long size;
+    unsigned long secs = 0UL;
+    int opus = 0;
+    long end;
+
+    (void)opus;
+    *duration = 0UL;
+    *mime = 0;
+    if (fseek(f, 0L, SEEK_END) != 0 || (end = ftell(f)) <= 0L) {
+        (void)fseek(f, 0L, SEEK_SET);
+        return 0;
+    }
+    size = (unsigned long)end;
+    if ((secs = tg_audio_flac(f)) != 0UL) {
+        *mime = "audio/flac";
+    } else if ((secs = tg_audio_ogg(f, size, &opus)) != 0UL) {
+        *mime = "audio/ogg"; /* Vorbis or Opus, the same Ogg */
+    } else if (n > 4UL && name[n - 4UL] == '.' &&
+               (name[n - 3UL] | 0x20) == 'm' && (name[n - 2UL] | 0x20) == 'p' &&
+               name[n - 1UL] == '3' &&
+               (secs = tg_audio_mp3(f, size)) != 0UL) {
+        *mime = "audio/mpeg"; /* sniffed only under its own name */
+    }
+    (void)fseek(f, 0L, SEEK_SET);
+    *duration = secs;
+    return secs != 0UL;
 }
 
 /* Trim a copied UTF-8 string back to a whole codepoint. tg_read_string_copy
@@ -5561,10 +5771,14 @@ static tg_mtproto_tl_status tg_write_uploaded_document_media(
        a file. */
     int video = !gif && tg_upload_video.valid &&
                 strncmp(mime_type, "video/", 6) == 0;
+    /* 1.0: a sound file goes as music, with its length */
+    int audio = !gif && !video && tg_upload_audio_secs != 0UL &&
+                strncmp(mime_type, "audio/", 6) == 0;
 
     status = tg_mtproto_tl_write_u32(writer, 0x037c9330UL);
     if (status == TG_MTPROTO_TL_OK) {
-        status = tg_mtproto_tl_write_u32(writer, (gif || video) ? 0UL : 16UL);
+        status = tg_mtproto_tl_write_u32(
+            writer, (gif || video || audio) ? 0UL : 16UL);
     }
     if (status == TG_MTPROTO_TL_OK) {
         status = tg_mtproto_tl_write_u32(
@@ -5589,7 +5803,18 @@ static tg_mtproto_tl_status tg_write_uploaded_document_media(
         status = tg_mtproto_tl_write_u32(writer, 0x1cb5c415UL);
     }
     if (status == TG_MTPROTO_TL_OK) {
-        status = tg_mtproto_tl_write_u32(writer, (gif || video) ? 2UL : 1UL);
+        status = tg_mtproto_tl_write_u32(
+            writer, (gif || video || audio) ? 2UL : 1UL);
+    }
+    if (status == TG_MTPROTO_TL_OK && audio) {
+        /* documentAttributeAudio#9852f9c6 flags:# duration:int */
+        status = tg_mtproto_tl_write_u32(writer, 0x9852f9c6UL);
+        if (status == TG_MTPROTO_TL_OK) {
+            status = tg_mtproto_tl_write_u32(writer, 0UL);
+        }
+        if (status == TG_MTPROTO_TL_OK) {
+            status = tg_mtproto_tl_write_u32(writer, tg_upload_audio_secs);
+        }
     }
     if (status == TG_MTPROTO_TL_OK && gif) {
         status = tg_mtproto_tl_write_u32(writer, 0x11b58939UL);
@@ -31058,6 +31283,66 @@ int tg_mtproto_login_self_test(void)
                     st != (order == 0)) {
                     printf("1.0 self-test: mp4 read wrong (order %d: %d %lu "
                            "%lux%lu %d)\n", order, got, dur, w, h, st);
+                    return 2;
+                }
+            }
+        }
+
+        /* 1.0: music's length, by kind: FLAC, Ogg Vorbis, MP3 with a
+           Xing header and MP3 at a constant rate */
+        {
+            static unsigned char a[600];
+            int kind;
+
+            for (kind = 0; kind < 4; ++kind) {
+                FILE *tf = tmpfile();
+                unsigned long dur = 0UL;
+                const char *mime = 0;
+                unsigned long n = 0UL;
+                unsigned long want = 0UL;
+                int got;
+
+                if (tf == 0) {
+                    break;
+                }
+                memset(a, 0, sizeof(a));
+                if (kind == 0) { /* 44100 Hz, 441000 samples: 10 s */
+                    memcpy(a, "fLaC", 4);
+                    a[4] = 0x80; a[7] = 34;
+                    a[18] = 0x0a; a[19] = 0xc4; a[20] = 0x42;
+                    a[21] = 0xf0; /* stereo, 16 bits, samples high 0 */
+                    a[22] = 0x00; a[23] = 0x06; a[24] = 0xba; a[25] = 0xa8;
+                    n = 60UL;
+                    want = 10UL;
+                } else if (kind == 1) { /* 48000 Hz, granule 960000: 20 s */
+                    memcpy(a, "OggS", 4);
+                    memcpy(a + 28, "\001vorbis", 7);
+                    a[28 + 12] = 0x80; a[28 + 13] = 0xbb; /* 48000 LE */
+                    memcpy(a + 200, "OggS", 4);
+                    a[206] = 0x00; a[207] = 0xa6; a[208] = 0x0e; /* 960000 */
+                    n = 240UL;
+                    want = 20UL;
+                } else if (kind == 2) { /* MPEG-1 L3 44.1 kHz, 1000 frames */
+                    a[0] = 0xff; a[1] = 0xfb; a[2] = 0x90; a[3] = 0x00;
+                    memcpy(a + 4 + 32, "Xing", 4);
+                    a[4 + 32 + 7] = 1;
+                    a[4 + 32 + 10] = 0x03; a[4 + 32 + 11] = 0xe8;
+                    n = 600UL;
+                    want = 26UL; /* 1000 * 1152 / 44100 */
+                } else { /* 128 kbps, 32000 bytes of frames: 2 s */
+                    a[0] = 0xff; a[1] = 0xfb; a[2] = 0x90; a[3] = 0x00;
+                    n = 600UL;
+                    want = 0UL; /* 600 bytes at 16000 a second: 0 s */
+                }
+                got = fwrite(a, 1, (size_t)n, tf) == n &&
+                      tg_mtproto_audio_probe(tf, kind >= 2 ? "a.mp3"
+                                                          : "a.bin",
+                                             &dur, &mime);
+                fclose(tf);
+                if ((want != 0UL && (!got || dur != want || mime == 0)) ||
+                    (want == 0UL && got)) {
+                    printf("1.0 self-test: music length wrong (kind %d: "
+                           "%d %lu)\n", kind, got, dur);
                     return 2;
                 }
             }

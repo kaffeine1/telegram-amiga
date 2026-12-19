@@ -119,6 +119,9 @@ unsigned long tg_voice_message(void); /* the message playing, 0 = none */
 int tg_voice_percent(void);           /* how much is decoded, 0..100 */
 int tg_voice_wants_cpu(void);
 unsigned long tg_voice_sigmask(void);
+/* The signals the caller's Wait() took: a player that ends by a signal
+   (Reggae on MorphOS) learns of it here, since Wait clears it. */
+void tg_voice_woke(unsigned long signals);
 void tg_voice_shutdown(void);
 int tg_voice_self_test(void);         /* the ring, on any host */
 /* --voice-play <file>: the same player from the Shell, with its times

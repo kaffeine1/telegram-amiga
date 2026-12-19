@@ -46026,12 +46026,24 @@ static int tg_gui_doc_playable(const tg_mtproto_document_meta *doc)
 /* How Play plays it: 0 not at all, 2 in the window (a voice message in
    Opus, the only kind the window decodes), 1 with the system's player.
    A voice message can come in another format: a bot sent one as MP3,
-   seen on a Vampire, and the window could not read it. */
+   seen on a Vampire, and the window could not read it. 1.0: on MorphOS
+   3 is music the window plays through Reggae (MP3, FLAC, Ogg Vorbis). */
 static int tg_gui_doc_play_kind(const tg_mtproto_document_meta *doc)
 {
     if (!tg_gui_doc_playable(doc)) {
         return 0;
     }
+#if defined(__MORPHOS__)
+    if (doc->kind == TG_MTPROTO_DOC_KIND_AUDIO &&
+        (strcmp(doc->mime, "audio/mpeg") == 0 ||
+         strcmp(doc->mime, "audio/mp3") == 0 ||
+         strcmp(doc->mime, "audio/flac") == 0 ||
+         strcmp(doc->mime, "audio/x-flac") == 0 ||
+         strcmp(doc->mime, "audio/ogg") == 0 ||
+         strcmp(doc->mime, "audio/vorbis") == 0)) {
+        return 3;
+    }
+#endif
     return doc->kind == TG_MTPROTO_DOC_KIND_VOICE &&
                    strncmp(doc->mime, "audio/ogg", 9) == 0
                ? 2
@@ -50266,6 +50278,8 @@ typedef struct tg_gui_ul_state {
     int vid_ok;
     int vid_stream;
     unsigned long vid_secs;
+    unsigned long aud_secs;  /* 1.0: music, its length (0: not music) */
+    const char *aud_mime;
     unsigned long vid_w;
     unsigned long vid_h;
 } tg_gui_ul_state;
@@ -50307,6 +50321,9 @@ static const char *tg_upload_mime(const char *name)
     if (tg_gui_ul.vid_ok) { /* only once the file said it is one */
         return tg_upload_ext_is(name, "mov") ? "video/quicktime"
                                              : "video/mp4";
+    }
+    if (tg_gui_ul.aud_secs != 0UL && tg_gui_ul.aud_mime != 0) {
+        return tg_gui_ul.aud_mime;
     }
 
     if (n > 4UL && name[n - 4UL] == '.' &&
@@ -51270,6 +51287,23 @@ static int tg_mtproto_upload_begin(const tg_mtproto_file_ctx *fc,
                     tg_gui_ul.vid_h, tg_gui_ul.vid_stream);
             tg_gui_log(line);
         }
+    } else if (!tg_gui_ul.album && !tg_gui_ul.profile_photo &&
+               (tg_upload_ext_is(tg_gui_ul.name, "mp3") ||
+                tg_upload_ext_is(tg_gui_ul.name, "flac") ||
+                tg_upload_ext_is(tg_gui_ul.name, "ogg") ||
+                tg_upload_ext_is(tg_gui_ul.name, "oga") ||
+                tg_upload_ext_is(tg_gui_ul.name, "opus"))) {
+        /* 1.0: music goes as music, with its length */
+        (void)tg_mtproto_audio_probe(tg_gui_ul.f, tg_gui_ul.name,
+                                     &tg_gui_ul.aud_secs,
+                                     &tg_gui_ul.aud_mime);
+        if (tg_gui_log_is_enabled()) {
+            char line[96];
+
+            sprintf(line, "upload: music %lu s %.40s", tg_gui_ul.aud_secs,
+                    tg_gui_ul.aud_mime != 0 ? tg_gui_ul.aud_mime : "-");
+            tg_gui_log(line);
+        }
     }
     tg_gui_ul.quiet = tg_mtproto_open_quiet_stream(stream);
 #if !defined(TG_NO_GUI)
@@ -51714,6 +51748,7 @@ static int tg_mtproto_upload_step(void)
                                             tg_gui_ul.vid_w, tg_gui_ul.vid_h,
                                             tg_gui_ul.vid_stream);
             }
+            tg_mtproto_upload_audio_set(tg_gui_ul.aud_secs);
             build_status = tg_mtproto_build_messages_send_media_big_document(
                 &writer, tg_gui_ul.pc, tg_gui_ul.ph, tg_gui_ul.pl,
                 tg_gui_ul.ahh, tg_gui_ul.ahl, tg_gui_ul.hah,
@@ -51728,6 +51763,7 @@ static int tg_mtproto_upload_step(void)
                                             tg_gui_ul.vid_w, tg_gui_ul.vid_h,
                                             tg_gui_ul.vid_stream);
             }
+            tg_mtproto_upload_audio_set(tg_gui_ul.aud_secs);
             build_status = tg_mtproto_build_messages_send_media_document(
                 &writer, tg_gui_ul.pc, tg_gui_ul.ph, tg_gui_ul.pl,
                 tg_gui_ul.ahh, tg_gui_ul.ahl, tg_gui_ul.hah,

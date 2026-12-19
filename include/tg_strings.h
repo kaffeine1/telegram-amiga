@@ -4549,8 +4549,14 @@
 #define MSG_UPDATE_PKGMANAGER_STR "Amigram %s is out: you have %s.\n\nThis Amigram came with PkgManager: update it\nthere, so that PkgManager keeps knowing its files."
 #define MSG_UPDATE_PKGMANAGER_LINE 59
 #define MSG_UPDATE_PKGMANAGER_LINE_STR "This Amigram came with PkgManager: update it there."
+#define MSG_ST_MUSIC_PLAYING 4271
+#define MSG_ST_MUSIC_PLAYING_STR "Playing: Stop is in its menu"
+#define MSG_ST_MUSIC_ENDED 4272
+#define MSG_ST_MUSIC_ENDED_STR "Played to the end"
+#define MSG_ST_MUSIC_NOT_READ 4273
+#define MSG_ST_MUSIC_NOT_READ_STR "This sound file could not be played"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4270
+#define TG_STRINGS_ID_MAX 4273
 
 #endif

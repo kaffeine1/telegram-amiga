@@ -489,7 +489,8 @@ constructor checked on the layer it is sent on. In the order of work:
     replacing the files itself. Done in code 2026-12-19; the check of
     the drawer tried in the AROS i386 VM.
 15. Music on MorphOS: MP3, FLAC and Ogg Vorbis files played through
-    Reggae.
+    Reggae. Done in code 2026-12-19, tried on MorphOS 3.20; music sent
+    from Amigram now goes as music, with its length.
 16. An AmigaGuide manual beside the text ones, in English and
     Italian.
 

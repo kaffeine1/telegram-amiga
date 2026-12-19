@@ -131,6 +131,13 @@ int tg_mtproto_mp4_probe(FILE *f, unsigned long *duration,
 void tg_mtproto_upload_video_set(unsigned long duration, unsigned long width,
                                  unsigned long height, int streaming);
 void tg_mtproto_upload_video_clear(void);
+/* 1.0: a sound file's length in seconds and its mime type (MP3 under a
+   .mp3 name, FLAC, Ogg Vorbis, Ogg Opus); the file is put back at its
+   start. 1 = it is one. The next document sent with an audio/ mime type
+   goes as music while tg_mtproto_upload_audio_set holds. */
+int tg_mtproto_audio_probe(FILE *f, const char *name, unsigned long *duration,
+                           const char **mime);
+void tg_mtproto_upload_audio_set(unsigned long duration);
 
 typedef struct tg_mtproto_document_meta {
     int has_document; /* 0 = documentEmpty or absent */

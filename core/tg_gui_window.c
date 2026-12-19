@@ -16062,6 +16062,9 @@ static int tg_gui_play_voice = 0;
 static unsigned long tg_gui_voice_peer_hi = 0UL;
 static unsigned long tg_gui_voice_peer_lo = 0UL;
 static int tg_gui_voice_shown = -1; /* what the status line last said */
+/* 1.0: what Play started is music (MorphOS, through Reggae): the status
+   line does not call it a voice message */
+static int tg_gui_play_music = 0;
 
 /* A voice message heard in the window (tg_voice_*): 1 = it started, or
    the status line says why not; 0 = there is no opusfile.library or no
@@ -16086,12 +16089,20 @@ static int tg_gui_window_voice_begin(tg_gui_state *state,
         tg_gui_voice_peer_lo = state->open_chat_valid
                                    ? state->open_chat.peer_id_lo : 0UL;
         tg_gui_voice_shown = 0;
-        tg_locale_format(line, sizeof(line),
-                         TG_STR(MSG_ST_VOICE_DECODING_LU), 0UL);
+        if (tg_gui_play_music) {
+            tg_gui_window_copy(line, sizeof(line),
+                               TG_STR(MSG_ST_MUSIC_PLAYING));
+            tg_gui_voice_shown = 1000;
+        } else {
+            tg_locale_format(line, sizeof(line),
+                             TG_STR(MSG_ST_VOICE_DECODING_LU), 0UL);
+        }
         tg_gui_log("voice: started");
     } else {
         tg_gui_window_copy(line, sizeof(line),
-                           rc == TG_VOICE_NO_MEMORY
+                           tg_gui_play_music
+                               ? TG_STR(MSG_ST_MUSIC_NOT_READ)
+                           : rc == TG_VOICE_NO_MEMORY
                                ? TG_STR(MSG_ST_VOICE_NO_MEMORY)
                                : rc == TG_VOICE_TOO_BIG
                                      ? TG_STR(MSG_ST_VOICE_TOO_LONG)
@@ -16146,7 +16157,11 @@ static void tg_gui_window_voice_step(tg_gui_state *state,
         tg_gui_voice_shown = -1;
     } else {
         tg_gui_window_copy(line, sizeof(line),
-                           r == TG_VOICE_FAILED
+                           tg_gui_play_music
+                               ? (r == TG_VOICE_FAILED
+                                      ? TG_STR(MSG_ST_MUSIC_NOT_READ)
+                                      : TG_STR(MSG_ST_MUSIC_ENDED))
+                           : r == TG_VOICE_FAILED
                                ? TG_STR(MSG_ST_VOICE_NOT_READ)
                                : TG_STR(MSG_ST_VOICE_ENDED));
         tg_gui_log(r == TG_VOICE_FAILED ? "voice: not decoded"
@@ -27944,6 +27959,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                 TG_GUI_PHASE("wait");
                 wake_signals = Wait(wait_mask);
                 TG_GUI_PHASE("woke");
+                tg_voice_woke((unsigned long)wake_signals);
             }
             /* INTUITICKS stop when a window is inactive. The existing VBLANK
                heartbeat must schedule photo work too, not only message polls. */
@@ -30800,8 +30816,9 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                     } else if (it == TG_GUI_CTX_FILE_PLAY && m != 0 &&
                                m->has_document && m->playable &&
                                m->id != 0UL) {
+                        tg_gui_play_music = m->playable == 3;
                         tg_gui_window_video_play(state, &backend, m->id,
-                                                 m->playable == 2);
+                                                 m->playable >= 2);
                     } else if ((it == TG_GUI_CTX_FILE_OPEN ||
                                 it == TG_GUI_CTX_FILE_SHOW) &&
                                m != 0 && m->has_document && m->id != 0UL) {

@@ -9,6 +9,14 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 ## [Unreleased]
 
 ### Added
+- On MorphOS, Play on a music message (MP3, FLAC, Ogg Vorbis) plays it
+  in the window through Reggae, with Stop in its menu and a line when
+  it ends; what Reggae cannot read (an Opus voice message, today) goes
+  to the media player as before. `--voice-play <file>` plays a file
+  the same way from the Shell.
+- An MP3, FLAC, Ogg Vorbis or Ogg Opus file sent from Amigram goes as
+  music, with its length (read from the file), so it plays in every
+  app instead of arriving as a plain file.
 - On AROS, an Amigram installed by PkgManager (in SYS:Packages) no
   longer replaces its own files when a new version is out: the notice
   says to update it with PkgManager, so that the package manager keeps
