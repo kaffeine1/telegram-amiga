@@ -4624,3 +4624,13 @@ MSG_ST_NO_REQUESTS_TO_JOIN (4212//)
 No requests to join.
 MSG_ST_S_OUT_OF_EVERY_CHAT (4213//)
 %s is out of the whole community.
+MSG_G_MAKE_COMMUNITY (4214//)
+Make a community from it...
+MSG_W_NEW_COMMUNITY (4215//)
+New community
+MSG_W_NEW_COMMUNITY_INFO (4216//)
+The community gathers this chat and the ones you add later under one name:
+MSG_ST_MAKING_THE_COMMUNITY (4217//)
+Making the community...
+MSG_ST_COMMUNITY_S_MADE (4218//)
+Community %s made.

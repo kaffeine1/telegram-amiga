@@ -9421,6 +9421,10 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
             labels[n] = state->ctx_community_label;
             ids[n++] = TG_GUI_CTX_COMMUNITY_ADD;
         }
+        if (state->ctx_community_create) {
+            labels[n] = TG_STR(MSG_G_MAKE_COMMUNITY);
+            ids[n++] = TG_GUI_CTX_COMMUNITY_CREATE;
+        }
         tg_gui_community_admin_items(state, labels, ids, &n);
         if (state->archive_view) {
             labels[n] = TG_STR(MSG_G_BACK_TO_CHATS);

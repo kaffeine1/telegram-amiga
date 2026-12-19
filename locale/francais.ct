@@ -6657,3 +6657,18 @@ Aucune demande d'adhésion.
 MSG_ST_S_OUT_OF_EVERY_CHAT
 %s est exclu de toute la communauté.
 ; %s is out of the whole community.
+MSG_G_MAKE_COMMUNITY
+En faire une communauté...
+; Make a community from it...
+MSG_W_NEW_COMMUNITY
+Nouvelle communauté
+; New community
+MSG_W_NEW_COMMUNITY_INFO
+La communauté regroupe ce chat et ceux que vous ajouterez sous un seul nom :
+; The community gathers this chat and the ones you add later under one name:
+MSG_ST_MAKING_THE_COMMUNITY
+Création de la communauté...
+; Making the community...
+MSG_ST_COMMUNITY_S_MADE
+Communauté %s créée.
+; Community %s made.

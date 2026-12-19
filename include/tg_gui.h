@@ -944,6 +944,7 @@ typedef struct tg_gui_state {
     int ctx_community_link;
     int ctx_community_add;
     int ctx_community_ban;
+    int ctx_community_create; /* Make a community from it... */
     char ctx_community_req_label[64];
     /* 0.9 step 7: members being added from the address book: to which
        group (its peer index) and the contacts' menu item that says so */
@@ -1499,6 +1500,9 @@ int tg_gui_month_first_weekday(int year, int month);
 #define TG_GUI_CTX_COMMUNITY_ADD (TG_GUI_CTX_CHAT_COMMON + 22)
 #define TG_GUI_CTX_COMMUNITY_REQUESTS (TG_GUI_CTX_CHAT_COMMON + 23)
 #define TG_GUI_CTX_COMMUNITY_BAN (TG_GUI_CTX_CHAT_COMMON + 24)
+/* a group or channel this account runs, in no community: one made
+   around it */
+#define TG_GUI_CTX_COMMUNITY_CREATE (TG_GUI_CTX_CHAT_COMMON + 25)
 /* The index of the sidebar row "More results...", under the hits of a
    search inside a chat: no message has this id. */
 #define TG_GUI_MORE_HITS_INDEX 0xfffffffeUL

@@ -1450,6 +1450,13 @@ tg_mtproto_tl_status tg_mtproto_build_community_link(
     unsigned long peer_constructor, unsigned long peer_hi,
     unsigned long peer_lo, unsigned long peer_hash_hi,
     unsigned long peer_hash_lo, int has_hash, int how);
+/* communities.create: a community made around a group or channel this
+   account runs, its title (and about, "" for none) UTF-8 */
+tg_mtproto_tl_status tg_mtproto_build_community_create(
+    tg_mtproto_tl_writer *writer, const char *title, const char *about,
+    unsigned long peer_constructor, unsigned long peer_hi,
+    unsigned long peer_lo, unsigned long peer_hash_hi,
+    unsigned long peer_hash_lo, int has_hash);
 /* communities.getPeerLinkRequests, the first page */
 tg_mtproto_tl_status tg_mtproto_build_community_requests(
     tg_mtproto_tl_writer *writer, const tg_mtproto_community *c,

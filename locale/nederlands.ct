@@ -6660,3 +6660,18 @@ Geen verzoeken om lid te worden.
 MSG_ST_S_OUT_OF_EVERY_CHAT
 %s is geweerd uit de hele community.
 ; %s is out of the whole community.
+MSG_G_MAKE_COMMUNITY
+Er een community van maken...
+; Make a community from it...
+MSG_W_NEW_COMMUNITY
+Nieuwe community
+; New community
+MSG_W_NEW_COMMUNITY_INFO
+De community bundelt deze chat en de chats die je later toevoegt onder één naam:
+; The community gathers this chat and the ones you add later under one name:
+MSG_ST_MAKING_THE_COMMUNITY
+Community wordt gemaakt...
+; Making the community...
+MSG_ST_COMMUNITY_S_MADE
+Community %s gemaakt.
+; Community %s made.

@@ -6662,3 +6662,18 @@ Keine Beitrittsanfragen.
 MSG_ST_S_OUT_OF_EVERY_CHAT
 %s ist aus der Community ausgeschlossen.
 ; %s is out of the whole community.
+MSG_G_MAKE_COMMUNITY
+Eine Community daraus machen...
+; Make a community from it...
+MSG_W_NEW_COMMUNITY
+Neue Community
+; New community
+MSG_W_NEW_COMMUNITY_INFO
+Die Community fasst diesen Chat und die später hinzugefügten unter einem Namen zusammen:
+; The community gathers this chat and the ones you add later under one name:
+MSG_ST_MAKING_THE_COMMUNITY
+Community wird erstellt...
+; Making the community...
+MSG_ST_COMMUNITY_S_MADE
+Community %s erstellt.
+; Community %s made.

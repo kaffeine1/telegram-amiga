@@ -8401,6 +8401,9 @@ static void tg_gui_window_community_requests(tg_gui_state *state,
                                              tg_gui_backend *backend);
 static void tg_gui_window_community_ban(tg_gui_state *state, int ci,
                                         tg_gui_backend *backend);
+static void tg_gui_window_community_create(tg_gui_state *state,
+                                           tg_gui_amiga_ctx *ctx, int ci,
+                                           tg_gui_backend *backend);
 static void tg_gui_window_archive_more(tg_gui_state *state,
                                        tg_gui_backend *backend, int next);
 static void tg_gui_window_archive_more_from(tg_gui_state *state,
@@ -22049,6 +22052,43 @@ static void tg_gui_window_community_ban(tg_gui_state *state, int ci,
     tg_gui_window_paint(state, backend);
 }
 
+/* A group or channel this account runs, in no community: a community made
+   around it, after its name (the chat's own to begin with). */
+static void tg_gui_window_community_create(tg_gui_state *state,
+                                           tg_gui_amiga_ctx *ctx, int ci,
+                                           tg_gui_backend *backend)
+{
+    static char name[128];
+    char why[48];
+    int rc;
+
+    if (ci < 0 || ci >= state->chat_count ||
+        !tg_gui_session_community_create_target(state->chats[ci].index)) {
+        return;
+    }
+    tg_gui_window_copy(name, sizeof(name), state->chats[ci].name);
+    tg_gui_window_paint(state, backend);
+    if (!tg_gui_window_text_dialog(ctx, ctx->window,
+                                   TG_STR(MSG_W_NEW_COMMUNITY),
+                                   TG_STR(MSG_W_NEW_COMMUNITY_INFO),
+                                   TG_STR(MSG_W_NAME_FIELD),
+                                   TG_STR(MSG_W_CREATE), name,
+                                   sizeof(name)) ||
+        name[0] == '\0') {
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_MAKING_THE_COMMUNITY));
+    tg_gui_window_paint(state, backend);
+    rc = tg_gui_session_community_create(state->chats[ci].index, name, why,
+                                         sizeof(why), stdout);
+    tg_gui_window_community_said(state, rc, why,
+                                 TG_STR(MSG_ST_COMMUNITY_S_MADE), name, "");
+    state->chat_scroll_to_sel = 1;
+    tg_gui_window_paint(state, backend);
+}
+
 /* The rest of an Archive larger than its view ("More archived chats...",
    next = 0), or the chats after the ones listed (the same row at the end of
    that list, next = 1): read from Telegram and listed like the results of
@@ -28884,6 +28924,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         state->ctx_community_link = 0;
                         state->ctx_community_add = 0;
                         state->ctx_community_ban = 0;
+                        state->ctx_community_create = 0;
                         /* a community's admins: its chats on show shown or
                            hidden and out; the chats asking to join it */
                         if (state->community_view && !chat->contact_row &&
@@ -28944,6 +28985,10 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                 int more = 0;
                                 int add = tg_gui_session_community_add_target(
                                     chat->index, &more);
+
+                                state->ctx_community_create =
+                                    tg_gui_session_community_create_target(
+                                        chat->index);
 
                                 if (add > 0 && more > 1) {
                                     tg_gui_window_copy(
@@ -29223,6 +29268,10 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                     } else if (ci >= 0 && ci < state->chat_count &&
                                it == TG_GUI_CTX_COMMUNITY_ADD) {
                         tg_gui_window_community_add(state, ci, &backend);
+                    } else if (ci >= 0 && ci < state->chat_count &&
+                               it == TG_GUI_CTX_COMMUNITY_CREATE) {
+                        tg_gui_window_community_create(state, &ctx, ci,
+                                                       &backend);
                     } else if (it == TG_GUI_CTX_COMMUNITY_REQUESTS) {
                         tg_gui_window_community_requests(state, &backend);
                     } else if (ci >= 0 && ci < state->chat_count &&

@@ -38832,6 +38832,88 @@ static int tg_gui_community_cache_peer(unsigned long peer_index,
     return found;
 }
 
+/* A group or channel of the list this account runs, in no community it
+   knows: 1, with its line. */
+static int tg_gui_community_runs_free_chat(unsigned long peer_index,
+                                           tg_mtproto_peer_line *pl)
+{
+    tg_gui_communities_load();
+    return tg_gui_community_cache_peer(peer_index, pl) &&
+           (strcmp(pl->type, "channel") == 0 ||
+            strcmp(pl->type, "chat") == 0) &&
+           (strcmp(pl->type, "channel") != 0 || pl->has_access_hash) &&
+           pl->info_known && pl->is_admin &&
+           tg_gui_community_of(0, pl->id_hi, pl->id_lo) < 0;
+}
+
+int tg_gui_session_community_create_target(unsigned long peer_index)
+{
+    tg_mtproto_peer_line pl;
+
+    return tg_gui_community_runs_free_chat(peer_index, &pl);
+}
+
+static void tg_gui_to_utf8(const char *latin1, char *out,
+                           unsigned long size);
+
+int tg_gui_session_community_create(unsigned long peer_index,
+                                    const char *title_latin1, char *emsg,
+                                    unsigned long emsg_size, FILE *stream)
+{
+    static unsigned char query[512];
+    static char title[300];
+    static tg_mtproto_community made[2];
+    tg_mtproto_peer_line pl;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int n;
+    int k;
+    int rc;
+
+    if (emsg != 0 && emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 || title_latin1 == 0 ||
+        title_latin1[0] == '\0' ||
+        !tg_gui_community_runs_free_chat(peer_index, &pl)) {
+        return 2;
+    }
+    tg_gui_to_utf8(title_latin1, title, sizeof(title));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_community_create(
+            &writer, title, "", tg_mtproto_peer_constructor_from_name(pl.type),
+            pl.id_hi, pl.id_lo, pl.access_hash_hi, pl.access_hash_lo,
+            pl.has_access_hash) != TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    rc = tg_gui_community_ask(query, writer.length, &result,
+                              "mtproto communities.create", emsg, emsg_size,
+                              stream);
+    if (rc != 0) {
+        return rc;
+    }
+    /* the new community from the answer; else all of them read again */
+    n = tg_mtproto_parse_communities(result.result_body,
+                                     result.result_body_length, made, 2);
+    for (k = 0; k < n; ++k) {
+        if (!made[k].left && !made[k].min && made[k].has_access_hash &&
+            tg_gui_community_count < TG_GUI_COMMUNITY_MAX) {
+            tg_mtproto_community *c =
+                &tg_gui_communities[tg_gui_community_count++];
+
+            *c = made[k];
+            c->can_manage = 1; /* its maker */
+            (void)tg_gui_community_reread(c, stream);
+            tg_gui_communities_save();
+            tg_gui_session_reload_chats();
+            return 0;
+        }
+    }
+    (void)tg_gui_session_communities_refresh(stream);
+    tg_gui_session_reload_chats();
+    return 0;
+}
+
 int tg_gui_session_community_add_target(unsigned long peer_index,
                                         int *more)
 {
@@ -38852,11 +38934,7 @@ int tg_gui_session_community_add_target(unsigned long peer_index,
             ++n;
         }
     }
-    if (first == 0 || !tg_gui_community_cache_peer(peer_index, &pl) ||
-        (strcmp(pl.type, "channel") != 0 && strcmp(pl.type, "chat") != 0) ||
-        (strcmp(pl.type, "channel") == 0 && !pl.has_access_hash) ||
-        !pl.info_known || !pl.is_admin ||
-        tg_gui_community_of(0, pl.id_hi, pl.id_lo) >= 0) {
+    if (first == 0 || !tg_gui_community_runs_free_chat(peer_index, &pl)) {
         return 0;
     }
     if (more != 0) {
@@ -43513,7 +43591,8 @@ int tg_gui_session_admin_log_run(unsigned long peer_index,
 /* --- 0.9 step 7: new groups and channels, and their members ---------- */
 
 /* Latin-1 from the window into UTF-8 for Telegram, cut to fit. */
-static void tg_gui_to_utf8(const char *latin1, char *out, unsigned long size)
+static void tg_gui_to_utf8(const char *latin1, char *out,
+                           unsigned long size)
 {
     out[0] = '\0';
     if (latin1 == 0) {

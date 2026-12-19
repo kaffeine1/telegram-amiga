@@ -6657,3 +6657,18 @@ No hay solicitudes para unirse.
 MSG_ST_S_OUT_OF_EVERY_CHAT
 %s queda fuera de toda la comunidad.
 ; %s is out of the whole community.
+MSG_G_MAKE_COMMUNITY
+Crear una comunidad con él...
+; Make a community from it...
+MSG_W_NEW_COMMUNITY
+Nueva comunidad
+; New community
+MSG_W_NEW_COMMUNITY_INFO
+La comunidad reúne este chat y los que añadas después bajo un solo nombre:
+; The community gathers this chat and the ones you add later under one name:
+MSG_ST_MAKING_THE_COMMUNITY
+Creando la comunidad...
+; Making the community...
+MSG_ST_COMMUNITY_S_MADE
+Comunidad %s creada.
+; Community %s made.

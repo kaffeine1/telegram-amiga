@@ -509,6 +509,14 @@ int tg_gui_session_community_link(int is_user, unsigned long id_hi,
 int tg_gui_session_community_add_target(unsigned long peer_index,
                                         int *more);
 int tg_gui_session_community_manageable(int slot);
+/* A group or channel of the list this account runs, in no community: 1
+   when a community may be made around it. create makes one with that
+   title (Latin-1), its maker the community's owner; 0 done, 1 refused
+   (emsg), 2 failed; redraws. */
+int tg_gui_session_community_create_target(unsigned long peer_index);
+int tg_gui_session_community_create(unsigned long peer_index,
+                                    const char *title_latin1, char *emsg,
+                                    unsigned long emsg_size, FILE *stream);
 int tg_gui_session_community_add(int slot, unsigned long peer_index,
                                  char *emsg, unsigned long emsg_size,
                                  FILE *stream);

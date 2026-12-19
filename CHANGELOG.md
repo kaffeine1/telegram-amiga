@@ -42,6 +42,12 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   Telegram's "nothing changed" reads as such on the status line. Tried
   live on a test community with a second test group: added, hidden,
   shown, taken out.
+- A community made from the client: a group or channel the account runs
+  that is in no community offers Make a community from it... in its row
+  menu; the community takes a name (the chat's own to begin with) and
+  starts with that chat, its maker as owner, ready for the admins'
+  items above. Tried live: made around a test group, read back from
+  Telegram, then deleted.
 - An account made from the client. When the code was right and no
   account stands behind the number, Telegram sends its terms of
   service with the answer: the window shows them in a requester

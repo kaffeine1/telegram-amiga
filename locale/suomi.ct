@@ -6661,3 +6661,18 @@ Ei liittymispyyntöjä.
 MSG_ST_S_OUT_OF_EVERY_CHAT
 %s on estetty koko yhteisöstä.
 ; %s is out of the whole community.
+MSG_G_MAKE_COMMUNITY
+Tee siitä yhteisö...
+; Make a community from it...
+MSG_W_NEW_COMMUNITY
+Uusi yhteisö
+; New community
+MSG_W_NEW_COMMUNITY_INFO
+Yhteisö kokoaa tämän keskustelun ja myöhemmin lisättävät yhden nimen alle:
+; The community gathers this chat and the ones you add later under one name:
+MSG_ST_MAKING_THE_COMMUNITY
+Luodaan yhteisöä...
+; Making the community...
+MSG_ST_COMMUNITY_S_MADE
+Yhteisö %s luotu.
+; Community %s made.

@@ -452,8 +452,10 @@ constructor checked on the layer it is sent on. In the order of work:
    account runs added, the chats asking to join let in or turned down,
    a member kept out of every chat of it; adding, hiding, showing and
    taking out a chat, the join requests and the refusal to hide the
-   community's first chat seen live. Creating a
-   community from a group is next.
+   community's first chat seen live. Creating a community from a group
+   the account runs done the same day and tried live (made, read back,
+   deleted): step 5 is complete in code; the window's new items still
+   want a look on the machines.
 6. A group's appearance, what a group or channel's admins may set
    beside its name and picture: first checked against the schema and
    the desktop client, then built.

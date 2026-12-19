@@ -4429,8 +4429,18 @@
 #define MSG_ST_NO_REQUESTS_TO_JOIN_STR "No requests to join."
 #define MSG_ST_S_OUT_OF_EVERY_CHAT 4213
 #define MSG_ST_S_OUT_OF_EVERY_CHAT_STR "%s is out of the whole community."
+#define MSG_G_MAKE_COMMUNITY 4214
+#define MSG_G_MAKE_COMMUNITY_STR "Make a community from it..."
+#define MSG_W_NEW_COMMUNITY 4215
+#define MSG_W_NEW_COMMUNITY_STR "New community"
+#define MSG_W_NEW_COMMUNITY_INFO 4216
+#define MSG_W_NEW_COMMUNITY_INFO_STR "The community gathers this chat and the ones you add later under one name:"
+#define MSG_ST_MAKING_THE_COMMUNITY 4217
+#define MSG_ST_MAKING_THE_COMMUNITY_STR "Making the community..."
+#define MSG_ST_COMMUNITY_S_MADE 4218
+#define MSG_ST_COMMUNITY_S_MADE_STR "Community %s made."
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4213
+#define TG_STRINGS_ID_MAX 4218
 
 #endif

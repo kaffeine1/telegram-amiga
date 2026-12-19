@@ -6658,3 +6658,18 @@ Brak próśb o dołączenie.
 MSG_ST_S_OUT_OF_EVERY_CHAT
 %s wykluczony z całej społeczności.
 ; %s is out of the whole community.
+MSG_G_MAKE_COMMUNITY
+Utwórz z niego społeczność...
+; Make a community from it...
+MSG_W_NEW_COMMUNITY
+Nowa społeczność
+; New community
+MSG_W_NEW_COMMUNITY_INFO
+Społeczność zbiera ten czat i te dodane później pod jedną nazwą:
+; The community gathers this chat and the ones you add later under one name:
+MSG_ST_MAKING_THE_COMMUNITY
+Tworzenie społeczności...
+; Making the community...
+MSG_ST_COMMUNITY_S_MADE
+Utworzono społeczność %s.
+; Community %s made.

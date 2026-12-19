@@ -21453,6 +21453,36 @@ tg_mtproto_tl_status tg_mtproto_build_community_link(
     return status;
 }
 
+tg_mtproto_tl_status tg_mtproto_build_community_create(
+    tg_mtproto_tl_writer *writer, const char *title, const char *about,
+    unsigned long peer_constructor, unsigned long peer_hi,
+    unsigned long peer_lo, unsigned long peer_hash_hi,
+    unsigned long peer_hash_lo, int has_hash)
+{
+    tg_mtproto_tl_status status;
+    int with_about = about != 0 && about[0] != '\0';
+
+    if (writer == 0 || title == 0 || title[0] == '\0') {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0xa63859ecUL);
+    if (status == TG_MTPROTO_TL_OK)
+        status = tg_mtproto_tl_write_u32(writer, with_about ? 1UL : 0UL);
+    if (status == TG_MTPROTO_TL_OK)
+        status = tg_mtproto_tl_write_bytes(
+            writer, (const unsigned char *)title,
+            (unsigned long)strlen(title));
+    if (status == TG_MTPROTO_TL_OK && with_about)
+        status = tg_mtproto_tl_write_bytes(
+            writer, (const unsigned char *)about,
+            (unsigned long)strlen(about));
+    if (status == TG_MTPROTO_TL_OK)
+        status = tg_write_input_peer(writer, peer_constructor, peer_hi,
+                                     peer_lo, peer_hash_hi, peer_hash_lo,
+                                     has_hash);
+    return status;
+}
+
 tg_mtproto_tl_status tg_mtproto_build_community_requests(
     tg_mtproto_tl_writer *writer, const tg_mtproto_community *c,
     unsigned long limit)
@@ -29408,6 +29438,34 @@ static int tg_community_self_test(void)
                                         0UL, 0x60UL, 0UL, 0UL, 0, 3) !=
             TG_MTPROTO_TL_INVALID_ARGUMENT) {
         puts("login self-test: community link request wrong");
+        return 2;
+    }
+    /* communities.create around a supergroup: no about, then with one */
+    tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+    if (tg_mtproto_build_community_create(w, "Retro", "",
+                                          TG_PEER_CHANNEL_CONSTRUCTOR, 0UL,
+                                          0x501UL, 0UL, 0x77UL, 1) !=
+            TG_MTPROTO_TL_OK ||
+        w->length != 36UL || tg_read_u32_le(buf) != 0xa63859ecUL ||
+        tg_read_u32_le(buf + 4) != 0UL || buf[8] != 5U ||
+        memcmp(buf + 9, "Retro", 5) != 0 ||
+        tg_read_u32_le(buf + 16) != TG_INPUT_PEER_CHANNEL_CONSTRUCTOR ||
+        tg_read_u32_le(buf + 28) != 0x77UL) {
+        puts("login self-test: community create request wrong");
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+    if (tg_mtproto_build_community_create(w, "Retro", "abc",
+                                          TG_PEER_CHAT_CONSTRUCTOR, 0UL,
+                                          0x60UL, 0UL, 0UL, 0) !=
+            TG_MTPROTO_TL_OK ||
+        w->length != 32UL || tg_read_u32_le(buf + 4) != 1UL ||
+        buf[16] != 3U || memcmp(buf + 17, "abc", 3) != 0 ||
+        tg_read_u32_le(buf + 20) != TG_INPUT_PEER_CHAT_CONSTRUCTOR ||
+        tg_mtproto_build_community_create(w, "", "", TG_PEER_CHAT_CONSTRUCTOR,
+                                          0UL, 0x60UL, 0UL, 0UL, 0) !=
+            TG_MTPROTO_TL_INVALID_ARGUMENT) {
+        puts("login self-test: community create request wrong");
         return 2;
     }
     tg_mtproto_tl_writer_init(w, buf, sizeof(buf));

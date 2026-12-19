@@ -6656,3 +6656,18 @@ Nessuna richiesta di ingresso.
 MSG_ST_S_OUT_OF_EVERY_CHAT
 %s è fuori da tutta la community.
 ; %s is out of the whole community.
+MSG_G_MAKE_COMMUNITY
+Crea una community da qui...
+; Make a community from it...
+MSG_W_NEW_COMMUNITY
+Nuova community
+; New community
+MSG_W_NEW_COMMUNITY_INFO
+La community raccoglie questa chat e quelle che aggiungerai dopo sotto un solo nome:
+; The community gathers this chat and the ones you add later under one name:
+MSG_ST_MAKING_THE_COMMUNITY
+Creo la community...
+; Making the community...
+MSG_ST_COMMUNITY_S_MADE
+Community %s creata.
+; Community %s made.

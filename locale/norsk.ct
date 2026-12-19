@@ -6657,3 +6657,18 @@ Ingen forespørsler om å bli med.
 MSG_ST_S_OUT_OF_EVERY_CHAT
 %s er utestengt fra hele fellesskapet.
 ; %s is out of the whole community.
+MSG_G_MAKE_COMMUNITY
+Lag et fellesskap av den...
+; Make a community from it...
+MSG_W_NEW_COMMUNITY
+Nytt fellesskap
+; New community
+MSG_W_NEW_COMMUNITY_INFO
+Fellesskapet samler denne chatten og dem du legger til senere under ett navn:
+; The community gathers this chat and the ones you add later under one name:
+MSG_ST_MAKING_THE_COMMUNITY
+Lager fellesskapet...
+; Making the community...
+MSG_ST_COMMUNITY_S_MADE
+Fellesskapet %s er laget.
+; Community %s made.
