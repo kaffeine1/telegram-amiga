@@ -4391,8 +4391,46 @@
 #define MSG_RQ_JOIN_READ_CANCEL_STR "Join|Read|Cancel"
 #define MSG_RQ_JOIN_CANCEL 4194
 #define MSG_RQ_JOIN_CANCEL_STR "Join|Cancel"
+#define MSG_G_HIDE_FROM_COMMUNITY 4195
+#define MSG_G_HIDE_FROM_COMMUNITY_STR "Hide from the community"
+#define MSG_G_SHOW_IN_COMMUNITY 4196
+#define MSG_G_SHOW_IN_COMMUNITY_STR "Show in the community"
+#define MSG_G_REMOVE_FROM_COMMUNITY 4197
+#define MSG_G_REMOVE_FROM_COMMUNITY_STR "Remove from the community..."
+#define MSG_G_ADD_TO_COMMUNITY 4198
+#define MSG_G_ADD_TO_COMMUNITY_STR "Add to a community..."
+#define MSG_G_REQUESTS_TO_JOIN_LU 4199
+#define MSG_G_REQUESTS_TO_JOIN_LU_STR "Requests to join (%lu)..."
+#define MSG_G_BAN_FROM_COMMUNITY 4200
+#define MSG_G_BAN_FROM_COMMUNITY_STR "Ban from the community..."
+#define MSG_G_LET_BACK_INTO_COMMUNITY 4201
+#define MSG_G_LET_BACK_INTO_COMMUNITY_STR "Let back into the community"
+#define MSG_W_TAKE_S_OUT_OF_S 4202
+#define MSG_W_TAKE_S_OUT_OF_S_STR "Take %s out of %s?"
+#define MSG_W_S_ASKS_TO_JOIN_S 4203
+#define MSG_W_S_ASKS_TO_JOIN_S_STR "%s asks to join %s."
+#define MSG_RQ_LET_IN_TURN_DOWN_ALL_LATER 4204
+#define MSG_RQ_LET_IN_TURN_DOWN_ALL_LATER_STR "Let in|Turn down|Let all in|Later"
+#define MSG_W_KEEP_S_OUT_OF_COMMUNITY_S 4205
+#define MSG_W_KEEP_S_OUT_OF_COMMUNITY_S_STR "Keep %s out of every chat of %s?"
+#define MSG_RQ_BAN_CANCEL 4206
+#define MSG_RQ_BAN_CANCEL_STR "Ban|Cancel"
+#define MSG_W_ADD_S_TO_WHICH 4207
+#define MSG_W_ADD_S_TO_WHICH_STR "Add %s to which community?"
+#define MSG_ST_S_HIDDEN_FROM_COMMUNITY 4208
+#define MSG_ST_S_HIDDEN_FROM_COMMUNITY_STR "%s is hidden from the community."
+#define MSG_ST_S_SHOWN_IN_COMMUNITY 4209
+#define MSG_ST_S_SHOWN_IN_COMMUNITY_STR "%s is shown in the community."
+#define MSG_ST_S_OUT_OF_COMMUNITY 4210
+#define MSG_ST_S_OUT_OF_COMMUNITY_STR "%s is out of the community."
+#define MSG_ST_S_IN_S_NOW 4211
+#define MSG_ST_S_IN_S_NOW_STR "%s is in %s now."
+#define MSG_ST_NO_REQUESTS_TO_JOIN 4212
+#define MSG_ST_NO_REQUESTS_TO_JOIN_STR "No requests to join."
+#define MSG_ST_S_OUT_OF_EVERY_CHAT 4213
+#define MSG_ST_S_OUT_OF_EVERY_CHAT_STR "%s is out of the whole community."
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4194
+#define TG_STRINGS_ID_MAX 4213
 
 #endif

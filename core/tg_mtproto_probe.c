@@ -30437,7 +30437,34 @@ static int tg_gui_community_self_test(void)
             puts("probe self-test: a community's own list");
             ok = 0;
         }
+        /* its admins: a chat shown, one hidden, one without a hash, the
+           chats asking to join; nothing for a community not theirs */
+        c->peers[1].has_access_hash = 1;
+        c->peers[1].visible = 0;
+        c->requests_pending = 4UL;
+        if (ok && (tg_gui_session_community_link_state(0, 0UL, 7UL) != 0 ||
+                   tg_gui_session_community_requests_pending() != 0UL)) {
+            puts("probe self-test: a community's admin items for a member");
+            ok = 0;
+        }
+        c->can_manage = 1;
+        if (ok && (tg_gui_session_community_link_state(0, 0UL, 7UL) != 1 ||
+                   tg_gui_session_community_link_state(0, 0UL, 5UL) != 2 ||
+                   tg_gui_session_community_link_state(0, 0UL, 8UL) != 0 ||
+                   tg_gui_session_community_link_state(1, 0UL, 7UL) != 0 ||
+                   tg_gui_session_community_requests_pending() != 4UL)) {
+            puts("probe self-test: a community's admin items");
+            ok = 0;
+        }
+        c->can_manage = 0;
+        c->requests_pending = 0UL;
+        c->peers[1].has_access_hash = 0;
+        c->peers[1].visible = 1;
         tg_gui_community_view = 0;
+        if (ok && tg_gui_session_community_link_state(0, 0UL, 7UL) != 0) {
+            puts("probe self-test: a community's admin items off its list");
+            ok = 0;
+        }
     }
     if (ok) {
         /* a file of its own: the drawer's is not touched */
@@ -35106,11 +35133,17 @@ static void tg_gui_community_view_set(tg_gui_state *g)
 #else
     g->community_view = tg_gui_community_view;
     g->community_title[0] = '\0';
+    g->community_requests = 0UL;
     if (tg_gui_community_view > 0 &&
         tg_gui_community_view <= tg_gui_community_count) {
         tg_gui_driver_text_from_utf8(
             g->community_title, sizeof(g->community_title),
             tg_gui_communities[tg_gui_community_view - 1].title);
+        if (tg_gui_communities[tg_gui_community_view - 1].can_manage) {
+            g->community_requests =
+                tg_gui_communities[tg_gui_community_view - 1]
+                    .requests_pending;
+        }
     }
 #endif
 }
@@ -38406,6 +38439,8 @@ int tg_gui_session_communities_refresh(FILE *stream)
                 c->peer_count = tg_gui_communities[j].peer_count;
                 c->full_known = tg_gui_communities[j].full_known;
                 c->mute_until = tg_gui_communities[j].mute_until;
+                c->requests_pending =
+                    tg_gui_communities[j].requests_pending;
                 break;
             }
         }
@@ -38578,6 +38613,349 @@ int tg_gui_session_community_peer_open(unsigned long row_index, int join,
     e.is_bot = q->is_bot;
     tg_gui_community_copy(e.title, sizeof(e.title), q->title);
     return tg_gui_search_open_entry(&e, stream) == 0 ? 0 : 2;
+}
+
+/* --- communities, their admins: chats shown, hidden, in, out ------------ */
+
+#if defined(__m68k__)
+#define TG_GUI_COMMUNITY_REQS_MAX 8
+#else
+#define TG_GUI_COMMUNITY_REQS_MAX 16
+#endif
+static tg_mtproto_community_peer
+    tg_gui_community_reqs[TG_GUI_COMMUNITY_REQS_MAX];
+static int tg_gui_community_req_count = 0;
+
+/* The community on show, when this account manages it. */
+static tg_mtproto_community *tg_gui_community_managed(void)
+{
+    tg_gui_communities_load();
+    if (tg_gui_community_view <= 0 ||
+        tg_gui_community_view > tg_gui_community_count ||
+        !tg_gui_communities[tg_gui_community_view - 1].can_manage) {
+        return 0;
+    }
+    return &tg_gui_communities[tg_gui_community_view - 1];
+}
+
+/* Its chat with that id, -1 for none. */
+static int tg_gui_community_peer_at(const tg_mtproto_community *c,
+                                    int is_user, unsigned long id_hi,
+                                    unsigned long id_lo)
+{
+    int i;
+
+    for (i = 0; i < c->peer_count; ++i) {
+        if (c->peers[i].id_hi == id_hi && c->peers[i].id_lo == id_lo &&
+            (c->peers[i].peer_constructor ==
+             TG_MTPROTO_PEER_USER_CONSTRUCTOR) == (is_user != 0)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* Its chats read again from Telegram (getFullChannel): 0 = read. */
+static int tg_gui_community_reread(tg_mtproto_community *c, FILE *stream)
+{
+    static unsigned char query[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    char why[48];
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_get_full_chat(
+            &writer, TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR, c->id_hi,
+            c->id_lo, c->access_hash_hi, c->access_hash_lo) !=
+            TG_MTPROTO_TL_OK ||
+        tg_gui_community_ask(query, writer.length, &result,
+                             "mtproto channels.getFullChannel", why,
+                             sizeof(why), stream) != 0) {
+        return 1;
+    }
+    return tg_mtproto_parse_community_full(result.result_body,
+                                           result.result_body_length, c);
+}
+
+int tg_gui_session_community_link_state(int is_user, unsigned long id_hi,
+                                        unsigned long id_lo)
+{
+    const tg_mtproto_community *c = tg_gui_community_managed();
+    int i;
+
+    if (c == 0) {
+        return 0;
+    }
+    i = tg_gui_community_peer_at(c, is_user, id_hi, id_lo);
+    if (i < 0 || (!c->peers[i].has_access_hash &&
+                  c->peers[i].peer_constructor !=
+                      TG_MTPROTO_PEER_CHAT_CONSTRUCTOR)) {
+        return 0;
+    }
+    return c->peers[i].visible ? 1 : 2;
+}
+
+int tg_gui_session_community_link(int is_user, unsigned long id_hi,
+                                  unsigned long id_lo, int how, char *emsg,
+                                  unsigned long emsg_size, FILE *stream)
+{
+    static unsigned char query[96];
+    tg_mtproto_community *c = tg_gui_community_managed();
+    tg_mtproto_community_peer *q;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+    int i;
+
+    if (emsg != 0 && emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    if (c == 0 || !tg_gui_session_state.open || stream == 0 ||
+        tg_gui_session_community_link_state(is_user, id_hi, id_lo) == 0) {
+        return 2;
+    }
+    i = tg_gui_community_peer_at(c, is_user, id_hi, id_lo);
+    q = &c->peers[i];
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_community_link(
+            &writer, c, q->peer_constructor, q->id_hi, q->id_lo,
+            q->access_hash_hi, q->access_hash_lo, q->has_access_hash,
+            how == TG_GUI_COMMUNITY_SHOW
+                ? TG_MTPROTO_COMMUNITY_LINK_VISIBLE
+                : how == TG_GUI_COMMUNITY_HIDE
+                      ? TG_MTPROTO_COMMUNITY_LINK_HIDDEN
+                      : TG_MTPROTO_COMMUNITY_LINK_DELETED) !=
+        TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    rc = tg_gui_community_ask(query, writer.length, &result,
+                              "mtproto communities.togglePeerLink", emsg,
+                              emsg_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    if (how == TG_GUI_COMMUNITY_REMOVE) {
+        --c->peer_count;
+        for (; i < c->peer_count; ++i) {
+            c->peers[i] = c->peers[i + 1];
+        }
+    } else {
+        q->visible = how == TG_GUI_COMMUNITY_SHOW;
+    }
+    tg_gui_communities_save();
+    tg_gui_session_reload_chats();
+    return 0;
+}
+
+int tg_gui_session_community_manageable(int slot)
+{
+    tg_gui_communities_load();
+    return slot >= 0 && slot < tg_gui_community_count &&
+           tg_gui_communities[slot].can_manage;
+}
+
+/* The peers file's line of a chat of the list: 1 when read. */
+static int tg_gui_community_cache_peer(unsigned long peer_index,
+                                       tg_mtproto_peer_line *out)
+{
+    static char line[512];
+    unsigned long wanted = peer_index % 100000000UL;
+    FILE *file;
+    int found = 0;
+
+    if (!tg_gui_session_state.open || peer_index == 0UL ||
+        TG_GUI_IS_NOT_A_CHAT_ROW(peer_index) ||
+        peer_index == TG_GUI_SAVED_PEER_INDEX) {
+        return 0;
+    }
+    file = fopen(tg_gui_session_state.peer_cache_file, "r");
+    if (file == 0) {
+        return 0;
+    }
+    while (fgets(line, sizeof(line), file) != 0) {
+        if (tg_mtproto_parse_peer_line(line, out) == 9 &&
+            out->index == wanted) {
+            found = 1;
+            break;
+        }
+    }
+    fclose(file);
+    return found;
+}
+
+int tg_gui_session_community_add_target(unsigned long peer_index,
+                                        int *more)
+{
+    tg_mtproto_peer_line pl;
+    int first = 0;
+    int n = 0;
+    int k;
+
+    if (more != 0) {
+        *more = 0;
+    }
+    tg_gui_communities_load();
+    for (k = 0; k < tg_gui_community_count; ++k) {
+        if (tg_gui_communities[k].can_manage) {
+            if (first == 0) {
+                first = k + 1;
+            }
+            ++n;
+        }
+    }
+    if (first == 0 || !tg_gui_community_cache_peer(peer_index, &pl) ||
+        (strcmp(pl.type, "channel") != 0 && strcmp(pl.type, "chat") != 0) ||
+        (strcmp(pl.type, "channel") == 0 && !pl.has_access_hash) ||
+        !pl.info_known || !pl.is_admin ||
+        tg_gui_community_of(0, pl.id_hi, pl.id_lo) >= 0) {
+        return 0;
+    }
+    if (more != 0) {
+        *more = n;
+    }
+    return first;
+}
+
+int tg_gui_session_community_add(int slot, unsigned long peer_index,
+                                 char *emsg, unsigned long emsg_size,
+                                 FILE *stream)
+{
+    static unsigned char query[96];
+    tg_mtproto_peer_line pl;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_community *c;
+    int rc;
+
+    if (emsg != 0 && emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 ||
+        !tg_gui_session_community_manageable(slot) ||
+        !tg_gui_community_cache_peer(peer_index, &pl)) {
+        return 2;
+    }
+    c = &tg_gui_communities[slot];
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_community_link(
+            &writer, c, tg_mtproto_peer_constructor_from_name(pl.type),
+            pl.id_hi, pl.id_lo, pl.access_hash_hi, pl.access_hash_lo,
+            pl.has_access_hash, TG_MTPROTO_COMMUNITY_LINK_VISIBLE) !=
+        TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    rc = tg_gui_community_ask(query, writer.length, &result,
+                              "mtproto communities.togglePeerLink", emsg,
+                              emsg_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    (void)tg_gui_community_reread(c, stream);
+    tg_gui_communities_save();
+    tg_gui_session_reload_chats();
+    return 0;
+}
+
+unsigned long tg_gui_session_community_requests_pending(void)
+{
+    const tg_mtproto_community *c = tg_gui_community_managed();
+
+    return c != 0 ? c->requests_pending : 0UL;
+}
+
+int tg_gui_session_community_requests_load(char *emsg,
+                                           unsigned long emsg_size,
+                                           FILE *stream)
+{
+    static unsigned char query[64];
+    tg_mtproto_community *c = tg_gui_community_managed();
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long total = 0UL;
+    int n;
+
+    if (emsg != 0 && emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    tg_gui_community_req_count = 0;
+    if (c == 0 || !tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_community_requests(
+            &writer, c, (unsigned long)TG_GUI_COMMUNITY_REQS_MAX) !=
+            TG_MTPROTO_TL_OK ||
+        tg_gui_community_ask(query, writer.length, &result,
+                             "mtproto communities.getPeerLinkRequests", emsg,
+                             emsg_size, stream) != 0) {
+        return -1;
+    }
+    n = tg_mtproto_parse_community_requests(
+        result.result_body, result.result_body_length, tg_gui_community_reqs,
+        TG_GUI_COMMUNITY_REQS_MAX, &total);
+    if (n < 0) {
+        return -1;
+    }
+    tg_gui_community_req_count = n;
+    c->requests_pending = total;
+    return n;
+}
+
+const char *tg_gui_session_community_request_title(int k)
+{
+    return k >= 0 && k < tg_gui_community_req_count
+               ? tg_gui_community_reqs[k].title
+               : "";
+}
+
+int tg_gui_session_community_request_answer(int k, int reject, char *emsg,
+                                            unsigned long emsg_size,
+                                            FILE *stream)
+{
+    static unsigned char query[96];
+    tg_mtproto_community *c = tg_gui_community_managed();
+    const tg_mtproto_community_peer *q =
+        k >= 0 && k < tg_gui_community_req_count ? &tg_gui_community_reqs[k]
+                                                  : 0;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    if (emsg != 0 && emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    if (c == 0 || !tg_gui_session_state.open || stream == 0 ||
+        (k >= 0 && q == 0)) {
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_community_request_answer(
+            &writer, c, q != 0 ? q->peer_constructor : 0UL,
+            q != 0 ? q->id_hi : 0UL, q != 0 ? q->id_lo : 0UL,
+            q != 0 ? q->access_hash_hi : 0UL,
+            q != 0 ? q->access_hash_lo : 0UL,
+            q != 0 ? q->has_access_hash : 0, reject) != TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    rc = tg_gui_community_ask(
+        query, writer.length, &result,
+        q != 0 ? "mtproto communities.togglePeerLinkRequestApproval"
+               : "mtproto communities.toggleAllPeerLinkRequestApproval",
+        emsg, emsg_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    if (q == 0 || c->requests_pending <= 1UL) {
+        c->requests_pending = 0UL;
+    } else {
+        --c->requests_pending;
+    }
+    if (!reject) {
+        (void)tg_gui_community_reread(c, stream);
+        tg_gui_communities_save();
+    }
+    tg_gui_session_reload_chats();
+    return 0;
 }
 #endif
 
@@ -41924,6 +42302,54 @@ int tg_gui_session_member_act(int k, int what, unsigned long rights,
                          : "member rights: no answer");
     return rc == 0 ? 0 : rc == 1 ? -2 : -1;
 }
+
+#if !defined(TG_NO_GUI)
+/* 1.0 step 5: the community of the group whose members are listed, when
+   this account manages it. */
+int tg_gui_session_member_community(void)
+{
+    int k;
+
+    if (tg_gui_members_peer == 0UL ||
+        tg_gui_members_pc == TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
+        return 0;
+    }
+    k = tg_gui_community_of(0, tg_gui_members_ph, tg_gui_members_pl);
+    return k >= 0 && tg_gui_communities[k].can_manage ? k + 1 : 0;
+}
+
+int tg_gui_session_member_community_ban(int k, int unban, char *emsg,
+                                        unsigned long emsg_size,
+                                        FILE *stream)
+{
+    static unsigned char query[80];
+    const tg_mtproto_peer_cache_entry *e = tg_gui_members_row(k);
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int slot = tg_gui_session_member_community();
+
+    if (emsg != 0 && emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    if (slot == 0 || e == 0 || e->is_self || !tg_gui_session_state.open ||
+        stream == 0 ||
+        e->peer_constructor != TG_MTPROTO_PEER_USER_CONSTRUCTOR ||
+        !e->has_access_hash) {
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_community_ban(&writer,
+                                       &tg_gui_communities[slot - 1],
+                                       e->id_hi, e->id_lo, e->access_hash_hi,
+                                       e->access_hash_lo, unban) !=
+        TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    return tg_gui_community_ask(query, writer.length, &result,
+                                "mtproto communities.toggleParticipantBanned",
+                                emsg, emsg_size, stream);
+}
+#endif
 
 /* Public: the groups and channels this account shares with the person of
    the chat at this cache index, in the online picker's place. The rows,

@@ -6600,3 +6600,60 @@ Bliv medlem|Læs|Annuller
 MSG_RQ_JOIN_CANCEL
 Bliv medlem|Annuller
 ; Join|Cancel
+MSG_G_HIDE_FROM_COMMUNITY
+Skjul i fællesskabet
+; Hide from the community
+MSG_G_SHOW_IN_COMMUNITY
+Vis i fællesskabet
+; Show in the community
+MSG_G_REMOVE_FROM_COMMUNITY
+Fjern fra fællesskabet...
+; Remove from the community...
+MSG_G_ADD_TO_COMMUNITY
+Føj til et fællesskab...
+; Add to a community...
+MSG_G_REQUESTS_TO_JOIN_LU
+Anmodninger om optagelse (%lu)...
+; Requests to join (%lu)...
+MSG_G_BAN_FROM_COMMUNITY
+Udeluk fra fællesskabet...
+; Ban from the community...
+MSG_G_LET_BACK_INTO_COMMUNITY
+Lukk ind i fællesskabet igen
+; Let back into the community
+MSG_W_TAKE_S_OUT_OF_S
+Fjern %s fra %s?
+; Take %s out of %s?
+MSG_W_S_ASKS_TO_JOIN_S
+%s beder om at komme med i %s.
+; %s asks to join %s.
+MSG_RQ_LET_IN_TURN_DOWN_ALL_LATER
+Optag|Afvis|Optag alle|Senere
+; Let in|Turn down|Let all in|Later
+MSG_W_KEEP_S_OUT_OF_COMMUNITY_S
+Hold %s ude af alle chats i %s?
+; Keep %s out of every chat of %s?
+MSG_RQ_BAN_CANCEL
+Udeluk|Annuller
+; Ban|Cancel
+MSG_W_ADD_S_TO_WHICH
+Hvilket fællesskab skal %s føjes til?
+; Add %s to which community?
+MSG_ST_S_HIDDEN_FROM_COMMUNITY
+%s er skjult i fællesskabet.
+; %s is hidden from the community.
+MSG_ST_S_SHOWN_IN_COMMUNITY
+%s vises i fællesskabet.
+; %s is shown in the community.
+MSG_ST_S_OUT_OF_COMMUNITY
+%s er ikke længere i fællesskabet.
+; %s is out of the community.
+MSG_ST_S_IN_S_NOW
+%s er nu i %s.
+; %s is in %s now.
+MSG_ST_NO_REQUESTS_TO_JOIN
+Ingen anmodninger om optagelse.
+; No requests to join.
+MSG_ST_S_OUT_OF_EVERY_CHAT
+%s er udelukket fra hele fællesskabet.
+; %s is out of the whole community.

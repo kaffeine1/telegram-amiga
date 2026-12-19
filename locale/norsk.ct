@@ -6600,3 +6600,60 @@ Bli med|Les|Avbryt
 MSG_RQ_JOIN_CANCEL
 Bli med|Avbryt
 ; Join|Cancel
+MSG_G_HIDE_FROM_COMMUNITY
+Skjul i fellesskapet
+; Hide from the community
+MSG_G_SHOW_IN_COMMUNITY
+Vis i fellesskapet
+; Show in the community
+MSG_G_REMOVE_FROM_COMMUNITY
+Fjern fra fellesskapet...
+; Remove from the community...
+MSG_G_ADD_TO_COMMUNITY
+Legg til i et fellesskap...
+; Add to a community...
+MSG_G_REQUESTS_TO_JOIN_LU
+Forespørsler om å bli med (%lu)...
+; Requests to join (%lu)...
+MSG_G_BAN_FROM_COMMUNITY
+Utesteng fra fellesskapet...
+; Ban from the community...
+MSG_G_LET_BACK_INTO_COMMUNITY
+Slipp inn i fellesskapet igjen
+; Let back into the community
+MSG_W_TAKE_S_OUT_OF_S
+Fjerne %s fra %s?
+; Take %s out of %s?
+MSG_W_S_ASKS_TO_JOIN_S
+%s ber om å bli med i %s.
+; %s asks to join %s.
+MSG_RQ_LET_IN_TURN_DOWN_ALL_LATER
+Ta inn|Avvis|Ta inn alle|Senere
+; Let in|Turn down|Let all in|Later
+MSG_W_KEEP_S_OUT_OF_COMMUNITY_S
+Holde %s ute av alle chattene i %s?
+; Keep %s out of every chat of %s?
+MSG_RQ_BAN_CANCEL
+Utesteng|Avbryt
+; Ban|Cancel
+MSG_W_ADD_S_TO_WHICH
+Hvilket fellesskap skal %s legges til i?
+; Add %s to which community?
+MSG_ST_S_HIDDEN_FROM_COMMUNITY
+%s er skjult i fellesskapet.
+; %s is hidden from the community.
+MSG_ST_S_SHOWN_IN_COMMUNITY
+%s vises i fellesskapet.
+; %s is shown in the community.
+MSG_ST_S_OUT_OF_COMMUNITY
+%s er ikke lenger i fellesskapet.
+; %s is out of the community.
+MSG_ST_S_IN_S_NOW
+%s er nå i %s.
+; %s is in %s now.
+MSG_ST_NO_REQUESTS_TO_JOIN
+Ingen forespørsler om å bli med.
+; No requests to join.
+MSG_ST_S_OUT_OF_EVERY_CHAT
+%s er utestengt fra hele fellesskapet.
+; %s is out of the whole community.

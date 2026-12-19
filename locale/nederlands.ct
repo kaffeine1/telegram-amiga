@@ -6603,3 +6603,60 @@ Lid worden|Lezen|Annuleren
 MSG_RQ_JOIN_CANCEL
 Lid worden|Annuleren
 ; Join|Cancel
+MSG_G_HIDE_FROM_COMMUNITY
+Verbergen in de community
+; Hide from the community
+MSG_G_SHOW_IN_COMMUNITY
+Tonen in de community
+; Show in the community
+MSG_G_REMOVE_FROM_COMMUNITY
+Uit de community halen...
+; Remove from the community...
+MSG_G_ADD_TO_COMMUNITY
+Toevoegen aan een community...
+; Add to a community...
+MSG_G_REQUESTS_TO_JOIN_LU
+Verzoeken om lid te worden (%lu)...
+; Requests to join (%lu)...
+MSG_G_BAN_FROM_COMMUNITY
+Uit de community weren...
+; Ban from the community...
+MSG_G_LET_BACK_INTO_COMMUNITY
+Weer toelaten in de community
+; Let back into the community
+MSG_W_TAKE_S_OUT_OF_S
+%s uit %s halen?
+; Take %s out of %s?
+MSG_W_S_ASKS_TO_JOIN_S
+%s vraagt om lid te worden van %s.
+; %s asks to join %s.
+MSG_RQ_LET_IN_TURN_DOWN_ALL_LATER
+Toelaten|Afwijzen|Alles toelaten|Later
+; Let in|Turn down|Let all in|Later
+MSG_W_KEEP_S_OUT_OF_COMMUNITY_S
+%s uit alle chats van %s weren?
+; Keep %s out of every chat of %s?
+MSG_RQ_BAN_CANCEL
+Weren|Annuleren
+; Ban|Cancel
+MSG_W_ADD_S_TO_WHICH
+%s toevoegen aan welke community?
+; Add %s to which community?
+MSG_ST_S_HIDDEN_FROM_COMMUNITY
+%s is verborgen in de community.
+; %s is hidden from the community.
+MSG_ST_S_SHOWN_IN_COMMUNITY
+%s wordt getoond in de community.
+; %s is shown in the community.
+MSG_ST_S_OUT_OF_COMMUNITY
+%s is uit de community.
+; %s is out of the community.
+MSG_ST_S_IN_S_NOW
+%s zit nu in %s.
+; %s is in %s now.
+MSG_ST_NO_REQUESTS_TO_JOIN
+Geen verzoeken om lid te worden.
+; No requests to join.
+MSG_ST_S_OUT_OF_EVERY_CHAT
+%s is geweerd uit de hele community.
+; %s is out of the whole community.

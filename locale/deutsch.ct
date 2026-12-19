@@ -6605,3 +6605,60 @@ Beitreten|Lesen|Abbrechen
 MSG_RQ_JOIN_CANCEL
 Beitreten|Abbrechen
 ; Join|Cancel
+MSG_G_HIDE_FROM_COMMUNITY
+In der Community ausblenden
+; Hide from the community
+MSG_G_SHOW_IN_COMMUNITY
+In der Community zeigen
+; Show in the community
+MSG_G_REMOVE_FROM_COMMUNITY
+Aus der Community entfernen...
+; Remove from the community...
+MSG_G_ADD_TO_COMMUNITY
+Zu einer Community hinzufügen...
+; Add to a community...
+MSG_G_REQUESTS_TO_JOIN_LU
+Beitrittsanfragen (%lu)...
+; Requests to join (%lu)...
+MSG_G_BAN_FROM_COMMUNITY
+Aus der Community ausschließen...
+; Ban from the community...
+MSG_G_LET_BACK_INTO_COMMUNITY
+Wieder in die Community lassen
+; Let back into the community
+MSG_W_TAKE_S_OUT_OF_S
+%s aus %s entfernen?
+; Take %s out of %s?
+MSG_W_S_ASKS_TO_JOIN_S
+%s möchte %s beitreten.
+; %s asks to join %s.
+MSG_RQ_LET_IN_TURN_DOWN_ALL_LATER
+Aufnehmen|Ablehnen|Alle aufnehmen|Später
+; Let in|Turn down|Let all in|Later
+MSG_W_KEEP_S_OUT_OF_COMMUNITY_S
+%s aus allen Chats von %s fernhalten?
+; Keep %s out of every chat of %s?
+MSG_RQ_BAN_CANCEL
+Ausschließen|Abbrechen
+; Ban|Cancel
+MSG_W_ADD_S_TO_WHICH
+Zu welcher Community %s hinzufügen?
+; Add %s to which community?
+MSG_ST_S_HIDDEN_FROM_COMMUNITY
+%s ist in der Community ausgeblendet.
+; %s is hidden from the community.
+MSG_ST_S_SHOWN_IN_COMMUNITY
+%s wird in der Community gezeigt.
+; %s is shown in the community.
+MSG_ST_S_OUT_OF_COMMUNITY
+%s ist nicht mehr in der Community.
+; %s is out of the community.
+MSG_ST_S_IN_S_NOW
+%s ist jetzt in %s.
+; %s is in %s now.
+MSG_ST_NO_REQUESTS_TO_JOIN
+Keine Beitrittsanfragen.
+; No requests to join.
+MSG_ST_S_OUT_OF_EVERY_CHAT
+%s ist aus der Community ausgeschlossen.
+; %s is out of the whole community.

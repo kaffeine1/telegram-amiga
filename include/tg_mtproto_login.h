@@ -1416,6 +1416,8 @@ typedef struct tg_mtproto_community {
     /* from communityFull: */
     int full_known;
     unsigned long mute_until;
+    /* chats asking to join it (to its admins only; not kept in the file) */
+    unsigned long requests_pending;
     int peer_count;
     tg_mtproto_community_peer peers[TG_MTPROTO_COMMUNITY_PEERS_MAX];
 } tg_mtproto_community;
@@ -1437,6 +1439,42 @@ tg_mtproto_tl_status tg_mtproto_build_get_joined_communities(
 tg_mtproto_tl_status tg_mtproto_build_community_collapse(
     tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
     unsigned long hash_hi, unsigned long hash_lo, int collapsed);
+/* 1.0 step 5, its admins: communities.togglePeerLink, a chat shown to
+   every member (TG_MTPROTO_COMMUNITY_LINK_VISIBLE, which also adds one),
+   to its own members only (HIDDEN) or out of the community (DELETED) */
+#define TG_MTPROTO_COMMUNITY_LINK_VISIBLE 1
+#define TG_MTPROTO_COMMUNITY_LINK_HIDDEN 2
+#define TG_MTPROTO_COMMUNITY_LINK_DELETED 4
+tg_mtproto_tl_status tg_mtproto_build_community_link(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_community *c,
+    unsigned long peer_constructor, unsigned long peer_hi,
+    unsigned long peer_lo, unsigned long peer_hash_hi,
+    unsigned long peer_hash_lo, int has_hash, int how);
+/* communities.getPeerLinkRequests, the first page */
+tg_mtproto_tl_status tg_mtproto_build_community_requests(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_community *c,
+    unsigned long limit);
+/* communities.togglePeerLinkRequestApproval, or for every request with
+   peer_constructor 0 (toggleAllPeerLinkRequestApproval) */
+tg_mtproto_tl_status tg_mtproto_build_community_request_answer(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_community *c,
+    unsigned long peer_constructor, unsigned long peer_hi,
+    unsigned long peer_lo, unsigned long peer_hash_hi,
+    unsigned long peer_hash_lo, int has_hash, int reject);
+/* communities.toggleParticipantBanned: a person out of every chat of the
+   community, or let back */
+tg_mtproto_tl_status tg_mtproto_build_community_ban(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_community *c,
+    unsigned long user_hi, unsigned long user_lo, unsigned long hash_hi,
+    unsigned long hash_lo, int unban);
+/* communities.peerLinkRequests: the chats asking to join, at most max,
+   with their names and hashes (visible = asked to be shown to every
+   member). How many, -1 for no such answer; total gets Telegram's
+   count. */
+int tg_mtproto_parse_community_requests(const unsigned char *body,
+                                        unsigned long body_length,
+                                        tg_mtproto_community_peer *out,
+                                        int max, unsigned long *total);
 
 /* 0.9 step 6: one event of a supergroup's or channel's admin log
    (channels.getAdminLog), what the window needs to tell it in a line. */

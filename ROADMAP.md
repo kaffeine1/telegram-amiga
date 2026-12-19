@@ -446,7 +446,13 @@ constructor checked on the layer it is sent on. In the order of work:
    the list, and managed by their admins like the rest of a group. Reading
    and opening done in code 2026-12-19 (one row for a community kept
    gathered, its own list, joining or reading a chat of it, gather and
-   apart), tried live on a test community; the admins' side is next.
+   apart), tried live on a test community and in the window on MorphOS.
+   The admins' side done in code the same day: a chat of the community
+   shown to every member, hidden or taken out, a group or channel the
+   account runs added, the chats asking to join let in or turned down,
+   a member kept out of every chat of it; the join requests and the
+   refusal to hide the community's first chat seen live. Creating a
+   community from a group is next.
 6. A group's appearance, what a group or channel's admins may set
    beside its name and picture: first checked against the schema and
    the desktop client, then built.

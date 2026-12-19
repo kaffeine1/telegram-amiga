@@ -25,6 +25,19 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   other devices follow. Tried live on a community made for the test
   around a test group: the row, its list, apart and gather. The text
   client lists the chats one by one, as before.
+- What a community's admins do, in its list's row menus: Hide from the
+  community or Show in the community (a hidden chat is listed to its
+  own members only), and Remove from the community..., asked first. A
+  group or channel the account runs that is in no community offers Add
+  to <community> (Add to a community... picks one when the account runs
+  more). The chats asking to join show as a number on the community's
+  band and as Requests to join (n)... in its row menus: one requester
+  each, to let it in, turn it down, let every one in, or leave them for
+  later. In a group's members list, a member of a group whose community
+  the account runs offers Ban from the community..., out of every chat
+  of it, or Let back into the community. Telegram's "nothing changed"
+  (it keeps the chat a community was made around shown) reads as such
+  on the status line.
 - An account made from the client. When the code was right and no
   account stands behind the number, Telegram sends its terms of
   service with the answer: the window shows them in a requester

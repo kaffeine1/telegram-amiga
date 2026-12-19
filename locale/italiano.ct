@@ -6599,3 +6599,60 @@ Entra|Leggi|Annulla
 MSG_RQ_JOIN_CANCEL
 Entra|Annulla
 ; Join|Cancel
+MSG_G_HIDE_FROM_COMMUNITY
+Nascondi nella community
+; Hide from the community
+MSG_G_SHOW_IN_COMMUNITY
+Mostra nella community
+; Show in the community
+MSG_G_REMOVE_FROM_COMMUNITY
+Togli dalla community...
+; Remove from the community...
+MSG_G_ADD_TO_COMMUNITY
+Aggiungi a una community...
+; Add to a community...
+MSG_G_REQUESTS_TO_JOIN_LU
+Richieste di ingresso (%lu)...
+; Requests to join (%lu)...
+MSG_G_BAN_FROM_COMMUNITY
+Escludi dalla community...
+; Ban from the community...
+MSG_G_LET_BACK_INTO_COMMUNITY
+Riammetti nella community
+; Let back into the community
+MSG_W_TAKE_S_OUT_OF_S
+Togliere %s da %s?
+; Take %s out of %s?
+MSG_W_S_ASKS_TO_JOIN_S
+%s chiede di entrare in %s.
+; %s asks to join %s.
+MSG_RQ_LET_IN_TURN_DOWN_ALL_LATER
+Accetta|Rifiuta|Accetta tutte|Dopo
+; Let in|Turn down|Let all in|Later
+MSG_W_KEEP_S_OUT_OF_COMMUNITY_S
+Tenere %s fuori da tutte le chat di %s?
+; Keep %s out of every chat of %s?
+MSG_RQ_BAN_CANCEL
+Escludi|Annulla
+; Ban|Cancel
+MSG_W_ADD_S_TO_WHICH
+Aggiungere %s a quale community?
+; Add %s to which community?
+MSG_ST_S_HIDDEN_FROM_COMMUNITY
+%s non compare più nella community.
+; %s is hidden from the community.
+MSG_ST_S_SHOWN_IN_COMMUNITY
+%s ora compare nella community.
+; %s is shown in the community.
+MSG_ST_S_OUT_OF_COMMUNITY
+%s è fuori dalla community.
+; %s is out of the community.
+MSG_ST_S_IN_S_NOW
+%s ora è in %s.
+; %s is in %s now.
+MSG_ST_NO_REQUESTS_TO_JOIN
+Nessuna richiesta di ingresso.
+; No requests to join.
+MSG_ST_S_OUT_OF_EVERY_CHAT
+%s è fuori da tutta la community.
+; %s is out of the whole community.

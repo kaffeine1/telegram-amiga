@@ -8393,6 +8393,14 @@ static void tg_gui_window_community_peer(tg_gui_state *state, int sel,
 static void tg_gui_window_community_collapse(tg_gui_state *state,
                                              tg_gui_backend *backend,
                                              int slot, int on);
+static void tg_gui_window_community_link(tg_gui_state *state, int ci,
+                                         tg_gui_backend *backend, int it);
+static void tg_gui_window_community_add(tg_gui_state *state, int ci,
+                                        tg_gui_backend *backend);
+static void tg_gui_window_community_requests(tg_gui_state *state,
+                                             tg_gui_backend *backend);
+static void tg_gui_window_community_ban(tg_gui_state *state, int ci,
+                                        tg_gui_backend *backend);
 static void tg_gui_window_archive_more(tg_gui_state *state,
                                        tg_gui_backend *backend, int next);
 static void tg_gui_window_archive_more_from(tg_gui_state *state,
@@ -21748,6 +21756,299 @@ static void tg_gui_window_community_collapse(tg_gui_state *state,
     tg_gui_window_paint(state, backend);
 }
 
+/* 1.0 step 5, a community's admins: the status line after a change, done
+   (done formatted with a and b), refused or not reached. */
+static void tg_gui_window_community_said(tg_gui_state *state, int rc,
+                                         const char *why, const char *done,
+                                         const char *a, const char *b)
+{
+    char text[160];
+
+    if (rc == 1 && strstr(why, "NOT_MODIFIED") != 0) {
+        /* already so, or not for this chat (the one the community was
+           made around stays shown) */
+        tg_gui_window_copy(text, sizeof(text),
+                           TG_STR(MSG_ST_NOTHING_CHANGED));
+    } else if (rc == 1) {
+        tg_locale_format(text, sizeof(text),
+                         TG_STR(MSG_ST_TELEGRAM_REFUSED_28S),
+                         why[0] != '\0' ? why : TG_STR(MSG_ST_NO_REASON_GIVEN));
+    } else if (rc != 0) {
+        tg_gui_window_copy(text, sizeof(text),
+                           TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+    } else {
+        tg_locale_format(text, sizeof(text), done, a, b);
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status), text);
+}
+
+/* A requester over the window, its title Community: the button picked
+   (1 the first, 0 the last), as EasyRequest numbers them. */
+static LONG tg_gui_window_community_ask(tg_gui_backend *backend,
+                                        const char *body,
+                                        const char *buttons)
+{
+    const tg_gui_amiga_ctx *actx =
+        (const tg_gui_amiga_ctx *)backend->context;
+    struct EasyStruct es;
+
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    es.es_Title = (APTR)TG_STR(MSG_RQ_COMMUNITY);
+    es.es_TextFormat = (APTR)body;
+    es.es_GadgetFormat = (APTR)buttons;
+    return tg_gui_amiga_easyreq_cancel_args(actx != 0 ? actx->window : 0,
+                                            &es);
+}
+
+/* A chat of the community on show: shown to every member or hidden from
+   them (it = TG_GUI_CTX_COMMUNITY_SHOWN), or out of the community, asked
+   first (TG_GUI_CTX_COMMUNITY_REMOVE). */
+static void tg_gui_window_community_link(tg_gui_state *state, int ci,
+                                         tg_gui_backend *backend, int it)
+{
+    static char who[200];
+    static char where[200];
+    static char body[480];
+    char name[sizeof(((tg_gui_chat *)0)->name)];
+    char why[48];
+    const char *done;
+    int now;
+    int how;
+    int rc;
+
+    if (ci < 0 || ci >= state->chat_count) {
+        return;
+    }
+    now = tg_gui_session_community_link_state(!state->chats[ci].is_group,
+                                              state->chats[ci].peer_id_hi,
+                                              state->chats[ci].peer_id_lo);
+    if (now == 0) {
+        return;
+    }
+    tg_gui_window_copy(name, sizeof(name), state->chats[ci].name);
+    tg_gui_window_paint(state, backend); /* the menu gone */
+    if (it == TG_GUI_CTX_COMMUNITY_REMOVE) {
+        tg_gui_requester_text(who, sizeof(who), name, 1);
+        tg_gui_requester_text(where, sizeof(where), state->community_title,
+                              1);
+        tg_locale_format(body, sizeof(body), TG_STR(MSG_W_TAKE_S_OUT_OF_S),
+                         who, where);
+        if (tg_gui_window_community_ask(backend, body,
+                                        TG_STR(MSG_RQ_REMOVE_CANCEL)) !=
+            1L) {
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        how = TG_GUI_COMMUNITY_REMOVE;
+        done = TG_STR(MSG_ST_S_OUT_OF_COMMUNITY);
+    } else if (now == 1) {
+        how = TG_GUI_COMMUNITY_HIDE;
+        done = TG_STR(MSG_ST_S_HIDDEN_FROM_COMMUNITY);
+    } else {
+        how = TG_GUI_COMMUNITY_SHOW;
+        done = TG_STR(MSG_ST_S_SHOWN_IN_COMMUNITY);
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_CONNECTING));
+    tg_gui_window_paint(state, backend);
+    rc = tg_gui_session_community_link(
+        !state->chats[ci].is_group, state->chats[ci].peer_id_hi,
+        state->chats[ci].peer_id_lo, how, why, sizeof(why), stdout);
+    tg_gui_window_community_said(state, rc, why, done, name, "");
+    tg_gui_window_paint(state, backend);
+}
+
+/* A community's title for a requester's button: no bar, no percent. */
+static void tg_gui_window_community_button(char *out, unsigned long size,
+                                           int slot)
+{
+    unsigned long i;
+
+    tg_gui_driver_text_from_utf8(out, size,
+                                 tg_gui_session_community_title(slot));
+    for (i = 0UL; out[i] != '\0'; ++i) {
+        if (out[i] == '|' || out[i] == '%') {
+            out[i] = ' ';
+        }
+    }
+}
+
+/* A group or channel this account runs, into a community it runs: the
+   one there is, or the one picked when there are more. */
+static void tg_gui_window_community_add(tg_gui_state *state, int ci,
+                                        tg_gui_backend *backend)
+{
+    static char who[200];
+    static char body[480];
+    static char buttons[4 * 66 + 48];
+    char name[sizeof(((tg_gui_chat *)0)->name)];
+    char title[64];
+    char why[48];
+    int slots[4];
+    int count = 0;
+    int more = 0;
+    int slot;
+    int k;
+    int rc;
+
+    if (ci < 0 || ci >= state->chat_count) {
+        return;
+    }
+    slot = tg_gui_session_community_add_target(state->chats[ci].index,
+                                               &more) - 1;
+    if (slot < 0) {
+        return;
+    }
+    tg_gui_window_copy(name, sizeof(name), state->chats[ci].name);
+    tg_gui_window_paint(state, backend);
+    if (more > 1) {
+        LONG pick;
+
+        buttons[0] = '\0';
+        for (k = 0; k < tg_gui_session_community_count() && count < 4;
+             ++k) {
+            if (!tg_gui_session_community_manageable(k)) {
+                continue;
+            }
+            tg_gui_window_community_button(title, sizeof(title), k);
+            strcat(buttons, title);
+            strcat(buttons, "|");
+            slots[count++] = k;
+        }
+        tg_gui_window_copy(buttons + strlen(buttons),
+                           sizeof(buttons) - strlen(buttons),
+                           TG_STR(MSG_W_CANCEL));
+        tg_gui_requester_text(who, sizeof(who), name, 1);
+        tg_locale_format(body, sizeof(body), TG_STR(MSG_W_ADD_S_TO_WHICH),
+                         who);
+        pick = tg_gui_window_community_ask(backend, body, buttons);
+        if (pick < 1L || pick > (LONG)count) {
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+        slot = slots[pick - 1L];
+    }
+    tg_gui_driver_text_from_utf8(title, sizeof(title),
+                                 tg_gui_session_community_title(slot));
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_CONNECTING));
+    tg_gui_window_paint(state, backend);
+    rc = tg_gui_session_community_add(slot, state->chats[ci].index, why,
+                                      sizeof(why), stdout);
+    tg_gui_window_community_said(state, rc, why, TG_STR(MSG_ST_S_IN_S_NOW),
+                                 name, title);
+    tg_gui_window_paint(state, backend);
+}
+
+/* The chats asking to join the community on show, one requester each:
+   let in, turn down, let every one in, or leave them for later. */
+static void tg_gui_window_community_requests(tg_gui_state *state,
+                                             tg_gui_backend *backend)
+{
+    static char who[200];
+    static char where[200];
+    static char body[480];
+    char name[TG_MTPROTO_COMMUNITY_TITLE_MAX];
+    char why[48];
+    int n;
+    int k;
+    int rc = 0;
+
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_CONNECTING));
+    tg_gui_window_paint(state, backend);
+    n = tg_gui_session_community_requests_load(why, sizeof(why), stdout);
+    if (n < 0) {
+        tg_gui_window_community_said(state, why[0] != '\0' ? 1 : 2, why,
+                                     "", "", "");
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    tg_gui_requester_text(where, sizeof(where), state->community_title, 1);
+    for (k = 0; k < n; ++k) {
+        LONG pick;
+
+        tg_gui_driver_text_from_utf8(
+            name, sizeof(name), tg_gui_session_community_request_title(k));
+        tg_gui_requester_text(who, sizeof(who), name, 1);
+        tg_locale_format(body, sizeof(body), TG_STR(MSG_W_S_ASKS_TO_JOIN_S),
+                         who, where);
+        pick = tg_gui_window_community_ask(
+            backend, body, TG_STR(MSG_RQ_LET_IN_TURN_DOWN_ALL_LATER));
+        if (pick < 1L || pick > 3L) {
+            break; /* later */
+        }
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_CONNECTING));
+        tg_gui_window_paint(state, backend);
+        rc = tg_gui_session_community_request_answer(
+            pick == 3L ? -1 : k, pick == 2L, why, sizeof(why), stdout);
+        if (rc != 0 || pick == 3L) {
+            break;
+        }
+    }
+    if (rc != 0) {
+        tg_gui_window_community_said(state, rc, why, "", "", "");
+    } else if (tg_gui_session_community_requests_pending() == 0UL) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_NO_REQUESTS_TO_JOIN));
+    } else {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_COMMUNITY_ESC_GOES_BACK));
+    }
+    tg_gui_window_paint(state, backend);
+}
+
+/* A member of a listed group whose community this account runs: kept out
+   of every chat of the community (asked first), or let back. */
+static void tg_gui_window_community_ban(tg_gui_state *state, int ci,
+                                        tg_gui_backend *backend)
+{
+    static char who[200];
+    static char where[200];
+    static char body[480];
+    char name[sizeof(((tg_gui_chat *)0)->name)];
+    char title[64];
+    char why[48];
+    int slot = tg_gui_session_member_community();
+    int unban = state->ctx_community_ban == 2;
+    int rc;
+
+    if (ci < 0 || ci >= state->chat_count || slot <= 0 ||
+        state->ctx_community_ban == 0) {
+        return;
+    }
+    tg_gui_window_copy(name, sizeof(name), state->chats[ci].name);
+    tg_gui_driver_text_from_utf8(title, sizeof(title),
+                                 tg_gui_session_community_title(slot - 1));
+    tg_gui_window_paint(state, backend);
+    if (!unban) {
+        tg_gui_requester_text(who, sizeof(who), name, 1);
+        tg_gui_requester_text(where, sizeof(where), title, 1);
+        tg_locale_format(body, sizeof(body),
+                         TG_STR(MSG_W_KEEP_S_OUT_OF_COMMUNITY_S), who, where);
+        if (tg_gui_window_community_ask(backend, body,
+                                        TG_STR(MSG_RQ_BAN_CANCEL)) != 1L) {
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_CHANGING_THE_RIGHTS));
+    tg_gui_window_paint(state, backend);
+    rc = tg_gui_session_member_community_ban(ci, unban, why, sizeof(why),
+                                             stdout);
+    tg_gui_window_community_said(state, rc, why,
+                                 unban ? TG_STR(MSG_ST_S_MAY_COME_BACK)
+                                       : TG_STR(MSG_ST_S_OUT_OF_EVERY_CHAT),
+                                 name, "");
+    if (rc == 0) {
+        tg_gui_window_members_load(state, backend); /* as it is now */
+    }
+    tg_gui_window_paint(state, backend);
+}
+
 /* The rest of an Archive larger than its view ("More archived chats...",
    next = 0), or the chats after the ones listed (the same row at the end of
    that list, next = 1): read from Telegram and listed like the results of
@@ -28580,6 +28881,40 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         int notchat = TG_GUI_IS_NOT_A_CHAT_ROW(chat->index);
 
                         state->ctx_community = 0;
+                        state->ctx_community_link = 0;
+                        state->ctx_community_add = 0;
+                        state->ctx_community_ban = 0;
+                        /* a community's admins: its chats on show shown or
+                           hidden and out; the chats asking to join it */
+                        if (state->community_view && !chat->contact_row &&
+                            !TG_GUI_IS_COMMUNITY_ROW(chat->index)) {
+                            state->ctx_community_link =
+                                tg_gui_session_community_link_state(
+                                    !chat->is_group, chat->peer_id_hi,
+                                    chat->peer_id_lo);
+                        }
+                        if (state->community_view &&
+                            state->community_requests > 0UL) {
+                            tg_locale_format(
+                                state->ctx_community_req_label,
+                                sizeof(state->ctx_community_req_label),
+                                TG_STR(MSG_G_REQUESTS_TO_JOIN_LU),
+                                state->community_requests);
+                        }
+                        /* a member of a listed group in a community this
+                           account runs: out of all its chats, or back */
+                        if (chat->contact_row &&
+                            tg_gui_side_kind == TG_GUI_SIDE_MEMBERS &&
+                            tg_gui_session_member_community() > 0) {
+                            if ((chat->member_can &
+                                 (TG_GUI_MEMBER_REMOVE | TG_GUI_MEMBER_BAN)) !=
+                                0) {
+                                state->ctx_community_ban = 1;
+                            } else if ((chat->member_can &
+                                        TG_GUI_MEMBER_UNBAN) != 0) {
+                                state->ctx_community_ban = 2;
+                            }
+                        }
                         memset(&value, 0, sizeof(value));
                         if (!notchat) {
                             int cs =
@@ -28601,6 +28936,34 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                     sizeof(state->ctx_community_label),
                                     TG_STR(MSG_G_GATHER_IN_S), name);
                                 state->ctx_community = cs + 1;
+                            } else if (cs < 0 && !chat->contact_row &&
+                                       chat->is_group &&
+                                       !state->community_view &&
+                                       !state->archive_view) {
+                                /* a chat this account runs, in none */
+                                int more = 0;
+                                int add = tg_gui_session_community_add_target(
+                                    chat->index, &more);
+
+                                if (add > 0 && more > 1) {
+                                    tg_gui_window_copy(
+                                        state->ctx_community_label,
+                                        sizeof(state->ctx_community_label),
+                                        TG_STR(MSG_G_ADD_TO_COMMUNITY));
+                                    state->ctx_community_add = add;
+                                } else if (add > 0) {
+                                    char name[64];
+
+                                    tg_gui_driver_text_from_utf8(
+                                        name, sizeof(name),
+                                        tg_gui_session_community_title(
+                                            add - 1));
+                                    tg_locale_format(
+                                        state->ctx_community_label,
+                                        sizeof(state->ctx_community_label),
+                                        TG_STR(MSG_G_ADD_TO_S), name);
+                                    state->ctx_community_add = add;
+                                }
                             }
                         }
                         if (!notchat) {
@@ -28852,6 +29215,20 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                     } else if (ci >= 0 && ci < state->chat_count &&
                                it == TG_GUI_CTX_COMMUNITY_JOIN) {
                         tg_gui_window_community_peer(state, ci, &backend, 1);
+                    } else if (ci >= 0 && ci < state->chat_count &&
+                               (it == TG_GUI_CTX_COMMUNITY_SHOWN ||
+                                it == TG_GUI_CTX_COMMUNITY_REMOVE)) {
+                        tg_gui_window_community_link(state, ci, &backend,
+                                                     it);
+                    } else if (ci >= 0 && ci < state->chat_count &&
+                               it == TG_GUI_CTX_COMMUNITY_ADD) {
+                        tg_gui_window_community_add(state, ci, &backend);
+                    } else if (it == TG_GUI_CTX_COMMUNITY_REQUESTS) {
+                        tg_gui_window_community_requests(state, &backend);
+                    } else if (ci >= 0 && ci < state->chat_count &&
+                               state->chats[ci].contact_row &&
+                               it == TG_GUI_CTX_COMMUNITY_BAN) {
+                        tg_gui_window_community_ban(state, ci, &backend);
                     } else if (ci >= 0 && ci < state->chat_count &&
                                state->chats[ci].contact_row &&
                                it == TG_GUI_CTX_CONTACT_ADD &&

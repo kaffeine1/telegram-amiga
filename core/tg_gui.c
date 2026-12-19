@@ -3694,6 +3694,8 @@ static void tg_gui_paint_archive_band(const tg_gui_state *state,
                                             : TG_STR(MSG_MENU_ARCHIVE);
     char back[72];
     char badge[8];
+    unsigned long count;
+    int loud;
     int badge_w = 0;
     int base = tg_gui_navigation_baseline(backend, y, band_h);
 
@@ -3711,17 +3713,20 @@ static void tg_gui_paint_archive_band(const tg_gui_state *state,
         back[n] = '\0';
         label = back;
     }
+    /* the number: the Archive's unread chats, or over a community the
+       chats asking its admins to join it */
+    count = state->community_view ? state->community_requests
+                                  : state->archive_unread;
+    loud = state->community_view || state->archive_unread_loud;
     backend->fill_rect(backend, TG_GUI_PEN_SURFACE,
                        tg_gui_make_rect(0, y, width, band_h));
-    if (!state->archive_view && !state->community_view &&
-        state->archive_unread > 0UL) {
+    if (!state->archive_view && count > 0UL) {
         int badge_h = lh + 2;
         int badge_x;
         int badge_top = y + (band_h - badge_h) / 2;
         int num_w;
 
-        sprintf(badge, "%lu",
-                state->archive_unread > 999UL ? 999UL : state->archive_unread);
+        sprintf(badge, "%lu", count > 999UL ? 999UL : count);
         num_w = backend->text_width(backend, badge,
                                     (unsigned long)strlen(badge));
         badge_w = num_w + 10;
@@ -3730,13 +3735,11 @@ static void tg_gui_paint_archive_band(const tg_gui_state *state,
         }
         badge_x = width - 8 - badge_w;
         tg_gui_fill_pill(backend,
-                         state->archive_unread_loud ? TG_GUI_PEN_BADGE
-                                                    : TG_GUI_PEN_TEXT_DIM,
+                         loud ? TG_GUI_PEN_BADGE : TG_GUI_PEN_TEXT_DIM,
                          tg_gui_make_rect(badge_x, badge_top, badge_w,
                                           badge_h));
         backend->draw_text(backend,
-                           state->archive_unread_loud ? TG_GUI_PEN_BADGE_TEXT
-                                                      : TG_GUI_PEN_WINDOW,
+                           loud ? TG_GUI_PEN_BADGE_TEXT : TG_GUI_PEN_WINDOW,
                            badge_x + (badge_w - num_w) / 2,
                            tg_gui_navigation_baseline(backend, badge_top,
                                                       badge_h),
@@ -8625,6 +8628,26 @@ static void tg_gui_member_items(int can, const char **labels, int *ids,
     }
 }
 
+/* 1.0 step 5: what an admin of the community on show does to its chat
+   under the pointer, and the chats asking to join it. */
+static void tg_gui_community_admin_items(const tg_gui_state *state,
+                                         const char **labels, int *ids,
+                                         int *n)
+{
+    if (state->ctx_community_link > 0) {
+        labels[*n] = state->ctx_community_link == 2
+                         ? TG_STR(MSG_G_SHOW_IN_COMMUNITY)
+                         : TG_STR(MSG_G_HIDE_FROM_COMMUNITY);
+        ids[(*n)++] = TG_GUI_CTX_COMMUNITY_SHOWN;
+        labels[*n] = TG_STR(MSG_G_REMOVE_FROM_COMMUNITY);
+        ids[(*n)++] = TG_GUI_CTX_COMMUNITY_REMOVE;
+    }
+    if (state->community_view && state->community_requests > 0UL) {
+        labels[*n] = state->ctx_community_req_label;
+        ids[(*n)++] = TG_GUI_CTX_COMMUNITY_REQUESTS;
+    }
+}
+
 /* Entry i's codepoint, 0 for the arrow. */
 static unsigned long tg_gui_react_choice(const tg_gui_state *state, int i)
 {
@@ -9258,6 +9281,14 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
         ids[n++] = TG_GUI_CTX_CHAT_BLOCK;
         tg_gui_member_items(state->chats[state->ctx_chat - 1].member_can,
                             labels, ids, &n);
+        /* the group is in a community this account runs: out of all of
+           its chats, or back */
+        if (state->ctx_community_ban > 0) {
+            labels[n] = state->ctx_community_ban == 2
+                            ? TG_STR(MSG_G_LET_BACK_INTO_COMMUNITY)
+                            : TG_STR(MSG_G_BAN_FROM_COMMUNITY);
+            ids[n++] = TG_GUI_CTX_COMMUNITY_BAN;
+        }
         return n;
     }
     if (state->ctx_chat > 0 && state->ctx_chat <= state->chat_count &&
@@ -9273,6 +9304,7 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
         /* a community's chat the list does not hold */
         labels[n] = TG_STR(MSG_G_JOIN);
         ids[n++] = TG_GUI_CTX_COMMUNITY_JOIN;
+        tg_gui_community_admin_items(state, labels, ids, &n);
         labels[n] = TG_STR(MSG_G_BACK_TO_CHATS);
         ids[n++] = TG_GUI_CTX_COMMUNITY_BACK;
         return n;
@@ -9384,6 +9416,12 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
             labels[n] = state->ctx_community_label;
             ids[n++] = TG_GUI_CTX_COMMUNITY_GATHER;
         }
+        /* a chat this account runs, in no community: into one it runs */
+        if (state->ctx_community_add > 0) {
+            labels[n] = state->ctx_community_label;
+            ids[n++] = TG_GUI_CTX_COMMUNITY_ADD;
+        }
+        tg_gui_community_admin_items(state, labels, ids, &n);
         if (state->archive_view) {
             labels[n] = TG_STR(MSG_G_BACK_TO_CHATS);
             ids[n++] = TG_GUI_CTX_LIST_ARCHIVE;

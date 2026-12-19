@@ -4586,3 +4586,41 @@ MSG_RQ_JOIN_READ_CANCEL (4193//)
 Join|Read|Cancel
 MSG_RQ_JOIN_CANCEL (4194//)
 Join|Cancel
+MSG_G_HIDE_FROM_COMMUNITY (4195//)
+Hide from the community
+MSG_G_SHOW_IN_COMMUNITY (4196//)
+Show in the community
+MSG_G_REMOVE_FROM_COMMUNITY (4197//)
+Remove from the community...
+MSG_G_ADD_TO_COMMUNITY (4198//)
+Add to a community...
+MSG_G_REQUESTS_TO_JOIN_LU (4199//)
+Requests to join (%lu)...
+MSG_G_BAN_FROM_COMMUNITY (4200//)
+Ban from the community...
+MSG_G_LET_BACK_INTO_COMMUNITY (4201//)
+Let back into the community
+MSG_W_TAKE_S_OUT_OF_S (4202//)
+Take %s out of %s?
+MSG_W_S_ASKS_TO_JOIN_S (4203//)
+%s asks to join %s.
+MSG_RQ_LET_IN_TURN_DOWN_ALL_LATER (4204//)
+Let in|Turn down|Let all in|Later
+MSG_W_KEEP_S_OUT_OF_COMMUNITY_S (4205//)
+Keep %s out of every chat of %s?
+MSG_RQ_BAN_CANCEL (4206//)
+Ban|Cancel
+MSG_W_ADD_S_TO_WHICH (4207//)
+Add %s to which community?
+MSG_ST_S_HIDDEN_FROM_COMMUNITY (4208//)
+%s is hidden from the community.
+MSG_ST_S_SHOWN_IN_COMMUNITY (4209//)
+%s is shown in the community.
+MSG_ST_S_OUT_OF_COMMUNITY (4210//)
+%s is out of the community.
+MSG_ST_S_IN_S_NOW (4211//)
+%s is in %s now.
+MSG_ST_NO_REQUESTS_TO_JOIN (4212//)
+No requests to join.
+MSG_ST_S_OUT_OF_EVERY_CHAT (4213//)
+%s is out of the whole community.

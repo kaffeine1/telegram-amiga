@@ -756,6 +756,8 @@ typedef struct tg_gui_state {
        in the band over them, the way back to the chats */
     int community_view;
     char community_title[64]; /* in the display's characters */
+    /* chats asking to join it, for its admins: the band's number */
+    unsigned long community_requests;
     int archive_whole; /* the Archive opened straight on its whole list:
                           ESC there goes back to the chats, not to the
                           few archived chats the list holds */
@@ -933,6 +935,16 @@ typedef struct tg_gui_state {
        shows apart (its slot + 1): "Gather in <community>" */
     int ctx_community;
     char ctx_community_label[96];
+    /* 1.0 step 5, a community's admins: the menu's chat in the community
+       on show, 1 shown to every member, 2 to its own members only; Add to
+       <community> (its slot + 1, the label in ctx_community_label) for a
+       chat this account runs in none; a listed member of a group in a
+       community it runs, 1 Ban from it, 2 Let back; and the chats asking
+       to join, "Requests to join (n)..." */
+    int ctx_community_link;
+    int ctx_community_add;
+    int ctx_community_ban;
+    char ctx_community_req_label[64];
     /* 0.9 step 7: members being added from the address book: to which
        group (its peer index) and the contacts' menu item that says so */
     int add_to_on;
@@ -1479,6 +1491,14 @@ int tg_gui_month_first_weekday(int year, int month);
 #define TG_GUI_CTX_COMMUNITY_GATHER (TG_GUI_CTX_CHAT_COMMON + 17)
 #define TG_GUI_CTX_COMMUNITY_JOIN (TG_GUI_CTX_CHAT_COMMON + 18)
 #define TG_GUI_CTX_COMMUNITY_BACK (TG_GUI_CTX_CHAT_COMMON + 19)
+/* its admins: Hide from members / Show to members, Remove from the
+   community, Add to <community>, Requests to join..., Ban from the
+   community / Let back into the community */
+#define TG_GUI_CTX_COMMUNITY_SHOWN (TG_GUI_CTX_CHAT_COMMON + 20)
+#define TG_GUI_CTX_COMMUNITY_REMOVE (TG_GUI_CTX_CHAT_COMMON + 21)
+#define TG_GUI_CTX_COMMUNITY_ADD (TG_GUI_CTX_CHAT_COMMON + 22)
+#define TG_GUI_CTX_COMMUNITY_REQUESTS (TG_GUI_CTX_CHAT_COMMON + 23)
+#define TG_GUI_CTX_COMMUNITY_BAN (TG_GUI_CTX_CHAT_COMMON + 24)
 /* The index of the sidebar row "More results...", under the hits of a
    search inside a chat: no message has this id. */
 #define TG_GUI_MORE_HITS_INDEX 0xfffffffeUL

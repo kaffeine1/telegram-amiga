@@ -491,6 +491,47 @@ int tg_gui_session_community_peer_info(unsigned long row_index,
 int tg_gui_session_community_peer_open(unsigned long row_index, int join,
                                        char *emsg, unsigned long emsg_size,
                                        FILE *stream);
+/* Its admins. How a chat of the community on show is listed: 1 shown to
+   every member, 2 to its own members only, 0 not one this account may
+   change. link shows it (TG_GUI_COMMUNITY_SHOW), hides it or takes it out
+   of the community; 0 done, 1 refused (emsg), 2 failed; redraws. */
+#define TG_GUI_COMMUNITY_SHOW 1
+#define TG_GUI_COMMUNITY_HIDE 2
+#define TG_GUI_COMMUNITY_REMOVE 4
+int tg_gui_session_community_link_state(int is_user, unsigned long id_hi,
+                                        unsigned long id_lo);
+int tg_gui_session_community_link(int is_user, unsigned long id_hi,
+                                  unsigned long id_lo, int how, char *emsg,
+                                  unsigned long emsg_size, FILE *stream);
+/* A group or channel of the list this account runs, in no community, and
+   a community it manages: the first one's slot + 1 (more = how many), 0
+   for none. add puts the chat in that community, shown to every member. */
+int tg_gui_session_community_add_target(unsigned long peer_index,
+                                        int *more);
+int tg_gui_session_community_manageable(int slot);
+int tg_gui_session_community_add(int slot, unsigned long peer_index,
+                                 char *emsg, unsigned long emsg_size,
+                                 FILE *stream);
+/* The chats asking to join the community on show (its admins only): how
+   many Telegram counts; load reads the first of them (how many, -1
+   failed), title in UTF-8, answer lets one in or turns it down (k = -1:
+   every one); 0 done, 1 refused, 2 failed; redraws. */
+unsigned long tg_gui_session_community_requests_pending(void);
+int tg_gui_session_community_requests_load(char *emsg,
+                                           unsigned long emsg_size,
+                                           FILE *stream);
+const char *tg_gui_session_community_request_title(int k);
+int tg_gui_session_community_request_answer(int k, int reject, char *emsg,
+                                            unsigned long emsg_size,
+                                            FILE *stream);
+/* The group whose members are listed is in a community this account
+   manages: its slot + 1, 0 for none. member_community_ban keeps the k-th
+   member out of every chat of it, or lets them back (unban); 0 done, 1
+   refused (emsg), 2 failed. */
+int tg_gui_session_member_community(void);
+int tg_gui_session_member_community_ban(int k, int unban, char *emsg,
+                                        unsigned long emsg_size,
+                                        FILE *stream);
 /* Telegram's chat folders, in its order with All chats among them:
    count 0 = no folders; title "" = All chats (UTF-8 otherwise); select
    filters the list by the k-th entry and keeps the choice. */
