@@ -143,6 +143,7 @@ typedef struct timerequest tg_gui_timereq;
 #include <graphics/view.h>
 #include <utility/tagitem.h>
 #include <dos/dos.h>
+#include <dos/dosextens.h>
 #include <dos/dostags.h>
 
 #include <proto/exec.h>
@@ -15358,6 +15359,383 @@ static int tg_gui_window_run_player(const char *player, const char *path)
     return 1;
 }
 
+/* ---- Play while the video downloads ---------------------------------- */
+/* A video Telegram marks streamable (its index first) need not wait for
+   the end of its download: the player of the settings reads it from
+   PIPE:Amigram-<id> while the pieces arrive. The window writes them into
+   the pipe with DOS packets it does not wait for, one at a time, their
+   reply on a port of its own that wakes the loop, so the window goes on
+   at the player's pace or the line's, whichever is slower. The player
+   starts once, at the speed measured so far, the rest of the file will be
+   here before the player gets to it. Pieces wait in memory up to a bound;
+   past it (the line faster than the film) the rest comes from the file
+   once the download has closed it. One stream at a time. */
+#if defined(__mc68000__) || defined(__m68k__)
+#define TG_STREAM_QUEUE_MAX (2UL * 1048576UL)
+#else
+#define TG_STREAM_QUEUE_MAX (8UL * 1048576UL)
+#endif
+#define TG_STREAM_PREBUFFER 196608UL /* never on less than this */
+#define TG_STREAM_BLOCK 65536UL      /* read from the file after the end */
+#define TG_STREAM_WAIT_SECS 2UL      /* and never before this much time */
+
+#if defined(__AROS__)
+#define TG_STREAM_ARG(x) ((SIPTR)(x))
+#else
+#define TG_STREAM_ARG(x) ((LONG)(x))
+#endif
+
+typedef struct tg_stream_piece {
+    struct tg_stream_piece *next;
+    unsigned long len;
+    unsigned char data[1];
+} tg_stream_piece;
+
+static struct {
+    int armed;            /* Play chose a streamable video, it downloads */
+    int playing;          /* the player was started on the pipe */
+    int dead;             /* the player stopped reading: nothing more */
+    int done;             /* the download ended */
+    int overflow;         /* the rest comes from the file after the end */
+    int in_flight;        /* a write packet is with the pipe */
+    unsigned long msg_id;
+    unsigned long size;
+    unsigned long duration;
+    unsigned long next;   /* first byte of the video not yet taken */
+    unsigned long queued; /* bytes waiting in memory */
+    unsigned long fed;    /* bytes the pipe took */
+    time_t start;
+    tg_stream_piece *head;
+    tg_stream_piece *tail;
+    tg_stream_piece *sent;    /* the piece the packet carries */
+    unsigned char *block;     /* or the block read from the file */
+    BPTR pipe;
+    BPTR file;
+    struct MsgPort *port;
+    struct DosPacket *pkt;
+    char name[40];
+} tg_stream;
+
+/* The video a stream gave to the player: its download's end plays
+   nothing more, even when the player was closed before it. */
+static unsigned long tg_stream_played_id = 0UL;
+
+static ULONG tg_stream_sigmask(void)
+{
+    return tg_stream.port != 0 ? 1UL << tg_stream.port->mp_SigBit : 0UL;
+}
+
+static void tg_stream_free_queue(void)
+{
+    while (tg_stream.head != 0) {
+        tg_stream_piece *p = tg_stream.head;
+
+        tg_stream.head = p->next;
+        FreeVec(p);
+    }
+    tg_stream.tail = 0;
+    tg_stream.queued = 0UL;
+}
+
+/* Everything back to rest. Only with no packet in flight. */
+static void tg_stream_reset(void)
+{
+    tg_stream_free_queue();
+    if (tg_stream.sent != 0) {
+        FreeVec(tg_stream.sent);
+    }
+    if (tg_stream.block != 0) {
+        FreeVec(tg_stream.block);
+    }
+    if (tg_stream.pipe != 0) {
+        Close(tg_stream.pipe); /* the player reads the end of the film */
+    }
+    if (tg_stream.file != 0) {
+        Close(tg_stream.file);
+    }
+    if (tg_stream.pkt != 0) {
+        FreeDosObject(DOS_STDPKT, tg_stream.pkt);
+    }
+    if (tg_stream.port != 0) {
+        DeleteMsgPort(tg_stream.port);
+    }
+    memset(&tg_stream, 0, sizeof(tg_stream));
+    tg_gui_session_transfer_set_tap(0);
+}
+
+/* A piece of the download, from the download step: kept for the pipe. */
+static void tg_stream_tap(unsigned long at, const unsigned char *bytes,
+                          unsigned long len)
+{
+    tg_stream_piece *p;
+    unsigned long skip;
+
+    if (!tg_stream.armed || tg_stream.dead || tg_stream.overflow ||
+        at + len <= tg_stream.next) {
+        return; /* or already taken: a reference refetched starts at 0 */
+    }
+    if (at > tg_stream.next) {
+        tg_stream.overflow = 1; /* a hole: the file fills it */
+        return;
+    }
+    skip = tg_stream.next - at;
+    bytes += skip;
+    len -= skip;
+    p = 0;
+    if (tg_stream.queued + len <= TG_STREAM_QUEUE_MAX) {
+        p = (tg_stream_piece *)AllocVec(
+            (ULONG)(sizeof(tg_stream_piece) + len), MEMF_ANY);
+    }
+    if (p == 0) {
+        tg_stream.overflow = 1;
+        return;
+    }
+    p->next = 0;
+    p->len = len;
+    memcpy(p->data, bytes, (size_t)len);
+    if (tg_stream.tail != 0) {
+        tg_stream.tail->next = p;
+    } else {
+        tg_stream.head = p;
+    }
+    tg_stream.tail = p;
+    tg_stream.queued += len;
+    tg_stream.next += len;
+}
+
+/* Play on message `message_id` started its download: arm the stream when
+   it is a streamable video, a player is set and the system has a PIPE:. */
+static void tg_stream_arm(const tg_gui_state *state,
+                          unsigned long message_id)
+{
+    struct DosList *dl;
+    int have_pipe;
+
+    if (tg_stream.armed || tg_stream.in_flight || tg_stream.pipe != 0 ||
+        state->video_player[0] == '\0' ||
+        !tg_gui_session_transfer_streamable(&tg_stream.size,
+                                            &tg_stream.duration)) {
+        return;
+    }
+    dl = LockDosList(LDF_DEVICES | LDF_READ);
+    have_pipe = FindDosEntry(dl, (CONST_STRPTR)"PIPE", LDF_DEVICES) != 0;
+    UnLockDosList(LDF_DEVICES | LDF_READ);
+    if (!have_pipe) {
+        tg_gui_log("stream: no PIPE: here, the video plays after its download");
+        return;
+    }
+    tg_stream.armed = 1;
+    tg_stream.msg_id = message_id;
+    tg_stream.start = time(0);
+    tg_gui_session_transfer_set_tap(tg_stream_tap);
+    tg_gui_log("stream: armed");
+}
+
+/* The next write to the pipe: a queued piece, or after the end a block of
+   the file. 0 = nothing to send now. */
+static int tg_stream_send(void)
+{
+    struct FileHandle *fh = (struct FileHandle *)BADDR(tg_stream.pipe);
+    struct MsgPort *handler;
+    unsigned char *data;
+    LONG len;
+
+    if (tg_stream.head != 0) {
+        tg_stream.sent = tg_stream.head;
+        tg_stream.head = tg_stream.head->next;
+        if (tg_stream.head == 0) {
+            tg_stream.tail = 0;
+        }
+        tg_stream.queued -= tg_stream.sent->len;
+        data = tg_stream.sent->data;
+        len = (LONG)tg_stream.sent->len;
+    } else if (tg_stream.file != 0) {
+        len = Read(tg_stream.file, tg_stream.block, (LONG)TG_STREAM_BLOCK);
+        if (len <= 0) {
+            return 0;
+        }
+        data = tg_stream.block;
+    } else {
+        return 0;
+    }
+#if defined(__amigaos4__)
+    handler = fh->fh_MsgPort;
+#else
+    handler = fh->fh_Type;
+#endif
+    tg_stream.pkt->dp_Type = ACTION_WRITE;
+    tg_stream.pkt->dp_Arg1 = fh->fh_Arg1;
+    tg_stream.pkt->dp_Arg2 = TG_STREAM_ARG(data);
+    tg_stream.pkt->dp_Arg3 = TG_STREAM_ARG(len);
+    tg_stream.pkt->dp_Res1 = 0;
+    SendPkt(tg_stream.pkt, handler, tg_stream.port);
+    tg_stream.in_flight = (int)len;
+    return 1;
+}
+
+/* One turn of the stream: the reply of the write in flight, then the next
+   one, and at the very end the pipe closed. */
+static void tg_stream_pump(void)
+{
+    if (!tg_stream.playing) {
+        return;
+    }
+    if (tg_stream.in_flight != 0) {
+        LONG wrote;
+
+        if (GetMsg(tg_stream.port) == 0) {
+            return; /* the player has not taken it yet */
+        }
+        wrote = (LONG)tg_stream.pkt->dp_Res1;
+        if (wrote != (LONG)tg_stream.in_flight) {
+            tg_stream.dead = 1; /* the player is gone */
+            tg_gui_log("stream: the player stopped reading");
+        } else {
+            tg_stream.fed += (unsigned long)wrote;
+        }
+        tg_stream.in_flight = 0;
+        if (tg_stream.sent != 0) {
+            FreeVec(tg_stream.sent);
+            tg_stream.sent = 0;
+        }
+    }
+    if (tg_stream.dead) {
+        tg_stream_reset();
+        return;
+    }
+    if (!tg_stream_send() && tg_stream.done) {
+        char line[80];
+
+        sprintf(line, "stream: %lu bytes to the player, the end", tg_stream.fed);
+        tg_gui_log(line);
+        tg_stream_reset();
+    }
+}
+
+/* After a step of its download: start the player once the rest of the
+   file will be here before the player needs it. */
+static void tg_stream_check(tg_gui_state *state, unsigned long got)
+{
+    time_t now = time(0);
+    unsigned long secs;
+    unsigned long rate;
+    unsigned long need;
+    char cmd[(2 * TG_NOTIFY_SOUND_MAX) + 16];
+
+    if (!tg_stream.armed || tg_stream.playing || tg_stream.overflow ||
+        got < TG_STREAM_PREBUFFER || now == (time_t)-1 ||
+        now < tg_stream.start) {
+        return;
+    }
+    secs = (unsigned long)(now - tg_stream.start);
+    if (secs < TG_STREAM_WAIT_SECS || got > tg_stream.size) {
+        return;
+    }
+    rate = got / secs;
+    need = (tg_stream.size - got) / tg_stream.duration; /* bytes a second */
+    if (need > rate / 10UL * 8UL) {
+        return; /* the player would catch the download up */
+    }
+    sprintf(tg_stream.name, "PIPE:Amigram-%lu", tg_stream.msg_id);
+    tg_stream.port = CreateMsgPort();
+    tg_stream.pkt = (struct DosPacket *)AllocDosObject(DOS_STDPKT, 0);
+    tg_stream.block = (unsigned char *)AllocVec(TG_STREAM_BLOCK, MEMF_ANY);
+    if (tg_stream.port == 0 || tg_stream.pkt == 0 || tg_stream.block == 0 ||
+        !tg_gui_player_command(cmd, sizeof(cmd), state->video_player,
+                               tg_stream.name)) {
+        tg_gui_log("stream: no room to start it");
+        tg_stream_reset(); /* it plays after the download, as before */
+        return;
+    }
+    /* The pipe first: MorphOS refuses a writer once a reader has the name
+       ("object in use", seen on the G5), and the opening does not wait
+       for a reader anywhere, the pipe keeps what comes until one does. */
+    tg_stream.pipe = Open((CONST_STRPTR)tg_stream.name, MODE_NEWFILE);
+    if (tg_stream.pipe == 0) {
+        tg_gui_log("stream: the pipe did not open");
+        tg_stream_reset(); /* it plays after the download, as before */
+        return;
+    }
+    if (!tg_gui_window_run_player(state->video_player, tg_stream.name)) {
+        tg_stream_reset();
+        return;
+    }
+    tg_stream.playing = 1;
+    tg_stream_played_id = tg_stream.msg_id;
+    {
+        char line[96];
+
+        sprintf(line, "stream: player started at %lu of %lu bytes, %lu B/s "
+                "for %lu B/s", got, tg_stream.size, rate, need);
+        tg_gui_log(line);
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_HANDED_TO_THE_MEDIA_PLAYER));
+    tg_stream_pump();
+}
+
+/* The download of message `played` ended (`trc` 0 = whole, saved at
+   `path`). 1 = the stream gave it to the player already, Play has nothing
+   more to do. */
+static int tg_stream_download_ended(unsigned long played, int trc,
+                                    const char *path)
+{
+    if (played != 0UL && played == tg_stream_played_id) {
+        tg_stream_played_id = 0UL;
+        if (!tg_stream.armed) {
+            return 1; /* the player was closed early: not again */
+        }
+    } else if (!tg_stream.armed) {
+        return 0;
+    }
+    tg_gui_session_transfer_set_tap(0);
+    if (!tg_stream.playing) {
+        tg_stream_reset(); /* never started: Play plays the file */
+        return 0;
+    }
+    tg_stream.done = 1;
+    if (trc != 0) {
+        tg_stream_free_queue(); /* cut short: the player gets an early end */
+        tg_stream.overflow = 0;
+    } else if (tg_stream.overflow && path != 0 && path[0] != '\0') {
+        tg_stream.file = Open((CONST_STRPTR)path, MODE_OLDFILE);
+        if (tg_stream.file != 0 &&
+            Seek(tg_stream.file, (LONG)tg_stream.next, OFFSET_BEGINNING) ==
+                -1) {
+            Close(tg_stream.file);
+            tg_stream.file = 0;
+        }
+    }
+    tg_stream_pump();
+    return 1;
+}
+
+/* The window goes away: the player gets what it has. A write the player
+   never takes is waited for a few seconds, then left where it is. */
+static void tg_stream_shutdown(void)
+{
+    int waited = 0;
+
+    if (!tg_stream.armed && tg_stream.port == 0) {
+        return;
+    }
+    tg_gui_session_transfer_set_tap(0);
+    while (tg_stream.in_flight != 0 && waited < 30) {
+        if (GetMsg(tg_stream.port) != 0) {
+            tg_stream.in_flight = 0;
+            break;
+        }
+        Delay(TICKS_PER_SECOND / 10);
+        ++waited;
+    }
+    if (tg_stream.in_flight != 0) {
+        tg_gui_log("stream: the player holds a write, left to it");
+        memset(&tg_stream, 0, sizeof(tg_stream)); /* leaked on purpose */
+        return;
+    }
+    tg_stream_reset();
+}
+
 /* Play on a video or a sound that is here: to the player of the settings,
    or to the Workbench, which opens it with what the system has for it. A
    file that is in fact a program is not run. */
@@ -15525,6 +15903,9 @@ static void tg_gui_window_video_play(tg_gui_state *state,
                                                              stdout)) == 0) {
         tg_gui_play_after = message_id;
         tg_gui_play_voice = voice;
+        if (!voice) {
+            tg_stream_arm(state, message_id);
+        }
         tg_gui_window_copy(state->status, sizeof(state->status),
                            TG_STR(MSG_ST_DOWNLOADING_TO_PLAY_ESC_CANCELS));
         tg_gui_window_paint(state, backend);
@@ -27238,6 +27619,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
             wait_mask |= wbn_mask;
             wait_mask |= tg_gui_rexx_sigmask();
             wait_mask |= tg_voice_sigmask(); /* a voice block was heard */
+            wait_mask |= tg_stream_sigmask(); /* the player took a piece */
             /* 0.0.8 1b: while a transfer is active the loop must not sleep --
                each turn drains events, then pumps ONE chunk/part below. The
                network RPC inside the step paces the loop, so this is not a
@@ -27257,6 +27639,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
         if (state->voice_playing_id != 0UL) {
             tg_gui_window_voice_step(state, &backend);
         }
+        tg_stream_pump();
         TG_GUI_PHASE("arexx");
         /* ARexx commands, the window open. */
         {
@@ -31708,6 +32091,9 @@ static int tg_gui_run_window_once(tg_gui_state *state)
             TG_GUI_PHASE("transfer step");
             if (tg_gui_session_transfer_step(&tdone, &ttotal)) {
                 TG_XFER_START(TG_XFER_LOOP_US);
+                if (tdir == 1) {
+                    tg_stream_check(state, tdone);
+                }
                 /* Percentage WITHOUT overflowing 32 bits: bytes*100 wraps
                    past 42.9 MB on every 32-bit lane, which sent the figure
                    back to 0 mid-file and climbing again (seen on an 82 MB
@@ -31798,7 +32184,9 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         unsigned long played = tg_gui_play_after;
 
                         tg_gui_play_after = 0UL;
-                        if (trc == 0 && saved[0] != '\0' &&
+                        if (tg_stream_download_ended(played, trc, saved)) {
+                            /* the player has it, from the pipe */
+                        } else if (trc == 0 && saved[0] != '\0' &&
                             (!tg_gui_play_voice ||
                              !tg_gui_window_voice_begin(state, &backend,
                                                         saved, played))) {
@@ -32257,6 +32645,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
         (void)tg_gui_session_transfer_end(0, 0UL);
         tg_gui_play_after = 0UL;
     }
+    tg_stream_shutdown(); /* the player keeps what it has */
     tg_gui_window_sendq_close(); /* and the files still waiting their turn */
     /* Quit or iconify: the account is no longer online from here. */
     if (tg_gui_session_presence_online()) {

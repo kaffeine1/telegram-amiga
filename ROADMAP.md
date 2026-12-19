@@ -472,7 +472,10 @@ constructor checked on the layer it is sent on. In the order of work:
    goes on in the Archive's own view, rows with the last message, its
    time and the unread count, as many as the view takes.
 9. Videos: the resolution in the details, and playing while the
-   video still downloads.
+   video still downloads. The resolution was in the video's line beside
+   its frame already. Done in code 2026-12-19: Play on a streamable
+   video feeds the player through PIPE: as it downloads, and an MP4
+   sent from the client goes as a video; tried on MorphOS.
 10. AmiUpdate on AmigaOS 4 (see "Planned: AmiUpdate on AmigaOS 4");
     from 1.0 the version cookie reads 1.0 as well.
 11. A second font for Cyrillic beside a Latin one.
@@ -919,13 +922,12 @@ the top of a video's menu downloads the video when it is not here and
 then hands it to the player chosen in "Settings > Media player..."
 (MPlayer, say), or to the Workbench when none is chosen; the player runs
 as a process of its own, with the file's path as its argument. Voice
-messages and audio files have the same Play. Still
-open: the resolution in the details, and playing while the video still
-downloads. That one would feed the player through a pipe (PIPE:) as the
-parts arrive, and only works for videos whose index comes first
-(Telegram marks them as streamable) and on a link faster than the video:
-at the 320 KB/s measured on MorphOS a phone video would stall, so it
-waits for "find out what caps transfer speed" below.
+messages and audio files have the same Play. The details line carries the
+resolution beside the frame, and since 1.0 a video Telegram marks
+streamable plays while it downloads: the window feeds the player through
+PIPE: as the pieces land and starts it once the rest will be here before
+the player gets there; a player slower than the line is fed from the file
+after the end.
 
 A video arrives today as a plain `[File]` with its name and size, which
 tells the user nothing about what a slow line is about to spend minutes

@@ -6,6 +6,8 @@
 #ifndef TG_MTPROTO_LOGIN_H
 #define TG_MTPROTO_LOGIN_H
 
+#include <stdio.h>
+
 #include "tg_mtproto_crypto.h"
 #include "tg_mtproto_tl.h"
 #include "tg_reaction.h"
@@ -110,10 +112,25 @@ typedef struct tg_mtproto_password_summary {
 #define TG_MTPROTO_DOC_ATTR_AUDIO    8UL
 #define TG_MTPROTO_DOC_ATTR_VOICE    16UL
 #define TG_MTPROTO_DOC_ATTR_IMAGE    32UL
+/* A video Telegram marks supports_streaming: its index comes first, so a
+   player can start on the first bytes (Play while it downloads). */
+#define TG_MTPROTO_DOC_ATTR_STREAMING 64UL
 /* Room for the emoji a sticker stands for. One codepoint is at most 4 bytes;
    a joined sequence (family, flag, skin tone) runs longer and gets trimmed
    back to a whole codepoint rather than kept as a broken one. */
 #define TG_MTPROTO_DOC_ALT_MAX 20U
+
+/* A video file's length in seconds, picture size and whether its index
+   comes first (MP4/QuickTime boxes); the file is put back at its start.
+   1 = all found. */
+int tg_mtproto_mp4_probe(FILE *f, unsigned long *duration,
+                         unsigned long *width, unsigned long *height,
+                         int *streaming);
+/* The next document sent with a video/ mime type goes as that video;
+   clear after the send. */
+void tg_mtproto_upload_video_set(unsigned long duration, unsigned long width,
+                                 unsigned long height, int streaming);
+void tg_mtproto_upload_video_clear(void);
 
 typedef struct tg_mtproto_document_meta {
     int has_document; /* 0 = documentEmpty or absent */

@@ -9,6 +9,21 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 ## [Unreleased]
 
 ### Added
+- Play on a video Telegram marks as streamable (its index first, as
+  the phones send them) starts the player of Settings > Media player...
+  before the download ends. The window writes the pieces into a pipe
+  (PIPE:Amigram-<id>) the player reads, without waiting on it, and
+  starts the player once, at the speed measured so far, the rest will
+  be here before the player gets to it. A player slower than the line
+  is fed from the file once the download has closed it. Other videos,
+  no player set or no PIPE: on the system: as before, after the
+  download. Tried on MorphOS with a 3 MB and an 18 MB video, the copy
+  the player read identical to the file.
+- An MP4, M4V or MOV file sent from the paperclip or the menu goes as a
+  video, as a phone sends it: its length and picture size read from the
+  file, streamable when its index comes first, so it plays in the other
+  apps and gets its frame. A file that does not say them goes as a file,
+  as before.
 - Communities, Telegram's groups, channels and bots gathered under one
   name (layer 236), in the window. Which communities the account is in
   and their chats are read from Telegram a little after the start and

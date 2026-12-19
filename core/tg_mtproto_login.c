@@ -4891,6 +4891,216 @@ static unsigned long tg_tl_double_seconds(unsigned long hi, unsigned long lo)
     return (1UL << shift) | ((hi & 0xfffffUL) >> (20UL - shift));
 }
 
+/* The other way: whole seconds as the double Telegram reads, exact up to
+   2^20 s (twelve days); longer says 0, which Telegram takes as unknown. */
+static void tg_tl_seconds_double(unsigned long secs, unsigned long *hi,
+                                 unsigned long *lo)
+{
+    unsigned long e = 0UL;
+
+    *hi = 0UL;
+    *lo = 0UL;
+    if (secs == 0UL || secs >= (1UL << 21)) {
+        return;
+    }
+    while ((secs >> (e + 1UL)) != 0UL) {
+        ++e;
+    }
+    *hi = ((1023UL + e) << 20) |
+          (((secs - (1UL << e)) << (20UL - e)) & 0xfffffUL);
+}
+
+/* What a video file says about itself, for sending it as a video and not
+   as a plain file: the length (mvhd), the picture's size (the first track
+   whose tkhd has one) and whether its index (moov) comes before the data
+   (mdat), which lets a player start on the first bytes. Reads the box
+   headers only, seeking past the rest; the file is put back at its start.
+   1 = all of it found. */
+static unsigned long tg_mp4_be32(const unsigned char *b)
+{
+    return ((unsigned long)b[0] << 24) | ((unsigned long)b[1] << 16) |
+           ((unsigned long)b[2] << 8) | (unsigned long)b[3];
+}
+
+/* The box at `at` (inside [at, end)): its type and where its payload and
+   it end. 0 = none or malformed. */
+static int tg_mp4_box(FILE *f, unsigned long at, unsigned long end,
+                      unsigned long *type, unsigned long *payload,
+                      unsigned long *next)
+{
+    unsigned char h[16];
+    unsigned long size;
+
+    if (at + 8UL > end || fseek(f, (long)at, SEEK_SET) != 0 ||
+        fread(h, 1, 8, f) != 8U) {
+        return 0;
+    }
+    size = tg_mp4_be32(h);
+    *type = tg_mp4_be32(h + 4);
+    *payload = at + 8UL;
+    if (size == 1UL) { /* a 64-bit size: only its low half can be ours */
+        if (fread(h + 8, 1, 8, f) != 8U || tg_mp4_be32(h + 8) != 0UL) {
+            return 0;
+        }
+        size = tg_mp4_be32(h + 12);
+        *payload = at + 16UL;
+    } else if (size == 0UL) {
+        size = end - at; /* to the end */
+    }
+    if (size < *payload - at || size > end - at) {
+        return 0;
+    }
+    *next = at + size;
+    return 1;
+}
+
+#define TG_MP4(a, b, c, d) (((unsigned long)(a) << 24) | \
+                            ((unsigned long)(b) << 16) | \
+                            ((unsigned long)(c) << 8) | (unsigned long)(d))
+
+int tg_mtproto_mp4_probe(FILE *f, unsigned long *duration,
+                         unsigned long *width, unsigned long *height,
+                         int *streaming)
+{
+    unsigned long end;
+    unsigned long at = 0UL;
+    unsigned long moov = 0UL;
+    unsigned long moov_end = 0UL;
+    unsigned long mdat = 0UL;
+    unsigned long type;
+    unsigned long payload;
+    unsigned long next;
+    unsigned long boxes = 0UL;
+    unsigned char b[32];
+    int ok = 0;
+
+    *duration = 0UL;
+    *width = 0UL;
+    *height = 0UL;
+    *streaming = 0;
+    if (f == 0 || fseek(f, 0L, SEEK_END) != 0 || ftell(f) <= 0L) {
+        return 0;
+    }
+    end = (unsigned long)ftell(f);
+    while (boxes++ < 64UL && (moov == 0UL || mdat == 0UL) &&
+           tg_mp4_box(f, at, end, &type, &payload, &next)) {
+        if (type == TG_MP4('m', 'o', 'o', 'v') && moov == 0UL) {
+            moov = payload;
+            moov_end = next;
+        } else if (type == TG_MP4('m', 'd', 'a', 't') && mdat == 0UL) {
+            mdat = at + 1UL; /* never 0, even at the very start */
+        }
+        at = next;
+    }
+    if (moov != 0UL) {
+        *streaming = mdat == 0UL || moov < mdat;
+        for (at = moov, boxes = 0UL;
+             boxes++ < 256UL &&
+             tg_mp4_box(f, at, moov_end, &type, &payload, &next);
+             at = next) {
+            if (type == TG_MP4('m', 'v', 'h', 'd') &&
+                fread(b, 1, 32, f) == 32U) {
+                unsigned long scale;
+                unsigned long len_hi = 0UL;
+                unsigned long len;
+
+                if (b[0] == 1U) { /* version 1: 64-bit times */
+                    scale = tg_mp4_be32(b + 20);
+                    len_hi = tg_mp4_be32(b + 24);
+                    len = tg_mp4_be32(b + 28);
+                } else {
+                    scale = tg_mp4_be32(b + 12);
+                    len = tg_mp4_be32(b + 16);
+                }
+                if (scale != 0UL && scale < 0x80000000UL &&
+                    len_hi < scale) {
+                    /* 64 bits by 32, a bit at a time: no floating point,
+                       which the 68k lane has no library for */
+                    unsigned long q = 0UL;
+                    unsigned long r = len_hi;
+                    int bit;
+
+                    for (bit = 31; bit >= 0; --bit) {
+                        r = (r << 1) | ((len >> bit) & 1UL);
+                        q <<= 1;
+                        if (r >= scale) {
+                            r -= scale;
+                            q |= 1UL;
+                        }
+                    }
+                    *duration = q + (r >= scale - r ? 1UL : 0UL);
+                }
+            } else if (type == TG_MP4('t', 'r', 'a', 'k') && *width == 0UL) {
+                unsigned long t_at;
+                unsigned long t_next;
+                unsigned long t_type;
+                unsigned long t_payload;
+                unsigned long n = 0UL;
+
+                for (t_at = payload;
+                     n++ < 64UL &&
+                     tg_mp4_box(f, t_at, next, &t_type, &t_payload, &t_next);
+                     t_at = t_next) {
+                    if (t_type == TG_MP4('t', 'k', 'h', 'd')) {
+                        unsigned long off;
+
+                        if (fread(b, 1, 1, f) != 1U) {
+                            break;
+                        }
+                        off = b[0] == 1U ? 88UL : 76UL; /* width, height */
+                        if (t_payload + off + 8UL <= t_next &&
+                            fseek(f, (long)(t_payload + off), SEEK_SET) == 0 &&
+                            fread(b, 1, 8, f) == 8U) {
+                            *width = tg_mp4_be32(b) >> 16;
+                            *height = tg_mp4_be32(b + 4) >> 16;
+                            if (*width == 0UL || *height == 0UL) {
+                                *width = 0UL; /* sound: not the picture */
+                                *height = 0UL;
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        ok = *duration != 0UL && *width != 0UL && *height != 0UL &&
+             *width <= 16384UL && *height <= 16384UL;
+    }
+    (void)fseek(f, 0L, SEEK_SET);
+    if (!ok) {
+        *duration = 0UL;
+        *width = 0UL;
+        *height = 0UL;
+        *streaming = 0;
+    }
+    return ok;
+}
+
+/* The video the next document send describes (tg_mtproto_upload_video_set):
+   it goes as a video, with its attribute, instead of a plain file. */
+static struct {
+    int valid;
+    int streaming;
+    unsigned long duration;
+    unsigned long width;
+    unsigned long height;
+} tg_upload_video;
+
+void tg_mtproto_upload_video_set(unsigned long duration, unsigned long width,
+                                 unsigned long height, int streaming)
+{
+    tg_upload_video.valid = duration != 0UL && width != 0UL && height != 0UL;
+    tg_upload_video.duration = duration;
+    tg_upload_video.width = width;
+    tg_upload_video.height = height;
+    tg_upload_video.streaming = streaming;
+}
+
+void tg_mtproto_upload_video_clear(void)
+{
+    memset(&tg_upload_video, 0, sizeof(tg_upload_video));
+}
+
 /* Trim a copied UTF-8 string back to a whole codepoint. tg_read_string_copy
    cuts on a byte boundary, and half an emoji is worse than a shorter one. */
 static void tg_trim_utf8_tail(char *text)
@@ -4977,6 +5187,9 @@ static tg_mtproto_tl_status tg_read_document_attribute(
             return TG_MTPROTO_TL_INVALID_DATA;
         }
         out->duration = tg_tl_double_seconds(dur_hi, dur_lo);
+        if ((flags & 2UL) != 0UL) { /* supports_streaming:flags.1 */
+            out->attr_seen |= TG_MTPROTO_DOC_ATTR_STREAMING;
+        }
         if ((flags & 4UL) != 0UL &&
             tg_skip_u32s(reader, 1UL) != TG_MTPROTO_TL_OK) {
             return TG_MTPROTO_TL_INVALID_DATA;
@@ -5342,10 +5555,16 @@ static tg_mtproto_tl_status tg_write_uploaded_document_media(
        documentAttributeAnimated#11b58939 before the name; Telegram makes
        its own clip of it, as for the GIFs sent from a phone. */
     int gif = strcmp(mime_type, "image/gif") == 0;
+    /* A video whose file said what it is goes as a video (1.0): no
+       force_file, and documentAttributeVideo#43c57c48 before the name, as a
+       phone sends it, so it plays in the other apps instead of arriving as
+       a file. */
+    int video = !gif && tg_upload_video.valid &&
+                strncmp(mime_type, "video/", 6) == 0;
 
     status = tg_mtproto_tl_write_u32(writer, 0x037c9330UL);
     if (status == TG_MTPROTO_TL_OK) {
-        status = tg_mtproto_tl_write_u32(writer, gif ? 0UL : 16UL);
+        status = tg_mtproto_tl_write_u32(writer, (gif || video) ? 0UL : 16UL);
     }
     if (status == TG_MTPROTO_TL_OK) {
         status = tg_mtproto_tl_write_u32(
@@ -5370,10 +5589,30 @@ static tg_mtproto_tl_status tg_write_uploaded_document_media(
         status = tg_mtproto_tl_write_u32(writer, 0x1cb5c415UL);
     }
     if (status == TG_MTPROTO_TL_OK) {
-        status = tg_mtproto_tl_write_u32(writer, gif ? 2UL : 1UL);
+        status = tg_mtproto_tl_write_u32(writer, (gif || video) ? 2UL : 1UL);
     }
     if (status == TG_MTPROTO_TL_OK && gif) {
         status = tg_mtproto_tl_write_u32(writer, 0x11b58939UL);
+    }
+    if (status == TG_MTPROTO_TL_OK && video) {
+        unsigned long dhi;
+        unsigned long dlo;
+
+        tg_tl_seconds_double(tg_upload_video.duration, &dhi, &dlo);
+        status = tg_mtproto_tl_write_u32(writer, 0x43c57c48UL);
+        if (status == TG_MTPROTO_TL_OK) { /* supports_streaming:flags.1 */
+            status = tg_mtproto_tl_write_u32(
+                writer, tg_upload_video.streaming ? 2UL : 0UL);
+        }
+        if (status == TG_MTPROTO_TL_OK) {
+            status = tg_mtproto_tl_write_u64(writer, dhi, dlo);
+        }
+        if (status == TG_MTPROTO_TL_OK) {
+            status = tg_mtproto_tl_write_u32(writer, tg_upload_video.width);
+        }
+        if (status == TG_MTPROTO_TL_OK) {
+            status = tg_mtproto_tl_write_u32(writer, tg_upload_video.height);
+        }
     }
     if (status == TG_MTPROTO_TL_OK) {
         status = tg_mtproto_tl_write_u32(writer, 0x15590068UL);
@@ -30732,6 +30971,98 @@ int tg_mtproto_login_self_test(void)
             return 2;
         }
 
+        /* 1.0: whole seconds written as the double Telegram reads, and a
+           video file read for its length, size and where its index is. */
+        {
+            unsigned long dhi;
+            unsigned long dlo;
+            static const unsigned long secs[4] = {1UL, 92UL, 3725UL,
+                                                  1048575UL};
+            int k;
+
+            for (k = 0; k < 4; ++k) {
+                tg_tl_seconds_double(secs[k], &dhi, &dlo);
+                if (tg_tl_double_seconds(dhi, dlo) != secs[k]) {
+                    puts("1.0 self-test: seconds to double mismatch");
+                    return 2;
+                }
+            }
+            tg_tl_seconds_double(92UL, &dhi, &dlo);
+            if (dhi != 0x40570000UL || dlo != 0UL) {
+                puts("1.0 self-test: 92 s is not 92.0");
+                return 2;
+            }
+        }
+        {
+            /* ftyp, moov (mvhd: 1000 a second, 4500 long; trak with a sound
+               tkhd, then one 640x360 tkhd), mdat; then the same with the
+               index after the data */
+            static unsigned char mp4[200];
+            unsigned long o = 0UL;
+            unsigned long moov_at;
+            unsigned long trak_at;
+            int order;
+
+            for (order = 0; order < 2; ++order) {
+                FILE *tf = tmpfile();
+                unsigned long dur;
+                unsigned long w;
+                unsigned long h;
+                int st;
+                int got;
+                unsigned long m;
+
+#define TG_PUT32(v) do { unsigned long tv_ = (v); \
+    mp4[o++] = (unsigned char)(tv_ >> 24); mp4[o++] = (unsigned char)(tv_ >> 16); \
+    mp4[o++] = (unsigned char)(tv_ >> 8); mp4[o++] = (unsigned char)tv_; } while (0)
+                if (tf == 0) {
+                    break; /* no temporary file here: nothing to read */
+                }
+                o = 0UL;
+                memset(mp4, 0, sizeof(mp4));
+                TG_PUT32(16UL); TG_PUT32(0x66747970UL); /* ftyp */
+                TG_PUT32(0x69736f6dUL); TG_PUT32(0UL);
+                if (order == 1) {
+                    TG_PUT32(16UL); TG_PUT32(0x6d646174UL); /* mdat first */
+                    o += 8UL;
+                }
+                moov_at = o;
+                TG_PUT32(0UL); TG_PUT32(0x6d6f6f76UL); /* moov, size later */
+                TG_PUT32(40UL); TG_PUT32(0x6d766864UL); /* mvhd v0 */
+                TG_PUT32(0UL); TG_PUT32(0UL); TG_PUT32(0UL);
+                TG_PUT32(1000UL); TG_PUT32(4500UL);
+                o += 12UL;
+                for (m = 0UL; m < 2UL; ++m) {
+                    trak_at = o;
+                    TG_PUT32(8UL + 92UL); TG_PUT32(0x7472616bUL); /* trak */
+                    TG_PUT32(92UL); TG_PUT32(0x746b6864UL); /* tkhd v0 */
+                    o += 76UL;
+                    TG_PUT32(m == 0UL ? 0UL : 640UL << 16);
+                    TG_PUT32(m == 0UL ? 0UL : 360UL << 16);
+                    (void)trak_at;
+                }
+                m = o - moov_at;
+                mp4[moov_at] = (unsigned char)(m >> 24);
+                mp4[moov_at + 1UL] = (unsigned char)(m >> 16);
+                mp4[moov_at + 2UL] = (unsigned char)(m >> 8);
+                mp4[moov_at + 3UL] = (unsigned char)m;
+                if (order == 0) {
+                    TG_PUT32(16UL); TG_PUT32(0x6d646174UL); /* mdat after */
+                    o += 8UL;
+                }
+#undef TG_PUT32
+                got = fwrite(mp4, 1, (size_t)o, tf) == o &&
+                      tg_mtproto_mp4_probe(tf, &dur, &w, &h, &st);
+                fclose(tf);
+                if (!got || dur != 5UL || w != 640UL || h != 360UL ||
+                    st != (order == 0)) {
+                    printf("1.0 self-test: mp4 read wrong (order %d: %d %lu "
+                           "%lux%lu %d)\n", order, got, dur, w, h, st);
+                    return 2;
+                }
+            }
+        }
+
         /* Voice keeps no name; music keeps its own. */
         memset(&d, 0, sizeof(d));
         d.has_document = 1;
@@ -30848,7 +31179,8 @@ int tg_mtproto_login_self_test(void)
         if (ds == TG_MTPROTO_TL_OK) ds = tg_mtproto_tl_write_u32(&dw, 1UL);
         if (ds == TG_MTPROTO_TL_OK) ds = tg_mtproto_tl_write_u32(
             &dw, 0x43c57c48UL);
-        if (ds == TG_MTPROTO_TL_OK) ds = tg_mtproto_tl_write_u32(&dw, 0UL);
+        if (ds == TG_MTPROTO_TL_OK) ds = tg_mtproto_tl_write_u32(
+            &dw, 2UL);                               /* supports_streaming */
         if (ds == TG_MTPROTO_TL_OK) ds = tg_mtproto_tl_write_u64(
             &dw, 0x40100000UL, 0UL);                 /* 4.0 as a double */
         if (ds == TG_MTPROTO_TL_OK) ds = tg_mtproto_tl_write_u32(&dw, 640UL);
@@ -30865,7 +31197,8 @@ int tg_mtproto_login_self_test(void)
             return 2;
         }
         if (doc.kind != (unsigned char)TG_MTPROTO_DOC_KIND_VIDEO ||
-            doc.duration != 4UL || doc.width != 640UL || doc.height != 360UL) {
+            doc.duration != 4UL || doc.width != 640UL || doc.height != 360UL ||
+            (doc.attr_seen & TG_MTPROTO_DOC_ATTR_STREAMING) == 0UL) {
             puts("0.0.92 self-test: video attributes were not kept");
             return 2;
         }

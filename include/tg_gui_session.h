@@ -327,6 +327,15 @@ int tg_gui_session_transfer_step(unsigned long *done, unsigned long *total);
 /* Bytes moved so far by the running transfer (0 when idle), for a rate
    display: downloads count real bytes, uploads count confirmed parts. */
 unsigned long tg_gui_session_transfer_bytes(void);
+/* Each piece of the running download as it lands in the file, with where
+   in the file it goes (a refetched reference starts again at 0); 0 stops it. The window's feed to a player that starts early. */
+void tg_gui_session_transfer_set_tap(void (*tap)(unsigned long at,
+                                                 const unsigned char *bytes,
+                                                 unsigned long len));
+/* 1 when the running download is a video Telegram marks streamable, with
+   its size and length in seconds known: a player can start on it early. */
+int tg_gui_session_transfer_streamable(unsigned long *size,
+                                       unsigned long *duration);
 
 /* Where the file of this message of the open chat was saved by a download
    from this client, when it is still there: 1 = `out` holds its path

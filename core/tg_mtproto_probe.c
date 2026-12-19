@@ -50012,6 +50012,13 @@ typedef struct tg_gui_ul_state {
        near the limit no longer fitted). The photo-over-10-MiB document
        fallback carries it too. */
     char caption[(TG_MTPROTO_CAPTION_MAX * 2U) + 1U];
+    /* An MP4 or QuickTime file that said its length and size (1.0): it
+       goes as a video, streamable when its index comes first. */
+    int vid_ok;
+    int vid_stream;
+    unsigned long vid_secs;
+    unsigned long vid_w;
+    unsigned long vid_h;
 } tg_gui_ul_state;
 
 /* The sendMedia that attaches the parts: the longest caption above, the
@@ -50025,9 +50032,33 @@ static tg_gui_ul_state tg_gui_ul;
 
 /* The mime type a file goes with (0.8): a .gif as image/gif, which the
    media writer sends as an animation, everything else as a plain file. */
+/* The extension of `name`, lowercased, compared with `ext` ("mp4"). */
+static int tg_upload_ext_is(const char *name, const char *ext)
+{
+    unsigned long n = (unsigned long)strlen(name);
+    unsigned long e = (unsigned long)strlen(ext);
+    unsigned long k;
+
+    if (n <= e + 1UL || name[n - e - 1UL] != '.') {
+        return 0;
+    }
+    for (k = 0UL; k < e; ++k) {
+        if (tg_mtproto_ascii_lower((unsigned char)name[n - e + k]) !=
+            (unsigned char)ext[k]) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 static const char *tg_upload_mime(const char *name)
 {
     unsigned long n = (unsigned long)strlen(name);
+
+    if (tg_gui_ul.vid_ok) { /* only once the file said it is one */
+        return tg_upload_ext_is(name, "mov") ? "video/quicktime"
+                                             : "video/mp4";
+    }
 
     if (n > 4UL && name[n - 4UL] == '.' &&
         tg_mtproto_ascii_lower((unsigned char)name[n - 3UL]) == 'g' &&
@@ -50975,6 +51006,21 @@ static int tg_mtproto_upload_begin(const tg_mtproto_file_ctx *fc,
     if (tg_gui_ul.as_photo) {
         tg_mtproto_photo_upload_name(tg_gui_ul.name, sizeof(tg_gui_ul.name),
                                      photo_kind);
+    } else if (!tg_gui_ul.album && !tg_gui_ul.profile_photo &&
+               (tg_upload_ext_is(tg_gui_ul.name, "mp4") ||
+                tg_upload_ext_is(tg_gui_ul.name, "m4v") ||
+                tg_upload_ext_is(tg_gui_ul.name, "mov"))) {
+        tg_gui_ul.vid_ok = tg_mtproto_mp4_probe(
+            tg_gui_ul.f, &tg_gui_ul.vid_secs, &tg_gui_ul.vid_w,
+            &tg_gui_ul.vid_h, &tg_gui_ul.vid_stream);
+        if (tg_gui_log_is_enabled()) {
+            char line[96];
+
+            sprintf(line, "upload: video %d, %lu s %lux%lu, index first %d",
+                    tg_gui_ul.vid_ok, tg_gui_ul.vid_secs, tg_gui_ul.vid_w,
+                    tg_gui_ul.vid_h, tg_gui_ul.vid_stream);
+            tg_gui_log(line);
+        }
     }
     tg_gui_ul.quiet = tg_mtproto_open_quiet_stream(stream);
 #if !defined(TG_NO_GUI)
@@ -51414,6 +51460,11 @@ static int tg_mtproto_upload_step(void)
                 rand_hi, rand_lo);
             query_name = "mtproto sendMedia(photo)";
         } else if (tg_gui_ul.big_file) {
+            if (tg_gui_ul.vid_ok) {
+                tg_mtproto_upload_video_set(tg_gui_ul.vid_secs,
+                                            tg_gui_ul.vid_w, tg_gui_ul.vid_h,
+                                            tg_gui_ul.vid_stream);
+            }
             build_status = tg_mtproto_build_messages_send_media_big_document(
                 &writer, tg_gui_ul.pc, tg_gui_ul.ph, tg_gui_ul.pl,
                 tg_gui_ul.ahh, tg_gui_ul.ahl, tg_gui_ul.hah,
@@ -51423,6 +51474,11 @@ static int tg_mtproto_upload_step(void)
                 rand_hi, rand_lo);
             query_name = "mtproto sendMedia(document)";
         } else {
+            if (tg_gui_ul.vid_ok) {
+                tg_mtproto_upload_video_set(tg_gui_ul.vid_secs,
+                                            tg_gui_ul.vid_w, tg_gui_ul.vid_h,
+                                            tg_gui_ul.vid_stream);
+            }
             build_status = tg_mtproto_build_messages_send_media_document(
                 &writer, tg_gui_ul.pc, tg_gui_ul.ph, tg_gui_ul.pl,
                 tg_gui_ul.ahh, tg_gui_ul.ahl, tg_gui_ul.hah,
@@ -51432,6 +51488,7 @@ static int tg_mtproto_upload_step(void)
                 rand_hi, rand_lo);
             query_name = "mtproto sendMedia(document)";
         }
+        tg_mtproto_upload_video_clear();
         if (build_status != TG_MTPROTO_TL_OK) {
             return 0; /* rc 1 */
         }
@@ -52008,6 +52065,20 @@ typedef struct tg_gui_dl_state {
 
 static tg_gui_dl_state tg_gui_dl;
 
+/* Who else wants each piece of the download as it lands in its file, with
+   its place in it: Play's feed to a player that starts before the end. 0 = nobody. */
+static void (*tg_gui_dl_tap)(unsigned long at,
+                             const unsigned char *bytes,
+                             unsigned long len) = 0;
+
+static void tg_gui_dl_tap_bytes(const unsigned char *bytes,
+                                unsigned long len)
+{
+    if (tg_gui_dl_tap != 0 && len > 0UL) {
+        tg_gui_dl_tap(tg_gui_dl.offset, bytes, len);
+    }
+}
+
 /* Resolve the document, guard the DC, create the local file: everything up
    to the first chunk. 0 = armed (active=1); != 0 = failed fast with the same
    rc codes the blocking call always used (reason in tg_gui_dl.fail). */
@@ -52310,6 +52381,7 @@ static int tg_mtproto_download_drain(void)
             return 2;
         }
         TG_XFER_STOP(TG_XFER_WRITE_US);
+        tg_gui_dl_tap_bytes(tg_gui_dl.win_data[0], len);
         tg_gui_dl.park_free[tg_gui_dl.park_free_count++] =
             tg_gui_dl.win_data[0];
         tg_gui_dl.win_data[0] = 0;
@@ -52807,6 +52879,7 @@ static int tg_mtproto_download_step(void)
         return 0;
     }
     TG_XFER_STOP(TG_XFER_WRITE_US);
+    tg_gui_dl_tap_bytes(bytes, bytes_len);
     tg_gui_dl.offset += bytes_len;
     tg_gui_dl.chunk_retry = 0; /* this chunk landed */
     if (bytes_len < TG_GUI_DL_CHUNK) {
@@ -56424,6 +56497,32 @@ unsigned long tg_gui_session_transfer_bytes(void)
         return tg_gui_ul.part * TG_GUI_DL_CHUNK;
     }
     return 0UL;
+}
+
+void tg_gui_session_transfer_set_tap(void (*tap)(unsigned long at,
+                                                 const unsigned char *bytes,
+                                                 unsigned long len))
+{
+    tg_gui_dl_tap = tap;
+}
+
+int tg_gui_session_transfer_streamable(unsigned long *size,
+                                       unsigned long *duration)
+{
+    if (tg_gui_transfer_dir != 1 || !tg_gui_dl.doc.has_document ||
+        tg_gui_dl.doc.kind != (unsigned char)TG_MTPROTO_DOC_KIND_VIDEO ||
+        (tg_gui_dl.doc.attr_seen & TG_MTPROTO_DOC_ATTR_STREAMING) == 0UL ||
+        tg_gui_dl.doc.size_hi != 0UL || tg_gui_dl.doc.size_lo == 0UL ||
+        tg_gui_dl.doc.duration == 0UL) {
+        return 0;
+    }
+    if (size != 0) {
+        *size = tg_gui_dl.doc.size_lo;
+    }
+    if (duration != 0) {
+        *duration = tg_gui_dl.doc.duration;
+    }
+    return 1;
 }
 
 int tg_gui_session_transfer_step(unsigned long *done, unsigned long *total)
