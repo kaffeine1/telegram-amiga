@@ -486,7 +486,8 @@ constructor checked on the layer it is sent on. In the order of work:
     tried on MorphOS.
 14. Installed by the AROS package manager (the program in
     SYS:Packages), the update notice points to PkgManager instead of
-    replacing the files itself.
+    replacing the files itself. Done in code 2026-12-19; the check of
+    the drawer tried in the AROS i386 VM.
 15. Music on MorphOS: MP3, FLAC and Ogg Vorbis files played through
     Reggae.
 16. An AmigaGuide manual beside the text ones, in English and

@@ -4545,6 +4545,10 @@
 #define MSG_SET_PUBLIC_SCREEN_STR "Public screen"
 #define MSG_SETV_DEFAULT_SCREEN 4270
 #define MSG_SETV_DEFAULT_SCREEN_STR "The default one"
+#define MSG_UPDATE_PKGMANAGER 58
+#define MSG_UPDATE_PKGMANAGER_STR "Amigram %s is out: you have %s.\n\nThis Amigram came with PkgManager: update it\nthere, so that PkgManager keeps knowing its files."
+#define MSG_UPDATE_PKGMANAGER_LINE 59
+#define MSG_UPDATE_PKGMANAGER_LINE_STR "This Amigram came with PkgManager: update it there."
 
 /* the highest id above: the host build sizes its table by it */
 #define TG_STRINGS_ID_MAX 4270

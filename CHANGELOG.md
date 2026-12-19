@@ -9,6 +9,11 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 ## [Unreleased]
 
 ### Added
+- On AROS, an Amigram installed by PkgManager (in SYS:Packages) no
+  longer replaces its own files when a new version is out: the notice
+  says to update it with PkgManager, so that the package manager keeps
+  knowing its files. The same for "Language..." and the text client's
+  /update and /language.
 - Settings > Public screen: the window opens on a public screen of
   another program (a Directory Opus or IBrowse screen, say), chosen
   among the ones open, or on the default one as before; when the chosen

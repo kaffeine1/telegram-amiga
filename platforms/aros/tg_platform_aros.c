@@ -1686,6 +1686,33 @@ void tg_platform_ensure_drawer_icon(const char *drawer)
 }
 #endif
 #if defined(__AROS__)
+/* 1.0: 1 when the program's drawer sits in SYS:Packages, where arospkg
+   (apkg, PkgManager) installs it: then it is updated there, never by
+   copying over its own files, which the package manager would see
+   changed. Compared by lock, whatever the volume is called. */
+int tg_platform_aros_from_packages(void)
+{
+    BPTR prog = GetProgramDir(); /* the process's own: not unlocked */
+    BPTR parent;
+    BPTR packages;
+    int same = 0;
+
+    if (prog == 0) {
+        return 0;
+    }
+    parent = ParentDir(prog);
+    packages = Lock((CONST_STRPTR)"SYS:Packages", SHARED_LOCK);
+    if (parent != 0 && packages != 0) {
+        same = SameLock(parent, packages) == LOCK_SAME;
+    }
+    if (packages != 0) {
+        UnLock(packages);
+    }
+    if (parent != 0) {
+        UnLock(parent);
+    }
+    return same;
+}
 
 static void tg_wb_drop_arm(void);
 static void tg_wb_drop_disarm(void);

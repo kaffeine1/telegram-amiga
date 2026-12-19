@@ -6835,3 +6835,13 @@ Julkinen näyttö
 MSG_SETV_DEFAULT_SCREEN
 Oletusnäyttö
 ; The default one
+MSG_UPDATE_PKGMANAGER
+Amigram %s on julkaistu: sinulla on %s.\n\n\
+Tämä Amigram tuli PkgManagerin mukana: päivitä se\n\
+siellä, jotta PkgManager tuntee yhä sen tiedostot.
+; Amigram %s is out: you have %s.\n\n\
+; This Amigram came with PkgManager: update it\n\
+; there, so that PkgManager keeps knowing its files.
+MSG_UPDATE_PKGMANAGER_LINE
+Tämä Amigram tuli PkgManagerin mukana: päivitä se siellä.
+; This Amigram came with PkgManager: update it there.

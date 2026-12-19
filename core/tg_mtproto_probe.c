@@ -23245,7 +23245,9 @@ int tg_mtproto_auth_chat_file(const char *host,
             lfc.peer_index = peer_index;
             if (!tg_gui_session_update_can_install()) {
                 tg_mtproto_chat_print_system_line(
-                    stream, TG_TSTR(MSG_T_THIS_SYSTEM_HAS_NO_UPDATE_TO));
+                    stream, tg_gui_session_update_by_packages()
+                                ? TG_TSTR(MSG_UPDATE_PKGMANAGER_LINE)
+                                : TG_TSTR(MSG_T_THIS_SYSTEM_HAS_NO_UPDATE_TO));
             } else {
                 tg_mtproto_chat_print_system_line(
                     stream, TG_TSTR(MSG_T_LANG_FETCHING));
@@ -23298,7 +23300,9 @@ int tg_mtproto_auth_chat_file(const char *host,
             ufc.peer_index = peer_index;
             if (!tg_gui_session_update_can_install()) {
                 tg_mtproto_chat_print_system_line(
-                    stream, TG_TSTR(MSG_T_THIS_SYSTEM_HAS_NO_UPDATE_TO));
+                    stream, tg_gui_session_update_by_packages()
+                                ? TG_TSTR(MSG_UPDATE_PKGMANAGER_LINE)
+                                : TG_TSTR(MSG_T_THIS_SYSTEM_HAS_NO_UPDATE_TO));
             } else if (cmd_arg[0] != '\0' && strcmp(cmd_arg, "yes") != 0) {
                 tg_mtproto_chat_print_system_line(
                     stream, TG_TSTR(MSG_T_UPDATE_SAYS_WHETHER_A_NEW_VERSION));
@@ -55105,10 +55109,31 @@ static const char *tg_update_own_version = TG_VERSION;
    manifest's "host" line, in the drawer it runs in. */
 static int tg_gui_update_host_ok = 0;
 
-/* Public: 1 when this build can update itself (an Amiga platform). */
+/* 1.0: installed by the AROS package manager (SYS:Packages): updated
+   there, not here. */
+#if defined(__AROS__)
+extern int tg_platform_aros_from_packages(void);
+#endif
+int tg_gui_session_update_by_packages(void)
+{
+#if defined(__AROS__)
+    static int known = -1;
+
+    if (known < 0) {
+        known = tg_platform_aros_from_packages();
+    }
+    return known;
+#else
+    return 0;
+#endif
+}
+
+/* Public: 1 when this build can update itself (an Amiga platform, not
+   installed by a package manager). */
 int tg_gui_session_update_can_install(void)
 {
-    return strcmp(tg_update_lane(), "host") != 0 || tg_gui_update_host_ok;
+    return (strcmp(tg_update_lane(), "host") != 0 || tg_gui_update_host_ok) &&
+           !tg_gui_session_update_by_packages();
 }
 
 /* 1 when tag (a catalog line's "deutsch") names one of the languages of

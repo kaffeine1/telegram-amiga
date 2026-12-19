@@ -6831,3 +6831,13 @@ Offentlig skærm
 MSG_SETV_DEFAULT_SCREEN
 Standardskærmen
 ; The default one
+MSG_UPDATE_PKGMANAGER
+Amigram %s er ude: du har %s.\n\n\
+Denne Amigram kom med PkgManager: opdater den\n\
+der, så PkgManager stadig kender dens filer.
+; Amigram %s is out: you have %s.\n\n\
+; This Amigram came with PkgManager: update it\n\
+; there, so that PkgManager keeps knowing its files.
+MSG_UPDATE_PKGMANAGER_LINE
+Denne Amigram kom med PkgManager: opdater den der.
+; This Amigram came with PkgManager: update it there.

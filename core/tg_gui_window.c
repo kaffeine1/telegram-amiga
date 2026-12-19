@@ -21997,6 +21997,13 @@ static void tg_gui_window_language_fetch(tg_gui_state *state,
     es.es_Flags = 0UL;
     /* APTR: the fields are STRPTR on some systems and UBYTE * on others. */
     es.es_Title = (APTR)TG_STR(MSG_RQ_LANGUAGE);
+    if (tg_gui_session_update_by_packages()) {
+        /* the catalogs are the package's files too */
+        tg_gui_amiga_easyreq(win, TG_STR(MSG_RQ_LANGUAGE),
+                             TG_STR(MSG_UPDATE_PKGMANAGER_LINE));
+        tg_gui_window_paint(state, backend);
+        return;
+    }
     if (!tg_locale_wanted(0, want, sizeof(want))) {
         tg_gui_amiga_easyreq(win, TG_STR(MSG_RQ_LANGUAGE),
                              TG_STR(MSG_RQ_LANG_CHOOSE_IN_LOCALE));
@@ -25204,6 +25211,16 @@ static int tg_gui_window_update_offer(struct Window *win, tg_gui_state *state,
     LONG pick;
     int rc;
 
+    if (newer[0] != '\0' && ask && tg_gui_session_update_by_packages() &&
+        state->mode == TG_GUI_MODE_CHAT) {
+        /* 1.0: PkgManager installed it, PkgManager updates it */
+        tg_gui_window_format3(text, sizeof(text),
+                              TG_STR(MSG_UPDATE_PKGMANAGER),
+                              MSG_UPDATE_PKGMANAGER_STR, newer, TG_VERSION,
+                              "");
+        tg_gui_amiga_easyreq(win, TG_STR(MSG_UPDATE_TITLE), text);
+        return 0;
+    }
     if (newer[0] == '\0' || !tg_gui_session_update_can_install() ||
         state->mode != TG_GUI_MODE_CHAT) {
         return 0;

@@ -6830,3 +6830,13 @@ Schermo pubblico
 MSG_SETV_DEFAULT_SCREEN
 Quello predefinito
 ; The default one
+MSG_UPDATE_PKGMANAGER
+È uscito Amigram %s: tu hai la %s.\n\n\
+Questo Amigram è arrivato con PkgManager:\n\
+aggiornalo lì, così PkgManager riconosce i suoi file.
+; Amigram %s is out: you have %s.\n\n\
+; This Amigram came with PkgManager: update it\n\
+; there, so that PkgManager keeps knowing its files.
+MSG_UPDATE_PKGMANAGER_LINE
+Questo Amigram è arrivato con PkgManager: aggiornalo lì.
+; This Amigram came with PkgManager: update it there.

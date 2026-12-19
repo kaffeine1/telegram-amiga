@@ -6834,3 +6834,13 @@ Openbaar scherm
 MSG_SETV_DEFAULT_SCREEN
 Het standaardscherm
 ; The default one
+MSG_UPDATE_PKGMANAGER
+Amigram %s is uit: je hebt %s.\n\n\
+Deze Amigram kwam met PkgManager: werk hem daar\n\
+bij, zodat PkgManager zijn bestanden blijft kennen.
+; Amigram %s is out: you have %s.\n\n\
+; This Amigram came with PkgManager: update it\n\
+; there, so that PkgManager keeps knowing its files.
+MSG_UPDATE_PKGMANAGER_LINE
+Deze Amigram kwam met PkgManager: werk hem daar bij.
+; This Amigram came with PkgManager: update it there.

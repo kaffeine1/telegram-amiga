@@ -4740,3 +4740,9 @@ MSG_SET_PUBLIC_SCREEN (4269//)
 Public screen
 MSG_SETV_DEFAULT_SCREEN (4270//)
 The default one
+MSG_UPDATE_PKGMANAGER (58//)
+Amigram %s is out: you have %s.\n\n\
+This Amigram came with PkgManager: update it\n\
+there, so that PkgManager keeps knowing its files.
+MSG_UPDATE_PKGMANAGER_LINE (59//)
+This Amigram came with PkgManager: update it there.

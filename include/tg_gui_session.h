@@ -1516,5 +1516,8 @@ void tg_gui_log(const char *msg);
    "?" when the table has none. Backends draw it where a glyph cell would be
    too small to read, and the clipboard gets it in place of a pair. */
 const char *tg_gui_session_emoji_text(unsigned long index);
+/* 1.0: 1 when the AROS package manager installed this Amigram (it lives
+   in SYS:Packages): the update and the catalogs come from there. */
+int tg_gui_session_update_by_packages(void);
 
 #endif
