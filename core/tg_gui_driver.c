@@ -1283,7 +1283,8 @@ static void tg_gui_driver_on_chat_list_changed(void *ctx,
         }
         tg_gui_driver_copy_latin1(chat->name, sizeof(chat->name), display);
         if (chat->name[0] == '\0' && rows[i].is_user &&
-            !TG_GUI_IS_NOT_A_CHAT_ROW(rows[i].index)) {
+            (!TG_GUI_IS_NOT_A_CHAT_ROW(rows[i].index) ||
+             TG_GUI_IS_ARCHIVE_EXTRA_ROW(rows[i].index))) {
             /* a person with no name and no username: an account deleted */
             tg_gui_driver_copy(chat->name, sizeof(chat->name),
                                TG_STR(MSG_G_DELETED_ACCOUNT));
