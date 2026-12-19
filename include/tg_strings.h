@@ -3662,7 +3662,7 @@
 #define MSG_T_DROPPED 2285
 #define MSG_T_DROPPED_STR "Dropped: %.280s"
 #define MSG_T_LINE_FULL 2286
-#define MSG_T_LINE_FULL_STR "That is %u characters, the most one message holds."
+#define MSG_T_LINE_FULL_STR "That is %u characters, the most the line holds."
 #define MSG_T_ELSEWHERE_STATUS 2287
 #define MSG_T_ELSEWHERE_STATUS_STR "(+%lu elsewhere) "
 #define MSG_T_HIDDEN_BACK_1 2288
@@ -4539,6 +4539,8 @@
 #define MSG_W_A_FONT_FOR_CYRILLIC_STR "A font for Cyrillic (Amiga-1251)"
 #define MSG_SETV_LATIN_LETTERS 4268
 #define MSG_SETV_LATIN_LETTERS_STR "In Latin letters"
+#define MSG_T_SENT_PARTS 2456
+#define MSG_T_SENT_PARTS_STR "Sent %lu of %lu parts; the rest did not go."
 
 /* the highest id above: the host build sizes its table by it */
 #define TG_STRINGS_ID_MAX 4268

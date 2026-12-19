@@ -9,6 +9,12 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 ## [Unreleased]
 
 ### Added
+- The text client's line holds four messages (two on the 68000 build)
+  and goes as consecutive messages, cut the way the window cuts a long
+  text (issue #14): at a line break, else a space, never inside a
+  letter. A "/silent" line is silent whole; at the first part that does
+  not go the client says how many went. Tried on MorphOS: a 9000
+  character line arrived as three messages.
 - Cyrillic beside Latin letters in one window: Settings > Cyrillic font
   takes a second font, in Amiga-1251, opened at the size of the window's
   font; while it is set, a Cyrillic letter the text's own character set

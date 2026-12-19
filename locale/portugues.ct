@@ -5514,8 +5514,8 @@ MSG_T_DROPPED
 Descartada: %.280s
 ; Dropped: %.280s
 MSG_T_LINE_FULL
-São %u caracteres, o máximo que uma mensagem comporta.
-; That is %u characters, the most one message holds.
+São %u caracteres, o máximo que a linha comporta.
+; That is %u characters, the most the line holds.
 MSG_T_ELSEWHERE_STATUS
 (+%lu noutras) 
 ; (+%lu elsewhere) 
@@ -6822,3 +6822,6 @@ Uma fonte para o cirílico (Amiga-1251)
 MSG_SETV_LATIN_LETTERS
 Em letras latinas
 ; In Latin letters
+MSG_T_SENT_PARTS
+Enviadas %lu de %lu partes; o resto não foi.
+; Sent %lu of %lu parts; the rest did not go.

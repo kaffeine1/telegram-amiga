@@ -5513,8 +5513,8 @@ MSG_T_DROPPED
 Trascinato: %.280s
 ; Dropped: %.280s
 MSG_T_LINE_FULL
-Sono %u caratteri, il massimo per un messaggio.
-; That is %u characters, the most one message holds.
+Sono %u caratteri, il massimo per la riga.
+; That is %u characters, the most the line holds.
 MSG_T_ELSEWHERE_STATUS
 (+%lu altrove) 
 ; (+%lu elsewhere) 
@@ -6821,3 +6821,6 @@ Un font per il cirillico (Amiga-1251)
 MSG_SETV_LATIN_LETTERS
 In lettere latine
 ; In Latin letters
+MSG_T_SENT_PARTS
+Inviate %lu parti su %lu; il resto non è partito.
+; Sent %lu of %lu parts; the rest did not go.

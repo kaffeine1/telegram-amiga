@@ -481,7 +481,9 @@ constructor checked on the layer it is sent on. In the order of work:
 11. A second font for Cyrillic beside a Latin one. Done in code
     2026-12-19: Settings > Cyrillic font and Type in Cyrillic; tried on
     MorphOS.
-12. The text client: a line longer than one message.
+12. The text client: a line longer than one message. Done in code
+    2026-12-19: four messages a line (two on the 68000), cut as the
+    window cuts them; tried on MorphOS.
 13. The window moved to any public screen, beside the Workbench and
     its own screen.
 14. Installed by the AROS package manager (the program in

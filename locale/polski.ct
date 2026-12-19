@@ -5515,8 +5515,8 @@ MSG_T_DROPPED
 Odrzucono: %.280s
 ; Dropped: %.280s
 MSG_T_LINE_FULL
-To %u znaków, najwięcej, ile mieści jedna wiadomość.
-; That is %u characters, the most one message holds.
+To %u znaków, najwięcej, ile mieści wiersz.
+; That is %u characters, the most the line holds.
 MSG_T_ELSEWHERE_STATUS
 (+%lu gdzie indziej) 
 ; (+%lu elsewhere) 
@@ -6823,3 +6823,6 @@ Czcionka dla cyrylicy (Amiga-1251)
 MSG_SETV_LATIN_LETTERS
 Literami łacińskimi
 ; In Latin letters
+MSG_T_SENT_PARTS
+Wysłano %lu z %lu części; reszta nie poszła.
+; Sent %lu of %lu parts; the rest did not go.

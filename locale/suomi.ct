@@ -5515,8 +5515,8 @@ MSG_T_DROPPED
 Hylätty: %.280s
 ; Dropped: %.280s
 MSG_T_LINE_FULL
-Siinä on %u merkkiä, yhden viestin enimmäismäärä.
-; That is %u characters, the most one message holds.
+Siinä on %u merkkiä, rivin enimmäismäärä.
+; That is %u characters, the most the line holds.
 MSG_T_ELSEWHERE_STATUS
 (+%lu muualla) 
 ; (+%lu elsewhere) 
@@ -6826,3 +6826,6 @@ Fontti kyrillisille kirjaimille (Amiga-1251)
 MSG_SETV_LATIN_LETTERS
 Latinalaisin kirjaimin
 ; In Latin letters
+MSG_T_SENT_PARTS
+Lähetetty %lu/%lu osaa; loput eivät lähteneet.
+; Sent %lu of %lu parts; the rest did not go.

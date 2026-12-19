@@ -21,6 +21,14 @@
 /* The longest message the text client composes: Telegram's limit for one
    message, 4096 characters (one byte each in the Amiga's Latin-1). */
 #define TG_CONSOLE_TUI_MESSAGE_MAX 4096U
+/* The line one writes in holds more (1.0, issue #14 in the text client):
+   four messages, two on the 68000 build, sent as consecutive messages
+   cut the way the window cuts them. */
+#if defined(TG_LOWMEM)
+#define TG_CONSOLE_TUI_LINE_MAX (TG_CONSOLE_TUI_MESSAGE_MAX * 2U)
+#else
+#define TG_CONSOLE_TUI_LINE_MAX (TG_CONSOLE_TUI_MESSAGE_MAX * 4U)
+#endif
 
 #include <stdio.h>
 

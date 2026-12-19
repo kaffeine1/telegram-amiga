@@ -16838,6 +16838,101 @@ static void tg_chat_history_add(const char *text)
  * the message history and Up/Down there is simply swallowed. In cooked fallback
  * mode (raw == 0) it just accumulates the line as before, without echo.
  */
+/* 1.0: the text client's line holds several messages (issue #14 there
+   too). The part of text[0..len) that goes first, as tg_gui_message_part
+   cuts the window's: all of it when it fits in `limit` bytes, else at the
+   last line break in the second half of the room, else the last space
+   there, else either anywhere; one endless word at the limit, never
+   inside a UTF-8 letter. The breaks cut on are left out; *next is where
+   the following part starts. */
+static unsigned long tg_chat_line_part(const char *text, unsigned long len,
+                                       unsigned long limit,
+                                       unsigned long *next)
+{
+    unsigned long cut = 0UL;
+    unsigned long i;
+
+    *next = len;
+    if (len <= limit) {
+        return len;
+    }
+    for (i = limit; i > limit / 2UL && cut == 0UL; --i) {
+        if (text[i] == '\n') {
+            cut = i;
+        }
+    }
+    for (i = limit; i > limit / 2UL && cut == 0UL; --i) {
+        if (text[i] == ' ') {
+            cut = i;
+        }
+    }
+    for (i = limit / 2UL; i > 0UL && cut == 0UL; --i) {
+        if (text[i] == '\n' || text[i] == ' ') {
+            cut = i;
+        }
+    }
+    if (cut == 0UL) {
+        cut = limit;
+        /* a UTF-8 console's letter stays whole (a Latin-1 one may move a
+           few bytes back for nothing: harmless) */
+        for (i = 0UL; i < 3UL && cut > 1UL &&
+                      ((unsigned char)text[cut] & 0xC0U) == 0x80U;
+             ++i) {
+            --cut;
+        }
+        *next = cut;
+        return cut;
+    }
+    i = cut;
+    while (i < len && (text[i] == '\n' || text[i] == ' ')) {
+        ++i;
+    }
+    while (cut > 0UL && (text[cut - 1UL] == '\n' || text[cut - 1UL] == ' ')) {
+        --cut;
+    }
+    *next = i;
+    return cut;
+}
+
+static int tg_chat_line_blank(const char *text, unsigned long len)
+{
+    unsigned long i;
+
+    for (i = 0UL; i < len; ++i) {
+        if (text[i] != ' ' && text[i] != '\n') {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* How many messages the line makes. */
+static unsigned long tg_chat_line_parts(const char *text, unsigned long limit)
+{
+    unsigned long len = (unsigned long)strlen(text);
+    unsigned long at = 0UL;
+    unsigned long count = 0UL;
+
+    while (at < len) {
+        unsigned long next;
+        unsigned long part = tg_chat_line_part(text + at, len - at, limit,
+                                               &next);
+
+        if (!tg_chat_line_blank(text + at, part)) {
+            ++count;
+        }
+        if (next == 0UL) {
+            break;
+        }
+        at += next;
+    }
+    return count;
+}
+
+/* The parts of the last line sent, and of how many, for the failure line. */
+static unsigned long tg_chat_parts_sent;
+static unsigned long tg_chat_parts_total;
+
 static int tg_mtproto_chat_read_line_edit(char *line,
                                           unsigned long line_size,
                                           unsigned long *line_length,
@@ -17324,7 +17419,7 @@ static int tg_mtproto_chat_read_line_edit(char *line,
 
         tg_chat_line_full_noted = 1;
         tg_locale_format(note, sizeof(note), TG_TSTR(MSG_T_LINE_FULL),
-                         (unsigned int)TG_CONSOLE_TUI_MESSAGE_MAX);
+                         (unsigned int)(line_size - 1UL));
         if (tg_console_tui_active() && tg_chat_tui_stream != 0) {
             tg_mtproto_chat_print_system_line(stream, note);
             tg_console_tui_input_caret(
@@ -22541,9 +22636,12 @@ int tg_mtproto_auth_chat_file(const char *host,
     char forward_id_text[32];
     char forward_extra[2];
     char api_id[32];
-    char line[TG_CONSOLE_TUI_MESSAGE_MAX + 1U]; /* a whole message */
+    /* the line: several messages, sent part by part (static: 16 KB) */
+    static char line[TG_CONSOLE_TUI_LINE_MAX + 1U];
+    /* one part of it, as one message goes */
+    static char line_part[TG_CONSOLE_TUI_MESSAGE_MAX + 1U];
 #if TG_MTPROTO_DISPLAY_LATIN1
-    /* the typed line in UTF-8: up to two bytes a character (static: 8 KB) */
+    /* a part in UTF-8: up to two bytes a character (static: 8 KB) */
     static char send_line[(TG_CONSOLE_TUI_MESSAGE_MAX * 2U) + 1U];
 #endif
     const char *peer_arg;
@@ -25479,35 +25577,64 @@ int tg_mtproto_auth_chat_file(const char *host,
         }
         quiet = tg_mtproto_open_quiet_stream(stream);
         {
-            const char *send_text = line;
-#if TG_MTPROTO_DISPLAY_LATIN1
-            /* The typed line is ISO-8859-1 (Amiga keymap); convert to UTF-8 so
-               accented characters reach Telegram intact. On overflow fall back
-               to the raw line (best effort). */
-            if (tg_mtproto_latin1_to_utf8(line, send_line, sizeof(send_line))) {
-                send_text = send_line;
-            }
-#endif
-            {
-                unsigned long dpc = 0UL;
-                unsigned long dph = 0UL;
-                unsigned long dpl = 0UL;
-                int had_draft = tg_chat_draft_of_index(peer_cache_file,
-                                                       peer_index, quiet,
-                                                       &dpc, &dph, &dpl);
+            /* The line goes as one message, or as several cut where the
+               window cuts a long text; a "/silent" line is silent whole,
+               the draft goes with the first part. At the first part that
+               does not go, the ones sent stay and the line says so. */
+            unsigned long len = (unsigned long)strlen(line);
+            unsigned long at = 0UL;
+            unsigned long dpc = 0UL;
+            unsigned long dph = 0UL;
+            unsigned long dpl = 0UL;
+            int had_draft = tg_chat_draft_of_index(peer_cache_file,
+                                                   peer_index, quiet,
+                                                   &dpc, &dph, &dpl);
 
+            tg_chat_parts_total =
+                tg_chat_line_parts(line, TG_CONSOLE_TUI_MESSAGE_MAX);
+            tg_chat_parts_sent = 0UL;
+            rc = 0;
+            do {
+                unsigned long next = len;
+                unsigned long part =
+                    tg_chat_line_part(line + at, len - at,
+                                      TG_CONSOLE_TUI_MESSAGE_MAX, &next);
+                const char *send_text = line_part;
+
+                if (tg_chat_parts_total > 1UL &&
+                    tg_chat_line_blank(line + at, part)) {
+                    at += next;
+                    continue;
+                }
+                memcpy(line_part, line + at, (size_t)part);
+                line_part[part] = '\0';
+                at += next;
+#if TG_MTPROTO_DISPLAY_LATIN1
+                /* The typed line is ISO-8859-1 (Amiga keymap); convert to
+                   UTF-8 so accented characters reach Telegram intact. On
+                   overflow fall back to the raw line (best effort). */
+                if (tg_mtproto_latin1_to_utf8(line_part, send_line,
+                                              sizeof(send_line))) {
+                    send_text = send_line;
+                }
+#endif
                 /* a chat with a draft: the message sent deletes it */
-                tg_mtproto_send_set_clear_draft(had_draft);
+                tg_mtproto_send_set_clear_draft(had_draft &&
+                                                tg_chat_parts_sent == 0UL);
                 rc = tg_mtproto_auth_send_peer_on_context(
                     host, port, api_id, auth_file, dc_id_text, &chat_context,
                     peer_cache_file, peer_index, send_text, 0UL,
                     &sent_message_id, quiet);
                 tg_mtproto_send_set_clear_draft(0);
-                tg_mtproto_send_set_silent(0);
-                if (rc == 0 && had_draft) {
-                    tg_chat_draft_set_chat(dpc, dph, dpl, tg_chat_draft_topic_now(), "");
+                if (rc == 0) {
+                    if (had_draft && tg_chat_parts_sent == 0UL) {
+                        tg_chat_draft_set_chat(dpc, dph, dpl,
+                                               tg_chat_draft_topic_now(), "");
+                    }
+                    ++tg_chat_parts_sent;
                 }
-            }
+            } while (rc == 0 && at < len);
+            tg_mtproto_send_set_silent(0);
         }
         if (rc == 0) {
             consecutive_failures = 0UL;
@@ -25522,6 +25649,13 @@ int tg_mtproto_auth_chat_file(const char *host,
                send failure on the stock A1200. */
             tg_mtproto_replay_quiet_stream(quiet, stream);
             tg_mtproto_close_quiet_stream(quiet, stream);
+            if (tg_chat_parts_sent > 0UL) {
+                char said[96];
+
+                tg_locale_format(said, sizeof(said), TG_TSTR(MSG_T_SENT_PARTS),
+                                 tg_chat_parts_sent, tg_chat_parts_total);
+                tg_mtproto_chat_print_system_line(stream, said);
+            }
             if (rc == TG_MTPROTO_QUERY_SOFT_FAIL) {
                 tg_mtproto_chat_print_system_line(
                     stream, TG_TSTR(MSG_T_MESSAGE_NOT_CONFIRMED_PRESS_ENTER_TO));
@@ -27388,6 +27522,46 @@ static int tg_mtproto_reactions_error_self_test(void)
     return ok ? 0 : 2;
 }
 
+/* 1.0: the text client's long line, cut as the window cuts (issue #14). */
+static int tg_chat_line_part_self_test(void)
+{
+    static char text[9000];
+    unsigned long next;
+    unsigned long part;
+    unsigned long i;
+
+    if (tg_chat_line_part("hello", 5UL, 10UL, &next) != 5UL || next != 5UL ||
+        tg_chat_line_part("aaaaaa\nbbb ccc", 14UL, 10UL, &next) != 6UL ||
+        next != 7UL ||
+        tg_chat_line_part("aaaaaaa bbbbbbbb", 16UL, 10UL, &next) != 7UL ||
+        next != 8UL ||
+        tg_chat_line_part("abcdefghijklmnop", 16UL, 10UL, &next) != 10UL ||
+        next != 10UL ||
+        /* a UTF-8 letter across the limit stays whole */
+        tg_chat_line_part("abcdefghi\xc3\xa8xyz", 14UL, 10UL, &next) != 9UL ||
+        next != 9UL ||
+        tg_chat_line_parts("hello", 10UL) != 1UL ||
+        tg_chat_line_parts("aaaaaaa bbbbbbbb", 10UL) != 2UL ||
+        !tg_chat_line_blank(" \n ", 3UL) || tg_chat_line_blank(" a", 2UL)) {
+        puts("text client: long line cut wrong");
+        return 2;
+    }
+    /* 9000 letters in words of 9: three messages of at most 4096 */
+    for (i = 0UL; i < sizeof(text) - 1UL; ++i) {
+        text[i] = (i % 10UL) == 9UL ? ' ' : 'a';
+    }
+    text[sizeof(text) - 1UL] = '\0';
+    part = tg_chat_line_part(text, sizeof(text) - 1UL,
+                             TG_CONSOLE_TUI_MESSAGE_MAX, &next);
+    if (tg_chat_line_parts(text, TG_CONSOLE_TUI_MESSAGE_MAX) != 3UL ||
+        part > TG_CONSOLE_TUI_MESSAGE_MAX || text[part - 1UL] == ' ' ||
+        text[next] == ' ' || TG_CONSOLE_TUI_LINE_MAX < 8192U) {
+        puts("text client: long line parts wrong");
+        return 2;
+    }
+    return 0;
+}
+
 int tg_mtproto_probe_self_test(void)
 {
     static const unsigned char nonce[16] = {
@@ -27433,7 +27607,8 @@ int tg_mtproto_probe_self_test(void)
     FILE *quiet;
     tg_mtproto_tl_writer writer;
 
-    if (tg_mtproto_reactions_parse_self_test() != 0 ||
+    if (tg_chat_line_part_self_test() != 0 ||
+        tg_mtproto_reactions_parse_self_test() != 0 ||
         tg_mtproto_reactions_request_self_test() != 0 ||
         tg_mtproto_reactions_command_self_test() != 0 ||
         tg_mtproto_reactions_error_self_test() != 0 ||

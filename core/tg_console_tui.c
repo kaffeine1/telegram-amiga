@@ -1470,7 +1470,7 @@ void tg_console_tui_line(FILE *stream, const char *text)
 
 /* The prompt and a whole message: the composer shows three rows of it
    around the caret, but lays out the text it has in full. */
-#define TG_TUI_INPUT_TEXT_MAX (TG_CONSOLE_TUI_MESSAGE_MAX + 160U)
+#define TG_TUI_INPUT_TEXT_MAX (TG_CONSOLE_TUI_LINE_MAX + 160U)
 
 typedef struct tg_tui_composer_plan {
     unsigned long total_pieces;

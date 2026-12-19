@@ -3833,7 +3833,7 @@ Could not send message.
 MSG_T_DROPPED (2285//)
 Dropped: %.280s
 MSG_T_LINE_FULL (2286//)
-That is %u characters, the most one message holds.
+That is %u characters, the most the line holds.
 MSG_T_ELSEWHERE_STATUS (2287//)
 (+%lu elsewhere) 
 MSG_T_HIDDEN_BACK_1 (2288//)
@@ -4734,3 +4734,5 @@ MSG_W_A_FONT_FOR_CYRILLIC (4267//)
 A font for Cyrillic (Amiga-1251)
 MSG_SETV_LATIN_LETTERS (4268//)
 In Latin letters
+MSG_T_SENT_PARTS (2456//)
+Sent %lu of %lu parts; the rest did not go.

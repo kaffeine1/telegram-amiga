@@ -5517,8 +5517,8 @@ MSG_T_DROPPED
 Weggelaten: %.280s
 ; Dropped: %.280s
 MSG_T_LINE_FULL
-Dat is %u tekens, het maximum voor één bericht.
-; That is %u characters, the most one message holds.
+Dat is %u tekens, het maximum voor de regel.
+; That is %u characters, the most the line holds.
 MSG_T_ELSEWHERE_STATUS
 (+%lu elders) 
 ; (+%lu elsewhere) 
@@ -6825,3 +6825,6 @@ Een lettertype voor Cyrillisch (Amiga-1251)
 MSG_SETV_LATIN_LETTERS
 In Latijnse letters
 ; In Latin letters
+MSG_T_SENT_PARTS
+%lu van %lu delen verstuurd; de rest ging niet.
+; Sent %lu of %lu parts; the rest did not go.

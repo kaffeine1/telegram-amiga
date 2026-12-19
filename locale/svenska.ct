@@ -5514,8 +5514,8 @@ MSG_T_DROPPED
 Släppt: %.280s
 ; Dropped: %.280s
 MSG_T_LINE_FULL
-Det är %u tecken, det mesta ett meddelande rymmer.
-; That is %u characters, the most one message holds.
+Det är %u tecken, det mesta raden rymmer.
+; That is %u characters, the most the line holds.
 MSG_T_ELSEWHERE_STATUS
 (+%lu på annat håll) 
 ; (+%lu elsewhere) 
@@ -6822,3 +6822,6 @@ Ett typsnitt för kyrilliska (Amiga-1251)
 MSG_SETV_LATIN_LETTERS
 Med latinska bokstäver
 ; In Latin letters
+MSG_T_SENT_PARTS
+Skickade %lu av %lu delar; resten gick inte.
+; Sent %lu of %lu parts; the rest did not go.
