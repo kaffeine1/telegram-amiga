@@ -482,7 +482,8 @@ constructor checked on the layer it is sent on. In the order of work:
     2026-12-19: four messages a line (two on the 68000), cut as the
     window cuts them; tried on MorphOS.
 13. The window moved to any public screen, beside the Workbench and
-    its own screen.
+    its own screen. Done in code 2026-12-19: Settings > Public screen;
+    tried on MorphOS.
 14. Installed by the AROS package manager (the program in
     SYS:Packages), the update notice points to PkgManager instead of
     replacing the files itself.

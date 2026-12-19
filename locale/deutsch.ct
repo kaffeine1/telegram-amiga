@@ -6830,3 +6830,9 @@ In lateinischen Buchstaben
 MSG_T_SENT_PARTS
 %lu von %lu Teilen gesendet; der Rest ging nicht.
 ; Sent %lu of %lu parts; the rest did not go.
+MSG_SET_PUBLIC_SCREEN
+Öffentlicher Bildschirm
+; Public screen
+MSG_SETV_DEFAULT_SCREEN
+Der vorgegebene
+; The default one

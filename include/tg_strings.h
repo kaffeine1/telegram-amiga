@@ -4541,8 +4541,12 @@
 #define MSG_SETV_LATIN_LETTERS_STR "In Latin letters"
 #define MSG_T_SENT_PARTS 2456
 #define MSG_T_SENT_PARTS_STR "Sent %lu of %lu parts; the rest did not go."
+#define MSG_SET_PUBLIC_SCREEN 4269
+#define MSG_SET_PUBLIC_SCREEN_STR "Public screen"
+#define MSG_SETV_DEFAULT_SCREEN 4270
+#define MSG_SETV_DEFAULT_SCREEN_STR "The default one"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4268
+#define TG_STRINGS_ID_MAX 4270
 
 #endif

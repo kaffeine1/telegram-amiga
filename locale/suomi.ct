@@ -6829,3 +6829,9 @@ Latinalaisin kirjaimin
 MSG_T_SENT_PARTS
 Lähetetty %lu/%lu osaa; loput eivät lähteneet.
 ; Sent %lu of %lu parts; the rest did not go.
+MSG_SET_PUBLIC_SCREEN
+Julkinen näyttö
+; Public screen
+MSG_SETV_DEFAULT_SCREEN
+Oletusnäyttö
+; The default one

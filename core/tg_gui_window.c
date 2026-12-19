@@ -1563,6 +1563,8 @@ static int tg_gui_amiga_afa_text_compat(void)
 #define TG_MENU_SAVED_FROM 64  /* 0.9 step 12: Saved Messages by origin */
 #define TG_MENU_KEYS 65        /* 0.9 step 12: the settings' Menu keys line */
 #define TG_MENU_CYR_FONT 66    /* 1.0: the settings' Cyrillic font line */
+#define TG_MENU_PUBSCREEN_NEXT 67 /* 1.0: the settings' Public screen line */
+#define TG_MENU_PUBSCREEN_PREV 68
 
 /* Dark-theme palette: one RGB triplet per pen role and per avatar tint. The
    backend resolves the renderer's pen indices to obtained pens here; a future
@@ -1768,6 +1770,60 @@ static int tg_gui_skin_list(char names[][40])
 
 /* The Skin line stepped on (+1) or back (-1): the next skin saved, for
    the window to open again in it. 1 = saved. */
+/* 1.0, the settings' Public screen line: the default public screen, then
+   the public screens open now, in the system's order, round. The choice
+   is kept in data/ and read when the window opens: 1 = changed. */
+#define TG_GUI_PUBSCREENS_MAX 16
+static int tg_gui_pubscreen_step(tg_gui_state *state, int dir)
+{
+    static char names[TG_GUI_PUBSCREENS_MAX][40];
+    struct List *list;
+    struct Node *node;
+    int count = 1; /* names[0]: the default one */
+    int at = 0;
+    int k;
+    FILE *f;
+
+    names[0][0] = '\0';
+    list = LockPubScreenList();
+    if (list != 0) {
+        for (node = list->lh_Head; node->ln_Succ != 0 &&
+                                   count < TG_GUI_PUBSCREENS_MAX;
+             node = node->ln_Succ) {
+            const char *name = (const char *)node->ln_Name;
+
+            if (name != 0 && name[0] != '\0' &&
+                strlen(name) < sizeof(names[0])) {
+                tg_gui_window_copy(names[count], sizeof(names[0]), name);
+                ++count;
+            }
+        }
+        UnlockPubScreenList();
+    }
+    for (k = 1; k < count; ++k) {
+        if (strcmp(names[k], state->pub_screen) == 0) {
+            at = k;
+        }
+    }
+    at = (at + (dir < 0 ? count - 1 : 1)) % count;
+    if (strcmp(names[at], state->pub_screen) == 0) {
+        return 0; /* the only one there is */
+    }
+    tg_gui_window_copy(state->pub_screen, sizeof(state->pub_screen),
+                       names[at]);
+    if (names[at][0] == '\0') {
+        remove(TG_GUI_PUBSCREEN_FILE);
+        return 1;
+    }
+    (void)mkdir("data", 0777);
+    f = fopen(TG_GUI_PUBSCREEN_FILE, "w");
+    if (f != 0) {
+        fprintf(f, "%s\n", names[at]);
+        (void)fclose(f);
+    }
+    return 1;
+}
+
 static int tg_gui_skin_step(tg_gui_state *state, int dir)
 {
     static char names[TG_GUI_SKIN_LIST_MAX][40];
@@ -26973,6 +27029,9 @@ static APTR tg_gui_window_settings_action(tg_gui_state *state, int id,
     case TG_GUI_SET_BACKDROP: return (APTR)TG_MENU_BACKDROP;
     case TG_GUI_SET_KEYS: return (APTR)TG_MENU_KEYS;
     case TG_GUI_SET_CYR_FONT: return (APTR)TG_MENU_CYR_FONT;
+    case TG_GUI_SET_PUBSCREEN:
+        return (APTR)(dir < 0 ? TG_MENU_PUBSCREEN_PREV
+                              : TG_MENU_PUBSCREEN_NEXT);
     case TG_GUI_SET_CYR_KEYS:
         /* Read as each key comes: the letters 0xC0-0xFF of the keymap
            become Cyrillic pairs, Amiga-1251's letters there. */
@@ -27346,6 +27405,18 @@ static int tg_gui_run_window_once(tg_gui_state *state)
            CloseScreen at teardown stays deterministically under our control. */
         tags[i].ti_Tag = WA_CustomScreen;
         tags[i++].ti_Data = TG_GUI_TAG(own_scr);
+    } else {
+        /* 1.0: a visitor on the public screen chosen in the settings (a
+           Directory Opus or IBrowse screen, say); when it is not open the
+           default one, as before */
+        tg_gui_pref_line(TG_GUI_PUBSCREEN_FILE, state->pub_screen,
+                         sizeof(state->pub_screen));
+        if (state->pub_screen[0] != '\0') {
+            tags[i].ti_Tag = WA_PubScreenName;
+            tags[i++].ti_Data = TG_GUI_TAG(state->pub_screen);
+            tags[i].ti_Tag = WA_PubScreenFallBack;
+            tags[i++].ti_Data = TRUE;
+        }
     }
     tags[i].ti_Tag = TAG_END;
     tags[i++].ti_Data = 0;
@@ -29922,6 +29993,15 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             /* Re-page the dialog list on demand (start-up
                                no longer refetches). */
                             tg_gui_window_reload_list(state, &backend);
+                        } else if (ud == (APTR)TG_MENU_PUBSCREEN_NEXT ||
+                                   ud == (APTR)TG_MENU_PUBSCREEN_PREV) {
+                            /* 1.0: the window moves to the next public
+                               screen, or back to the default one */
+                            if (tg_gui_pubscreen_step(
+                                    state, ud == (APTR)TG_MENU_PUBSCREEN_PREV
+                                               ? -1 : 1)) {
+                                done = 3;
+                            }
                         } else if (ud == (APTR)TG_MENU_SKIN_NEXT ||
                                    ud == (APTR)TG_MENU_SKIN_PREV) {
                             /* 0.9 step 11: the window opens again in the

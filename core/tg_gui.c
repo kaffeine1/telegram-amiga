@@ -11213,6 +11213,7 @@ static const tg_gui_settings_line tg_gui_settings_table[] = {
     {MSG_SET_MENU_KEYS, MSG_SET_MENU_KEYS_STR, TG_GUI_SET_KEYS},
     {MSG_SET_WINDOW_AND_FILES, MSG_SET_WINDOW_AND_FILES_STR, 0},
     {MSG_SET_USE_OWN_SCREEN, MSG_SET_USE_OWN_SCREEN_STR, TG_GUI_SET_OWN_SCREEN},
+    {MSG_SET_PUBLIC_SCREEN, MSG_SET_PUBLIC_SCREEN_STR, TG_GUI_SET_PUBSCREEN},
     {MSG_SET_DOWNLOAD_DRAWER, MSG_SET_DOWNLOAD_DRAWER_STR, TG_GUI_SET_DOWNLOAD},
     {MSG_SET_MEDIA_PLAYER, MSG_SET_MEDIA_PLAYER_STR, TG_GUI_SET_PLAYER},
     {MSG_SET_LANGUAGE, MSG_SET_LANGUAGE_STR, TG_GUI_SET_LANGUAGE},
@@ -11255,6 +11256,7 @@ int tg_gui_settings_kind(int id)
     case TG_GUI_SET_CACHE:
     case TG_GUI_SET_CHARSET:
     case TG_GUI_SET_SKIN:
+    case TG_GUI_SET_PUBSCREEN:
         return TG_GUI_SET_KIND_CHOICE;
     case TG_GUI_SET_SOUND_FILE:
     case TG_GUI_SET_CHIME:
@@ -11288,6 +11290,7 @@ int tg_gui_settings_disabled(const tg_gui_state *state, int id)
            (id == TG_GUI_SET_UPDATES && !state->update_can) ||
            (id == TG_GUI_SET_LANGUAGE && !state->update_can) ||
            (id == TG_GUI_SET_CYR_KEYS && state->cyr_font_name[0] == '\0') ||
+           (id == TG_GUI_SET_PUBSCREEN && state->settings_own_screen) ||
            (id == TG_GUI_SET_UPDATE_AUTO &&
             (!state->update_can || !state->update_check));
 }
@@ -11471,6 +11474,12 @@ void tg_gui_settings_value(const tg_gui_state *state, int id, char *out,
         break;
     case TG_GUI_SET_AVATARS: on = state->avatars_enabled; break;
     case TG_GUI_SET_OWN_SCREEN: on = state->settings_own_screen; break;
+    case TG_GUI_SET_PUBSCREEN:
+        tg_locale_format(out, out_size, "< %s >",
+                         state->pub_screen[0] != '\0'
+                             ? state->pub_screen
+                             : TG_STR(MSG_SETV_DEFAULT_SCREEN));
+        return;
     case TG_GUI_SET_AREXX_PORT: on = state->arexx_port; break;
     case TG_GUI_SET_AREXX_SEND: on = state->arexx_send; break;
     case TG_GUI_SET_UPDATES:
@@ -17132,7 +17141,15 @@ int tg_gui_self_test(void)
         ok_set = ok_set &&
                  strcmp(value, TG_STR(MSG_SETV_LATIN_LETTERS)) == 0 &&
                  tg_gui_settings_disabled(&state, TG_GUI_SET_CYR_KEYS);
-        ok_set = ok_set && lines == 39 && switches == 16 &&
+        /* 1.0: the public screen by name, the default one without */
+        tg_gui_copy(state.pub_screen, sizeof(state.pub_screen), "DOPUS.1");
+        tg_gui_settings_value(&state, TG_GUI_SET_PUBSCREEN, value,
+                              sizeof(value));
+        ok_set = ok_set && strcmp(value, "< DOPUS.1 >") == 0 &&
+                 tg_gui_settings_kind(TG_GUI_SET_PUBSCREEN) ==
+                     TG_GUI_SET_KIND_CHOICE;
+        state.pub_screen[0] = '\0';
+        ok_set = ok_set && lines == 40 && switches == 16 &&
                  tg_gui_settings_line_id(0) == 0 &&
                  tg_gui_settings_kind(TG_GUI_SET_NOTIFY) ==
                      TG_GUI_SET_KIND_CHOICE &&
@@ -17381,7 +17398,7 @@ int tg_gui_self_test(void)
            panel it is outside. */
         memset(&rec, 0, sizeof(rec));
         rec.width = 640;
-        rec.height = 760; /* tall enough for every line */
+        rec.height = 780; /* tall enough for every line */
         rec.watch_text[0] = TG_STR(MSG_SET_TITLE);
         rec.watch_text[1] = TG_STR(MSG_SET_PHOTOS_AND_EMOJI);
         rec.watch_text[2] = TG_STR(MSG_SET_BUILT_IN_CHIME);

@@ -6828,3 +6828,9 @@ In Latijnse letters
 MSG_T_SENT_PARTS
 %lu van %lu delen verstuurd; de rest ging niet.
 ; Sent %lu of %lu parts; the rest did not go.
+MSG_SET_PUBLIC_SCREEN
+Openbaar scherm
+; Public screen
+MSG_SETV_DEFAULT_SCREEN
+Het standaardscherm
+; The default one

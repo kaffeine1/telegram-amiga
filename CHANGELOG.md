@@ -9,6 +9,10 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 ## [Unreleased]
 
 ### Added
+- Settings > Public screen: the window opens on a public screen of
+  another program (a Directory Opus or IBrowse screen, say), chosen
+  among the ones open, or on the default one as before; when the chosen
+  screen is not open, on the default one. Tried on MorphOS.
 - The text client's line holds four messages (two on the 68000 build)
   and goes as consecutive messages, cut the way the window cuts a long
   text (issue #14): at a line break, else a space, never inside a

@@ -6825,3 +6825,9 @@ En letras latinas
 MSG_T_SENT_PARTS
 Enviadas %lu de %lu partes; el resto no salió.
 ; Sent %lu of %lu parts; the rest did not go.
+MSG_SET_PUBLIC_SCREEN
+Pantalla pública
+; Public screen
+MSG_SETV_DEFAULT_SCREEN
+La predeterminada
+; The default one

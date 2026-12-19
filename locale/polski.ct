@@ -6826,3 +6826,9 @@ Literami łacińskimi
 MSG_T_SENT_PARTS
 Wysłano %lu z %lu części; reszta nie poszła.
 ; Sent %lu of %lu parts; the rest did not go.
+MSG_SET_PUBLIC_SCREEN
+Ekran publiczny
+; Public screen
+MSG_SETV_DEFAULT_SCREEN
+Domyślny
+; The default one

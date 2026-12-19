@@ -4736,3 +4736,7 @@ MSG_SETV_LATIN_LETTERS (4268//)
 In Latin letters
 MSG_T_SENT_PARTS (2456//)
 Sent %lu of %lu parts; the rest did not go.
+MSG_SET_PUBLIC_SCREEN (4269//)
+Public screen
+MSG_SETV_DEFAULT_SCREEN (4270//)
+The default one

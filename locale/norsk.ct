@@ -6825,3 +6825,9 @@ Med latinske bokstaver
 MSG_T_SENT_PARTS
 Sendt %lu av %lu deler; resten ble ikke sendt.
 ; Sent %lu of %lu parts; the rest did not go.
+MSG_SET_PUBLIC_SCREEN
+Offentlig skjerm
+; Public screen
+MSG_SETV_DEFAULT_SCREEN
+Standardskjermen
+; The default one

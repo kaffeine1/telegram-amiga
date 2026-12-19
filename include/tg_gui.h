@@ -491,6 +491,7 @@ int tg_gui_markdown_display(const char *in, char *out, unsigned long size);
 #define TG_GUI_TYPING_FILE "data/telegram-typing.txt"
 #define TG_GUI_CYR_FONT_FILE "data/telegram-cyrfont.txt"
 #define TG_GUI_CYR_KEYS_FILE "data/telegram-cyrkeys.txt"
+#define TG_GUI_PUBSCREEN_FILE "data/telegram-pubscreen.txt"
 /* "Sticker pictures" of the settings, the same kind of line. On by
    default except on a classic Amiga below the 68040, where a datatype
    takes seconds for each sticker: the processor decides, not the screen
@@ -944,6 +945,8 @@ typedef struct tg_gui_state {
        instead of Latin accents. */
     char cyr_font_name[40];
     int cyr_keys;
+    /* 1.0: the public screen the window visits ("" the default one) */
+    char pub_screen[40];
     char backdrop[TG_NOTIFY_SOUND_MAX]; /* the picture's path, "" = none */
     int menu_keys; /* menu items whose Amiga key is not the one they came with */
     /* The settings panel, drawn over the chat while it is open: the line
@@ -1599,6 +1602,7 @@ int tg_gui_attachment_is_photo(const char *path);
 #define TG_GUI_SET_KEYS 31        /* action: the menus' Amiga keys */
 #define TG_GUI_SET_CYR_FONT 32    /* action: a second font for Cyrillic */
 #define TG_GUI_SET_CYR_KEYS 33    /* the keyboard types Cyrillic */
+#define TG_GUI_SET_PUBSCREEN 34   /* choice: the default public screen or one */
 #define TG_GUI_SET_KIND_HEADING 0
 #define TG_GUI_SET_KIND_SWITCH 1
 #define TG_GUI_SET_KIND_CHOICE 2
