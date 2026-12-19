@@ -610,6 +610,20 @@ int tg_gui_session_archive_refresh(FILE *stream);
 int tg_gui_session_archive_more(int next, FILE *stream);
 int tg_gui_session_archive_more_left(void);
 
+/* 1.0 step 8: the Archive view goes on past the chats the list holds. Reads
+   the Archive from its newest chat and lists the archived chats the list
+   does not hold under the ones it does, as rows of the view
+   (TG_GUI_ARCHIVE_EXTRA_ROW + k) with their last message, time and unread
+   count, as many as the view takes; then redraws the list. How many, -1 =
+   could not read. tg_gui_session_archive_more_left says whether more come
+   after them, for "More archived chats..." (tg_gui_session_archive_more
+   with next = 1). Leaving the Archive view lets them go. */
+int tg_gui_session_archive_extend(FILE *stream);
+/* 1 when the view holds such rows. */
+int tg_gui_session_archive_extended(void);
+/* A click on one: into the chat list, and opened. 0 = done. */
+int tg_gui_session_archive_extra_open(unsigned long row_index, FILE *stream);
+
 /* Archives (1) or brings back to the main list (0) the chat at this 1-based
    cache index, on Telegram, then redraws the list. 0 = done, 2 = failed. */
 int tg_gui_session_set_archived(unsigned long peer_index, int archived,

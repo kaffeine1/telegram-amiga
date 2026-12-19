@@ -58,7 +58,6 @@ Open, each in its section below:
   panel of the sets is planned for the release after 0.9;
 - for the version after the next one: group administration, voice in
   the window;
-- left over from the 0.5 list: more than the Archive's latest 32 chats;
 - videos: the resolution in the details, and playing while the video
   still downloads;
 - creating an account, AmiUpdate on AmigaOS 4;
@@ -468,7 +467,10 @@ constructor checked on the layer it is sent on. In the order of work:
    recent reactions the message already carries (the list on a click
    is done). Done in code 2026-12-19: up to three faces in place of
    the counts, where Telegram names every reaction of the message.
-8. The Archive past its latest 32 chats.
+8. The Archive past its latest 32 chats. The rest was listed like the
+   results of a search since 0.6; done in code 2026-12-19: the rest
+   goes on in the Archive's own view, rows with the last message, its
+   time and the unread count, as many as the view takes.
 9. Videos: the resolution in the details, and playing while the
    video still downloads.
 10. AmiUpdate on AmigaOS 4 (see "Planned: AmiUpdate on AmigaOS 4");

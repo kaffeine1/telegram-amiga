@@ -4757,6 +4757,49 @@ static void tg_gui_last_drop_in(unsigned long peer_constructor,
 /* A message read off the wire becomes its chat's line: who wrote it in a
    group (a name from the users that came with it, or one already known),
    what it says, or what a service message reads as. */
+/* What a chat's line says of message m: who wrote it (a group's or a
+   channel's, not this account), and its text, a service line or a media
+   mark; *is_out and *is_service with them. */
+static void tg_gui_last_describe(const tg_mtproto_message_text *m,
+                                 unsigned long peer_constructor,
+                                 const unsigned char *container,
+                                 unsigned long container_length, char *who,
+                                 unsigned long who_size, char *text,
+                                 unsigned long text_size, int *is_out,
+                                 int *is_service)
+{
+    *is_out = tg_mtproto_message_is_own(m, peer_constructor);
+    *is_service = 0;
+    if (peer_constructor == TG_MTPROTO_PEER_SELF_CONSTRUCTOR) {
+        peer_constructor = TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    }
+    who[0] = '\0';
+    if (!*is_out && peer_constructor != TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
+        (m->flags & (1UL << 14)) == 0UL &&
+        m->from_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
+        if (container == 0 ||
+            !tg_mtproto_find_user_name(container, container_length,
+                                       m->from_id_hi, m->from_id_lo, who,
+                                       who_size)) {
+            const char *name = tg_chat_notify_cached_sender_name(
+                m->from_id_hi, m->from_id_lo);
+
+            who[0] = '\0';
+            if (name != 0) {
+                tg_mtproto_copy_utf8_name(who, who_size, name);
+            }
+        }
+    }
+    if (m->service_action != 0UL) {
+        tg_mtproto_service_text(m, who, *is_out, 0, text, text_size);
+        *is_service = 1;
+    } else if (m->has_text && m->text[0] != '\0') {
+        tg_gui_last_copy(text, text_size, m->text);
+    } else {
+        tg_gui_last_copy(text, text_size, TG_STR_U8(MSG_S_LBL_MEDIA));
+    }
+}
+
 static int tg_gui_last_take_message(const tg_mtproto_message_text *m,
                                     unsigned long peer_constructor,
                                     unsigned long id_hi, unsigned long id_lo,
@@ -4766,45 +4809,23 @@ static int tg_gui_last_take_message(const tg_mtproto_message_text *m,
     char who[64];
     char text[TG_GUI_LAST_TEXT];
     int is_out;
-    int is_service = 0;
+    int is_service;
 
     if (tg_gui_last_off || m == 0 || m->id == 0UL) {
         return 0;
     }
-    is_out = tg_mtproto_message_is_own(m, peer_constructor);
+    /* Saved Messages: the account's own user, once it is known */
+    if (peer_constructor == TG_MTPROTO_PEER_SELF_CONSTRUCTOR &&
+        !tg_gui_self_known) {
+        return 0;
+    }
+    tg_gui_last_describe(m, peer_constructor, container, container_length,
+                         who, sizeof(who), text, sizeof(text), &is_out,
+                         &is_service);
     if (peer_constructor == TG_MTPROTO_PEER_SELF_CONSTRUCTOR) {
-        /* Saved Messages: the account's own user, once it is known */
-        if (!tg_gui_self_known) {
-            return 0;
-        }
         peer_constructor = TG_MTPROTO_PEER_USER_CONSTRUCTOR;
         id_hi = tg_gui_self_hi;
         id_lo = tg_gui_self_lo;
-    }
-    who[0] = '\0';
-    if (!is_out && peer_constructor != TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
-        (m->flags & (1UL << 14)) == 0UL &&
-        m->from_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
-        if (container == 0 ||
-            !tg_mtproto_find_user_name(container, container_length,
-                                       m->from_id_hi, m->from_id_lo, who,
-                                       sizeof(who))) {
-            const char *name = tg_chat_notify_cached_sender_name(
-                m->from_id_hi, m->from_id_lo);
-
-            who[0] = '\0';
-            if (name != 0) {
-                tg_mtproto_copy_utf8_name(who, sizeof(who), name);
-            }
-        }
-    }
-    if (m->service_action != 0UL) {
-        tg_mtproto_service_text(m, who, is_out, 0, text, sizeof(text));
-        is_service = 1;
-    } else if (m->has_text && m->text[0] != '\0') {
-        tg_gui_last_copy(text, sizeof(text), m->text);
-    } else {
-        tg_gui_last_copy(text, sizeof(text), TG_STR_U8(MSG_S_LBL_MEDIA));
     }
     return tg_gui_last_take(peer_constructor, id_hi, id_lo, m->id, m->date,
                             is_out, is_service, who, text);
@@ -26206,6 +26227,7 @@ static int tg_gui_update_self_test(void);
 static int tg_gui_channel_install_self_test(void);
 static int tg_gui_unread_self_test(void);
 static int tg_gui_last_self_test(void);
+static int tg_gui_archive_extra_self_test(void);
 static int tg_gui_peer_seen_self_test(void);
 static int tg_gui_block_self_test(void);
 static int tg_gui_keys_self_test(void);
@@ -28930,6 +28952,7 @@ int tg_mtproto_probe_self_test(void)
         tg_gui_channel_install_self_test() != 0 ||
         tg_gui_unread_self_test() != 0 ||
         tg_gui_last_self_test() != 0 ||
+        tg_gui_archive_extra_self_test() != 0 ||
         tg_gui_peer_seen_self_test() != 0 ||
         tg_gui_block_self_test() != 0 ||
         tg_gui_keys_self_test() != 0 ||
@@ -29744,6 +29767,20 @@ static tg_gui_archived_peer tg_gui_archived[TG_GUI_ARCHIVED_MAX];
 static int tg_gui_archived_count = 0;
 static int tg_gui_archived_loaded = 0;
 static int tg_gui_archive_view = 0; /* 1: the sidebar shows the Archive */
+#if !defined(TG_NO_GUI)
+/* 1.0 step 8, the Archive past what the list holds (defined with it) */
+static void tg_gui_archive_extra_take_page(const unsigned char *body,
+                                           unsigned long length,
+                                           const tg_mtproto_peer_cache *cache);
+static void tg_gui_archive_extra_rows(tg_chat_list_row *rows, int *count,
+                                      int max);
+static int tg_gui_archive_extra_line(int is_user, unsigned long id_hi,
+                                     unsigned long id_lo,
+                                     tg_chat_message_row *out);
+static void tg_gui_archive_extra_clear(void);
+static int tg_gui_archive_extra_n;
+#endif
+static int tg_gui_archive_more_left;
 /* How many archived chats the peer cache takes, the most recent ones: the
    cache is the chat list of every view (and of the text client), so the
    Archive gets a quarter of it and Reload chat list leaves that much free
@@ -31017,7 +31054,8 @@ static int tg_gui_last_for_row(int is_user, unsigned long id_hi,
     }
     at = tg_gui_last_find_row(is_user, id_hi, id_lo);
     if (at < 0) {
-        return 0;
+        /* an archived chat past what the list holds */
+        return tg_gui_archive_extra_line(is_user, id_hi, id_lo, out);
     }
     e = &tg_gui_last[at];
     memset(out, 0, sizeof(*out));
@@ -35275,6 +35313,15 @@ static void tg_gui_session_reload_chats(void)
     if (!tg_gui_archive_view) {
         tg_gui_community_apply(rows, &count, TG_CHAT_LIST_MAX);
     }
+#if !defined(TG_NO_GUI)
+    if (tg_gui_archive_view && tg_gui_archive_extra_n > 0) {
+        /* the Archive read past what the list holds, under it */
+        tg_gui_archive_extra_rows(rows, &count, TG_CHAT_LIST_MAX);
+        if (tg_gui_archive_more_left) {
+            tg_gui_archive_more_row(rows, &count, TG_CHAT_LIST_MAX);
+        }
+    } else
+#endif
     if (tg_gui_archive_view && tg_gui_archive_partial) {
         /* A larger Archive than its view: the rest one click away. */
         tg_gui_archive_more_row(rows, &count, TG_CHAT_LIST_MAX);
@@ -39907,6 +39954,9 @@ void tg_gui_session_set_archive_view(int on)
         /* chats read in the Archive: its band's count, read again */
         tg_gui_archive_counts_stale = 1;
         tg_gui_pins_read_at = 0UL;
+#if !defined(TG_NO_GUI)
+        tg_gui_archive_extra_clear(); /* read again the next time */
+#endif
     }
     tg_gui_archive_view = on ? 1 : 0;
     tg_gui_topics_shown = 0; /* the Archive or the chats, not the topics */
@@ -40043,6 +40093,12 @@ static int tg_gui_archive_fetch(unsigned long want, int resume,
             break;
         }
         ++pages;
+#if !defined(TG_NO_GUI)
+        /* "More archived chats...": each chat's line, from this reply */
+        tg_gui_archive_extra_take_page(result.result_body,
+                                       result.result_body_length,
+                                       &tg_gui_probe_cache);
+#endif
         /* The server sends the main list's pinned chats along with the
            first page of the Archive: only folder 1 counts, here and below. */
         for (i = 0UL; i < tg_gui_probe_cache.count; ++i) {
@@ -40284,6 +40340,381 @@ int tg_gui_session_archive_more_left(void)
 {
     return tg_gui_archive_more_left;
 }
+
+#if !defined(TG_NO_GUI)
+/* --- 1.0 step 8: the Archive past what the chat list holds ---------------
+   The chat list takes the most recent TG_GUI_ARCHIVE_SHOWN_MAX archived
+   chats (a quarter of it, shared with the main list and the text client).
+   "More archived chats..." reads the Archive whole and lists the archived
+   chats the list does not hold under those, as rows of the same view with
+   their last message, its time and their unread count, as many as the view
+   takes. They live in this table, not in the peers file: a click adds one
+   to the list and opens it, as a search's result. While the pages come,
+   the table first gathers each archived chat's line from them (its top
+   message is in the same reply); then it is sorted into the Archive's
+   order, the chats the list holds left out. */
+#define TG_GUI_ARCHIVE_EXTRA_MAX \
+    (TG_CHAT_LIST_MAX - (int)TG_GUI_ARCHIVE_SHOWN_MAX - 1)
+#define TG_GUI_ARCHIVE_EXTRA_TITLE 64
+typedef struct tg_gui_archive_extra_entry {
+    unsigned long peer_constructor;
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long access_hash_hi;
+    unsigned long access_hash_lo;
+    unsigned long top_message;
+    unsigned long date; /* Telegram's clock, of the top message */
+    unsigned long unread;
+    unsigned char has_access_hash;
+    unsigned char kind;
+    unsigned char is_bot;
+    unsigned char has_line;
+    unsigned char is_out;
+    unsigned char is_service;
+    char title[TG_GUI_ARCHIVE_EXTRA_TITLE];
+    char username[33];
+    char who[TG_GUI_LAST_WHO];
+    char text[TG_GUI_LAST_TEXT];
+} tg_gui_archive_extra_entry;
+static tg_gui_archive_extra_entry
+    tg_gui_archive_extra[TG_MTPROTO_PEER_CACHE_MAX];
+static int tg_gui_archive_extra_n = 0;     /* rows of the view */
+static int tg_gui_archive_extra_lines = 0; /* lines gathered while reading */
+static int tg_gui_archive_extra_capture = 0;
+
+static int tg_gui_archive_extra_find(int from, int to,
+                                     unsigned long peer_constructor,
+                                     unsigned long id_hi, unsigned long id_lo)
+{
+    int k;
+
+    for (k = from; k < to; ++k) {
+        if (tg_gui_archive_extra[k].peer_constructor == peer_constructor &&
+            tg_gui_archive_extra[k].id_hi == id_hi &&
+            tg_gui_archive_extra[k].id_lo == id_lo) {
+            return k;
+        }
+    }
+    return -1;
+}
+
+/* A page of the Archive as it comes: each archived chat's top message,
+   found in the same reply, is the line its row shows. */
+static void tg_gui_archive_extra_take_page(const unsigned char *body,
+                                           unsigned long length,
+                                           const tg_mtproto_peer_cache *cache)
+{
+    tg_mtproto_dialog_peer dest;
+    unsigned long pos = 0UL;
+    unsigned long i;
+
+    if (!tg_gui_archive_extra_capture || body == 0 || cache == 0) {
+        return;
+    }
+    while (tg_mtproto_next_message_text(body, length, &pos,
+                                        &tg_gui_last_scratch, &dest)) {
+        for (i = 0UL; i < cache->count; ++i) {
+            const tg_mtproto_peer_cache_entry *e = &cache->entries[i];
+            tg_gui_archive_extra_entry *x;
+            int is_out;
+            int is_service;
+
+            if (!e->from_dialog || e->folder_id != 1UL || e->is_self ||
+                e->top_message != tg_gui_last_scratch.id ||
+                e->peer_constructor != dest.peer_constructor ||
+                e->id_hi != dest.id_hi || e->id_lo != dest.id_lo) {
+                continue;
+            }
+            if (tg_gui_archive_extra_lines >=
+                    (int)TG_MTPROTO_PEER_CACHE_MAX ||
+                tg_gui_archive_extra_find(0, tg_gui_archive_extra_lines,
+                                          e->peer_constructor, e->id_hi,
+                                          e->id_lo) >= 0) {
+                break;
+            }
+            x = &tg_gui_archive_extra[tg_gui_archive_extra_lines++];
+            memset(x, 0, sizeof(*x));
+            x->peer_constructor = e->peer_constructor;
+            x->id_hi = e->id_hi;
+            x->id_lo = e->id_lo;
+            x->top_message = tg_gui_last_scratch.id;
+            x->date = tg_gui_last_scratch.date;
+            if (!tg_gui_last_off) {
+                tg_gui_last_describe(&tg_gui_last_scratch,
+                                     e->peer_constructor, body, length,
+                                     x->who, sizeof(x->who), x->text,
+                                     sizeof(x->text), &is_out, &is_service);
+                x->is_out = (unsigned char)(is_out != 0);
+                x->is_service = (unsigned char)(is_service != 0);
+                x->has_line = 1U;
+            }
+            break;
+        }
+    }
+}
+
+static void tg_gui_archive_extra_clear(void)
+{
+    tg_gui_archive_extra_n = 0;
+    tg_gui_archive_extra_lines = 0;
+    tg_gui_archive_extra_capture = 0;
+}
+
+/* The lines gathered while the pages came, put in the Archive's order
+   (results, as read) on the rows they belong to: a line taken from further
+   down is swapped, so none is lost on the way. The chats `held` (the chat
+   list) are left out, and past TG_GUI_ARCHIVE_EXTRA_MAX rows the rest are
+   counted in *dropped. Every archived chat met joins the archived set.
+   How many rows. */
+static int tg_gui_archive_extra_settle(const tg_mtproto_peer_cache *results,
+                                       tg_mtproto_peer_cache *held,
+                                       int *dropped)
+{
+    unsigned long i;
+    int out = 0;
+
+    *dropped = 0;
+    for (i = 0UL; i < results->count; ++i) {
+        const tg_mtproto_peer_cache_entry *e =
+            &results->entries[i];
+        tg_gui_archive_extra_entry *x;
+        int at;
+
+        if (!e->from_dialog || e->folder_id != 1UL || e->is_self ||
+            !tg_mtproto_peer_cache_entry_is_openable(e) ||
+            tg_mtproto_peer_cache_find_local(held,
+                                             e->peer_constructor, e->id_hi,
+                                             e->id_lo) != 0) {
+            continue;
+        }
+        (void)tg_gui_archived_set(
+            e->peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR, e->id_hi,
+            e->id_lo, 1);
+        if (out >= TG_GUI_ARCHIVE_EXTRA_MAX || *dropped) {
+            ++*dropped; /* the next ones: "More archived chats..." */
+            continue;
+        }
+        at = tg_gui_archive_extra_find(out, tg_gui_archive_extra_lines,
+                                       e->peer_constructor, e->id_hi,
+                                       e->id_lo);
+        if (at < 0) {
+            /* no line came for it: a row with its name alone */
+            if (tg_gui_archive_extra_lines >= (int)TG_MTPROTO_PEER_CACHE_MAX) {
+                ++*dropped;
+                continue;
+            }
+            at = tg_gui_archive_extra_lines++;
+            memset(&tg_gui_archive_extra[at], 0,
+                   sizeof(tg_gui_archive_extra[at]));
+            tg_gui_archive_extra[at].top_message = e->top_message;
+        }
+        if (at != out) {
+            tg_gui_archive_extra_entry swap = tg_gui_archive_extra[out];
+
+            tg_gui_archive_extra[out] = tg_gui_archive_extra[at];
+            tg_gui_archive_extra[at] = swap;
+        }
+        x = &tg_gui_archive_extra[out++];
+        x->peer_constructor = e->peer_constructor;
+        x->id_hi = e->id_hi;
+        x->id_lo = e->id_lo;
+        x->access_hash_hi = e->access_hash_hi;
+        x->access_hash_lo = e->access_hash_lo;
+        x->has_access_hash = (unsigned char)(e->has_access_hash != 0);
+        x->kind = (unsigned char)e->kind;
+        x->is_bot = (unsigned char)(e->is_bot != 0);
+        x->unread = e->unread_count;
+        tg_mtproto_copy_utf8_name(x->title, sizeof(x->title), e->title);
+        tg_mtproto_copy_utf8_name(x->username, sizeof(x->username),
+                                  e->username);
+    }
+    return out;
+}
+
+int tg_gui_session_archive_extended(void)
+{
+    return tg_gui_archive_extra_n > 0;
+}
+
+int tg_gui_session_archive_extend(FILE *stream)
+{
+    FILE *quiet;
+    unsigned long prev_timeout;
+    int pages;
+    int complete;
+    int out = 0;
+    int dropped = 0;
+    char line[80];
+
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_gui_archived_load();
+    tg_gui_archive_extra_clear();
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    tg_gui_archive_extra_capture = 1;
+    pages = tg_gui_archive_fetch(TG_MTPROTO_PEER_CACHE_MAX, 0, &complete,
+                                 quiet);
+    tg_gui_archive_extra_capture = 0;
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    /* The probe cache was scratch space: back to the real list, which says
+       which archived chats the view already holds. */
+    if (tg_mtproto_load_peer_cache_file(tg_gui_session_state.peer_cache_file,
+                                        &tg_gui_probe_cache) != 0) {
+        tg_gui_probe_cache.count = 0UL;
+    }
+    if (pages == 0) {
+        tg_gui_archive_extra_clear();
+        tg_gui_search_results.count = 0UL;
+        tg_gui_search_openable_n = 0;
+        tg_gui_log("archive: extend failed");
+        return -1;
+    }
+    out = tg_gui_archive_extra_settle(&tg_gui_search_results,
+                                      &tg_gui_probe_cache, &dropped);
+    tg_gui_archive_extra_n = out;
+    tg_gui_archive_extra_lines = 0;
+    tg_gui_archive_more_left = dropped > 0 ||
+                               (!complete && tg_gui_archive_next_date != 0UL);
+    if (dropped > 0 && out > 0) {
+        /* the next reading goes on after the last row, not after the
+           chats read past it */
+        const tg_gui_archive_extra_entry *last = &tg_gui_archive_extra[out - 1];
+
+        tg_gui_archive_next_date = last->date;
+        tg_gui_archive_next_id = last->top_message;
+        tg_gui_archive_next_pc = last->peer_constructor;
+        tg_gui_archive_next_hi = last->id_hi;
+        tg_gui_archive_next_lo = last->id_lo;
+        tg_gui_archive_next_ahh = last->access_hash_hi;
+        tg_gui_archive_next_ahl = last->access_hash_lo;
+        tg_gui_archive_next_hah = last->has_access_hash;
+        if (last->date == 0UL) {
+            tg_gui_archive_more_left = 0; /* nowhere to go on from */
+        }
+    }
+    tg_gui_archived_save();
+    tg_gui_search_results.count = 0UL;
+    tg_gui_search_openable_n = 0;
+    sprintf(line, "archive: extend %d rows, %d past them, more left %d",
+            out % 100000, dropped % 100000, tg_gui_archive_more_left);
+    tg_gui_log(line);
+    tg_gui_session_reload_chats();
+    return out;
+}
+
+/* The rows under the chats the list holds, those of them it does not
+   (a chat opened from here has joined it). */
+static void tg_gui_archive_extra_rows(tg_chat_list_row *rows, int *count,
+                                      int max)
+{
+    int k;
+
+    for (k = 0; k < tg_gui_archive_extra_n && *count < max - 1; ++k) {
+        const tg_gui_archive_extra_entry *x = &tg_gui_archive_extra[k];
+        int is_user = x->peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+        tg_chat_list_row *r;
+        int j;
+
+        for (j = 0; j < *count; ++j) {
+            if (rows[j].is_user == is_user && rows[j].peer_id_hi == x->id_hi &&
+                rows[j].peer_id_lo == x->id_lo) {
+                break;
+            }
+        }
+        if (j < *count) {
+            continue;
+        }
+        r = &rows[(*count)++];
+        memset(r, 0, sizeof(*r));
+        r->index = TG_GUI_ARCHIVE_EXTRA_ROW + (unsigned long)k;
+        if (x->title[0] != '\0') {
+            tg_mtproto_copy_utf8_name(r->name, sizeof(r->name), x->title);
+        } else if (x->username[0] != '\0') {
+            tg_mtproto_copy_utf8_name(r->name, sizeof(r->name), x->username);
+            r->name_is_username = 1;
+        }
+        r->is_user = is_user;
+        r->unread = x->unread;
+        r->peer_id_hi = x->id_hi;
+        r->peer_id_lo = x->id_lo;
+        r->is_bot = x->is_bot;
+        r->kind = x->kind;
+    }
+}
+
+/* The line under a row of them: 1 when it has one. */
+static int tg_gui_archive_extra_line(int is_user, unsigned long id_hi,
+                                     unsigned long id_lo,
+                                     tg_chat_message_row *out)
+{
+    int k;
+
+    if (!tg_gui_archive_view) {
+        return 0;
+    }
+    for (k = 0; k < tg_gui_archive_extra_n; ++k) {
+        const tg_gui_archive_extra_entry *x = &tg_gui_archive_extra[k];
+
+        if (x->id_hi != id_hi || x->id_lo != id_lo || !x->has_line ||
+            (x->peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR) !=
+                (is_user != 0)) {
+            continue;
+        }
+        memset(out, 0, sizeof(*out));
+        out->id = x->top_message;
+        out->text = x->text;
+        out->is_out = x->is_out;
+        out->is_service = x->is_service;
+        out->sender = x->who[0] != '\0' ? x->who : 0;
+        if (x->date != 0UL) {
+            out->has_time = 1;
+            out->local_epoch = tg_mtproto_chat_local_epoch(
+                x->date,
+                tg_mtproto_display_delta(
+                    tg_gui_session_state.context.server_time_delta_seconds,
+                    tg_mtproto_local_clock_skew()));
+        }
+        return 1;
+    }
+    return 0;
+}
+
+int tg_gui_session_archive_extra_open(unsigned long row_index, FILE *stream)
+{
+    static tg_mtproto_peer_cache_entry entry; /* too big for the stack */
+    const tg_gui_archive_extra_entry *x;
+    unsigned long k;
+
+    if (!TG_GUI_IS_ARCHIVE_EXTRA_ROW(row_index)) {
+        return 1;
+    }
+    k = row_index - TG_GUI_ARCHIVE_EXTRA_ROW;
+    if (k >= (unsigned long)tg_gui_archive_extra_n) {
+        return 1;
+    }
+    x = &tg_gui_archive_extra[k];
+    memset(&entry, 0, sizeof(entry));
+    entry.peer_constructor = x->peer_constructor;
+    entry.id_hi = x->id_hi;
+    entry.id_lo = x->id_lo;
+    entry.access_hash_hi = x->access_hash_hi;
+    entry.access_hash_lo = x->access_hash_lo;
+    entry.has_access_hash = x->has_access_hash;
+    entry.is_bot = x->is_bot;
+    entry.kind = x->kind;
+    entry.from_dialog = 1;
+    entry.folder_id = 1UL;
+    entry.unread_count = x->unread;
+    tg_mtproto_copy_utf8_name(entry.title, sizeof(entry.title), x->title);
+    tg_mtproto_copy_utf8_name(entry.username, sizeof(entry.username),
+                              x->username);
+    return tg_gui_search_open_entry(&entry, stream);
+}
+#endif /* !TG_NO_GUI */
 
 /* Public: archive (archived = 1) or bring back (0) the chat at this 1-based
    cache index on Telegram, then redraw the list. 0 = done, 2 = failed. */
@@ -58200,6 +58631,147 @@ static int tg_gui_block_self_test(void)
 /* The newest message of each chat: what is news and what is not, an edit,
    a deletion, a full table, the kinds of chat, what a message read off the
    wire becomes, the file. */
+/* 1.0 step 8: the Archive past what the list holds. The lines gathered
+   while the pages came are put on their rows in the Archive's order (a
+   line further down swapped, none lost), the chats the list holds and
+   those of another folder left out; the rows go under the list's without
+   twins, with their line under the name. */
+static int tg_gui_archive_extra_self_test(void)
+{
+    static tg_gui_archived_peer saved_set[TG_GUI_ARCHIVED_MAX];
+    static const struct {
+        unsigned long pc;
+        unsigned long lo;
+        unsigned long folder;
+        const char *title;
+        unsigned long unread;
+    } r[5] = {
+        { TG_MTPROTO_PEER_USER_CONSTRUCTOR, 101UL, 1UL, "Held", 0UL },
+        { TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR, 202UL, 1UL, "Chan", 5UL },
+        { TG_MTPROTO_PEER_USER_CONSTRUCTOR, 303UL, 1UL, "Bare", 0UL },
+        { TG_MTPROTO_PEER_USER_CONSTRUCTOR, 404UL, 0UL, "Main", 0UL },
+        { TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR, 777UL, 1UL, "Last", 1UL }
+    };
+    tg_chat_list_row rows[4];
+    tg_chat_message_row line;
+    int saved_loaded = tg_gui_archived_loaded;
+    int saved_count = tg_gui_archived_count;
+    int saved_view = tg_gui_archive_view;
+    int count;
+    int dropped;
+    int out;
+    int ok;
+    int k;
+
+    memcpy(saved_set, tg_gui_archived, sizeof(saved_set));
+    tg_gui_archived_loaded = 1;
+    tg_gui_archived_count = 0;
+    memset(&tg_gui_search_results, 0, sizeof(tg_gui_search_results));
+    memset(&tg_gui_probe_cache, 0, sizeof(tg_gui_probe_cache));
+    for (k = 0; k < 5; ++k) {
+        tg_mtproto_peer_cache_entry *e = &tg_gui_search_results.entries[k];
+
+        e->peer_constructor = r[k].pc;
+        e->id_lo = r[k].lo;
+        e->has_access_hash = 1;
+        e->access_hash_lo = 1000UL + r[k].lo;
+        e->from_dialog = 1;
+        e->folder_id = r[k].folder;
+        e->unread_count = r[k].unread;
+        e->top_message = 50UL + (unsigned long)k;
+        strcpy(e->title, r[k].title);
+    }
+    tg_gui_search_results.count = 5UL;
+    tg_gui_probe_cache.entries[0] = tg_gui_search_results.entries[0];
+    tg_gui_probe_cache.count = 1UL; /* the list holds the first one */
+    /* lines as the pages brought them: another chat's, the last's, the
+       channel's */
+    tg_gui_archive_extra_clear();
+    memset(tg_gui_archive_extra, 0, 3U * sizeof(tg_gui_archive_extra[0]));
+    tg_gui_archive_extra[0].peer_constructor = TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    tg_gui_archive_extra[0].id_lo = 909UL;
+    tg_gui_archive_extra[1].peer_constructor =
+        TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+    tg_gui_archive_extra[1].id_lo = 777UL;
+    tg_gui_archive_extra[1].has_line = 1U;
+    strcpy(tg_gui_archive_extra[1].text, "last line");
+    tg_gui_archive_extra[2].peer_constructor =
+        TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+    tg_gui_archive_extra[2].id_lo = 202UL;
+    tg_gui_archive_extra[2].top_message = 51UL;
+    tg_gui_archive_extra[2].date = 1700000000UL;
+    tg_gui_archive_extra[2].has_line = 1U;
+    strcpy(tg_gui_archive_extra[2].who, "Anna");
+    strcpy(tg_gui_archive_extra[2].text, "hello");
+    tg_gui_archive_extra_lines = 3;
+    out = tg_gui_archive_extra_settle(&tg_gui_search_results,
+                                      &tg_gui_probe_cache, &dropped);
+    ok = out == 3 && dropped == 0 &&
+         tg_gui_archive_extra[0].id_lo == 202UL &&
+         strcmp(tg_gui_archive_extra[0].text, "hello") == 0 &&
+         strcmp(tg_gui_archive_extra[0].title, "Chan") == 0 &&
+         tg_gui_archive_extra[0].unread == 5UL &&
+         tg_gui_archive_extra[0].access_hash_lo == 1202UL &&
+         tg_gui_archive_extra[1].id_lo == 303UL &&
+         !tg_gui_archive_extra[1].has_line &&
+         tg_gui_archive_extra[1].top_message == 52UL &&
+         tg_gui_archive_extra[2].id_lo == 777UL &&
+         strcmp(tg_gui_archive_extra[2].text, "last line") == 0 &&
+         /* the other chat's line is still there, past the rows */
+         tg_gui_archive_extra_find(3, tg_gui_archive_extra_lines,
+                                   TG_MTPROTO_PEER_USER_CONSTRUCTOR, 0UL,
+                                   909UL) >= 0 &&
+         tg_gui_archived_count == 3;
+    /* under the list's rows, without the one it holds already */
+    tg_gui_archive_extra_n = out;
+    tg_gui_archive_view = 1;
+    memset(rows, 0, sizeof(rows));
+    rows[0].is_user = 1;
+    rows[0].peer_id_lo = 303UL;
+    count = 1;
+    tg_gui_archive_extra_rows(rows, &count, 4);
+    ok = ok && count == 3 &&
+         rows[1].index == TG_GUI_ARCHIVE_EXTRA_ROW &&
+         !rows[1].is_user && rows[1].unread == 5UL &&
+         strcmp(rows[1].name, "Chan") == 0 &&
+         rows[2].index == TG_GUI_ARCHIVE_EXTRA_ROW + 2UL &&
+         TG_GUI_IS_NOT_A_CHAT_ROW(rows[2].index);
+    /* the line under the channel's name; none for a person of that id */
+    ok = ok && tg_gui_archive_extra_line(0, 0UL, 202UL, &line) &&
+         strcmp(line.text, "hello") == 0 && line.sender != 0 &&
+         strcmp(line.sender, "Anna") == 0 && line.id == 51UL &&
+         line.has_time &&
+         !tg_gui_archive_extra_line(1, 0UL, 202UL, &line) &&
+         !tg_gui_archive_extra_line(1, 0UL, 303UL, &line);
+    /* past what the view takes: the rest counted for "More..." */
+    tg_gui_archive_extra_lines = 0;
+    tg_gui_search_results.count = (unsigned long)TG_GUI_ARCHIVE_EXTRA_MAX + 3UL;
+    if (tg_gui_search_results.count > TG_MTPROTO_PEER_CACHE_MAX) {
+        tg_gui_search_results.count = TG_MTPROTO_PEER_CACHE_MAX;
+    }
+    for (k = 5; k < (int)tg_gui_search_results.count; ++k) {
+        tg_gui_search_results.entries[k] = tg_gui_search_results.entries[2];
+        tg_gui_search_results.entries[k].id_lo = 2000UL + (unsigned long)k;
+    }
+    out = tg_gui_archive_extra_settle(&tg_gui_search_results,
+                                      &tg_gui_probe_cache, &dropped);
+    ok = ok && out == TG_GUI_ARCHIVE_EXTRA_MAX &&
+         dropped == (int)tg_gui_search_results.count - 2 -
+                        TG_GUI_ARCHIVE_EXTRA_MAX;
+    tg_gui_archive_extra_clear();
+    tg_gui_archive_view = saved_view;
+    memcpy(tg_gui_archived, saved_set, sizeof(saved_set));
+    tg_gui_archived_count = saved_count;
+    tg_gui_archived_loaded = saved_loaded;
+    tg_gui_search_results.count = 0UL;
+    tg_gui_probe_cache.count = 0UL;
+    if (!ok) {
+        puts("gui self-test: the Archive past the list failed");
+        return 1;
+    }
+    return 0;
+}
+
 static int tg_gui_last_self_test(void)
 {
     static const char file[] = "tg-last-selftest.txt";

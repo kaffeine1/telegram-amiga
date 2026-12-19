@@ -129,6 +129,15 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   page before. In every catalog.
 
 ### Changed
+- An Archive larger than the chat list's share of it (32 chats, 16 on
+  68k) goes on in the same view: "More archived chats..." reads the
+  rest from Telegram and lists the archived chats under the ones shown,
+  as rows like theirs, with the last message, its time and the unread
+  count, as many as the view takes (about 95, 47 on 68k); a click opens
+  one, which then joins the list. Past those, the same row lists the
+  chats after them as before. They used to come as the results of a
+  search, in place of the Archive, with their names alone. An Archive
+  the list holds almost nothing of opens that way at once.
 - Amigram speaks layer 236 of the Telegram API instead of 214. Every
   answer is read in both forms, so nothing changes for the person
   using it: messages, chat lists, drafts, polls, bot buttons, members

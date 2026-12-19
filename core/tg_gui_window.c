@@ -8409,6 +8409,9 @@ static void tg_gui_window_archive_more(tg_gui_state *state,
 static void tg_gui_window_archive_more_from(tg_gui_state *state,
                                             tg_gui_backend *backend,
                                             int next, int paint_first);
+static void tg_gui_window_archive_extend(tg_gui_state *state,
+                                         tg_gui_backend *backend,
+                                         int paint_first);
 
 static void tg_gui_window_open_selection(tg_gui_state *state, int sel,
                                          tg_gui_backend *backend)
@@ -8426,8 +8429,35 @@ static void tg_gui_window_open_selection(tg_gui_state *state, int sel,
         return;
     }
     if (state->chats[sel].index == TG_GUI_ARCHIVE_MORE_INDEX) {
-        /* the last row of a large Archive: the rest of it */
-        tg_gui_window_archive_more(state, backend, 0);
+        /* the last row of a large Archive: the rest of it under the chats
+           the list holds, and past what the view takes, the chats after
+           those like the results of a search */
+        if (tg_gui_session_archive_extended()) {
+            tg_gui_window_archive_more(state, backend, 1);
+        } else {
+            tg_gui_window_archive_extend(state, backend, 1);
+        }
+        return;
+    }
+    if (TG_GUI_IS_ARCHIVE_EXTRA_ROW(state->chats[sel].index)) {
+        /* an archived chat past what the list holds: into it, and open */
+        tg_gui_chat_touched = 1;
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_OPENING_THE_CHAT));
+        tg_gui_window_paint(state, backend);
+        state->message_count = 0;
+        state->msg_gen++;
+        state->selected_msg = -1;
+        state->transcript_scroll = 0;
+        if (tg_gui_session_archive_extra_open(state->chats[sel].index,
+                                              stdout) != 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+        } else {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_LIVE_F1_F10_CHATS_AMIGA));
+        }
+        tg_gui_window_paint(state, backend);
         return;
     }
     if (TG_GUI_IS_COMMUNITY_ROW(state->chats[sel].index)) {
@@ -22114,7 +22144,6 @@ static void tg_gui_window_show_archive(tg_gui_state *state,
     state->in_filter = 0;
     state->nav_chat = -1;
     state->chat_scroll = 0;
-    state->archive_whole = 0;
     if (on) {
         int n;
         int fresh;
@@ -22144,12 +22173,11 @@ static void tg_gui_window_show_archive(tg_gui_state *state,
             }
             if (fresh && held < n && held < 8) {
                 /* A full list (64 chats on a 68k) holds a few archived
-                   chats only, or none: the Archive is shown whole, as
-                   "More archived chats..." shows it, at once. The few are
-                   not painted while the whole is read: they flashed by for
-                   a second before the long list took their place. */
-                tg_gui_window_archive_more_from(state, backend, 0, 0);
-                state->archive_whole = state->in_search;
+                   chats only, or none: the rest of the Archive is read at
+                   once and listed under them, as "More archived chats..."
+                   does. The few are not painted while it is read: they
+                   flashed by for a second before the long list came. */
+                tg_gui_window_archive_extend(state, backend, 0);
                 return;
             }
             /* A large Archive shows its most recent chats only. */
@@ -22199,7 +22227,6 @@ static void tg_gui_window_show_community(tg_gui_state *state,
     state->in_filter = 0;
     state->nav_chat = -1;
     state->chat_scroll = 0;
-    state->archive_whole = 0;
     tg_gui_session_set_community_view(slot1);
     tg_gui_window_copy(state->status, sizeof(state->status),
                        slot1 > 0 ? TG_STR(MSG_ST_COMMUNITY_ESC_GOES_BACK)
@@ -22701,6 +22728,40 @@ static void tg_gui_window_archive_more_from(tg_gui_state *state,
     tg_locale_format(line, sizeof(line),
                      n == 1 ? TG_STR(MSG_ST_ARCHIVE_CLICK_1)
                             : TG_STR(MSG_ST_ARCHIVE_CLICK),
+                     n % 10000);
+    tg_gui_window_copy(state->status, sizeof(state->status), line);
+    tg_gui_window_paint(state, backend);
+}
+
+/* 1.0 step 8: "More archived chats..." in the Archive view: the rest of
+   the Archive read from Telegram and listed under the chats the list
+   holds, as rows of the same view (paint_first = 0: the window goes on
+   showing what it shows until the list is read). */
+static void tg_gui_window_archive_extend(tg_gui_state *state,
+                                         tg_gui_backend *backend,
+                                         int paint_first)
+{
+    char line[TG_GUI_NAME_MAX];
+    int n;
+
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_READING_THE_ARCHIVE));
+    if (paint_first) {
+        tg_gui_window_paint(state, backend);
+    }
+    n = tg_gui_session_archive_extend(stdout);
+    if (n <= 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           n < 0 ? TG_STR(MSG_ST_COULD_NOT_READ_THE_ARCHIVE)
+                                 : TG_STR(MSG_ST_NO_MORE_ARCHIVED_CHATS));
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    state->nav_chat = -1;
+    state->chat_scroll_to_sel = 1;
+    tg_locale_format(line, sizeof(line),
+                     n == 1 ? TG_STR(MSG_ST_ARCHIVE_EXTENDED_1)
+                            : TG_STR(MSG_ST_ARCHIVE_EXTENDED),
                      n % 10000);
     tg_gui_window_copy(state->status, sizeof(state->status), line);
     tg_gui_window_paint(state, backend);
@@ -27682,11 +27743,6 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         tg_gui_window_copy(state->status,
                                            sizeof(state->status),
                                            TG_STR(MSG_ST_FORWARD_CANCELLED));
-                    } else if (state->archive_view && state->archive_whole &&
-                               state->in_search) {
-                        /* the Archive opened on its whole list: back to the
-                           chats at once, as "Back to chats" leads */
-                        tg_gui_window_show_archive(state, &backend, 0);
                     } else {
                         state->search_active = 0;
                         state->msg_search_active = 0;
@@ -29467,7 +29523,11 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         !state->in_filter &&
                         !tg_gui_topics_listed(state) &&
                         state->chats[hit].index !=
-                            TG_GUI_ARCHIVE_MORE_INDEX) {
+                            TG_GUI_ARCHIVE_MORE_INDEX &&
+                        /* an archived chat past the list: a click opens
+                           it, and then its menu is the usual one */
+                        !TG_GUI_IS_ARCHIVE_EXTRA_ROW(
+                            state->chats[hit].index)) {
                         tg_gui_notify_override value;
                         const tg_gui_chat *chat = &state->chats[hit];
 

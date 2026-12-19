@@ -4527,8 +4527,12 @@
 #define MSG_ST_A_BASIC_GROUP_HAS_NO_LOOK_STR "A basic group has no look of its own"
 #define MSG_W_V_LOOK_NONE 4262
 #define MSG_W_V_LOOK_NONE_STR "none"
+#define MSG_ST_ARCHIVE_EXTENDED_1 4263
+#define MSG_ST_ARCHIVE_EXTENDED_1_STR "1 more archived chat below"
+#define MSG_ST_ARCHIVE_EXTENDED 4264
+#define MSG_ST_ARCHIVE_EXTENDED_STR "%d more archived chats below"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4262
+#define TG_STRINGS_ID_MAX 4264
 
 #endif

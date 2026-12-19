@@ -6804,3 +6804,9 @@ En almindelig gruppe har intet eget udseende
 MSG_W_V_LOOK_NONE
 ingen
 ; none
+MSG_ST_ARCHIVE_EXTENDED_1
+1 arkiveret chat mere nedenfor
+; 1 more archived chat below
+MSG_ST_ARCHIVE_EXTENDED
+%d arkiverede chats mere nedenfor
+; %d more archived chats below

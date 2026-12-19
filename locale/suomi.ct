@@ -6808,3 +6808,9 @@ Tavallisella ryhmällä ei ole omaa ulkoasua
 MSG_W_V_LOOK_NONE
 ei mitään
 ; none
+MSG_ST_ARCHIVE_EXTENDED_1
+1 arkistoitu keskustelu lisää alla
+; 1 more archived chat below
+MSG_ST_ARCHIVE_EXTENDED
+%d arkistoitua keskustelua lisää alla
+; %d more archived chats below

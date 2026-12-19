@@ -4722,3 +4722,7 @@ MSG_ST_A_BASIC_GROUP_HAS_NO_LOOK (4261//)
 A basic group has no look of its own
 MSG_W_V_LOOK_NONE (4262//)
 none
+MSG_ST_ARCHIVE_EXTENDED_1 (4263//)
+1 more archived chat below
+MSG_ST_ARCHIVE_EXTENDED (4264//)
+%d more archived chats below

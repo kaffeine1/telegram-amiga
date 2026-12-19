@@ -319,10 +319,18 @@ void tg_gui_requester_text(char *dest, unsigned long size, const char *src,
 #define TG_GUI_IS_COMMUNITY_PEER_ROW(i) \
     ((i) >= TG_GUI_COMMUNITY_PEER_ROW && \
      (i) < TG_GUI_COMMUNITY_PEER_ROW + 0x100UL)
+/* 1.0 step 8: in the Archive view, an archived chat past the ones the
+   chat list holds (TG_GUI_ARCHIVE_EXTRA_ROW + its place among them), read
+   with "More archived chats...": a click adds it to the list and opens it
+   (tg_gui_session_archive_extra_open). */
+#define TG_GUI_ARCHIVE_EXTRA_ROW 0xffffd000UL
+#define TG_GUI_IS_ARCHIVE_EXTRA_ROW(i) \
+    ((i) >= TG_GUI_ARCHIVE_EXTRA_ROW && \
+     (i) < TG_GUI_ARCHIVE_EXTRA_ROW + 0x100UL)
 /* any row that stands for no chat of the cache */
 #define TG_GUI_IS_NOT_A_CHAT_ROW(i) \
     ((i) == TG_GUI_ARCHIVE_MORE_INDEX || TG_GUI_IS_COMMUNITY_ROW(i) || \
-     TG_GUI_IS_COMMUNITY_PEER_ROW(i))
+     TG_GUI_IS_COMMUNITY_PEER_ROW(i) || TG_GUI_IS_ARCHIVE_EXTRA_ROW(i))
 
 /* New-message notifications: what tells the user about a message in a chat
    other than the open one. Each mode includes the ones before it. */
@@ -758,9 +766,6 @@ typedef struct tg_gui_state {
     char community_title[64]; /* in the display's characters */
     /* chats asking to join it, for its admins: the band's number */
     unsigned long community_requests;
-    int archive_whole; /* the Archive opened straight on its whole list:
-                          ESC there goes back to the chats, not to the
-                          few archived chats the list holds */
     int focus_tint_unseen; /* the screen gave the row tint the background's
                               own pen (too few colours): the arrow focus gets
                               a frame, as the tint alone would not show */

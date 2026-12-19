@@ -6803,3 +6803,9 @@ Un gruppo base non ha un aspetto suo
 MSG_W_V_LOOK_NONE
 nessuno
 ; none
+MSG_ST_ARCHIVE_EXTENDED_1
+1 altra chat archiviata qui sotto
+; 1 more archived chat below
+MSG_ST_ARCHIVE_EXTENDED
+%d altre chat archiviate qui sotto
+; %d more archived chats below

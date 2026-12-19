@@ -6807,3 +6807,9 @@ Een gewone groep heeft geen eigen uiterlijk
 MSG_W_V_LOOK_NONE
 geen
 ; none
+MSG_ST_ARCHIVE_EXTENDED_1
+1 gearchiveerde chat meer, hieronder
+; 1 more archived chat below
+MSG_ST_ARCHIVE_EXTENDED
+%d gearchiveerde chats meer, hieronder
+; %d more archived chats below
