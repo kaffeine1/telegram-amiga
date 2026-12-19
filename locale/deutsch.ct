@@ -6815,3 +6815,15 @@ MSG_ST_ARCHIVE_EXTENDED_1
 MSG_ST_ARCHIVE_EXTENDED
 %d weitere archivierte Chats unten
 ; %d more archived chats below
+MSG_SET_CYRILLIC_FONT
+Kyrillische Schrift
+; Cyrillic font
+MSG_SET_TYPE_CYRILLIC
+Kyrillisch schreiben
+; Type in Cyrillic
+MSG_W_A_FONT_FOR_CYRILLIC
+Eine Schrift für Kyrillisch (Amiga-1251)
+; A font for Cyrillic (Amiga-1251)
+MSG_SETV_LATIN_LETTERS
+In lateinischen Buchstaben
+; In Latin letters

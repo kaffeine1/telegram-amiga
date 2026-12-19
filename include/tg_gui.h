@@ -178,6 +178,29 @@ struct tg_gui_backend {
 #define TG_GUI_EMOJI_INDEX_MAX 0x7EU
 #define TG_GUI_EMOJI_PER_PREFIX 93UL /* 0x21..0x7E minus '@' */
 #define TG_GUI_EMOJI_MAX (2UL * TG_GUI_EMOJI_PER_PREFIX)
+/* Cyrillic beside Latin (1.0): with a second font for Cyrillic set, a
+   Cyrillic letter the text's own character set lacks travels as a pair
+   too, prefix 0x82 or 0x83 and the same index bytes, so measuring, the
+   wrap, the composer and the cursor keep one byte stream and Latin
+   accents and Cyrillic sit in one message. Its index, as tg_gui_emoji_
+   pair_at gives it, runs on from the emoji's: TG_GUI_CYR_BASE + the
+   letter's place among U+0400..U+045F, then U+0490 and U+0491. The
+   window draws it with the second font; text for the system (a
+   requester, a menu) spells it in Latin letters, as before. */
+#define TG_GUI_CYR_PREFIX0 0x82U
+#define TG_GUI_CYR_PREFIX1 0x83U
+#define TG_GUI_CYR_BASE TG_GUI_EMOJI_MAX
+#define TG_GUI_CYR_MAX 98UL
+#define TG_GUI_PAIR_PREFIX(c) \
+    ((unsigned char)(c) >= TG_GUI_EMOJI_PREFIX0 && \
+     (unsigned char)(c) <= TG_GUI_CYR_PREFIX1)
+/* 1 while the window has its Cyrillic font open: received text then
+   makes Cyrillic pairs; 0 keeps the Latin spelling. */
+extern int tg_gui_cyr_pairs;
+/* The codepoint of a pair's index when it is a Cyrillic letter, else 0. */
+unsigned long tg_gui_cyr_codepoint(unsigned long index);
+/* The two bytes of a Cyrillic codepoint into out[2]; 0 when not one. */
+int tg_gui_cyr_encode(unsigned long codepoint, char *out);
 #define TG_GUI_EMOJI_RECENT_MAX 12
 /* The sticker panel (1.0): the stickers of one tab at most (the session's
    page holds as many, fewer on the 68k), and each cell's label: its emoji
@@ -185,7 +208,8 @@ struct tg_gui_backend {
    else an emoticon). */
 #define TG_GUI_STICKER_CELLS_MAX 120
 #define TG_GUI_STICKER_LABEL_MAX 8
-/* 1 when a pair starts at text[i] (i < len), with its glyph index in *index. */
+/* 1 when a pair starts at text[i] (i < len), with its glyph index in *index
+   (an emoji below TG_GUI_CYR_BASE, a Cyrillic letter from it). */
 int tg_gui_emoji_pair_at(const char *text, unsigned long len, unsigned long i,
                          unsigned long *index);
 /* Writes the two bytes for glyph `index` into out[2]; 0 when out of range. */
@@ -465,6 +489,8 @@ int tg_gui_markdown_display(const char *in, char *out, unsigned long size);
 #define TG_GUI_MARKDOWN_FILE "data/telegram-markdown.txt"
 #define TG_GUI_PREVIEWS_FILE "data/telegram-previews.txt"
 #define TG_GUI_TYPING_FILE "data/telegram-typing.txt"
+#define TG_GUI_CYR_FONT_FILE "data/telegram-cyrfont.txt"
+#define TG_GUI_CYR_KEYS_FILE "data/telegram-cyrkeys.txt"
 /* "Sticker pictures" of the settings, the same kind of line. On by
    default except on a classic Amiga below the 68040, where a datatype
    takes seconds for each sticker: the processor decides, not the screen
@@ -913,6 +939,11 @@ typedef struct tg_gui_state {
     char skin[40];
     char font_name[40];
     int font_size;
+    /* 1.0: the second font, for Cyrillic beside Latin ("" none), and
+       whether the keyboard's letters 0xC0-0xFF type Cyrillic (Amiga-1251)
+       instead of Latin accents. */
+    char cyr_font_name[40];
+    int cyr_keys;
     char backdrop[TG_NOTIFY_SOUND_MAX]; /* the picture's path, "" = none */
     int menu_keys; /* menu items whose Amiga key is not the one they came with */
     /* The settings panel, drawn over the chat while it is open: the line
@@ -1566,6 +1597,8 @@ int tg_gui_attachment_is_photo(const char *path);
 #define TG_GUI_SET_FONT 29        /* action: the window's font, or the screen's */
 #define TG_GUI_SET_BACKDROP 30    /* action: a picture behind the messages */
 #define TG_GUI_SET_KEYS 31        /* action: the menus' Amiga keys */
+#define TG_GUI_SET_CYR_FONT 32    /* action: a second font for Cyrillic */
+#define TG_GUI_SET_CYR_KEYS 33    /* the keyboard types Cyrillic */
 #define TG_GUI_SET_KIND_HEADING 0
 #define TG_GUI_SET_KIND_SWITCH 1
 #define TG_GUI_SET_KIND_CHOICE 2

@@ -6813,3 +6813,15 @@ MSG_ST_ARCHIVE_EXTENDED_1
 MSG_ST_ARCHIVE_EXTENDED
 %d gearchiveerde chats meer, hieronder
 ; %d more archived chats below
+MSG_SET_CYRILLIC_FONT
+Cyrillisch lettertype
+; Cyrillic font
+MSG_SET_TYPE_CYRILLIC
+Cyrillisch typen
+; Type in Cyrillic
+MSG_W_A_FONT_FOR_CYRILLIC
+Een lettertype voor Cyrillisch (Amiga-1251)
+; A font for Cyrillic (Amiga-1251)
+MSG_SETV_LATIN_LETTERS
+In Latijnse letters
+; In Latin letters

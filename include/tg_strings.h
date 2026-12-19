@@ -4531,8 +4531,16 @@
 #define MSG_ST_ARCHIVE_EXTENDED_1_STR "1 more archived chat below"
 #define MSG_ST_ARCHIVE_EXTENDED 4264
 #define MSG_ST_ARCHIVE_EXTENDED_STR "%d more archived chats below"
+#define MSG_SET_CYRILLIC_FONT 4265
+#define MSG_SET_CYRILLIC_FONT_STR "Cyrillic font"
+#define MSG_SET_TYPE_CYRILLIC 4266
+#define MSG_SET_TYPE_CYRILLIC_STR "Type in Cyrillic"
+#define MSG_W_A_FONT_FOR_CYRILLIC 4267
+#define MSG_W_A_FONT_FOR_CYRILLIC_STR "A font for Cyrillic (Amiga-1251)"
+#define MSG_SETV_LATIN_LETTERS 4268
+#define MSG_SETV_LATIN_LETTERS_STR "In Latin letters"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4264
+#define TG_STRINGS_ID_MAX 4268
 
 #endif

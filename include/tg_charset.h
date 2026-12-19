@@ -47,6 +47,8 @@ unsigned long tg_charset_to_unicode_in(int id, unsigned char byte);
 /* The byte of the current set for a code point, -1 when it has none.
    Below 0xA0 only ASCII and the C1 controls, as they are. */
 int tg_charset_from_unicode(unsigned long cp);
+/* The same in the set `id`, whichever is current. */
+int tg_charset_from_unicode_in(int id, unsigned long cp);
 /* A Latin-1 letter (0xC0-0xFF) without its accent, for a set that does
    not have it ('a' for a grave a); 0 for the rest. */
 int tg_charset_plain_latin1(unsigned long cp);

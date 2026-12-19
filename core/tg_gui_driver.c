@@ -135,6 +135,17 @@ static void tg_gui_driver_copy_latin1(char *dest, unsigned long size,
                     continue;
                 }
             }
+            /* A Cyrillic letter the text's set lacks, with the window's
+               Cyrillic font open: a pair the font draws. */
+            if (tg_gui_cyr_pairs && tg_charset_from_unicode(cp) < 0 &&
+                tg_gui_cyr_encode(cp, tmp)) {
+                if (o + 2UL >= size) {
+                    break;
+                }
+                dest[o++] = tmp[0];
+                dest[o++] = tmp[1];
+                continue;
+            }
             n = tg_mtproto_display_codepoint_to_latin1(cp, tmp, sizeof(tmp));
             if (n == 0UL && o > 0UL && dest[o - 1UL] == ' ' &&
                 !tg_mtproto_display_codepoint_is_invisible(cp)) {
@@ -1055,10 +1066,17 @@ static void tg_gui_driver_initials(char *dest, unsigned long size,
             continue;
         }
         if (!in_word) {
+            unsigned long pair;
+
             in_word = 1;
             ++words;
             if (words > 2) {
                 break;
+            }
+            if (tg_gui_emoji_pair_at(name, (unsigned long)strlen(name), i,
+                                     &pair) &&
+                tg_gui_cyr_codepoint(pair) != 0UL) {
+                c = tg_gui_session_emoji_text(pair)[0]; /* Latin spelling */
             }
             if (c >= 'a' && c <= 'z') {
                 c = (char)(c - 'a' + 'A');
@@ -1093,8 +1111,7 @@ static void tg_gui_driver_draft_preview(char *dest, unsigned long size,
         unsigned char c = (unsigned char)draft[i];
         unsigned long emoji;
 
-        if ((c == TG_GUI_EMOJI_PREFIX0 || c == TG_GUI_EMOJI_PREFIX1) &&
-            draft[i + 1UL] != '\0' &&
+        if (TG_GUI_PAIR_PREFIX(c) && draft[i + 1UL] != '\0' &&
             tg_gui_emoji_pair_at(draft, i + 2UL, i, &emoji)) {
             if (o + 2UL >= size) {
                 break;

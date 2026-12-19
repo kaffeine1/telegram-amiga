@@ -9,6 +9,17 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 ## [Unreleased]
 
 ### Added
+- Cyrillic beside Latin letters in one window: Settings > Cyrillic font
+  takes a second font, in Amiga-1251, opened at the size of the window's
+  font; while it is set, a Cyrillic letter the text's own character set
+  lacks is drawn with it, in the messages, the chat list and the line
+  one writes in, so Russian and Italian can share a message. Settings >
+  Type in Cyrillic makes the keyboard's letters 0xC0-0xFF (a Russian or
+  Ukrainian keymap gives them) type Cyrillic instead of Latin accents.
+  What leaves is UTF-8, as always; a requester, a menu or a
+  notification still spells Cyrillic in Latin letters, and so does the
+  window without a Cyrillic font. Tried on MorphOS with a copy of
+  DejaVu Sans set to Amiga-1251.
 - Play on a video Telegram marks as streamable (its index first, as
   the phones send them) starts the player of Settings > Media player...
   before the download ends. The window writes the pieces into a pipe

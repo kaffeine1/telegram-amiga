@@ -6811,3 +6811,15 @@ Archiwum: więcej czatów poniżej (1)
 MSG_ST_ARCHIVE_EXTENDED
 Archiwum: więcej czatów poniżej (%d)
 ; %d more archived chats below
+MSG_SET_CYRILLIC_FONT
+Czcionka cyrylicy
+; Cyrillic font
+MSG_SET_TYPE_CYRILLIC
+Pisz cyrylicą
+; Type in Cyrillic
+MSG_W_A_FONT_FOR_CYRILLIC
+Czcionka dla cyrylicy (Amiga-1251)
+; A font for Cyrillic (Amiga-1251)
+MSG_SETV_LATIN_LETTERS
+Literami łacińskimi
+; In Latin letters

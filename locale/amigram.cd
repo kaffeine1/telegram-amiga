@@ -4726,3 +4726,11 @@ MSG_ST_ARCHIVE_EXTENDED_1 (4263//)
 1 more archived chat below
 MSG_ST_ARCHIVE_EXTENDED (4264//)
 %d more archived chats below
+MSG_SET_CYRILLIC_FONT (4265//)
+Cyrillic font
+MSG_SET_TYPE_CYRILLIC (4266//)
+Type in Cyrillic
+MSG_W_A_FONT_FOR_CYRILLIC (4267//)
+A font for Cyrillic (Amiga-1251)
+MSG_SETV_LATIN_LETTERS (4268//)
+In Latin letters

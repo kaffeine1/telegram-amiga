@@ -78,6 +78,7 @@
 /* The composer's emoji escape pairs exist only in the GUI, so the text-only
    build never meets one: an outgoing 0x80/0x81 byte is plain Latin-1 here. */
 #define tg_gui_emoji_pair_at(text, len, i, out) ((void)(out), 0)
+#define tg_gui_cyr_codepoint(index) ((void)(index), 0UL)
 #endif
 #include "tg_net.h"
 #include "tg_platform.h"
@@ -10269,10 +10270,17 @@ static const char *tg_mtproto_display_emoticon(unsigned long cp)
     }
 }
 
+static const char *tg_mtproto_display_latin_fold(unsigned long cp);
+
 const char *tg_gui_session_emoji_text(unsigned long index)
 {
     const char *t;
 
+    if (tg_gui_cyr_codepoint(index) != 0UL) {
+        /* a Cyrillic letter, where its font cannot draw it */
+        t = tg_mtproto_display_latin_fold(tg_gui_cyr_codepoint(index));
+        return t != 0 ? t : "?";
+    }
     if (index >= tg_emoji_sheet_count) {
         return "?";
     }
@@ -10955,16 +10963,25 @@ static int tg_mtproto_latin1_to_utf8(const char *src, char *dst,
         /* An emoji pair from the composer (see tg_gui.h): two bytes in, the
            codepoint's UTF-8 out, three or four bytes, still within the
            "twice the input" bound this buffer is sized for. */
-        if ((c == TG_GUI_EMOJI_PREFIX0 || c == TG_GUI_EMOJI_PREFIX1) &&
-            s[i + 1U] != '\0' &&
+        if (TG_GUI_PAIR_PREFIX(c) && s[i + 1U] != '\0' &&
             tg_gui_emoji_pair_at(src, i + 2UL, i, &emoji) &&
-            emoji < tg_emoji_sheet_count) {
-            unsigned long cp = tg_emoji_sheet_codepoints[emoji];
-            unsigned long need = cp >= 0x10000UL ? 4UL : 3UL;
+            (emoji < tg_emoji_sheet_count ||
+             tg_gui_cyr_codepoint(emoji) != 0UL)) {
+            unsigned long cp = emoji < tg_emoji_sheet_count
+                                   ? tg_emoji_sheet_codepoints[emoji]
+                                   : tg_gui_cyr_codepoint(emoji);
+            unsigned long need = cp >= 0x10000UL ? 4UL
+                                 : cp >= 0x800UL ? 3UL : 2UL;
 
             if (o + need >= dst_size) {
                 dst[0] = '\0';
                 return 0;
+            }
+            if (need == 2UL) { /* a Cyrillic letter */
+                dst[o++] = (char)(0xc0U | (cp >> 6));
+                dst[o++] = (char)(0x80U | (cp & 0x3fU));
+                ++i;
+                continue;
             }
             if (need == 4UL) {
                 dst[o++] = (char)(0xf0U | (cp >> 18));
@@ -31671,8 +31688,7 @@ static void tg_gui_pinned_line_shown(char *dest, unsigned long size,
     }
     /* A cut that left the first half of an emoji pair at the end. */
     if (i > 0UL &&
-        ((unsigned char)dest[i - 1UL] == TG_GUI_EMOJI_PREFIX0 ||
-         (unsigned char)dest[i - 1UL] == TG_GUI_EMOJI_PREFIX1) &&
+        TG_GUI_PAIR_PREFIX(dest[i - 1UL]) &&
         (i < 2UL || !tg_gui_emoji_pair_at(dest, i, i - 2UL, 0))) {
         dest[i - 1UL] = '\0';
     }
@@ -46143,6 +46159,42 @@ static int tg_gui_presence_self_test(void)
             return 2;
         }
     }
+    {
+        /* 1.0: a Cyrillic pair of the composer leaves as its letter's
+           UTF-8, beside a Latin accent ("Pri" in pairs, a space, e-grave),
+           and spells itself in Latin letters where no font draws it */
+        char text[16];
+        char utf8[32];
+        char pair[2];
+
+        (void)tg_gui_cyr_encode(0x41fUL, pair);
+        text[0] = pair[0];
+        text[1] = pair[1];
+        (void)tg_gui_cyr_encode(0x440UL, pair);
+        text[2] = pair[0];
+        text[3] = pair[1];
+        (void)tg_gui_cyr_encode(0x438UL, pair);
+        text[4] = pair[0];
+        text[5] = pair[1];
+        text[6] = ' ';
+        text[7] = '\xe8';
+        text[8] = '\0';
+#if TG_MTPROTO_DISPLAY_LATIN1
+        if (!tg_mtproto_latin1_to_utf8(text, utf8, sizeof(utf8)) ||
+            strcmp(utf8, "\xd0\x9f\xd1\x80\xd0\xb8 \xc3\xa8") != 0) {
+            puts("gui session self-test: Cyrillic pairs sent wrong");
+            return 2;
+        }
+#else
+        (void)utf8;
+        (void)text;
+#endif
+        if (strcmp(tg_gui_session_emoji_text(TG_GUI_CYR_BASE + 0x16UL),
+                   "Zh") != 0) {
+            puts("gui session self-test: Cyrillic pairs sent wrong");
+            return 2;
+        }
+    }
     return 0;
 }
 #endif
@@ -47281,13 +47333,21 @@ static void tg_gui_mention_clean_title(const tg_gui_person *p, char *out,
     for (i = 0UL; i < len && o + 1UL < size;) {
         unsigned char c = (unsigned char)shown[i];
 
-        if (tg_gui_emoji_pair_at(shown, len, i, 0)) {
+        unsigned long pair;
+
+        if (tg_gui_emoji_pair_at(shown, len, i, &pair)) {
+            const char *t = tg_gui_cyr_codepoint(pair) != 0UL
+                                ? tg_gui_session_emoji_text(pair)
+                                : "";
+
+            while (*t != '\0' && o + 1UL < size) {
+                out[o++] = *t++;
+            }
             i += 2UL;
             continue;
         }
         ++i;
-        if (c < 0x20U || c == 0x7fU || c == TG_GUI_EMOJI_PREFIX0 ||
-            c == TG_GUI_EMOJI_PREFIX1) {
+        if (c < 0x20U || c == 0x7fU || TG_GUI_PAIR_PREFIX(c)) {
             c = ' ';
         }
         if (c == ' ' && (o == 0UL || out[o - 1UL] == ' ')) {
@@ -48368,8 +48428,18 @@ int tg_gui_session_poll_choices(unsigned long poll_id_hi,
         for (i = 0UL; i < len && o + 1UL < item_size;) {
             unsigned char c = (unsigned char)shown[i];
 
-            /* The menu draws plain text: no emoji pair, no line break. */
-            if (tg_gui_emoji_pair_at(shown, len, i, 0)) {
+            /* The menu draws plain text: no emoji pair, no line break;
+               a Cyrillic letter in Latin ones. */
+            unsigned long pair;
+
+            if (tg_gui_emoji_pair_at(shown, len, i, &pair)) {
+                const char *t = tg_gui_cyr_codepoint(pair) != 0UL
+                                    ? tg_gui_session_emoji_text(pair)
+                                    : "";
+
+                while (*t != '\0' && o + 1UL < item_size) {
+                    dst[o++] = *t++;
+                }
                 i += 2UL;
                 continue;
             }

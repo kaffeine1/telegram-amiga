@@ -6810,3 +6810,15 @@ MSG_ST_ARCHIVE_EXTENDED_1
 MSG_ST_ARCHIVE_EXTENDED
 %d arkiverte chatter til nedenfor
 ; %d more archived chats below
+MSG_SET_CYRILLIC_FONT
+Kyrillisk skrift
+; Cyrillic font
+MSG_SET_TYPE_CYRILLIC
+Skriv på kyrillisk
+; Type in Cyrillic
+MSG_W_A_FONT_FOR_CYRILLIC
+En skrift for kyrillisk (Amiga-1251)
+; A font for Cyrillic (Amiga-1251)
+MSG_SETV_LATIN_LETTERS
+Med latinske bokstaver
+; In Latin letters

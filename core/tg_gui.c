@@ -1520,18 +1520,62 @@ int tg_gui_emoji_pair_at(const char *text, unsigned long len, unsigned long i,
     }
     p = (unsigned char)text[i];
     b = (unsigned char)text[i + 1UL];
-    if ((p != TG_GUI_EMOJI_PREFIX0 && p != TG_GUI_EMOJI_PREFIX1) ||
+    if (!TG_GUI_PAIR_PREFIX(p) ||
         b < TG_GUI_EMOJI_INDEX_MIN || b > TG_GUI_EMOJI_INDEX_MAX || b == '@') {
         return 0;
     }
-    if (index != 0) {
+    {
         unsigned long k = (unsigned long)(b - TG_GUI_EMOJI_INDEX_MIN);
 
         if (b > '@') {
             --k; /* the slot '@' would have taken */
         }
-        *index = (p == TG_GUI_EMOJI_PREFIX1 ? TG_GUI_EMOJI_PER_PREFIX : 0UL) + k;
+        k += (unsigned long)(p - TG_GUI_EMOJI_PREFIX0) *
+             TG_GUI_EMOJI_PER_PREFIX;
+        if (k >= TG_GUI_CYR_BASE + TG_GUI_CYR_MAX) {
+            return 0; /* past the last Cyrillic letter: two plain bytes */
+        }
+        if (index != 0) {
+            *index = k;
+        }
     }
+    return 1;
+}
+
+int tg_gui_cyr_pairs = 0;
+
+unsigned long tg_gui_cyr_codepoint(unsigned long index)
+{
+    if (index < TG_GUI_CYR_BASE || index >= TG_GUI_CYR_BASE + TG_GUI_CYR_MAX) {
+        return 0UL;
+    }
+    index -= TG_GUI_CYR_BASE;
+    return index < 0x60UL ? 0x400UL + index : 0x490UL + (index - 0x60UL);
+}
+
+int tg_gui_cyr_encode(unsigned long codepoint, char *out)
+{
+    unsigned long index;
+    unsigned char b;
+
+    if (out == 0) {
+        return 0;
+    }
+    if (codepoint >= 0x400UL && codepoint <= 0x45fUL) {
+        index = codepoint - 0x400UL;
+    } else if (codepoint == 0x490UL || codepoint == 0x491UL) {
+        index = 0x60UL + (codepoint - 0x490UL);
+    } else {
+        return 0;
+    }
+    index += TG_GUI_CYR_BASE;
+    b = (unsigned char)(TG_GUI_EMOJI_INDEX_MIN +
+                        index % TG_GUI_EMOJI_PER_PREFIX);
+    if (b >= '@') {
+        ++b; /* skip '@' */
+    }
+    out[0] = (char)(TG_GUI_EMOJI_PREFIX0 + index / TG_GUI_EMOJI_PER_PREFIX);
+    out[1] = (char)b;
     return 1;
 }
 
@@ -2717,8 +2761,17 @@ void tg_gui_chat_set_search_result(tg_gui_chat *row, const char *name, int k)
     c = '\0';
     for (i = 0UL; name[i] != '\0'; ++i) {
         unsigned char u = (unsigned char)name[i];
+        unsigned long pair;
 
-        if (tg_gui_emoji_pair_at(name, (unsigned long)strlen(name), i, 0)) {
+        if (tg_gui_emoji_pair_at(name, (unsigned long)strlen(name), i,
+                                 &pair)) {
+            if (tg_gui_cyr_codepoint(pair) != 0UL) {
+                c = tg_gui_session_emoji_text(pair)[0];
+                if (c != '\'' && c != '?') {
+                    break; /* the Latin spelling's first letter */
+                }
+                c = '\0';
+            }
             ++i;
             continue;
         }
@@ -3581,8 +3634,16 @@ void tg_gui_requester_name(char *out, unsigned long size, const char *name)
        of the name is left out: the system's button cannot draw it. */
     for (i = 0UL; i < len && n + 1UL < size; ++i) {
         char c = name[i];
+        unsigned long pair;
 
-        if (tg_gui_emoji_pair_at(name, len, i, 0)) {
+        if (tg_gui_emoji_pair_at(name, len, i, &pair)) {
+            if (tg_gui_cyr_codepoint(pair) != 0UL) {
+                const char *t = tg_gui_session_emoji_text(pair);
+
+                while (*t != '\0' && n + 1UL < size) {
+                    out[n++] = *t++; /* Cyrillic in Latin letters */
+                }
+            }
             ++i;
             continue;
         }
@@ -11146,6 +11207,8 @@ static const tg_gui_settings_line tg_gui_settings_table[] = {
     {MSG_SET_LOOK, MSG_SET_LOOK_STR, 0},
     {MSG_SET_SKIN, MSG_SET_SKIN_STR, TG_GUI_SET_SKIN},
     {MSG_SET_FONT, MSG_SET_FONT_STR, TG_GUI_SET_FONT},
+    {MSG_SET_CYRILLIC_FONT, MSG_SET_CYRILLIC_FONT_STR, TG_GUI_SET_CYR_FONT},
+    {MSG_SET_TYPE_CYRILLIC, MSG_SET_TYPE_CYRILLIC_STR, TG_GUI_SET_CYR_KEYS},
     {MSG_SET_CHAT_BACKGROUND, MSG_SET_CHAT_BACKGROUND_STR, TG_GUI_SET_BACKDROP},
     {MSG_SET_MENU_KEYS, MSG_SET_MENU_KEYS_STR, TG_GUI_SET_KEYS},
     {MSG_SET_WINDOW_AND_FILES, MSG_SET_WINDOW_AND_FILES_STR, 0},
@@ -11201,6 +11264,7 @@ int tg_gui_settings_kind(int id)
     case TG_GUI_SET_AREXX_NEWS:
     case TG_GUI_SET_LANGUAGE:
     case TG_GUI_SET_FONT:
+    case TG_GUI_SET_CYR_FONT:
     case TG_GUI_SET_BACKDROP:
     case TG_GUI_SET_KEYS:
         return TG_GUI_SET_KIND_ACTION;
@@ -11223,6 +11287,7 @@ int tg_gui_settings_disabled(const tg_gui_state *state, int id)
            (id == TG_GUI_SET_AREXX_NEWS && !state->arexx_port) ||
            (id == TG_GUI_SET_UPDATES && !state->update_can) ||
            (id == TG_GUI_SET_LANGUAGE && !state->update_can) ||
+           (id == TG_GUI_SET_CYR_KEYS && state->cyr_font_name[0] == '\0') ||
            (id == TG_GUI_SET_UPDATE_AUTO &&
             (!state->update_can || !state->update_check));
 }
@@ -11384,6 +11449,23 @@ void tg_gui_settings_value(const tg_gui_state *state, int id, char *out,
     case TG_GUI_SET_MARKDOWN: on = state->markdown; break;
     case TG_GUI_SET_PREVIEWS: on = state->list_previews; break;
     case TG_GUI_SET_TYPING: on = state->typing_send; break;
+    case TG_GUI_SET_CYR_KEYS: on = state->cyr_keys; break;
+    case TG_GUI_SET_CYR_FONT:
+        if (state->cyr_font_name[0] == '\0') {
+            text = TG_STR(MSG_SETV_LATIN_LETTERS);
+        } else {
+            char name[40];
+            unsigned long n;
+
+            tg_gui_copy(name, sizeof(name), state->cyr_font_name);
+            n = (unsigned long)strlen(name);
+            if (n > 5UL && strcmp(name + n - 5UL, ".font") == 0) {
+                name[n - 5UL] = '\0';
+            }
+            tg_locale_format(out, out_size, "%s", name);
+            return;
+        }
+        break;
     case TG_GUI_SET_STICKERS:
         on = state->sticker_can && state->stickers;
         break;
@@ -17036,7 +17118,21 @@ int tg_gui_self_test(void)
         ok_set = ok_set && strcmp(value, TG_STR(MSG_SETV_KEYS_STANDARD)) == 0 &&
                  tg_gui_settings_kind(TG_GUI_SET_KEYS) ==
                      TG_GUI_SET_KIND_ACTION;
-        ok_set = ok_set && lines == 37 && switches == 15 &&
+        /* 1.0: the Cyrillic font by its name, or Latin letters; its
+           keyboard switch only with a font */
+        tg_gui_copy(state.cyr_font_name, sizeof(state.cyr_font_name),
+                    "cyrillic.font");
+        tg_gui_settings_value(&state, TG_GUI_SET_CYR_FONT, value,
+                              sizeof(value));
+        ok_set = ok_set && strcmp(value, "cyrillic") == 0 &&
+                 !tg_gui_settings_disabled(&state, TG_GUI_SET_CYR_KEYS);
+        state.cyr_font_name[0] = '\0';
+        tg_gui_settings_value(&state, TG_GUI_SET_CYR_FONT, value,
+                              sizeof(value));
+        ok_set = ok_set &&
+                 strcmp(value, TG_STR(MSG_SETV_LATIN_LETTERS)) == 0 &&
+                 tg_gui_settings_disabled(&state, TG_GUI_SET_CYR_KEYS);
+        ok_set = ok_set && lines == 39 && switches == 16 &&
                  tg_gui_settings_line_id(0) == 0 &&
                  tg_gui_settings_kind(TG_GUI_SET_NOTIFY) ==
                      TG_GUI_SET_KIND_CHOICE &&
@@ -17285,7 +17381,7 @@ int tg_gui_self_test(void)
            panel it is outside. */
         memset(&rec, 0, sizeof(rec));
         rec.width = 640;
-        rec.height = 700; /* tall enough for every line */
+        rec.height = 760; /* tall enough for every line */
         rec.watch_text[0] = TG_STR(MSG_SET_TITLE);
         rec.watch_text[1] = TG_STR(MSG_SET_PHOTOS_AND_EMOJI);
         rec.watch_text[2] = TG_STR(MSG_SET_BUILT_IN_CHIME);
@@ -18320,6 +18416,75 @@ int tg_gui_self_test(void)
                 tg_gui_emoji_pair_at("a\x80", 2UL, 1UL, &back)) {
                 puts("gui self-test: emoji pair accepted out of range");
                 return 2;
+            }
+            /* 1.0: Cyrillic pairs. Every letter round-trips to its
+               codepoint, past the last one the bytes are no pair, a
+               received Cyrillic name becomes pairs only while the window
+               has its Cyrillic font, and text for the system spells it in
+               Latin letters. */
+            {
+                unsigned long cp;
+                unsigned long cps[3];
+                char got[32];
+                int c;
+
+                cps[0] = 0x400UL;
+                cps[1] = 0x45fUL;
+                cps[2] = 0x491UL;
+                for (cp = 0x400UL; cp <= 0x491UL; ++cp) {
+                    int ok = (cp <= 0x45fUL || cp >= 0x490UL);
+
+                    if (tg_gui_cyr_encode(cp, pair) != ok ||
+                        (ok && (pair[1] == '@' ||
+                                !tg_gui_emoji_pair_at(pair, 2UL, 0UL, &back) ||
+                                tg_gui_cyr_codepoint(back) != cp))) {
+                        printf("gui self-test: Cyrillic %04lx does not "
+                               "round-trip\n", cp);
+                        return 2;
+                    }
+                }
+                for (c = 0; c < 3; ++c) {
+                    (void)tg_gui_cyr_encode(cps[c], pair);
+                    if (!TG_GUI_PAIR_PREFIX(pair[0])) {
+                        puts("gui self-test: Cyrillic prefix wrong");
+                        return 2;
+                    }
+                }
+                if (tg_gui_emoji_pair_at("\x83'", 2UL, 0UL, &back) ||
+                    tg_gui_cyr_codepoint(0UL) != 0UL) {
+                    puts("gui self-test: Cyrillic pair past the last letter");
+                    return 2;
+                }
+                /* "Привет" */
+                tg_gui_driver_text_from_utf8(
+                    got, sizeof(got),
+                    "\xd0\x9f\xd1\x80\xd0\xb8\xd0\xb2\xd0\xb5\xd1\x82");
+                if (strcmp(got, "Privet") != 0) {
+                    printf("gui self-test: Cyrillic without its font: %s\n",
+                           got);
+                    return 2;
+                }
+                tg_gui_cyr_pairs = 1;
+                tg_gui_driver_text_from_utf8(
+                    got, sizeof(got),
+                    "\xd0\x9f\xd1\x80\xd0\xb8 \xc3\xa8");
+                tg_gui_cyr_pairs = 0;
+                if (strlen(got) != 8U ||
+                    !tg_gui_emoji_pair_at(got, 8UL, 0UL, &back) ||
+                    tg_gui_cyr_codepoint(back) != 0x41fUL ||
+                    !tg_gui_emoji_pair_at(got, 8UL, 4UL, &back) ||
+                    tg_gui_cyr_codepoint(back) != 0x438UL ||
+                    got[6] != ' ' || (unsigned char)got[7] != 0xe8U ||
+                    tg_gui_text_unit_len(got, 8UL, 2UL) != 2UL) {
+                    puts("gui self-test: Cyrillic with its font not pairs");
+                    return 2;
+                }
+                tg_gui_emoji_expand_pairs(text, sizeof(text), got);
+                if (strcmp(text, "Pri \xe8") != 0) {
+                    printf("gui self-test: Cyrillic for the system: %s\n",
+                           text);
+                    return 2;
+                }
             }
             /* 7 letters then a pair, no spaces, in 8 cells of 6 px: the forced
                break must land BEFORE the pair, never inside it. */

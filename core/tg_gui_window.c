@@ -1562,6 +1562,7 @@ static int tg_gui_amiga_afa_text_compat(void)
 #define TG_MENU_GO_TO_DATE 63  /* 0.9 step 12: the calendar */
 #define TG_MENU_SAVED_FROM 64  /* 0.9 step 12: Saved Messages by origin */
 #define TG_MENU_KEYS 65        /* 0.9 step 12: the settings' Menu keys line */
+#define TG_MENU_CYR_FONT 66    /* 1.0: the settings' Cyrillic font line */
 
 /* Dark-theme palette: one RGB triplet per pen role and per avatar tint. The
    backend resolves the renderer's pen indices to obtained pens here; a future
@@ -1694,6 +1695,12 @@ static int tg_gui_skin_load(tg_gui_state *state)
                                line);
             state->font_size = atoi(sp + 1);
         }
+    }
+    tg_gui_pref_line(TG_GUI_CYR_FONT_FILE, line, sizeof(line));
+    state->cyr_font_name[0] = '\0';
+    if (line[0] != '\0' && strlen(line) < sizeof(state->cyr_font_name)) {
+        tg_gui_window_copy(state->cyr_font_name,
+                           sizeof(state->cyr_font_name), line);
     }
     tg_gui_skin_builtin(0, rgb);
     k = tg_gui_skin_builtin_index(state->skin);
@@ -2062,6 +2069,84 @@ static int tg_gui_amiga_glyph_image(tg_gui_backend *backend,
     return 1;
 }
 
+/* 1.0: the second font, for Cyrillic beside Latin (0 when none is set or
+   it did not open). A Cyrillic pair of the text is drawn with it, from
+   its Amiga-1251 byte; a letter it has no byte for, or no font at all,
+   reads in Latin letters. */
+static struct TextFont *tg_gui_cyr_font;
+
+static unsigned char tg_gui_cyr_byte(unsigned long index)
+{
+    unsigned long cp = tg_gui_cyr_codepoint(index);
+    int b = cp != 0UL ? tg_charset_from_unicode_in(TG_CHARSET_AMIGA1251, cp)
+                      : -1;
+
+    return b >= 0xA0 ? (unsigned char)b : 0U;
+}
+
+/* From text[i], the Cyrillic pairs in a row the second font has, as its
+   bytes in out (cap of them at most): the bytes of text they took, 0 for
+   none. */
+static unsigned long tg_gui_cyr_run(const char *text, unsigned long length,
+                                    unsigned long i, char *out,
+                                    unsigned long cap, unsigned long *n)
+{
+    unsigned long start = i;
+    unsigned long index;
+
+    *n = 0UL;
+    while (tg_gui_cyr_font != 0 && *n < cap &&
+           tg_gui_emoji_pair_at(text, length, i, &index) &&
+           index >= TG_GUI_CYR_BASE) {
+        unsigned char b = tg_gui_cyr_byte(index);
+
+        if (b == 0U) {
+            break;
+        }
+        out[(*n)++] = (char)b;
+        i += 2UL;
+    }
+    return i - start;
+}
+
+static int tg_gui_amiga_run_width(tg_gui_amiga_ctx *ctx, const char *text,
+                                  unsigned long length);
+static void tg_gui_amiga_draw_run(tg_gui_amiga_ctx *ctx, int pen, int x,
+                                  int baseline, const char *text,
+                                  unsigned long length);
+
+/* A run of the second font's bytes: drawn at (x, baseline) when draw,
+   and its width either way. The text's soft style goes with it. */
+static int tg_gui_amiga_cyr_text(tg_gui_amiga_ctx *ctx, int draw, int pen,
+                                 int x, int baseline, const char *bytes,
+                                 unsigned long n)
+{
+    struct TextFont *old = ctx->rport->Font;
+    struct TextFont *old_buf = ctx->buf_rp.Font;
+    UBYTE style = ctx->rport->AlgoStyle;
+    int other = ctx->bitmap_text_compat && old_buf != 0 &&
+                &ctx->buf_rp != ctx->rport;
+    int w;
+
+    SetFont(ctx->rport, tg_gui_cyr_font);
+    ctx->rport->AlgoStyle = style;
+    if (other) {
+        SetFont(&ctx->buf_rp, tg_gui_cyr_font);
+        ctx->buf_rp.AlgoStyle = style;
+    }
+    w = tg_gui_amiga_run_width(ctx, bytes, n);
+    if (draw) {
+        tg_gui_amiga_draw_run(ctx, pen, x, baseline, bytes, n);
+    }
+    SetFont(ctx->rport, old);
+    ctx->rport->AlgoStyle = style;
+    if (other) {
+        SetFont(&ctx->buf_rp, old_buf);
+        ctx->buf_rp.AlgoStyle = style;
+    }
+    return w;
+}
+
 /* What one paint asked of the font, for the slow-paint line of the debug
    log: measurements and drawn texts, each with its characters. */
 static unsigned long tg_gui_paint_meas_calls;
@@ -2087,11 +2172,31 @@ static int tg_gui_amiga_text_width(tg_gui_backend *backend, const char *text,
        68k, where a loop of our own over every measured byte cost more than
        the measuring. */
     if (memchr(text, (int)TG_GUI_EMOJI_PREFIX0, (size_t)length) == 0 &&
-        memchr(text, (int)TG_GUI_EMOJI_PREFIX1, (size_t)length) == 0) {
+        memchr(text, (int)TG_GUI_EMOJI_PREFIX1, (size_t)length) == 0 &&
+        memchr(text, (int)TG_GUI_CYR_PREFIX0, (size_t)length) == 0 &&
+        memchr(text, (int)TG_GUI_CYR_PREFIX1, (size_t)length) == 0) {
         return tg_gui_amiga_run_width(ctx, text, length);
     }
     while (i < length) {
-        if (tg_gui_emoji_pair_at(text, length, i, &index)) {
+        if (tg_gui_emoji_pair_at(text, length, i, &index) &&
+            index >= TG_GUI_CYR_BASE) {
+            char bytes[64];
+            unsigned long n;
+            unsigned long took = tg_gui_cyr_run(text, length, i, bytes,
+                                                sizeof(bytes), &n);
+
+            w += tg_gui_amiga_run_width(ctx, text + run_start, i - run_start);
+            if (took > 0UL) {
+                w += tg_gui_amiga_cyr_text(ctx, 0, 0, 0, 0, bytes, n);
+                i += took;
+            } else {
+                const char *t = tg_gui_session_emoji_text(index);
+
+                w += tg_gui_amiga_run_width(ctx, t, (unsigned long)strlen(t));
+                i += 2UL;
+            }
+            run_start = i;
+        } else if (tg_gui_emoji_pair_at(text, length, i, &index)) {
             if (cell == 0) {
                 cell = tg_gui_amiga_emoji_cell(ctx);
             }
@@ -7174,7 +7279,29 @@ static void tg_gui_amiga_draw_text(tg_gui_backend *backend, int pen, int x,
     tg_gui_paint_text_chars += length;
 
     while (i < length) {
-        if (tg_gui_emoji_pair_at(text, length, i, &index)) {
+        if (tg_gui_emoji_pair_at(text, length, i, &index) &&
+            index >= TG_GUI_CYR_BASE) {
+            char bytes[64];
+            unsigned long n;
+            unsigned long took = tg_gui_cyr_run(text, length, i, bytes,
+                                                sizeof(bytes), &n);
+
+            tg_gui_amiga_draw_run(ctx, pen, x, baseline, text + run_start,
+                                  i - run_start);
+            x += tg_gui_amiga_run_width(ctx, text + run_start, i - run_start);
+            if (took > 0UL) {
+                x += tg_gui_amiga_cyr_text(ctx, 1, pen, x, baseline, bytes, n);
+                i += took;
+            } else {
+                const char *t = tg_gui_session_emoji_text(index);
+                unsigned long tl = (unsigned long)strlen(t);
+
+                tg_gui_amiga_draw_run(ctx, pen, x, baseline, t, tl);
+                x += tg_gui_amiga_run_width(ctx, t, tl);
+                i += 2UL;
+            }
+            run_start = i;
+        } else if (tg_gui_emoji_pair_at(text, length, i, &index)) {
             int ascent;
 
             if (cell == 0) {
@@ -11848,6 +11975,110 @@ static int tg_gui_window_pick_font(tg_gui_state *state, struct Window *win)
         if (f != 0) {
             fprintf(f, "%s %u\n", (const char *)req->fo_Attr.ta_Name,
                     (unsigned int)req->fo_Attr.ta_YSize);
+            changed = fclose(f) == 0;
+        }
+    }
+    if (req != 0) {
+        FreeAslRequest(req);
+    }
+#if defined(__amigaos4__)
+    DropInterface((struct Interface *)IAsl);
+    IAsl = 0;
+#endif
+    CloseLibrary(AslBase);
+    AslBase = 0;
+    return changed;
+}
+
+/* A font from the disk by name and size, through a diskfont base of its
+   own for this call (the pop-up keeps its own): 0 when it did not open. */
+static struct TextFont *tg_gui_window_open_font(const char *name, int size)
+{
+    struct TextAttr ta;
+    struct TextFont *font;
+    struct Library *old_base = DiskfontBase;
+#if defined(__amigaos4__)
+    struct DiskfontIFace *old_iface = IDiskfont;
+#endif
+
+    memset(&ta, 0, sizeof(ta));
+    ta.ta_Name = (STRPTR)name;
+    ta.ta_YSize = (UWORD)size;
+    DiskfontBase = OpenLibrary((CONST_STRPTR)"diskfont.library", 36);
+#if defined(__amigaos4__)
+    IDiskfont = DiskfontBase != 0
+                    ? (struct DiskfontIFace *)GetInterface(
+                          DiskfontBase, (CONST_STRPTR)"main", 1, 0)
+                    : 0;
+    font = IDiskfont != 0 ? OpenDiskFont(&ta) : 0;
+    if (IDiskfont != 0) {
+        DropInterface((struct Interface *)IDiskfont);
+    }
+    IDiskfont = old_iface;
+#else
+    font = DiskfontBase != 0 ? OpenDiskFont(&ta) : 0;
+#endif
+    if (DiskfontBase != 0) {
+        CloseLibrary(DiskfontBase);
+    }
+    DiskfontBase = old_base;
+    return font;
+}
+
+/* 1.0, the settings' Cyrillic font line: a second font, in Amiga-1251,
+   for the Cyrillic letters beside the Latin ones, or none again (they
+   read in Latin letters). Only its name is kept: it opens at the size of
+   the window's font. 1 = changed (the window opens again with it). */
+static int tg_gui_window_pick_cyr_font(tg_gui_state *state,
+                                       struct Window *win)
+{
+    struct FontRequester *req;
+    struct EasyStruct es;
+    FILE *f;
+    int changed = 0;
+
+    if (state->cyr_font_name[0] != '\0') {
+        es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+        es.es_Flags = 0UL;
+        es.es_Title = (APTR)TG_STR(MSG_SET_CYRILLIC_FONT);
+        es.es_TextFormat = (APTR)TG_STR(MSG_W_A_FONT_FOR_CYRILLIC);
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_CHOOSE_NONE_CANCEL);
+        switch (tg_gui_amiga_easyreq_args(win, &es)) {
+        case 1L:
+            break;
+        case 2L:
+            remove(TG_GUI_CYR_FONT_FILE);
+            state->cyr_font_name[0] = '\0';
+            return 1;
+        default:
+            return 0;
+        }
+    }
+    AslBase = OpenLibrary((CONST_STRPTR)"asl.library", 38L);
+    if (AslBase == 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_ASL_LIBRARY_V38_NOT_FOUND));
+        return 0;
+    }
+#if defined(__amigaos4__)
+    IAsl = (struct AslIFace *)GetInterface(AslBase, "main", 1L, 0);
+    if (IAsl == 0) {
+        CloseLibrary(AslBase);
+        AslBase = 0;
+        return 0;
+    }
+#endif
+    req = (struct FontRequester *)AllocAslRequestTags(
+        ASL_FontRequest, ASLFO_Window, TG_GUI_TAG(win), ASLFO_TitleText,
+        TG_GUI_TAG(TG_STR(MSG_W_A_FONT_FOR_CYRILLIC)), ASLFO_MinHeight, 6UL,
+        ASLFO_MaxHeight, 48UL, TAG_DONE);
+    if (req != 0 && AslRequestTags(req, TAG_DONE) &&
+        req->fo_Attr.ta_Name != 0 &&
+        strlen((const char *)req->fo_Attr.ta_Name) < 39U) {
+        (void)mkdir("data", 0777);
+        f = fopen(TG_GUI_CYR_FONT_FILE, "w");
+        if (f != 0) {
+            fprintf(f, "%s\n", (const char *)req->fo_Attr.ta_Name);
             changed = fclose(f) == 0;
         }
     }
@@ -26741,6 +26972,15 @@ static APTR tg_gui_window_settings_action(tg_gui_state *state, int id,
     case TG_GUI_SET_FONT: return (APTR)TG_MENU_FONT;
     case TG_GUI_SET_BACKDROP: return (APTR)TG_MENU_BACKDROP;
     case TG_GUI_SET_KEYS: return (APTR)TG_MENU_KEYS;
+    case TG_GUI_SET_CYR_FONT: return (APTR)TG_MENU_CYR_FONT;
+    case TG_GUI_SET_CYR_KEYS:
+        /* Read as each key comes: the letters 0xC0-0xFF of the keymap
+           become Cyrillic pairs, Amiga-1251's letters there. */
+        state->cyr_keys = !state->cyr_keys;
+        (void)mkdir("data", 0777);
+        (void)tg_gui_emoji_preferences_save(TG_GUI_CYR_KEYS_FILE,
+                                            state->cyr_keys);
+        return 0;
     case TG_GUI_SET_CHARSET:
         /* automatic, then every set, round; read once, at the next start */
         at = state->charset_choice < 0 ? -1 : state->charset_choice;
@@ -27163,35 +27403,8 @@ static int tg_gui_run_window_once(tg_gui_state *state)
     }
     (void)tg_gui_skin_load(state); /* 0.9 step 11: skin and font */
     if (state->font_name[0] != '\0' && state->font_size > 0) {
-        struct TextAttr ta;
-
-        struct Library *old_base = DiskfontBase;
-#if defined(__amigaos4__)
-        struct DiskfontIFace *old_iface = IDiskfont;
-#endif
-
-        memset(&ta, 0, sizeof(ta));
-        ta.ta_Name = (STRPTR)state->font_name;
-        ta.ta_YSize = (UWORD)state->font_size;
-        /* a base of our own for this call: the pop-up keeps its own */
-        DiskfontBase = OpenLibrary((CONST_STRPTR)"diskfont.library", 36);
-#if defined(__amigaos4__)
-        IDiskfont = DiskfontBase != 0
-                        ? (struct DiskfontIFace *)GetInterface(
-                              DiskfontBase, (CONST_STRPTR)"main", 1, 0)
-                        : 0;
-        user_font = IDiskfont != 0 ? OpenDiskFont(&ta) : 0;
-        if (IDiskfont != 0) {
-            DropInterface((struct Interface *)IDiskfont);
-        }
-        IDiskfont = old_iface;
-#else
-        user_font = DiskfontBase != 0 ? OpenDiskFont(&ta) : 0;
-#endif
-        if (DiskfontBase != 0) {
-            CloseLibrary(DiskfontBase);
-        }
-        DiskfontBase = old_base;
+        user_font = tg_gui_window_open_font(state->font_name,
+                                            state->font_size);
         if (user_font != 0) {
             SetFont(ctx.rport, user_font);
         } else {
@@ -27199,6 +27412,21 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                TG_STR(MSG_ST_FONT_NOT_OPENED));
         }
     }
+    /* 1.0: the second font, for Cyrillic, at the size of the first */
+    if (tg_gui_cyr_font != 0) {
+        CloseFont(tg_gui_cyr_font);
+        tg_gui_cyr_font = 0;
+    }
+    if (state->cyr_font_name[0] != '\0') {
+        tg_gui_cyr_font = tg_gui_window_open_font(
+            state->cyr_font_name,
+            ctx.rport->Font != 0 ? (int)ctx.rport->Font->tf_YSize : 8);
+        if (tg_gui_cyr_font == 0) {
+            tg_gui_window_copy(state->status, sizeof(state->status),
+                               TG_STR(MSG_ST_FONT_NOT_OPENED));
+        }
+    }
+    tg_gui_cyr_pairs = tg_gui_cyr_font != 0;
     font = ctx.rport->Font;
     ctx.line_h = tg_gui_font_line_height(state,
                                          font != 0 ? (int)font->tf_YSize : 8);
@@ -28543,6 +28771,36 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                     if (c > n) {
                         c = n;
                     }
+                    {
+                        /* 1.0: with Cyrillic typing on, a letter of the
+                           keymap's 0xC0-0xFF is Amiga-1251's: a pair, or
+                           the byte of the text's own set when it has it */
+                        char pair[2];
+                        unsigned long cp =
+                            state->cyr_keys && msg_code >= 0xC0
+                                ? tg_charset_to_unicode_in(
+                                      TG_CHARSET_AMIGA1251,
+                                      (unsigned char)msg_code)
+                                : 0UL;
+                        int own = cp != 0UL ? tg_charset_from_unicode(cp) : -1;
+
+                        if (own >= 0xA0) {
+                            msg_code = (UWORD)own;
+                        } else if (cp != 0UL && tg_gui_cyr_encode(cp, pair)) {
+                            if (n + 2UL < (unsigned long)sizeof(state->input)) {
+                                memmove(&state->input[c + 2UL],
+                                        &state->input[c], n - c + 1UL);
+                                state->input[c] = pair[0];
+                                state->input[c + 1UL] = pair[1];
+                                state->input_caret = (int)(c + 2UL);
+                                tg_gui_window_mention_refresh(state);
+                                tg_gui_window_paint_composer_edit(
+                                    state, &backend, old_input_h,
+                                    old_mention_active);
+                            }
+                            n = (unsigned long)sizeof(state->input);
+                        }
+                    }
                     if (n + 1UL < (unsigned long)sizeof(state->input)) {
                         /* insert at the caret, shifting the tail (incl. NUL) */
                         memmove(&state->input[c + 1UL], &state->input[c],
@@ -29723,6 +29981,13 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         } else if (ud == (APTR)TG_MENU_FONT) {
                             if (tg_gui_window_pick_font(state, ctx.window)) {
                                 done = 3; /* opens again in that font */
+                            } else {
+                                tg_gui_window_paint(state, &backend);
+                            }
+                        } else if (ud == (APTR)TG_MENU_CYR_FONT) {
+                            if (tg_gui_window_pick_cyr_font(state,
+                                                            ctx.window)) {
+                                done = 3; /* opens again with it */
                             } else {
                                 tg_gui_window_paint(state, &backend);
                             }
@@ -32695,6 +32960,10 @@ static int tg_gui_run_window_once(tg_gui_state *state)
         CloseFont(user_font);
         user_font = 0;
     }
+    if (tg_gui_cyr_font != 0) {
+        CloseFont(tg_gui_cyr_font);
+        tg_gui_cyr_font = 0;
+    }
     if (own_scr != 0) {
         /* Private screen, our window was the only one -> CloseScreen succeeds
            deterministically; the bounded retry is purely defensive (leak
@@ -33108,6 +33377,13 @@ int tg_gui_run_window(tg_gui_state *state)
 #endif
         tg_gui_emoji_preferences_load(TG_GUI_TYPING_FILE, &state->typing_send,
                                       &typing_explicit);
+    }
+    {
+        int cyr_explicit = 0;
+
+        state->cyr_keys = 0;
+        tg_gui_emoji_preferences_load(TG_GUI_CYR_KEYS_FILE, &state->cyr_keys,
+                                      &cyr_explicit);
     }
     {
         int previews_explicit = 0;

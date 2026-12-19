@@ -299,6 +299,24 @@ int tg_charset_from_unicode(unsigned long cp)
     return -1;
 }
 
+int tg_charset_from_unicode_in(int id, unsigned long cp)
+{
+    int i;
+
+    if (cp < 0xA0UL) {
+        return (int)cp;
+    }
+    if (id < 0 || id >= TG_CHARSET_COUNT || cp > 0xFFFFUL) {
+        return -1;
+    }
+    for (i = 0; i < 96; ++i) {
+        if (tg_charset_tables[id][i] == (unsigned short)cp) {
+            return 0xA0 + i;
+        }
+    }
+    return -1;
+}
+
 int tg_charset_plain_latin1(unsigned long cp)
 {
     /* 0xC0-0xFF without their accents; 0 for the two signs among them */

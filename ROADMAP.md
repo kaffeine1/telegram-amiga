@@ -478,7 +478,9 @@ constructor checked on the layer it is sent on. In the order of work:
    sent from the client goes as a video; tried on MorphOS.
 10. AmiUpdate on AmigaOS 4 (see "Planned: AmiUpdate on AmigaOS 4");
     from 1.0 the version cookie reads 1.0 as well.
-11. A second font for Cyrillic beside a Latin one.
+11. A second font for Cyrillic beside a Latin one. Done in code
+    2026-12-19: Settings > Cyrillic font and Type in Cyrillic; tried on
+    MorphOS.
 12. The text client: a line longer than one message.
 13. The window moved to any public screen, beside the Workbench and
     its own screen.

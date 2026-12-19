@@ -6814,3 +6814,15 @@ MSG_ST_ARCHIVE_EXTENDED_1
 MSG_ST_ARCHIVE_EXTENDED
 %d arkistoitua keskustelua lisää alla
 ; %d more archived chats below
+MSG_SET_CYRILLIC_FONT
+Kyrillinen fontti
+; Cyrillic font
+MSG_SET_TYPE_CYRILLIC
+Kirjoita kyrillisin
+; Type in Cyrillic
+MSG_W_A_FONT_FOR_CYRILLIC
+Fontti kyrillisille kirjaimille (Amiga-1251)
+; A font for Cyrillic (Amiga-1251)
+MSG_SETV_LATIN_LETTERS
+Latinalaisin kirjaimin
+; In Latin letters
