@@ -1183,12 +1183,19 @@ static int tg_gui_driver_chat_last(const tg_gui_chat_driver *gui,
     int known;
 
     if (gui->last_row == 0 || chat->draft || chat->index == 0UL ||
-        chat->index == TG_GUI_ARCHIVE_MORE_INDEX) {
+        chat->index == TG_GUI_ARCHIVE_MORE_INDEX ||
+        TG_GUI_IS_COMMUNITY_PEER_ROW(chat->index) ||
+        (TG_GUI_IS_COMMUNITY_ROW(chat->index) && chat->lead_hi == 0UL &&
+         chat->lead_lo == 0UL)) {
         return 0;
     }
     memset(&last, 0, sizeof(last));
     known = chat->index == TG_GUI_SAVED_PEER_INDEX
                 ? gui->last_row(1, 0UL, 0UL, &last)
+            : TG_GUI_IS_COMMUNITY_ROW(chat->index)
+                /* a community: the last message of its newest chat */
+                ? gui->last_row(chat->lead_is_user, chat->lead_hi,
+                                chat->lead_lo, &last)
                 : gui->last_row(chat->is_group ? 0 : 1, chat->peer_id_hi,
                                 chat->peer_id_lo, &last);
     if (!known || last.text == 0 || last.text[0] == '\0') {
@@ -1220,7 +1227,8 @@ int tg_gui_driver_refresh_previews(tg_gui_chat_driver *gui)
         char was_time[TG_GUI_TIME_MAX];
 
         if (chat->draft || chat->index == 0UL ||
-            chat->index == TG_GUI_ARCHIVE_MORE_INDEX) {
+            chat->index == TG_GUI_ARCHIVE_MORE_INDEX ||
+            TG_GUI_IS_COMMUNITY_PEER_ROW(chat->index)) {
             continue;
         }
         memcpy(was, chat->preview, sizeof(was));
@@ -1275,7 +1283,7 @@ static void tg_gui_driver_on_chat_list_changed(void *ctx,
         }
         tg_gui_driver_copy_latin1(chat->name, sizeof(chat->name), display);
         if (chat->name[0] == '\0' && rows[i].is_user &&
-            rows[i].index != TG_GUI_ARCHIVE_MORE_INDEX) {
+            !TG_GUI_IS_NOT_A_CHAT_ROW(rows[i].index)) {
             /* a person with no name and no username: an account deleted */
             tg_gui_driver_copy(chat->name, sizeof(chat->name),
                                TG_STR(MSG_G_DELETED_ACCOUNT));
@@ -1297,6 +1305,9 @@ static void tg_gui_driver_on_chat_list_changed(void *ctx,
         chat->avatar_hi = 0UL;
         chat->avatar_lo = 0UL;
         chat->is_group = !rows[i].is_user;
+        chat->lead_is_user = rows[i].lead_is_user;
+        chat->lead_hi = rows[i].lead_hi;
+        chat->lead_lo = rows[i].lead_lo;
         chat->flash = 0;
         chat->pinned = rows[i].pinned ? 1 : 0;
         chat->unread_mark = rows[i].unread_mark ? 1 : 0;
@@ -1317,6 +1328,11 @@ static void tg_gui_driver_on_chat_list_changed(void *ctx,
         }
         /* ...and the chat's newest message otherwise, when it is known. */
         (void)tg_gui_driver_chat_last(gui, state, chat);
+        if (TG_GUI_IS_COMMUNITY_PEER_ROW(rows[i].index)) {
+            /* a community's chat the list does not hold */
+            tg_gui_driver_copy(chat->preview, sizeof(chat->preview),
+                               TG_STR(MSG_G_NOT_A_MEMBER));
+        }
         if (rows[i].is_current) {
             state->selected_chat = state->chat_count;
         }

@@ -443,7 +443,10 @@ constructor checked on the layer it is sent on. In the order of work:
    2026-12-18; Telegram's test numbers refuse every code since early
    2026, so the live sign-up waits for a number with no account.
 5. Communities: the groups gathered under one, read and opened from
-   the list, and managed by their admins like the rest of a group.
+   the list, and managed by their admins like the rest of a group. Reading
+   and opening done in code 2026-12-19 (one row for a community kept
+   gathered, its own list, joining or reading a chat of it, gather and
+   apart), tried live on a test community; the admins' side is next.
 6. A group's appearance, what a group or channel's admins may set
    beside its name and picture: first checked against the schema and
    the desktop client, then built.

@@ -9,6 +9,22 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 ## [Unreleased]
 
 ### Added
+- Communities, Telegram's groups, channels and bots gathered under one
+  name (layer 236), in the window. Which communities the account is in
+  and their chats are read from Telegram a little after the start and
+  on Reload chat list, and kept for the next start. A community the
+  account keeps gathered stands in the chat list as one row, where its
+  newest chat would be, with that chat's last message and the unread
+  messages of all its chats; its chats leave the list. A click lists
+  them under a band with the community's name, the way back (as ESC);
+  the chats of it the list does not hold follow, marked as not joined
+  yet, and a click on one offers to join it, or to read it where
+  Telegram lets members read it without joining. A community's row
+  offers Show its chats apart, and a chat of a community shown apart
+  offers Gather in <community>; both change it on Telegram, so the
+  other devices follow. Tried live on a community made for the test
+  around a test group: the row, its list, apart and gather. The text
+  client lists the chats one by one, as before.
 - An account made from the client. When the code was right and no
   account stands behind the number, Telegram sends its terms of
   service with the answer: the window shows them in a requester

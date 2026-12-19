@@ -6574,3 +6574,33 @@ Tiliä ei luotu.\n
 MSG_T_CREATING_ACCOUNT
 Luodaan tiliä...\n
 ; Creating the account...\n
+MSG_G_NOT_A_MEMBER
+Et ole vielä jäsen
+; Not a member yet
+MSG_G_SHOW_CHATS_APART
+Näytä keskustelut erikseen
+; Show its chats apart
+MSG_G_GATHER_IN_S
+Kokoa yhteisöön %s
+; Gather in %s
+MSG_G_JOIN
+Liity
+; Join
+MSG_ST_COMMUNITY_ESC_GOES_BACK
+Yhteisö - ESC palaa takaisin
+; Community - ESC goes back
+MSG_ST_COMMUNITY_CHAT_CLOSED
+Vain jäsenet voivat lukea sen
+; Only its members can read this chat
+MSG_RQ_COMMUNITY
+Yhteisö
+; Community
+MSG_RQ_NOT_IN_CHAT_S
+Et ole vielä keskustelussa %s.
+; You are not in %s yet.
+MSG_RQ_JOIN_READ_CANCEL
+Liity|Lue|Peruuta
+; Join|Read|Cancel
+MSG_RQ_JOIN_CANCEL
+Liity|Peruuta
+; Join|Cancel

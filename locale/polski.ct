@@ -6571,3 +6571,33 @@ Nie utworzono konta.\n
 MSG_T_CREATING_ACCOUNT
 Tworzę konto...\n
 ; Creating the account...\n
+MSG_G_NOT_A_MEMBER
+Jeszcze nie jesteś członkiem
+; Not a member yet
+MSG_G_SHOW_CHATS_APART
+Pokaż czaty osobno
+; Show its chats apart
+MSG_G_GATHER_IN_S
+Zbierz w %s
+; Gather in %s
+MSG_G_JOIN
+Dołącz
+; Join
+MSG_ST_COMMUNITY_ESC_GOES_BACK
+Społeczność - ESC wraca
+; Community - ESC goes back
+MSG_ST_COMMUNITY_CHAT_CLOSED
+Tylko członkowie mogą go czytać
+; Only its members can read this chat
+MSG_RQ_COMMUNITY
+Społeczność
+; Community
+MSG_RQ_NOT_IN_CHAT_S
+Nie jesteś jeszcze w %s.
+; You are not in %s yet.
+MSG_RQ_JOIN_READ_CANCEL
+Dołącz|Czytaj|Anuluj
+; Join|Read|Cancel
+MSG_RQ_JOIN_CANCEL
+Dołącz|Anuluj
+; Join|Cancel

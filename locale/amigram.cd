@@ -4566,3 +4566,23 @@ MSG_T_NO_ACCOUNT_CREATED (4183//)
 No account created.\n
 MSG_T_CREATING_ACCOUNT (4184//)
 Creating the account...\n
+MSG_G_NOT_A_MEMBER (4185//)
+Not a member yet
+MSG_G_SHOW_CHATS_APART (4186//)
+Show its chats apart
+MSG_G_GATHER_IN_S (4187//)
+Gather in %s
+MSG_G_JOIN (4188//)
+Join
+MSG_ST_COMMUNITY_ESC_GOES_BACK (4189//)
+Community - ESC goes back
+MSG_ST_COMMUNITY_CHAT_CLOSED (4190//)
+Only its members can read this chat
+MSG_RQ_COMMUNITY (4191//)
+Community
+MSG_RQ_NOT_IN_CHAT_S (4192//)
+You are not in %s yet.
+MSG_RQ_JOIN_READ_CANCEL (4193//)
+Join|Read|Cancel
+MSG_RQ_JOIN_CANCEL (4194//)
+Join|Cancel

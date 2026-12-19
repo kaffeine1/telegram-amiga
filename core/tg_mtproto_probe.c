@@ -26182,6 +26182,9 @@ int tg_mtproto_req_dh_probe(const char *host, const char *port,
 
 #if !defined(TG_NO_SELFTEST)
 static int tg_gui_hidden_projection_self_test(void);
+#if !defined(TG_NO_GUI)
+static int tg_gui_community_self_test(void);
+#endif
 static int tg_gui_folder_self_test(void);
 static int tg_gui_pins_self_test(void);
 static int tg_gui_pins_join_self_test(void);
@@ -28883,6 +28886,11 @@ int tg_mtproto_probe_self_test(void)
         tg_gui_folder_self_test() != 0) {
         return 2;
     }
+#if !defined(TG_NO_GUI)
+    if (tg_gui_community_self_test() != 0) {
+        return 2;
+    }
+#endif
     if (tg_gui_pins_self_test() != 0 || tg_gui_pins_join_self_test() != 0 ||
         tg_gui_pins_order_self_test() != 0 ||
         tg_gui_pins_file_self_test() != 0 ||
@@ -29854,6 +29862,316 @@ static int tg_gui_archived_set(int is_user, unsigned long id_hi,
     return 1;
 }
 
+/* --- communities (1.0 step 5) ---------------------------------------------
+   A community gathers groups, channels and bots under one name. Telegram
+   sends no entry of its own for it in the dialog list: the communities
+   come from communities.getJoinedCommunities, their chats from
+   channels.getFullChannel on each, read a little after the session opens
+   and on Reload chat list, and kept in TG_GUI_COMMUNITIES_FILE for the
+   next start. One the account shows "collapsed" stands in the main list
+   as one row, where its newest chat would be, with their unread messages
+   summed; its chats leave the main list. A click lists them (the
+   community view), with the visible chats the list does not hold after
+   them, to join or to read. The window only. */
+#if !defined(TG_NO_GUI)
+#define TG_GUI_COMMUNITIES_FILE "data/telegram-communities.txt"
+#if defined(__m68k__)
+#define TG_GUI_COMMUNITY_MAX 4
+#else
+#define TG_GUI_COMMUNITY_MAX 8
+#endif
+static tg_mtproto_community tg_gui_communities[TG_GUI_COMMUNITY_MAX];
+static int tg_gui_community_count = 0;
+static int tg_gui_communities_loaded = 0;
+static int tg_gui_community_view = 0; /* slot + 1: its chats on show */
+/* the file read and written (the self-test points it at its own) */
+static const char *tg_gui_communities_path = TG_GUI_COMMUNITIES_FILE;
+/* the communities read again a little after the session opens: the time,
+   0 when nothing is left to read, and the tries so far */
+static unsigned long tg_gui_community_check_at = 0UL;
+static int tg_gui_community_check_tries = 0;
+#if defined(__m68k__)
+#define TG_GUI_COMMUNITY_CHECK_SECONDS 30UL
+#else
+#define TG_GUI_COMMUNITY_CHECK_SECONDS 12UL
+#endif
+
+/* "c <id> <hash> <flags> <mute_until> <title>" for a community, then
+   "p <constructor> <id> <hash> <flags> <title>" for each chat of it; ids
+   and hashes as two hex words; titles UTF-8 to the end of the line. */
+static void tg_gui_community_rest(const char *line, char *out,
+                                  unsigned long size, int fields)
+{
+    const char *p = line;
+    unsigned long n = 0UL;
+
+    while (fields > 0 && *p != '\0') {
+        while (*p == ' ') {
+            ++p;
+        }
+        while (*p != ' ' && *p != '\0') {
+            ++p;
+        }
+        --fields;
+    }
+    if (*p == ' ') {
+        ++p;
+    }
+    while (*p != '\0' && *p != '\n' && *p != '\r' && n + 1UL < size) {
+        out[n++] = *p++;
+    }
+    out[n] = '\0';
+}
+
+static void tg_gui_communities_load(void)
+{
+    static char line[256];
+    FILE *f;
+    tg_mtproto_community *c = 0;
+
+    if (tg_gui_communities_loaded) {
+        return;
+    }
+    tg_gui_communities_loaded = 1;
+    tg_gui_community_count = 0;
+    f = fopen(tg_gui_communities_path, "r");
+    if (f == 0) {
+        return;
+    }
+    while (fgets(line, (int)sizeof(line), f) != 0) {
+        unsigned long a, b, d, e, flags, mute, ctor;
+
+        if (line[0] == 'c' && line[1] == ' ' &&
+            tg_gui_community_count < TG_GUI_COMMUNITY_MAX &&
+            sscanf(line + 2, "%lx %lx %lx %lx %lx %lu", &a, &b, &d, &e,
+                   &flags, &mute) == 6) {
+            c = &tg_gui_communities[tg_gui_community_count++];
+            memset(c, 0, sizeof(*c));
+            c->id_hi = a;
+            c->id_lo = b;
+            c->access_hash_hi = d;
+            c->access_hash_lo = e;
+            c->has_access_hash = 1;
+            c->creator = (flags & 1UL) != 0UL;
+            c->collapsed = (flags & 2UL) != 0UL;
+            c->can_manage = (flags & 4UL) != 0UL;
+            c->full_known = (flags & 8UL) != 0UL;
+            c->mute_until = mute;
+            tg_gui_community_rest(line, c->title, sizeof(c->title), 7);
+        } else if (line[0] == 'p' && line[1] == ' ' && c != 0 &&
+                   c->peer_count < TG_MTPROTO_COMMUNITY_PEERS_MAX &&
+                   sscanf(line + 2, "%lx %lx %lx %lx %lx %lx", &ctor, &a,
+                          &b, &d, &e, &flags) == 6) {
+            tg_mtproto_community_peer *q = &c->peers[c->peer_count++];
+
+            memset(q, 0, sizeof(*q));
+            q->peer_constructor = ctor;
+            q->id_hi = a;
+            q->id_lo = b;
+            q->access_hash_hi = d;
+            q->access_hash_lo = e;
+            q->visible = (flags & 1UL) != 0UL;
+            q->can_view = (flags & 2UL) != 0UL;
+            q->joined = (flags & 4UL) != 0UL;
+            q->has_access_hash = (flags & 8UL) != 0UL;
+            q->is_bot = (flags & 16UL) != 0UL;
+            tg_gui_community_rest(line, q->title, sizeof(q->title), 7);
+        }
+    }
+    fclose(f);
+}
+
+static void tg_gui_communities_save(void)
+{
+    FILE *f;
+    int k;
+    int i;
+
+    if (tg_gui_community_count == 0) {
+        remove(tg_gui_communities_path);
+        return;
+    }
+    if (strcmp(tg_gui_communities_path, TG_GUI_COMMUNITIES_FILE) == 0) {
+        (void)mkdir("data", 0777);
+    }
+    f = tg_file_fopen_replace(tg_gui_communities_path, "w");
+    if (f == 0) {
+        return;
+    }
+    for (k = 0; k < tg_gui_community_count; ++k) {
+        const tg_mtproto_community *c = &tg_gui_communities[k];
+
+        fprintf(f, "c %08lx %08lx %08lx %08lx %lx %lu %s\n", c->id_hi,
+                c->id_lo, c->access_hash_hi, c->access_hash_lo,
+                (c->creator ? 1UL : 0UL) | (c->collapsed ? 2UL : 0UL) |
+                    (c->can_manage ? 4UL : 0UL) |
+                    (c->full_known ? 8UL : 0UL),
+                c->mute_until, c->title);
+        for (i = 0; i < c->peer_count; ++i) {
+            const tg_mtproto_community_peer *q = &c->peers[i];
+
+            fprintf(f, "p %08lx %08lx %08lx %08lx %08lx %lx %s\n",
+                    q->peer_constructor, q->id_hi, q->id_lo,
+                    q->access_hash_hi, q->access_hash_lo,
+                    (q->visible ? 1UL : 0UL) | (q->can_view ? 2UL : 0UL) |
+                        (q->joined ? 4UL : 0UL) |
+                        (q->has_access_hash ? 8UL : 0UL) |
+                        (q->is_bot ? 16UL : 0UL),
+                    q->title);
+        }
+    }
+    fclose(f);
+}
+
+static void tg_gui_community_copy(char *out, unsigned long size,
+                                  const char *in)
+{
+    unsigned long n = 0UL;
+
+    while (in[n] != '\0' && n + 1UL < size) {
+        out[n] = in[n];
+        ++n;
+    }
+    out[n] = '\0';
+}
+
+/* The community a chat of the list belongs to, as one of its chats this
+   account is in: its slot, -1 for none. */
+static int tg_gui_community_of(int is_user, unsigned long id_hi,
+                               unsigned long id_lo)
+{
+    int k;
+    int i;
+
+    if (id_hi == 0UL && id_lo == 0UL) {
+        return -1;
+    }
+    tg_gui_communities_load();
+    for (k = 0; k < tg_gui_community_count; ++k) {
+        const tg_mtproto_community *c = &tg_gui_communities[k];
+
+        for (i = 0; i < c->peer_count; ++i) {
+            const tg_mtproto_community_peer *q = &c->peers[i];
+
+            if (q->id_hi == id_hi && q->id_lo == id_lo &&
+                (q->peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR) ==
+                    (is_user != 0)) {
+                return k;
+            }
+        }
+    }
+    return -1;
+}
+
+/* The list as the main list or a community's list shows it. In the main
+   list a collapsed community takes the place of its first chat, and its
+   other chats go. In a community's list only its chats stay (archived ones
+   included: the projection kept them), then the ones the list does not
+   hold, visible to the members or to this admin. */
+static void tg_gui_community_apply(tg_chat_list_row *rows, int *count,
+                                   int max)
+{
+    int placed[TG_GUI_COMMUNITY_MAX];
+    int out = 0;
+    int i;
+    int k;
+
+    tg_gui_communities_load();
+    if (rows == 0 || count == 0 || tg_gui_community_count == 0) {
+        return;
+    }
+    if (tg_gui_community_view > tg_gui_community_count) {
+        tg_gui_community_view = 0;
+    }
+    if (tg_gui_community_view > 0) {
+        const tg_mtproto_community *c =
+            &tg_gui_communities[tg_gui_community_view - 1];
+        int seen[TG_MTPROTO_COMMUNITY_PEERS_MAX];
+
+        memset(seen, 0, sizeof(seen));
+        for (i = 0; i < *count; ++i) {
+            if (tg_gui_community_of(rows[i].is_user, rows[i].peer_id_hi,
+                                    rows[i].peer_id_lo) !=
+                tg_gui_community_view - 1) {
+                continue;
+            }
+            for (k = 0; k < c->peer_count; ++k) {
+                if (c->peers[k].id_hi == rows[i].peer_id_hi &&
+                    c->peers[k].id_lo == rows[i].peer_id_lo) {
+                    seen[k] = 1;
+                }
+            }
+            if (out != i) {
+                rows[out] = rows[i];
+            }
+            ++out;
+        }
+        for (k = 0; k < c->peer_count && out < max; ++k) {
+            const tg_mtproto_community_peer *q = &c->peers[k];
+            tg_chat_list_row *r;
+
+            if (seen[k] || (!q->visible && !c->can_manage && !q->joined)) {
+                continue;
+            }
+            r = &rows[out++];
+            memset(r, 0, sizeof(*r));
+            r->index = TG_GUI_COMMUNITY_PEER_ROW + (unsigned long)k;
+            tg_gui_community_copy(r->name, sizeof(r->name), q->title);
+            r->is_user = q->peer_constructor ==
+                         TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+            r->is_bot = q->is_bot;
+            r->peer_id_hi = q->id_hi;
+            r->peer_id_lo = q->id_lo;
+        }
+        *count = out;
+        return;
+    }
+    for (k = 0; k < TG_GUI_COMMUNITY_MAX; ++k) {
+        placed[k] = -1;
+    }
+    for (i = 0; i < *count; ++i) {
+        tg_chat_list_row row = rows[i];
+
+        k = row.index == TG_GUI_SAVED_PEER_INDEX
+                ? -1
+                : tg_gui_community_of(row.is_user, row.peer_id_hi,
+                                      row.peer_id_lo);
+        if (k < 0 || !tg_gui_communities[k].collapsed) {
+            rows[out++] = row;
+            continue;
+        }
+        if (placed[k] < 0) {
+            tg_chat_list_row *r = &rows[out];
+
+            placed[k] = out++;
+            memset(r, 0, sizeof(*r));
+            r->index = TG_GUI_COMMUNITY_ROW + (unsigned long)k;
+            tg_gui_community_copy(r->name, sizeof(r->name),
+                                  tg_gui_communities[k].title);
+            r->peer_id_hi = tg_gui_communities[k].id_hi;
+            r->peer_id_lo = tg_gui_communities[k].id_lo;
+            r->lead_is_user = row.is_user;
+            r->lead_hi = row.peer_id_hi;
+            r->lead_lo = row.peer_id_lo;
+            r->muted = row.muted;
+            r->unread = row.unread;
+            r->unread_mark = row.unread_mark;
+            r->is_current = row.is_current;
+        } else {
+            tg_chat_list_row *r = &rows[placed[k]];
+
+            r->unread += row.unread;
+            r->muted = r->muted && row.muted;
+            r->unread_mark = r->unread_mark || row.unread_mark;
+        }
+    }
+    *count = out;
+}
+#else
+#define tg_gui_community_view 0
+#define tg_gui_community_apply(rows, count, max) ((void)0)
+#endif
+
 static const tg_mtproto_folder *tg_gui_folder_current(void);
 
 static int tg_gui_chat_list_project(const char *cache_path,
@@ -29881,7 +30199,7 @@ static int tg_gui_chat_list_project(const char *cache_path,
         /* The main list leaves the archived chats out and the Archive view
            shows only them; the name filter (include_hidden) sees them all.
            A folder on show keeps them: the folder decides. */
-        if (!include_hidden) {
+        if (!include_hidden && !tg_gui_community_view) {
             int archived = tg_gui_archived_find(rows[i].is_user,
                                                 rows[i].peer_id_hi,
                                                 rows[i].peer_id_lo) >= 0;
@@ -30031,6 +30349,121 @@ static int tg_gui_hidden_projection_self_test(void)
     return ok ? 0 : 2;
 }
 #endif /* !TG_NO_SELFTEST */
+
+#if !defined(TG_NO_SELFTEST) && !defined(TG_NO_GUI)
+/* 1.0 step 5: a list of five chats, two of them in a community. Collapsed,
+   the community stands where its first chat was, with their unread
+   summed, and its other chat is gone; apart, the list stays as it was.
+   Its own list holds its two chats, then the one the list does not hold
+   (not hidden), and not the hidden one this account is not in. The
+   communities file is written and read back. Each check fails when the
+   code it covers is taken out. */
+static int tg_gui_community_self_test(void)
+{
+    static tg_chat_list_row rows[8];
+    tg_mtproto_community saved_first;
+    int saved_loaded = tg_gui_communities_loaded;
+    int saved_count = tg_gui_community_count;
+    int saved_view = tg_gui_community_view;
+    tg_mtproto_community *c = &tg_gui_communities[0];
+    int count;
+    int ok = 1;
+    int k;
+
+    saved_first = tg_gui_communities[0];
+    memset(c, 0, sizeof(*c));
+    tg_gui_communities_loaded = 1;
+    tg_gui_community_count = 1;
+    tg_gui_community_view = 0;
+    c->id_lo = 0x900UL;
+    c->access_hash_lo = 0x2UL;
+    c->has_access_hash = 1;
+    c->collapsed = 1;
+    strcpy(c->title, "Retro");
+    c->peer_count = 4;
+    c->peers[0].peer_constructor = TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+    c->peers[0].id_lo = 3UL;
+    c->peers[0].joined = c->peers[0].visible = 1;
+    c->peers[1].peer_constructor = TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+    c->peers[1].id_lo = 5UL;
+    c->peers[1].joined = c->peers[1].visible = 1;
+    c->peers[2].peer_constructor = TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+    c->peers[2].id_lo = 7UL;
+    c->peers[2].visible = c->peers[2].can_view = 1;
+    c->peers[2].has_access_hash = 1;
+    strcpy(c->peers[2].title, "News");
+    c->peers[3].peer_constructor = TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+    c->peers[3].id_lo = 8UL;
+    strcpy(c->peers[3].title, "Staff");
+
+    memset(rows, 0, sizeof(rows));
+    for (k = 0; k < 5; ++k) {
+        rows[k].index = (unsigned long)(k + 1);
+        rows[k].peer_id_lo = (unsigned long)(k + 1);
+        rows[k].is_user = k == 0 || k == 3; /* user 4 is no channel 4 */
+        rows[k].unread = (unsigned long)(10 * (k + 1));
+        rows[k].muted = 1;
+    }
+    rows[4].muted = 0;
+    count = 5;
+    tg_gui_community_apply(rows, &count, 8);
+    if (count != 4 || rows[2].index != TG_GUI_COMMUNITY_ROW ||
+        strcmp(rows[2].name, "Retro") != 0 || rows[2].unread != 80UL ||
+        rows[2].muted || rows[2].lead_lo != 3UL || rows[2].lead_is_user ||
+        rows[3].index != 4UL || rows[1].index != 2UL) {
+        puts("probe self-test: a collapsed community's row");
+        ok = 0;
+    }
+    if (ok) {
+        c->collapsed = 0;
+        memset(rows, 0, sizeof(rows));
+        for (k = 0; k < 5; ++k) {
+            rows[k].index = rows[k].peer_id_lo = (unsigned long)(k + 1);
+        }
+        count = 5;
+        tg_gui_community_apply(rows, &count, 8);
+        if (count != 5 || rows[2].index != 3UL || rows[4].index != 5UL) {
+            puts("probe self-test: a community shown apart");
+            ok = 0;
+        }
+    }
+    if (ok) {
+        tg_gui_community_view = 1;
+        count = 5;
+        tg_gui_community_apply(rows, &count, 8);
+        if (count != 3 || rows[0].index != 3UL || rows[1].index != 5UL ||
+            rows[2].index != TG_GUI_COMMUNITY_PEER_ROW + 2UL ||
+            strcmp(rows[2].name, "News") != 0 || rows[2].peer_id_lo != 7UL) {
+            puts("probe self-test: a community's own list");
+            ok = 0;
+        }
+        tg_gui_community_view = 0;
+    }
+    if (ok) {
+        /* a file of its own: the drawer's is not touched */
+        tg_gui_communities_path = "tg-communities-selftest.tmp";
+        tg_gui_communities_save();
+        tg_gui_communities_loaded = 0;
+        tg_gui_community_count = 0;
+        tg_gui_communities_load();
+        remove(tg_gui_communities_path);
+        tg_gui_communities_path = TG_GUI_COMMUNITIES_FILE;
+        if (tg_gui_community_count != 1 || c->id_lo != 0x900UL ||
+            c->collapsed || c->peer_count != 4 ||
+            strcmp(c->peers[2].title, "News") != 0 ||
+            !c->peers[2].can_view || c->peers[2].joined ||
+            !c->peers[1].joined || strcmp(c->title, "Retro") != 0) {
+            puts("probe self-test: the communities file");
+            ok = 0;
+        }
+    }
+    tg_gui_communities[0] = saved_first;
+    tg_gui_community_count = saved_count;
+    tg_gui_communities_loaded = saved_loaded;
+    tg_gui_community_view = saved_view;
+    return ok ? 0 : 2;
+}
+#endif
 
 /* Why the last tg_gui_session_open() failed, in a few words for the status
    bar: a Workbench launch has no console, so the reason printed there was
@@ -32451,6 +32884,7 @@ int tg_gui_session_project_cached(const char *peer_cache_file,
     tg_gui_pins_apply(rows, count);
     tg_gui_folder_load_choice();
     tg_gui_folder_apply(rows, &count);
+    tg_gui_community_apply(rows, &count, TG_CHAT_LIST_MAX);
     if (tg_gui_session_state.driver.on_chat_list_changed != 0 && count > 0) {
         tg_gui_session_state.driver.on_chat_list_changed(
             tg_gui_session_state.driver.ctx, rows, count);
@@ -32652,6 +33086,7 @@ int tg_gui_session_open(const char *api_file, const char *auth_file,
         tg_gui_saved_messages_row(rows, &count, TG_CHAT_LIST_MAX);
         tg_gui_pins_apply(rows, count);
         tg_gui_folder_apply(rows, &count);
+        tg_gui_community_apply(rows, &count, TG_CHAT_LIST_MAX);
         if (tg_gui_session_state.driver.on_chat_list_changed != 0 &&
             count > 0) {
             tg_gui_session_state.driver.on_chat_list_changed(
@@ -32693,6 +33128,12 @@ int tg_gui_session_open(const char *api_file, const char *auth_file,
                     tg_gui_session_archived_count() > 0
                 ? (unsigned long)time(0) + TG_GUI_ARCHIVE_CHECK_SECONDS
                 : 0UL;
+#if !defined(TG_NO_GUI)
+        /* ...and the communities, one small request when there are none */
+        tg_gui_community_check_tries = 0;
+        tg_gui_community_check_at =
+            (unsigned long)time(0) + TG_GUI_COMMUNITY_CHECK_SECONDS;
+#endif
     }
     tg_mtproto_avatar_store_load(); /* blurred previews from the last run */
     tg_gui_log("open: ready");
@@ -34657,6 +35098,23 @@ static void tg_gui_session_follow_open_chat(void)
     }
 }
 
+/* A community's list on show: its slot and name for the window's band. */
+static void tg_gui_community_view_set(tg_gui_state *g)
+{
+#if defined(TG_NO_GUI)
+    (void)g;
+#else
+    g->community_view = tg_gui_community_view;
+    g->community_title[0] = '\0';
+    if (tg_gui_community_view > 0 &&
+        tg_gui_community_view <= tg_gui_community_count) {
+        tg_gui_driver_text_from_utf8(
+            g->community_title, sizeof(g->community_title),
+            tg_gui_communities[tg_gui_community_view - 1].title);
+    }
+#endif
+}
+
 /* The Archive's band over the main list: shown while the Archive has
    chats (the archived set known here, or Telegram's entry for the Archive
    among the pins), with the unread chats that entry counts; the number
@@ -34685,7 +35143,7 @@ static void tg_gui_folder_band_set(tg_gui_state *g)
 #else
     int n = tg_gui_session_folder_count();
 
-    g->folder_band = n > 0 && !tg_gui_archive_view;
+    g->folder_band = n > 0 && !tg_gui_archive_view && !tg_gui_community_view;
     g->folder_label[0] = '\0';
     if (g->folder_band) {
         int k = tg_gui_session_folder_current();
@@ -34727,9 +35185,14 @@ static void tg_gui_session_reselect_open(void)
         }
     }
     /* The open chat is not in this list (it sits in the Archive while the
-       main list shows, or the other way round): no row is the open one. */
+       main list shows, or the other way round, or in a community the list
+       gathers in one row): no row is the open one. */
     if (tg_gui_session_state.current_peer_index[0] != '\0' &&
-        (tg_gui_archived_count > 0 || tg_gui_archive_view)) {
+        (tg_gui_archived_count > 0 || tg_gui_archive_view
+#if !defined(TG_NO_GUI)
+         || tg_gui_community_count > 0
+#endif
+         )) {
         gst->selected_chat = -1;
     }
 }
@@ -34757,7 +35220,7 @@ static void tg_gui_session_reload_chats(void)
     count = tg_gui_chat_list_project(tg_gui_session_state.peer_cache_file,
                                      TG_GUI_HIDDEN_FILE, 0UL, rows,
                                      TG_CHAT_LIST_MAX, &missing, 0, 0);
-    if (!tg_gui_archive_view) {
+    if (!tg_gui_archive_view && !tg_gui_community_view) {
         int k;
 
         tg_gui_saved_messages_row(rows, &count, TG_CHAT_LIST_MAX);
@@ -34769,7 +35232,12 @@ static void tg_gui_session_reload_chats(void)
         }
     }
     tg_gui_pins_apply(rows, count);
-    tg_gui_folder_apply(rows, &count);
+    if (!tg_gui_community_view) {
+        tg_gui_folder_apply(rows, &count);
+    }
+    if (!tg_gui_archive_view) {
+        tg_gui_community_apply(rows, &count, TG_CHAT_LIST_MAX);
+    }
     if (tg_gui_archive_view && tg_gui_archive_partial) {
         /* A larger Archive than its view: the rest one click away. */
         tg_gui_archive_more_row(rows, &count, TG_CHAT_LIST_MAX);
@@ -34782,6 +35250,7 @@ static void tg_gui_session_reload_chats(void)
     if (tg_gui_session_state.gui_driver.state != 0) {
         tg_gui_session_state.gui_driver.state->archive_view =
             tg_gui_archive_view;
+        tg_gui_community_view_set(tg_gui_session_state.gui_driver.state);
         tg_gui_archive_band_set(tg_gui_session_state.gui_driver.state);
         tg_gui_folder_band_set(tg_gui_session_state.gui_driver.state);
     }
@@ -37449,6 +37918,9 @@ int tg_gui_session_reload_chat_list(FILE *stream)
         (void)tg_gui_session_fetch_drafts(stream); /* and the drafts */
         (void)tg_gui_session_fetch_folders(stream); /* and the folders */
         (void)tg_gui_session_archive_refresh(stream); /* and the Archive */
+#if !defined(TG_NO_GUI)
+        (void)tg_gui_session_communities_refresh(stream); /* communities */
+#endif
         tg_gui_session_reload_chats();
         return 0;
     }
@@ -37784,6 +38256,330 @@ static int tg_gui_search_open_entry(const tg_mtproto_peer_cache_entry *selected,
     }
     return 0;
 }
+
+#if !defined(TG_NO_GUI)
+/* --- communities: read them, show one, gather or part it, join a chat ---- */
+
+int tg_gui_session_community_view(void)
+{
+    return tg_gui_community_view;
+}
+
+/* Public: list a community's chats (its slot + 1), or the chats again (0). */
+void tg_gui_session_set_community_view(int slot1)
+{
+    tg_gui_communities_load();
+    if (slot1 < 0 || slot1 > tg_gui_community_count) {
+        slot1 = 0;
+    }
+    tg_gui_community_view = slot1;
+    if (slot1 > 0) {
+        tg_gui_archive_view = 0;
+    }
+    tg_gui_topics_shown = 0;
+    if (tg_gui_session_state.gui_driver.state != 0) {
+        tg_gui_session_state.gui_driver.state->topic_view = 0;
+    }
+    tg_gui_session_reload_chats();
+}
+
+int tg_gui_session_community_count(void)
+{
+    tg_gui_communities_load();
+    return tg_gui_community_count;
+}
+
+/* Its name in UTF-8, "" for no such slot. */
+const char *tg_gui_session_community_title(int slot)
+{
+    tg_gui_communities_load();
+    return slot >= 0 && slot < tg_gui_community_count
+               ? tg_gui_communities[slot].title
+               : "";
+}
+
+int tg_gui_session_community_collapsed(int slot)
+{
+    tg_gui_communities_load();
+    return slot >= 0 && slot < tg_gui_community_count &&
+           tg_gui_communities[slot].collapsed;
+}
+
+int tg_gui_session_community_of_chat(int is_user, unsigned long id_hi,
+                                     unsigned long id_lo)
+{
+    return tg_gui_community_of(is_user, id_hi, id_lo);
+}
+
+/* One request with a short wait, quiet: 0 = answered (unpacked), 1 =
+   refused (emsg says why), 2 = failed. */
+static int tg_gui_community_ask(const unsigned char *query,
+                                unsigned long length,
+                                tg_mtproto_rpc_result *result,
+                                const char *label, char *emsg,
+                                unsigned long emsg_size, FILE *stream)
+{
+    FILE *quiet = tg_mtproto_open_quiet_stream(stream);
+    unsigned long prev = tg_net_connect_timeout_seconds();
+    int rc;
+
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, length, result, label, emsg,
+                                     emsg_size, quiet);
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(result, quiet, label) != 0) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(prev);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc;
+}
+
+/* Public: which communities this account is in and their chats, from
+   Telegram. A community whose chats cannot be read keeps the ones known.
+   The number of communities, -1 when Telegram could not be asked (the
+   ones known stay). Does not redraw the list. */
+int tg_gui_session_communities_refresh(FILE *stream)
+{
+    static tg_mtproto_community fresh[TG_GUI_COMMUNITY_MAX];
+    static unsigned char query[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long shown_hi = 0UL;
+    unsigned long shown_lo = 0UL;
+    char why[48];
+    int n;
+    int kept = 0;
+    int k;
+    int j;
+
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_gui_communities_load();
+    if (tg_gui_community_view > 0) {
+        shown_hi = tg_gui_communities[tg_gui_community_view - 1].id_hi;
+        shown_lo = tg_gui_communities[tg_gui_community_view - 1].id_lo;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_get_joined_communities(&writer) !=
+            TG_MTPROTO_TL_OK ||
+        tg_gui_community_ask(query, writer.length, &result,
+                             "mtproto communities.getJoinedCommunities",
+                             why, sizeof(why), stream) != 0) {
+        tg_gui_log("communities: read failed");
+        return -1;
+    }
+    n = tg_mtproto_parse_communities(result.result_body,
+                                     result.result_body_length, fresh,
+                                     TG_GUI_COMMUNITY_MAX);
+    for (k = 0; k < n; ++k) {
+        if (fresh[k].left || !fresh[k].has_access_hash) {
+            continue;
+        }
+        if (kept != k) {
+            fresh[kept] = fresh[k];
+        }
+        ++kept;
+    }
+    for (k = 0; k < kept; ++k) {
+        tg_mtproto_community *c = &fresh[k];
+
+        tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+        if (tg_mtproto_build_get_full_chat(
+                &writer, TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR, c->id_hi,
+                c->id_lo, c->access_hash_hi, c->access_hash_lo) ==
+                TG_MTPROTO_TL_OK &&
+            tg_gui_community_ask(query, writer.length, &result,
+                                 "mtproto channels.getFullChannel", why,
+                                 sizeof(why), stream) == 0 &&
+            tg_mtproto_parse_community_full(result.result_body,
+                                            result.result_body_length,
+                                            c) == 0) {
+            continue;
+        }
+        /* not read: the chats known from before */
+        for (j = 0; j < tg_gui_community_count; ++j) {
+            if (tg_gui_communities[j].id_hi == c->id_hi &&
+                tg_gui_communities[j].id_lo == c->id_lo) {
+                memcpy(c->peers, tg_gui_communities[j].peers,
+                       sizeof(c->peers));
+                c->peer_count = tg_gui_communities[j].peer_count;
+                c->full_known = tg_gui_communities[j].full_known;
+                c->mute_until = tg_gui_communities[j].mute_until;
+                break;
+            }
+        }
+    }
+    memcpy(tg_gui_communities, fresh, sizeof(tg_gui_communities[0]) *
+                                          (unsigned long)kept);
+    tg_gui_community_count = kept;
+    tg_gui_communities_save();
+    /* the community on show, wherever it is now (gone: the chats) */
+    if (tg_gui_community_view > 0) {
+        tg_gui_community_view = 0;
+        for (k = 0; k < kept; ++k) {
+            if (tg_gui_communities[k].id_hi == shown_hi &&
+                tg_gui_communities[k].id_lo == shown_lo) {
+                tg_gui_community_view = k + 1;
+            }
+        }
+    }
+    {
+        char line[64];
+
+        sprintf(line, "communities: %d known", kept);
+        tg_gui_log(line);
+    }
+    return kept;
+}
+
+/* Public: the community's chats in one row of the list (on = 1) or apart
+   (0), on Telegram (other devices follow). 0 = done, 1 = Telegram refused
+   (emsg says why), 2 = failed. Redraws the list. */
+int tg_gui_session_community_set_collapsed(int slot, int on, char *emsg,
+                                           unsigned long emsg_size,
+                                           FILE *stream)
+{
+    static unsigned char query[64];
+    static tg_mtproto_community back[1];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_community *c;
+    int rc;
+
+    if (emsg != 0 && emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    tg_gui_communities_load();
+    if (!tg_gui_session_state.open || stream == 0 || slot < 0 ||
+        slot >= tg_gui_community_count) {
+        return 2;
+    }
+    c = &tg_gui_communities[slot];
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_community_collapse(&writer, c->id_hi, c->id_lo,
+                                            c->access_hash_hi,
+                                            c->access_hash_lo, on) !=
+        TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    rc = tg_gui_community_ask(
+        query, writer.length, &result,
+        "mtproto communities.toggleCommunityCollapsedInDialogs", emsg,
+        emsg_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    /* what Telegram says it is now, else what was asked */
+    c->collapsed = on ? 1 : 0;
+    if (tg_mtproto_parse_communities(result.result_body,
+                                     result.result_body_length, back, 1) ==
+            1 &&
+        back[0].id_hi == c->id_hi && back[0].id_lo == c->id_lo) {
+        c->collapsed = back[0].collapsed;
+    }
+    tg_gui_communities_save();
+    if (!c->collapsed && tg_gui_community_view == slot + 1) {
+        tg_gui_community_view = 0; /* its chats are in the list again */
+    }
+    tg_gui_session_reload_chats();
+    return 0;
+}
+
+static tg_mtproto_community_peer *tg_gui_community_row_peer(
+    unsigned long row_index)
+{
+    unsigned long k = row_index - TG_GUI_COMMUNITY_PEER_ROW;
+
+    tg_gui_communities_load();
+    if (!TG_GUI_IS_COMMUNITY_PEER_ROW(row_index) ||
+        tg_gui_community_view <= 0 ||
+        tg_gui_community_view > tg_gui_community_count ||
+        k >= (unsigned long)tg_gui_communities[tg_gui_community_view - 1]
+                 .peer_count) {
+        return 0;
+    }
+    return &tg_gui_communities[tg_gui_community_view - 1].peers[k];
+}
+
+/* Public: about a row of a community's list that is no chat of the list:
+   1 and what it is (a group or channel this account may join, whose
+   messages may be read without joining), 0 for no such row. */
+int tg_gui_session_community_peer_info(unsigned long row_index,
+                                       int *can_join, int *can_view)
+{
+    const tg_mtproto_community_peer *q =
+        tg_gui_community_row_peer(row_index);
+
+    if (q == 0) {
+        return 0;
+    }
+    if (can_join != 0) {
+        *can_join = !q->joined && q->has_access_hash &&
+                    q->peer_constructor == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+    }
+    if (can_view != 0) {
+        *can_view = q->joined || q->can_view ||
+                    q->peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    }
+    return 1;
+}
+
+/* Public: open that chat, joining it first with join (channels.joinChannel):
+   it then joins the list. 0 = opened, 1 = Telegram refused (emsg says
+   why), 2 = failed. */
+int tg_gui_session_community_peer_open(unsigned long row_index, int join,
+                                       char *emsg, unsigned long emsg_size,
+                                       FILE *stream)
+{
+    static unsigned char query[64];
+    static tg_mtproto_peer_cache_entry e;
+    tg_mtproto_community_peer *q = tg_gui_community_row_peer(row_index);
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    if (emsg != 0 && emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    if (q == 0 || !tg_gui_session_state.open || stream == 0 ||
+        !q->has_access_hash) {
+        return 2;
+    }
+    if (join && !q->joined &&
+        q->peer_constructor == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+        tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+        if (tg_mtproto_tl_write_u32(&writer, 0x24b524c5UL) !=
+                TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_write_u32(&writer, 0xf35aec28UL) !=
+                TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_write_u64(&writer, q->id_hi, q->id_lo) !=
+                TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_write_u64(&writer, q->access_hash_hi,
+                                    q->access_hash_lo) != TG_MTPROTO_TL_OK) {
+            return 2;
+        }
+        rc = tg_gui_community_ask(query, writer.length, &result,
+                                  "mtproto channels.joinChannel", emsg,
+                                  emsg_size, stream);
+        if (rc != 0) {
+            return rc;
+        }
+        q->joined = 1;
+        tg_gui_communities_save();
+    }
+    memset(&e, 0, sizeof(e));
+    e.peer_constructor = q->peer_constructor;
+    e.id_hi = q->id_hi;
+    e.id_lo = q->id_lo;
+    e.access_hash_hi = q->access_hash_hi;
+    e.access_hash_lo = q->access_hash_lo;
+    e.has_access_hash = 1;
+    e.is_bot = q->is_bot;
+    tg_gui_community_copy(e.title, sizeof(e.title), q->title);
+    return tg_gui_search_open_entry(&e, stream) == 0 ? 0 : 2;
+}
+#endif
 
 /* --- Find in all chats (messages.searchGlobal) -------------------------- */
 
@@ -57431,6 +58227,37 @@ static int tg_gui_session_apply_archive_check(FILE *stream)
 #endif
 }
 
+#if !defined(TG_NO_GUI)
+/* Once, a little after the session opened: the communities and their
+   chats read again (one was made, left or changed while this program was
+   closed). Not while the list shows something else in its place or under
+   an open menu; a read that fails is tried once more a minute later. */
+static int tg_gui_session_apply_community_check(FILE *stream)
+{
+    tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+    unsigned long now;
+
+    if (tg_gui_community_check_at == 0UL || stream == 0 || gst == 0 ||
+        gst->in_search || gst->in_filter || gst->forward_pick_active ||
+        gst->ctx_visible || gst->topic_view) {
+        return 0;
+    }
+    now = (unsigned long)time(0);
+    if (now < tg_gui_community_check_at) {
+        return 0;
+    }
+    if (tg_gui_session_communities_refresh(stream) < 0) {
+        ++tg_gui_community_check_tries;
+        tg_gui_community_check_at =
+            tg_gui_community_check_tries < 2 ? now + 60UL : 0UL;
+        return 0;
+    }
+    tg_gui_community_check_at = 0UL;
+    tg_gui_session_reload_chats();
+    return 1;
+}
+#endif
+
 /* The pinned chats or the unread marks changed on another device: they are
    read again from Telegram (two small requests at most) and the list is
    drawn again. Not while the list shows something else in its place or
@@ -57521,6 +58348,11 @@ static int tg_gui_session_apply_pushes(FILE *stream, int allow_member_fetch)
     if (tg_gui_session_apply_archive_check(stream)) {
         dirty = 1;
     }
+#if !defined(TG_NO_GUI)
+    if (tg_gui_session_apply_community_check(stream)) {
+        dirty = 1;
+    }
+#endif
     if (tg_gui_session_apply_delete_updates()) {
         dirty = 1;
     }

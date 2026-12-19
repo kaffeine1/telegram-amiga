@@ -2655,6 +2655,8 @@ static void tg_gui_paint_search_box(const tg_gui_state *state,
             placeholder = TG_STR(MSG_G_TYPE_A_NAME_ENTER);
         } else if (state->archive_view) {
             placeholder = TG_STR(MSG_ST_ARCHIVE_ESC_GOES_BACK);
+        } else if (state->community_view) {
+            placeholder = TG_STR(MSG_ST_COMMUNITY_ESC_GOES_BACK);
         } else {
             placeholder = TG_STR(MSG_G_SEARCH_CHATS);
         }
@@ -3620,7 +3622,9 @@ static int tg_gui_archive_band_h(const tg_gui_state *state, int nav_lh)
     /* Over the Archive "Back to chats" stays, its whole list included:
        that list is drawn as the results of a search, and without the band
        the way back was ESC to the Archive's few chats, then the band. */
-    if (state == 0 || (!state->archive_band && !state->archive_view) ||
+    if (state == 0 ||
+        (!state->archive_band && !state->archive_view &&
+         !state->community_view) ||
         (!state->archive_view && (state->in_search || state->in_filter)) ||
         state->topic_view || state->forward_pick_active ||
         state->mode != TG_GUI_MODE_CHAT) {
@@ -3688,13 +3692,29 @@ static void tg_gui_paint_archive_band(const tg_gui_state *state,
 {
     const char *label = state->archive_view ? TG_STR(MSG_G_BACK_TO_CHATS)
                                             : TG_STR(MSG_MENU_ARCHIVE);
+    char back[72];
     char badge[8];
     int badge_w = 0;
     int base = tg_gui_navigation_baseline(backend, y, band_h);
 
+    if (state->community_view && !state->archive_view) {
+        /* over a community's chats: its name after a back mark */
+        unsigned long n = 0UL;
+
+        back[n++] = (char)0xab; /* Latin-1 left guillemet */
+        back[n++] = ' ';
+        while (state->community_title[n - 2UL] != '\0' &&
+               n + 1UL < sizeof(back)) {
+            back[n] = state->community_title[n - 2UL];
+            ++n;
+        }
+        back[n] = '\0';
+        label = back;
+    }
     backend->fill_rect(backend, TG_GUI_PEN_SURFACE,
                        tg_gui_make_rect(0, y, width, band_h));
-    if (!state->archive_view && state->archive_unread > 0UL) {
+    if (!state->archive_view && !state->community_view &&
+        state->archive_unread > 0UL) {
         int badge_h = lh + 2;
         int badge_x;
         int badge_top = y + (band_h - badge_h) / 2;
@@ -9240,6 +9260,23 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
                             labels, ids, &n);
         return n;
     }
+    if (state->ctx_chat > 0 && state->ctx_chat <= state->chat_count &&
+        TG_GUI_IS_COMMUNITY_ROW(state->chats[state->ctx_chat - 1].index)) {
+        /* 1.0 step 5: a community gathered in one row: its chats apart */
+        labels[n] = TG_STR(MSG_G_SHOW_CHATS_APART);
+        ids[n++] = TG_GUI_CTX_COMMUNITY_APART;
+        return n;
+    }
+    if (state->ctx_chat > 0 && state->ctx_chat <= state->chat_count &&
+        TG_GUI_IS_COMMUNITY_PEER_ROW(
+            state->chats[state->ctx_chat - 1].index)) {
+        /* a community's chat the list does not hold */
+        labels[n] = TG_STR(MSG_G_JOIN);
+        ids[n++] = TG_GUI_CTX_COMMUNITY_JOIN;
+        labels[n] = TG_STR(MSG_G_BACK_TO_CHATS);
+        ids[n++] = TG_GUI_CTX_COMMUNITY_BACK;
+        return n;
+    }
     if (state->ctx_chat > 0 && state->ctx_chat <= state->chat_count) {
         /* Pins belong to the main list, Saved Messages included; the
            Archive offers the way back instead. */
@@ -9341,9 +9378,18 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
            commands (Archived chats, Reload chat list) are in the Chats
            menu, with their shortcuts; the way out of the Archive is the
            one kept here too, where the pointer already is. */
+        /* a chat of a community whose chats the list shows apart: the
+           community back in one row */
+        if (state->ctx_community > 0) {
+            labels[n] = state->ctx_community_label;
+            ids[n++] = TG_GUI_CTX_COMMUNITY_GATHER;
+        }
         if (state->archive_view) {
             labels[n] = TG_STR(MSG_G_BACK_TO_CHATS);
             ids[n++] = TG_GUI_CTX_LIST_ARCHIVE;
+        } else if (state->community_view) {
+            labels[n] = TG_STR(MSG_G_BACK_TO_CHATS);
+            ids[n++] = TG_GUI_CTX_COMMUNITY_BACK;
         }
         return n;
     }

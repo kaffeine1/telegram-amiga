@@ -8386,6 +8386,13 @@ static int tg_gui_window_topic_needed(tg_gui_state *state,
    fetch the history. The instant first paint keeps the switch responsive on a
    slow link instead of the window appearing frozen on the old chat until the
    load finishes. */
+static void tg_gui_window_show_community(tg_gui_state *state,
+                                         tg_gui_backend *backend, int slot1);
+static void tg_gui_window_community_peer(tg_gui_state *state, int sel,
+                                         tg_gui_backend *backend, int how);
+static void tg_gui_window_community_collapse(tg_gui_state *state,
+                                             tg_gui_backend *backend,
+                                             int slot, int on);
 static void tg_gui_window_archive_more(tg_gui_state *state,
                                        tg_gui_backend *backend, int next);
 static void tg_gui_window_archive_more_from(tg_gui_state *state,
@@ -8410,6 +8417,18 @@ static void tg_gui_window_open_selection(tg_gui_state *state, int sel,
     if (state->chats[sel].index == TG_GUI_ARCHIVE_MORE_INDEX) {
         /* the last row of a large Archive: the rest of it */
         tg_gui_window_archive_more(state, backend, 0);
+        return;
+    }
+    if (TG_GUI_IS_COMMUNITY_ROW(state->chats[sel].index)) {
+        /* a community gathered in one row: its chats */
+        tg_gui_window_show_community(
+            state, backend,
+            (int)(state->chats[sel].index - TG_GUI_COMMUNITY_ROW) + 1);
+        return;
+    }
+    if (TG_GUI_IS_COMMUNITY_PEER_ROW(state->chats[sel].index)) {
+        /* a community's chat the list does not hold: join or read it */
+        tg_gui_window_community_peer(state, sel, backend, -1);
         return;
     }
     tg_gui_chat_touched = 1; /* a chat opened on purpose is one to read */
@@ -21595,6 +21614,140 @@ static void tg_gui_window_show_archive(tg_gui_state *state,
     tg_gui_window_paint(state, backend);
 }
 
+/* 1.0 step 5: a community's chats in the sidebar (slot1 = its slot + 1),
+   or the chats again (0). The open chat stays open. */
+static void tg_gui_window_show_community(tg_gui_state *state,
+                                         tg_gui_backend *backend, int slot1)
+{
+    if (state->mode != TG_GUI_MODE_CHAT || !tg_gui_session_is_open() ||
+        state->forward_pick_active) {
+        return;
+    }
+    state->search_active = 0;
+    state->msg_search_active = 0;
+    state->msg_search_global = 0;
+    state->search_query[0] = '\0';
+    state->search_caret = 0;
+    state->in_search = 0;
+    state->in_filter = 0;
+    state->nav_chat = -1;
+    state->chat_scroll = 0;
+    state->archive_whole = 0;
+    tg_gui_session_set_community_view(slot1);
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       slot1 > 0 ? TG_STR(MSG_ST_COMMUNITY_ESC_GOES_BACK)
+                                 : TG_STR(MSG_ST_LIVE_F1_F10_CHATS_AMIGA));
+    state->chat_scroll_to_sel = 1;
+    tg_gui_window_paint(state, backend);
+}
+
+/* A row of a community's list that is no chat of the list: asked whether
+   to join it (or read it, where Telegram lets members read it without
+   joining), then opened. how: -1 ask, 0 read, 1 join. */
+static void tg_gui_window_community_peer(tg_gui_state *state, int sel,
+                                         tg_gui_backend *backend, int how)
+{
+    const tg_gui_amiga_ctx *actx =
+        (const tg_gui_amiga_ctx *)backend->context;
+    char text[160];
+    char why[48];
+    unsigned long idx;
+    int can_join = 0;
+    int can_view = 0;
+    int rc;
+
+    if (sel < 0 || sel >= state->chat_count) {
+        return;
+    }
+    idx = state->chats[sel].index;
+    if (!tg_gui_session_community_peer_info(idx, &can_join, &can_view)) {
+        return;
+    }
+    if (how < 0 && can_join) {
+        struct EasyStruct es;
+        LONG pick;
+
+        es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+        es.es_Flags = 0UL;
+        es.es_Title = (APTR)TG_STR(MSG_RQ_COMMUNITY);
+        tg_locale_format(text, sizeof(text), TG_STR(MSG_RQ_NOT_IN_CHAT_S),
+                         state->chats[sel].name);
+        es.es_TextFormat = (APTR)text;
+        es.es_GadgetFormat = can_view ? (APTR)TG_STR(MSG_RQ_JOIN_READ_CANCEL)
+                                      : (APTR)TG_STR(MSG_RQ_JOIN_CANCEL);
+        pick = tg_gui_amiga_easyreq_cancel_args(
+            actx != 0 ? actx->window : 0, &es);
+        if (pick == 1L) {
+            how = 1;
+        } else if (pick == 2L && can_view) {
+            how = 0;
+        } else {
+            tg_gui_window_paint(state, backend);
+            return;
+        }
+    } else if (how < 0) {
+        how = 0;
+    }
+    if (how == 0 && !can_view) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_COMMUNITY_CHAT_CLOSED));
+        tg_gui_window_paint(state, backend);
+        return;
+    }
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_CONNECTING));
+    tg_gui_window_paint(state, backend);
+    tg_gui_chat_touched = 1;
+    state->message_count = 0;
+    state->msg_gen++;
+    rc = tg_gui_session_community_peer_open(idx, how, why, sizeof(why),
+                                            stdout);
+    if (rc == 1) {
+        tg_locale_format(text, sizeof(text),
+                         TG_STR(MSG_ST_TELEGRAM_REFUSED_28S),
+                         why[0] != '\0' ? why : TG_STR(MSG_ST_NO_REASON_GIVEN));
+        tg_gui_window_copy(state->status, sizeof(state->status), text);
+    } else if (rc != 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+    } else {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_COMMUNITY_ESC_GOES_BACK));
+    }
+    tg_gui_window_paint(state, backend);
+}
+
+/* A community's row, Show chats apart; a chat of a community shown apart,
+   Gather in <community>: asked of Telegram, other devices follow. */
+static void tg_gui_window_community_collapse(tg_gui_state *state,
+                                             tg_gui_backend *backend,
+                                             int slot, int on)
+{
+    char text[96];
+    char why[48];
+    int rc;
+
+    tg_gui_window_copy(state->status, sizeof(state->status),
+                       TG_STR(MSG_ST_CONNECTING));
+    tg_gui_window_paint(state, backend);
+    rc = tg_gui_session_community_set_collapsed(slot, on, why, sizeof(why),
+                                                stdout);
+    if (rc == 1) {
+        tg_locale_format(text, sizeof(text),
+                         TG_STR(MSG_ST_TELEGRAM_REFUSED_28S),
+                         why[0] != '\0' ? why : TG_STR(MSG_ST_NO_REASON_GIVEN));
+        tg_gui_window_copy(state->status, sizeof(state->status), text);
+    } else if (rc != 0) {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+    } else {
+        tg_gui_window_copy(state->status, sizeof(state->status),
+                           TG_STR(MSG_ST_LIVE_F1_F10_CHATS_AMIGA));
+    }
+    state->chat_scroll_to_sel = 1;
+    tg_gui_window_paint(state, backend);
+}
+
 /* The rest of an Archive larger than its view ("More archived chats...",
    next = 0), or the chats after the ones listed (the same row at the end of
    that list, next = 1): read from Telegram and listed like the results of
@@ -27087,6 +27240,9 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                     /* ESC with nothing else to cancel: back from the
                        Archive to the main list. */
                     tg_gui_window_show_archive(state, &backend, 0);
+                } else if (msg_code == 27 && state->community_view) {
+                    /* ...and from a community's chats */
+                    tg_gui_window_show_community(state, &backend, 0);
                 } else if ((msg_code == 13 || msg_code == 10) &&
                            state->nav_chat >= 0 &&
                            state->nav_chat != state->selected_chat &&
@@ -28418,8 +28574,40 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         tg_gui_notify_override value;
                         const tg_gui_chat *chat = &state->chats[hit];
 
-                        tg_gui_notify_override_get(state->notify_override_path,
-                            chat->peer_id_hi, chat->peer_id_lo, &value);
+                        /* a community's row, or one of its chats the list
+                           does not hold: no chat of the list, only its own
+                           items, nothing to ask about it */
+                        int notchat = TG_GUI_IS_NOT_A_CHAT_ROW(chat->index);
+
+                        state->ctx_community = 0;
+                        memset(&value, 0, sizeof(value));
+                        if (!notchat) {
+                            int cs =
+                                chat->contact_row
+                                    ? -1
+                                    : tg_gui_session_community_of_chat(
+                                          !chat->is_group, chat->peer_id_hi,
+                                          chat->peer_id_lo);
+
+                            if (cs >= 0 &&
+                                !tg_gui_session_community_collapsed(cs)) {
+                                char name[64];
+
+                                tg_gui_driver_text_from_utf8(
+                                    name, sizeof(name),
+                                    tg_gui_session_community_title(cs));
+                                tg_locale_format(
+                                    state->ctx_community_label,
+                                    sizeof(state->ctx_community_label),
+                                    TG_STR(MSG_G_GATHER_IN_S), name);
+                                state->ctx_community = cs + 1;
+                            }
+                        }
+                        if (!notchat) {
+                            tg_gui_notify_override_get(
+                                state->notify_override_path,
+                                chat->peer_id_hi, chat->peer_id_lo, &value);
+                        }
                         state->ctx_react = 0;
                         state->ctx_poll = 0;
                         state->ctx_attach = 0;
@@ -28429,13 +28617,14 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         /* a contact's row holds a place in the address book,
                            not a chat's number: nothing to ask about it */
                         state->ctx_muted =
-                            !chat->contact_row &&
+                            !chat->contact_row && !notchat &&
                             tg_gui_session_chat_muted(chat->index,
                                                       stdout) == 1;
                         {
                             /* what the session knows: Telegram is asked
                                only when Block is chosen */
-                            int known = (chat->is_group || chat->contact_row)
+                            int known = (chat->is_group || chat->contact_row ||
+                                         notchat)
                                 ? -1
                                 : tg_gui_session_user_blocked(chat->index,
                                                               0, stdout);
@@ -28443,14 +28632,14 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             state->ctx_can_block = known >= 0;
                             state->ctx_blocked = known == 1;
                         }
-                        state->ctx_hidden_count = chat->is_group
+                        state->ctx_hidden_count = chat->is_group && !notchat
                             ? tg_gui_session_hidden_count(chat->peer_id_hi,
                                                           chat->peer_id_lo)
                             : 0UL;
                         /* 1 Edit group..., 2 Edit channel...; not read
                            yet (3, 4) is offered too and asked on a click */
                         state->ctx_can_edit =
-                            chat->is_group && !chat->contact_row
+                            chat->is_group && !chat->contact_row && !notchat
                                 ? tg_gui_session_chat_can_edit(chat->index,
                                                                0, 0UL)
                                 : 0;
@@ -28458,7 +28647,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             state->ctx_can_edit -= 2;
                         }
                         state->ctx_can_log =
-                            chat->is_group && !chat->contact_row
+                            chat->is_group && !chat->contact_row && !notchat
                                 ? tg_gui_session_chat_admin_log(chat->index)
                                 : 0;
                         state->ctx_msg = -1;
@@ -28645,6 +28834,24 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         /* Back to chats, in the Archive's row menu. */
                         tg_gui_window_show_archive(state, &backend,
                                                    !state->archive_view);
+                    } else if (it == TG_GUI_CTX_COMMUNITY_BACK) {
+                        tg_gui_window_show_community(state, &backend, 0);
+                    } else if (ci >= 0 && ci < state->chat_count &&
+                               it == TG_GUI_CTX_COMMUNITY_APART &&
+                               TG_GUI_IS_COMMUNITY_ROW(
+                                   state->chats[ci].index)) {
+                        tg_gui_window_community_collapse(
+                            state, &backend,
+                            (int)(state->chats[ci].index -
+                                  TG_GUI_COMMUNITY_ROW),
+                            0);
+                    } else if (it == TG_GUI_CTX_COMMUNITY_GATHER &&
+                               state->ctx_community > 0) {
+                        tg_gui_window_community_collapse(
+                            state, &backend, state->ctx_community - 1, 1);
+                    } else if (ci >= 0 && ci < state->chat_count &&
+                               it == TG_GUI_CTX_COMMUNITY_JOIN) {
+                        tg_gui_window_community_peer(state, ci, &backend, 1);
                     } else if (ci >= 0 && ci < state->chat_count &&
                                state->chats[ci].contact_row &&
                                it == TG_GUI_CTX_CONTACT_ADD &&
@@ -29561,10 +29768,10 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                     TG_GUI_SAVED_PEER_INDEX &&
                                 state->chats[dest].index !=
                                     TG_GUI_SAVED_PEER_INDEX &&
-                                state->chats[src].index !=
-                                    TG_GUI_ARCHIVE_MORE_INDEX &&
-                                state->chats[dest].index !=
-                                    TG_GUI_ARCHIVE_MORE_INDEX) {
+                                !TG_GUI_IS_NOT_A_CHAT_ROW(
+                                    state->chats[src].index) &&
+                                !TG_GUI_IS_NOT_A_CHAT_ROW(
+                                    state->chats[dest].index)) {
                                 /* Hidden rows are absent from the sidebar, so
                                    use each visible row's stable cache index. */
                                 (void)tg_gui_session_reorder_chat(
@@ -29939,6 +30146,13 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                     } else if (hit == TG_GUI_HIT_FOLDER) {
                         tg_gui_window_folder_menu(state, &backend,
                                                   ctx.line_h);
+                        picked_secs = msg_secs; /* swallow the second click */
+                        picked_micros = msg_micros;
+                    } else if (hit == TG_GUI_HIT_ARCHIVE &&
+                               state->community_view) {
+                        /* over a community's chats the band is its name,
+                           the way back to the chats */
+                        tg_gui_window_show_community(state, &backend, 0);
                         picked_secs = msg_secs; /* swallow the second click */
                         picked_micros = msg_micros;
                     } else if (hit == TG_GUI_HIT_ARCHIVE) {

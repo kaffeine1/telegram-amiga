@@ -6570,3 +6570,33 @@ Inget konto skapat.\n
 MSG_T_CREATING_ACCOUNT
 Skapar kontot...\n
 ; Creating the account...\n
+MSG_G_NOT_A_MEMBER
+Inte medlem än
+; Not a member yet
+MSG_G_SHOW_CHATS_APART
+Visa chattarna var för sig
+; Show its chats apart
+MSG_G_GATHER_IN_S
+Samla i %s
+; Gather in %s
+MSG_G_JOIN
+Gå med
+; Join
+MSG_ST_COMMUNITY_ESC_GOES_BACK
+Gemenskap - ESC går tillbaka
+; Community - ESC goes back
+MSG_ST_COMMUNITY_CHAT_CLOSED
+Bara medlemmar kan läsa chatten
+; Only its members can read this chat
+MSG_RQ_COMMUNITY
+Gemenskap
+; Community
+MSG_RQ_NOT_IN_CHAT_S
+Du är inte med i %s än.
+; You are not in %s yet.
+MSG_RQ_JOIN_READ_CANCEL
+Gå med|Läs|Avbryt
+; Join|Read|Cancel
+MSG_RQ_JOIN_CANCEL
+Gå med|Avbryt
+; Join|Cancel

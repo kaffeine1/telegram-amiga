@@ -6569,3 +6569,33 @@ Nessun account creato.\n
 MSG_T_CREATING_ACCOUNT
 Creo l'account...\n
 ; Creating the account...\n
+MSG_G_NOT_A_MEMBER
+Non ne fai ancora parte
+; Not a member yet
+MSG_G_SHOW_CHATS_APART
+Mostra le sue chat separate
+; Show its chats apart
+MSG_G_GATHER_IN_S
+Raccogli in %s
+; Gather in %s
+MSG_G_JOIN
+Entra
+; Join
+MSG_ST_COMMUNITY_ESC_GOES_BACK
+Community - ESC torna indietro
+; Community - ESC goes back
+MSG_ST_COMMUNITY_CHAT_CLOSED
+Solo i suoi membri possono leggerla
+; Only its members can read this chat
+MSG_RQ_COMMUNITY
+Community
+; Community
+MSG_RQ_NOT_IN_CHAT_S
+Non sei ancora in %s.
+; You are not in %s yet.
+MSG_RQ_JOIN_READ_CANCEL
+Entra|Leggi|Annulla
+; Join|Read|Cancel
+MSG_RQ_JOIN_CANCEL
+Entra|Annulla
+; Join|Cancel

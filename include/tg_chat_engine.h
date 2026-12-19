@@ -181,6 +181,11 @@ typedef struct tg_chat_list_row {
     int muted;                          /* muted on Telegram right now */
     int is_bot;                         /* a bot (a user) */
     int kind;                           /* TG_MTPROTO_PEER_KIND_*, 0 unknown */
+    /* 1.0 step 5, a community's row: its newest chat, whose last message
+       the row shows */
+    int lead_is_user;
+    unsigned long lead_hi;
+    unsigned long lead_lo;
 } tg_chat_list_row;
 
 /* The driver callback surface. on_message renders one transcript row;

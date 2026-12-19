@@ -6575,3 +6575,33 @@ Kein Konto angelegt.\n
 MSG_T_CREATING_ACCOUNT
 Konto wird angelegt...\n
 ; Creating the account...\n
+MSG_G_NOT_A_MEMBER
+Noch kein Mitglied
+; Not a member yet
+MSG_G_SHOW_CHATS_APART
+Ihre Chats einzeln zeigen
+; Show its chats apart
+MSG_G_GATHER_IN_S
+In %s zusammenfassen
+; Gather in %s
+MSG_G_JOIN
+Beitreten
+; Join
+MSG_ST_COMMUNITY_ESC_GOES_BACK
+Community - ESC geht zurück
+; Community - ESC goes back
+MSG_ST_COMMUNITY_CHAT_CLOSED
+Nur Mitglieder können ihn lesen
+; Only its members can read this chat
+MSG_RQ_COMMUNITY
+Community
+; Community
+MSG_RQ_NOT_IN_CHAT_S
+Du bist noch nicht in %s.
+; You are not in %s yet.
+MSG_RQ_JOIN_READ_CANCEL
+Beitreten|Lesen|Abbrechen
+; Join|Read|Cancel
+MSG_RQ_JOIN_CANCEL
+Beitreten|Abbrechen
+; Join|Cancel

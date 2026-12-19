@@ -464,6 +464,33 @@ int tg_gui_session_search_global_open(unsigned long hit, FILE *stream);
 int tg_gui_session_archive_view(void);       /* 1: the Archive is on show */
 void tg_gui_session_set_archive_view(int on); /* switches and redraws */
 int tg_gui_session_archived_count(void);     /* archived chats known */
+/* 1.0 step 5: communities (the window only). The list shows a community
+   the account keeps "collapsed" as one row (TG_GUI_COMMUNITY_ROW + slot);
+   community_view is its slot + 1 while its chats are on show, 0 for the
+   chats. Titles are UTF-8. */
+int tg_gui_session_community_view(void);
+void tg_gui_session_set_community_view(int slot1); /* redraws */
+int tg_gui_session_community_count(void);
+const char *tg_gui_session_community_title(int slot);
+int tg_gui_session_community_collapsed(int slot);
+/* the community of a chat this account is in: its slot, -1 for none */
+int tg_gui_session_community_of_chat(int is_user, unsigned long id_hi,
+                                     unsigned long id_lo);
+/* communities and their chats read from Telegram: how many, -1 failed;
+   no redraw */
+int tg_gui_session_communities_refresh(FILE *stream);
+/* one row (on) or its chats apart: 0 done, 1 refused (emsg), 2 failed */
+int tg_gui_session_community_set_collapsed(int slot, int on, char *emsg,
+                                           unsigned long emsg_size,
+                                           FILE *stream);
+/* a community list's row that is no chat of the list: 1 = it is one, and
+   whether this account may join it and read it */
+int tg_gui_session_community_peer_info(unsigned long row_index,
+                                       int *can_join, int *can_view);
+/* opens it, joining first with join: 0 opened, 1 refused, 2 failed */
+int tg_gui_session_community_peer_open(unsigned long row_index, int join,
+                                       char *emsg, unsigned long emsg_size,
+                                       FILE *stream);
 /* Telegram's chat folders, in its order with All chats among them:
    count 0 = no folders; title "" = All chats (UTF-8 otherwise); select
    filters the list by the k-th entry and keeps the choice. */

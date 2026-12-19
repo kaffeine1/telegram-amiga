@@ -1385,6 +1385,59 @@ int tg_mtproto_parse_chat_invites(unsigned long constructor,
                                   tg_mtproto_invite *out, int max,
                                   unsigned long *total);
 
+/* 1.0 step 5: communities (layer 236). A community gathers groups,
+   channels and bots under one name; it has no messages of its own. Read
+   from communities.getJoinedCommunities (which ones, their names, whether
+   the chat list gathers them in one row) and from channels.getFullChannel
+   on the community (its chats). */
+#define TG_MTPROTO_COMMUNITY_TITLE_MAX 64
+#define TG_MTPROTO_COMMUNITY_PEERS_MAX 24
+typedef struct tg_mtproto_community_peer {
+    unsigned long peer_constructor; /* TG_MTPROTO_PEER_*_CONSTRUCTOR */
+    unsigned long id_hi, id_lo;
+    unsigned long access_hash_hi, access_hash_lo;
+    int has_access_hash;
+    int visible;  /* listed to every member (0: to its own members only) */
+    int can_view; /* its messages can be read without joining it */
+    int joined;   /* this account is in it */
+    int is_bot;
+    char title[TG_MTPROTO_COMMUNITY_TITLE_MAX];
+} tg_mtproto_community_peer;
+typedef struct tg_mtproto_community {
+    unsigned long id_hi, id_lo;
+    unsigned long access_hash_hi, access_hash_lo;
+    int has_access_hash;
+    int creator;    /* this account made it */
+    int left;       /* not (any more) a member */
+    int min;        /* a min object: its flags say little */
+    int collapsed;  /* the chat list shows it as one row */
+    int can_manage; /* the owner, or an admin with manage_linked_peers */
+    char title[TG_MTPROTO_COMMUNITY_TITLE_MAX];
+    /* from communityFull: */
+    int full_known;
+    unsigned long mute_until;
+    int peer_count;
+    tg_mtproto_community_peer peers[TG_MTPROTO_COMMUNITY_PEERS_MAX];
+} tg_mtproto_community;
+/* Every community object in a body (messages.chats, Updates, a full
+   chat), once each, the members' and the others': how many, at most max. */
+int tg_mtproto_parse_communities(const unsigned char *body,
+                                 unsigned long body_length,
+                                 tg_mtproto_community *out, int max);
+/* communityFull of c (by its id) in a messages.chatFull: its chats into
+   c->peers, with their names, hashes and whether this account is in them
+   from the chats and users of the answer. 0 = read, 1 = none for c. */
+int tg_mtproto_parse_community_full(const unsigned char *body,
+                                    unsigned long body_length,
+                                    tg_mtproto_community *c);
+tg_mtproto_tl_status tg_mtproto_build_get_joined_communities(
+    tg_mtproto_tl_writer *writer);
+/* communities.toggleCommunityCollapsedInDialogs: one row (1) or its chats
+   apart (0) */
+tg_mtproto_tl_status tg_mtproto_build_community_collapse(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, int collapsed);
+
 /* 0.9 step 6: one event of a supergroup's or channel's admin log
    (channels.getAdminLog), what the window needs to tell it in a line. */
 #define TG_MTPROTO_ADMIN_LOG_MAX 15

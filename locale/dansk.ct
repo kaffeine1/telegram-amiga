@@ -6570,3 +6570,33 @@ Ingen konto oprettet.\n
 MSG_T_CREATING_ACCOUNT
 Opretter kontoen...\n
 ; Creating the account...\n
+MSG_G_NOT_A_MEMBER
+Endnu ikke medlem
+; Not a member yet
+MSG_G_SHOW_CHATS_APART
+Vis chats hver for sig
+; Show its chats apart
+MSG_G_GATHER_IN_S
+Saml i %s
+; Gather in %s
+MSG_G_JOIN
+Bliv medlem
+; Join
+MSG_ST_COMMUNITY_ESC_GOES_BACK
+Fællesskab - ESC går tilbage
+; Community - ESC goes back
+MSG_ST_COMMUNITY_CHAT_CLOSED
+Kun medlemmer kan læse denne chat
+; Only its members can read this chat
+MSG_RQ_COMMUNITY
+Fællesskab
+; Community
+MSG_RQ_NOT_IN_CHAT_S
+Du er endnu ikke i %s.
+; You are not in %s yet.
+MSG_RQ_JOIN_READ_CANCEL
+Bliv medlem|Læs|Annuller
+; Join|Read|Cancel
+MSG_RQ_JOIN_CANCEL
+Bliv medlem|Annuller
+; Join|Cancel

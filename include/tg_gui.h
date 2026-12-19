@@ -306,6 +306,24 @@ void tg_gui_requester_text(char *dest, unsigned long size, const char *src,
    the rest (tg_gui_session_archive_more). */
 #define TG_GUI_ARCHIVE_MORE_INDEX 0xfffffffdUL
 
+/* 1.0 step 5: the row of a community the list gathers in one
+   (TG_GUI_COMMUNITY_ROW + its slot), and in a community's own list a chat
+   of it that the chat list does not hold, mostly one this account is not
+   in (TG_GUI_COMMUNITY_PEER_ROW + its place among the community's chats).
+   Neither is a peer of the cache: a click opens the community, or asks to
+   join or read that chat. */
+#define TG_GUI_COMMUNITY_ROW 0xfffff000UL
+#define TG_GUI_COMMUNITY_PEER_ROW 0xffffe000UL
+#define TG_GUI_IS_COMMUNITY_ROW(i) \
+    ((i) >= TG_GUI_COMMUNITY_ROW && (i) < TG_GUI_COMMUNITY_ROW + 0x100UL)
+#define TG_GUI_IS_COMMUNITY_PEER_ROW(i) \
+    ((i) >= TG_GUI_COMMUNITY_PEER_ROW && \
+     (i) < TG_GUI_COMMUNITY_PEER_ROW + 0x100UL)
+/* any row that stands for no chat of the cache */
+#define TG_GUI_IS_NOT_A_CHAT_ROW(i) \
+    ((i) == TG_GUI_ARCHIVE_MORE_INDEX || TG_GUI_IS_COMMUNITY_ROW(i) || \
+     TG_GUI_IS_COMMUNITY_PEER_ROW(i))
+
 /* New-message notifications: what tells the user about a message in a chat
    other than the open one. Each mode includes the ones before it. */
 #define TG_GUI_NOTIFY_OFF TG_NOTIFY_OFF
@@ -351,6 +369,11 @@ typedef struct tg_gui_chat {
     int muted;                /* muted on Telegram: a dim badge, or the mute mark */
     unsigned long avatar_hi;  /* a search result's peer, for its picture */
     unsigned long avatar_lo;  /* only: no notification is matched to it */
+    /* 1.0 step 5, a community's row: its newest chat (the row shows its
+       last message), as the session's list row gives it */
+    int lead_is_user;
+    unsigned long lead_hi;
+    unsigned long lead_lo;
 } tg_gui_chat;
 
 /* A poll being written in the Create poll dialog: the question and up to
@@ -728,6 +751,11 @@ typedef struct tg_gui_state {
        ("" = All chats). A click opens the list of folders. */
     int folder_band;
     char folder_label[48];
+    /* 1.0 step 5: the sidebar lists the chats of a community (its slot
+       + 1, set by the session when it projects the list), with its name
+       in the band over them, the way back to the chats */
+    int community_view;
+    char community_title[64]; /* in the display's characters */
     int archive_whole; /* the Archive opened straight on its whole list:
                           ESC there goes back to the chats, not to the
                           few archived chats the list holds */
@@ -901,6 +929,10 @@ typedef struct tg_gui_state {
        and picture this account may change: Edit group... / channel... */
     int ctx_can_edit;
     int ctx_can_log; /* 0.9: it has an admin log this account may read */
+    /* 1.0 step 5: the menu's chat is in a community whose chats the list
+       shows apart (its slot + 1): "Gather in <community>" */
+    int ctx_community;
+    char ctx_community_label[96];
     /* 0.9 step 7: members being added from the address book: to which
        group (its peer index) and the contacts' menu item that says so */
     int add_to_on;
@@ -1440,6 +1472,13 @@ int tg_gui_month_first_weekday(int year, int month);
 /* 0.9: Who reacted...: a message with reactions, where Telegram names
    who left them */
 #define TG_GUI_CTX_WHO_REACTED (TG_GUI_CTX_CHAT_COMMON + 15)
+/* 1.0 step 5: a community's row, Show chats apart; a chat of a community
+   shown apart, Gather in <community>; a community's chat this account is
+   not in, Join; and the way back from a community's list */
+#define TG_GUI_CTX_COMMUNITY_APART (TG_GUI_CTX_CHAT_COMMON + 16)
+#define TG_GUI_CTX_COMMUNITY_GATHER (TG_GUI_CTX_CHAT_COMMON + 17)
+#define TG_GUI_CTX_COMMUNITY_JOIN (TG_GUI_CTX_CHAT_COMMON + 18)
+#define TG_GUI_CTX_COMMUNITY_BACK (TG_GUI_CTX_CHAT_COMMON + 19)
 /* The index of the sidebar row "More results...", under the hits of a
    search inside a chat: no message has this id. */
 #define TG_GUI_MORE_HITS_INDEX 0xfffffffeUL

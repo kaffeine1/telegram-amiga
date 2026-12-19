@@ -4371,8 +4371,28 @@
 #define MSG_T_NO_ACCOUNT_CREATED_STR "No account created.\n"
 #define MSG_T_CREATING_ACCOUNT 4184
 #define MSG_T_CREATING_ACCOUNT_STR "Creating the account...\n"
+#define MSG_G_NOT_A_MEMBER 4185
+#define MSG_G_NOT_A_MEMBER_STR "Not a member yet"
+#define MSG_G_SHOW_CHATS_APART 4186
+#define MSG_G_SHOW_CHATS_APART_STR "Show its chats apart"
+#define MSG_G_GATHER_IN_S 4187
+#define MSG_G_GATHER_IN_S_STR "Gather in %s"
+#define MSG_G_JOIN 4188
+#define MSG_G_JOIN_STR "Join"
+#define MSG_ST_COMMUNITY_ESC_GOES_BACK 4189
+#define MSG_ST_COMMUNITY_ESC_GOES_BACK_STR "Community - ESC goes back"
+#define MSG_ST_COMMUNITY_CHAT_CLOSED 4190
+#define MSG_ST_COMMUNITY_CHAT_CLOSED_STR "Only its members can read this chat"
+#define MSG_RQ_COMMUNITY 4191
+#define MSG_RQ_COMMUNITY_STR "Community"
+#define MSG_RQ_NOT_IN_CHAT_S 4192
+#define MSG_RQ_NOT_IN_CHAT_S_STR "You are not in %s yet."
+#define MSG_RQ_JOIN_READ_CANCEL 4193
+#define MSG_RQ_JOIN_READ_CANCEL_STR "Join|Read|Cancel"
+#define MSG_RQ_JOIN_CANCEL 4194
+#define MSG_RQ_JOIN_CANCEL_STR "Join|Cancel"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4184
+#define TG_STRINGS_ID_MAX 4194
 
 #endif

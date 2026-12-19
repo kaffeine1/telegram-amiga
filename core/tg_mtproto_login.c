@@ -21105,6 +21105,294 @@ tg_mtproto_tl_status tg_mtproto_parse_participant(
 }
 #endif
 
+/* --- communities (layer 236), the window only ----------------------------- */
+#if !defined(TG_NO_GUI)
+
+#define TG_COMMUNITY_FULL_CONSTRUCTOR 0x706702fbUL
+#define TG_COMMUNITY_PEER_CONSTRUCTOR 0x76141ebdUL
+
+/* community#65efe954 flags:# creator:flags.0?true left:flags.2?true
+   min:flags.12?true flags2:# collapsed_in_dialogs:flags2.20?true id:long
+   access_hash:flags.13?long title:string photo:ChatPhoto date:int
+   admin_rights:flags.14?ChatAdminRights ...; the reader stands on its
+   constructor. manage_linked_peers is flags.19 of chatAdminRights. */
+static int tg_community_read(tg_mtproto_tl_reader *r, tg_mtproto_community *c)
+{
+    unsigned long ctor;
+    unsigned long flags;
+    unsigned long flags2;
+    unsigned long v;
+
+    memset(c, 0, sizeof(*c));
+    if (tg_mtproto_tl_read_u32(r, &ctor) != TG_MTPROTO_TL_OK ||
+        ctor != TG_COMMUNITY_CONSTRUCTOR ||
+        tg_mtproto_tl_read_u32(r, &flags) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(r, &flags2) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u64(r, &c->id_hi, &c->id_lo) != TG_MTPROTO_TL_OK) {
+        return 0;
+    }
+    if ((flags & (1UL << 13)) != 0UL) {
+        if (tg_mtproto_tl_read_u64(r, &c->access_hash_hi,
+                                   &c->access_hash_lo) != TG_MTPROTO_TL_OK) {
+            return 0;
+        }
+        c->has_access_hash = 1;
+    }
+    if (tg_read_string_copy(r, c->title, sizeof(c->title)) !=
+            TG_MTPROTO_TL_OK ||
+        (c->id_hi == 0UL && c->id_lo == 0UL)) {
+        return 0;
+    }
+    c->creator = (flags & 1UL) != 0UL;
+    c->left = (flags & (1UL << 2)) != 0UL;
+    c->min = (flags & (1UL << 12)) != 0UL;
+    c->collapsed = (flags2 & (1UL << 20)) != 0UL;
+    c->can_manage = c->creator;
+    if ((flags & (1UL << 14)) != 0UL &&
+        tg_skip_chat_photo(r) == TG_MTPROTO_TL_OK &&
+        tg_mtproto_tl_read_u32(r, &v) == TG_MTPROTO_TL_OK && /* date */
+        tg_mtproto_tl_read_u32(r, &v) == TG_MTPROTO_TL_OK &&
+        v == 0x5fb224d5UL &&
+        tg_mtproto_tl_read_u32(r, &v) == TG_MTPROTO_TL_OK &&
+        (v & (1UL << 19)) != 0UL) {
+        c->can_manage = 1;
+    }
+    return 1;
+}
+
+int tg_mtproto_parse_communities(const unsigned char *body,
+                                 unsigned long body_length,
+                                 tg_mtproto_community *out, int max)
+{
+    static tg_mtproto_community one;
+    unsigned long at;
+    int n = 0;
+    int k;
+
+    if (body == 0 || out == 0 || max <= 0) {
+        return 0;
+    }
+    for (at = 0UL; at + 24UL <= body_length; at += 4UL) {
+        tg_mtproto_tl_reader r;
+
+        if (tg_read_u32_le(body + at) != TG_COMMUNITY_CONSTRUCTOR) {
+            continue;
+        }
+        tg_mtproto_tl_reader_init(&r, body + at, body_length - at);
+        if (!tg_community_read(&r, &one)) {
+            continue;
+        }
+        for (k = 0; k < n; ++k) {
+            if (out[k].id_hi == one.id_hi && out[k].id_lo == one.id_lo) {
+                break;
+            }
+        }
+        if (k < n) {
+            /* the same one again: a full object over a min one */
+            if (out[k].min && !one.min) {
+                out[k] = one;
+            }
+            continue;
+        }
+        if (n < max) {
+            out[n++] = one;
+        }
+    }
+    return n;
+}
+
+/* The name, hash and membership of a linked chat, from the chats and users
+   the answer carries: channel (both layers) and chat flags.2 = left,
+   access_hash at channel flags.13, a user's first name and bot flags.14. */
+static void tg_community_peer_fill(const unsigned char *body,
+                                   unsigned long body_length,
+                                   tg_mtproto_community_peer *p)
+{
+    unsigned long at;
+
+    p->joined = p->peer_constructor == TG_PEER_USER_CONSTRUCTOR;
+    for (at = 0UL; at + 24UL <= body_length; at += 4UL) {
+        unsigned long ctor = tg_read_u32_le(body + at);
+        unsigned long flags;
+        unsigned long flags2;
+        unsigned long hi;
+        unsigned long lo;
+        tg_mtproto_tl_reader r;
+
+        if (!((p->peer_constructor == TG_PEER_CHANNEL_CONSTRUCTOR &&
+               TG_IS_CHANNEL_CTOR(ctor)) ||
+              (p->peer_constructor == TG_PEER_CHAT_CONSTRUCTOR &&
+               ctor == TG_CHAT_CONSTRUCTOR) ||
+              (p->peer_constructor == TG_PEER_USER_CONSTRUCTOR &&
+               TG_IS_USER_CTOR(ctor)))) {
+            continue;
+        }
+        tg_mtproto_tl_reader_init(&r, body + at + 4UL, body_length - at - 4UL);
+        if (tg_mtproto_tl_read_u32(&r, &flags) != TG_MTPROTO_TL_OK) {
+            continue;
+        }
+        if (ctor != TG_CHAT_CONSTRUCTOR &&
+            tg_mtproto_tl_read_u32(&r, &flags2) != TG_MTPROTO_TL_OK) {
+            continue;
+        }
+        if (tg_mtproto_tl_read_u64(&r, &hi, &lo) != TG_MTPROTO_TL_OK ||
+            hi != p->id_hi || lo != p->id_lo) {
+            continue;
+        }
+        if (ctor == TG_CHAT_CONSTRUCTOR) {
+            p->joined = (flags & (1UL << 2)) == 0UL;
+            (void)tg_read_string_copy(&r, p->title, sizeof(p->title));
+            return;
+        }
+        if (TG_IS_CHANNEL_CTOR(ctor)) {
+            p->joined = (flags & (1UL << 2)) == 0UL;
+            if ((flags & (1UL << 13)) != 0UL) {
+                if (tg_mtproto_tl_read_u64(&r, &p->access_hash_hi,
+                                           &p->access_hash_lo) !=
+                    TG_MTPROTO_TL_OK) {
+                    return;
+                }
+                p->has_access_hash = 1;
+            }
+            (void)tg_read_string_copy(&r, p->title, sizeof(p->title));
+            return;
+        }
+        /* a user: access_hash flags.0, first_name flags.1 */
+        p->is_bot = (flags & (1UL << 14)) != 0UL;
+        if ((flags & 1UL) != 0UL) {
+            if (tg_mtproto_tl_read_u64(&r, &p->access_hash_hi,
+                                       &p->access_hash_lo) !=
+                TG_MTPROTO_TL_OK) {
+                return;
+            }
+            p->has_access_hash = 1;
+        }
+        if ((flags & 2UL) != 0UL) {
+            (void)tg_read_string_copy(&r, p->title, sizeof(p->title));
+        }
+        return;
+    }
+}
+
+/* communityFull#706702fb flags:# id:long about:string chat_photo:Photo
+   linked_peers:Vector<CommunityPeer> notify_settings:flags.3?
+   PeerNotifySettings ..., communityPeer#76141ebd flags:#
+   can_view_history:flags.2?true visible:flags.0?Bool peer:Peer. A chat
+   whose visible is not said is one the account is shown: visible. */
+int tg_mtproto_parse_community_full(const unsigned char *body,
+                                    unsigned long body_length,
+                                    tg_mtproto_community *c)
+{
+    unsigned long at;
+
+    if (body == 0 || c == 0) {
+        return 1;
+    }
+    for (at = 0UL; at + 24UL <= body_length; at += 4UL) {
+        tg_mtproto_tl_reader r;
+        unsigned long flags;
+        unsigned long hi;
+        unsigned long lo;
+        unsigned long count;
+        unsigned long i;
+        int n = 0;
+
+        if (tg_read_u32_le(body + at) != TG_COMMUNITY_FULL_CONSTRUCTOR) {
+            continue;
+        }
+        tg_mtproto_tl_reader_init(&r, body + at + 4UL, body_length - at - 4UL);
+        if (tg_mtproto_tl_read_u32(&r, &flags) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u64(&r, &hi, &lo) != TG_MTPROTO_TL_OK ||
+            hi != c->id_hi || lo != c->id_lo ||
+            tg_skip_string(&r) != TG_MTPROTO_TL_OK ||
+            tg_skip_photo_object(&r) != TG_MTPROTO_TL_OK ||
+            tg_read_vector_count(&r, &count) != TG_MTPROTO_TL_OK ||
+            count > 256UL) {
+            continue;
+        }
+        for (i = 0UL; i < count; ++i) {
+            tg_mtproto_community_peer one;
+            tg_mtproto_dialog_peer peer;
+            unsigned long ctor;
+            unsigned long pf;
+            unsigned long b;
+
+            memset(&one, 0, sizeof(one));
+            memset(&peer, 0, sizeof(peer));
+            if (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK ||
+                ctor != TG_COMMUNITY_PEER_CONSTRUCTOR ||
+                tg_mtproto_tl_read_u32(&r, &pf) != TG_MTPROTO_TL_OK) {
+                return 1;
+            }
+            one.visible = 1;
+            if ((pf & 1UL) != 0UL) {
+                if (tg_mtproto_tl_read_u32(&r, &b) != TG_MTPROTO_TL_OK ||
+                    (b != 0x997275b5UL && b != 0xbc799737UL)) {
+                    return 1;
+                }
+                one.visible = b == 0x997275b5UL;
+            }
+            one.can_view = (pf & 4UL) != 0UL;
+            if (tg_read_peer_ref(&r, &peer) != TG_MTPROTO_TL_OK) {
+                return 1;
+            }
+            if (n >= TG_MTPROTO_COMMUNITY_PEERS_MAX) {
+                continue;
+            }
+            one.peer_constructor = peer.peer_constructor;
+            one.id_hi = peer.id_hi;
+            one.id_lo = peer.id_lo;
+            c->peers[n++] = one;
+        }
+        c->mute_until = 0UL;
+        if ((flags & 8UL) != 0UL) {
+            tg_mtproto_peer_notify_settings ns;
+
+            if (tg_read_peer_notify_settings(&r, &ns) == TG_MTPROTO_TL_OK) {
+                c->mute_until = ns.mute_until;
+            }
+        }
+        for (i = 0UL; i < (unsigned long)n; ++i) {
+            tg_community_peer_fill(body, body_length, &c->peers[i]);
+        }
+        c->peer_count = n;
+        c->full_known = 1;
+        return 0;
+    }
+    return 1;
+}
+
+tg_mtproto_tl_status tg_mtproto_build_get_joined_communities(
+    tg_mtproto_tl_writer *writer)
+{
+    if (writer == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    return tg_mtproto_tl_write_u32(writer, 0xa663e830UL);
+}
+
+tg_mtproto_tl_status tg_mtproto_build_community_collapse(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, int collapsed)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0xd766e3eaUL);
+    if (status == TG_MTPROTO_TL_OK)
+        status = tg_mtproto_tl_write_u32(writer, collapsed ? 1UL : 0UL);
+    if (status == TG_MTPROTO_TL_OK)
+        status = tg_mtproto_tl_write_u32(writer, TG_INPUT_CHANNEL_CONSTRUCTOR);
+    if (status == TG_MTPROTO_TL_OK)
+        status = tg_mtproto_tl_write_u64(writer, id_hi, id_lo);
+    if (status == TG_MTPROTO_TL_OK)
+        status = tg_mtproto_tl_write_u64(writer, hash_hi, hash_lo);
+    return status;
+}
+#endif /* !TG_NO_GUI: communities */
+
 #if !defined(TG_NO_SELFTEST)
 static int tg_entity_marker_case(const char *in, const tg_msg_entity *ents,
                                  int count, const char *expect)
@@ -28743,6 +29031,139 @@ static int tg_layer236_request_gui_self_test(void)
 }
 #endif /* !TG_NO_GUI */
 
+/* 1.0 step 5: communities. A getJoinedCommunities answer (a community,
+   a min copy of it after, a left one, a group), then a getFullChannel one:
+   a chat this account is in, one it is not in and may read, a hidden one
+   and a bot, with notify settings. Each check fails when the code it
+   covers is taken out. */
+#if !defined(TG_NO_GUI)
+static int tg_community_self_test(void)
+{
+    static unsigned char buf[1024];
+    static tg_mtproto_community cs[4];
+    tg_mtproto_tl_writer wr;
+    tg_mtproto_tl_writer *w = &wr;
+    unsigned long tail;
+    int ok = 1;
+    int n;
+
+#define CW32(v) ok = ok && tg_mtproto_tl_write_u32(w, (v)) == TG_MTPROTO_TL_OK
+#define CW64(h, l) ok = ok && tg_mtproto_tl_write_u64(w, (h), (l)) == TG_MTPROTO_TL_OK
+#define CWSTR(x) ok = ok && tg_write_string(w, (x)) == TG_MTPROTO_TL_OK
+    tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+    CW32(0x64ff9fd5UL); /* messages.chats */
+    CW32(TG_VECTOR_CONSTRUCTOR); CW32(4UL);
+    /* ours, collapsed, with manage_linked_peers among its admin rights */
+    CW32(TG_COMMUNITY_CONSTRUCTOR);
+    CW32((1UL << 13) | (1UL << 14)); CW32(1UL << 20);
+    CW64(0UL, 0x900UL); CW64(0x1UL, 0x2UL);
+    CWSTR("Retro");
+    CW32(TG_CHAT_PHOTO_EMPTY_CONSTRUCTOR);
+    CW32(1700000000UL);
+    CW32(0x5fb224d5UL); CW32(1UL << 19);
+    /* the same one as a min object: it does not replace the full one */
+    CW32(TG_COMMUNITY_CONSTRUCTOR);
+    CW32(1UL << 12); CW32(0UL);
+    CW64(0UL, 0x900UL);
+    CWSTR("Retro min");
+    CW32(TG_CHAT_PHOTO_EMPTY_CONSTRUCTOR); CW32(0UL);
+    /* one left behind */
+    CW32(TG_COMMUNITY_CONSTRUCTOR);
+    CW32((1UL << 2) | (1UL << 13)); CW32(0UL);
+    CW64(0UL, 0x901UL); CW64(0UL, 0x3UL);
+    CWSTR("Old");
+    CW32(TG_CHAT_PHOTO_EMPTY_CONSTRUCTOR); CW32(0UL);
+    ok = ok && tg_l236_write_channel(w, 1, 0x500UL, "Group", "grp", &tail);
+    n = ok ? tg_mtproto_parse_communities(buf, w->length, cs, 4) : 0;
+    if (n != 2 || cs[0].id_lo != 0x900UL || !cs[0].collapsed ||
+        cs[0].min || !cs[0].can_manage || cs[0].creator ||
+        !cs[0].has_access_hash || cs[0].access_hash_lo != 0x2UL ||
+        strcmp(cs[0].title, "Retro") != 0 || cs[0].left ||
+        cs[1].id_lo != 0x901UL || !cs[1].left) {
+        puts("login self-test: communities misread");
+        return 2;
+    }
+
+    tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+    CW32(0xe5d7d19cUL); /* messages.chatFull */
+    CW32(TG_COMMUNITY_FULL_CONSTRUCTOR);
+    CW32(8UL | 2UL); /* notify_settings, admins_count */
+    CW64(0UL, 0x900UL);
+    CWSTR("about");
+    CW32(0x2331b22dUL); CW64(0UL, 0UL); /* photoEmpty */
+    CW32(TG_VECTOR_CONSTRUCTOR); CW32(4UL);
+    CW32(TG_COMMUNITY_PEER_CONSTRUCTOR); CW32(1UL | 4UL);
+    CW32(0x997275b5UL); CW32(TG_PEER_CHANNEL_CONSTRUCTOR); CW64(0UL, 0x500UL);
+    CW32(TG_COMMUNITY_PEER_CONSTRUCTOR); CW32(4UL); /* visible unsaid */
+    CW32(TG_PEER_CHANNEL_CONSTRUCTOR); CW64(0UL, 0x501UL);
+    CW32(TG_COMMUNITY_PEER_CONSTRUCTOR); CW32(1UL);
+    CW32(0xbc799737UL); CW32(TG_PEER_CHANNEL_CONSTRUCTOR); CW64(0UL, 0x502UL);
+    CW32(TG_COMMUNITY_PEER_CONSTRUCTOR); CW32(0UL);
+    CW32(TG_PEER_USER_CONSTRUCTOR); CW64(0UL, 0x11UL);
+    CW32(TG_PEER_NOTIFY_SETTINGS_CONSTRUCTOR); CW32(4UL); CW32(0x7fffffffUL);
+    CW32(1UL); /* admins_count */
+    CW32(TG_VECTOR_CONSTRUCTOR); CW32(3UL);
+    ok = ok && tg_l236_write_channel(w, 1, 0x500UL, "Group", "grp", &tail);
+    /* a channel this account left, readable */
+    CW32(TG_CHANNEL_CONSTRUCTOR_236);
+    CW32((1UL << 2) | (1UL << 5) | (1UL << 13)); CW32(0UL);
+    CW64(0UL, 0x501UL); CW64(0UL, 0x77UL);
+    CWSTR("News");
+    CW32(TG_CHAT_PHOTO_EMPTY_CONSTRUCTOR); CW32(0UL);
+    CW32(TG_CHANNEL_CONSTRUCTOR_236);
+    CW32((1UL << 2) | (1UL << 13)); CW32(0UL);
+    CW64(0UL, 0x502UL); CW64(0UL, 0x78UL);
+    CWSTR("Staff");
+    CW32(TG_CHAT_PHOTO_EMPTY_CONSTRUCTOR); CW32(0UL);
+    CW32(TG_VECTOR_CONSTRUCTOR); CW32(1UL);
+    CW32(TG_USER_CONSTRUCTOR_236);
+    CW32(1UL | 2UL | (1UL << 14)); CW32(0UL);
+    CW64(0UL, 0x11UL); CW64(0UL, 0x99UL);
+    CWSTR("HelpBot");
+#undef CW32
+#undef CW64
+#undef CWSTR
+    if (!ok || tg_mtproto_parse_community_full(buf, w->length, &cs[0]) != 0 ||
+        cs[0].peer_count != 4 || !cs[0].full_known ||
+        cs[0].mute_until != 0x7fffffffUL) {
+        puts("login self-test: community chats misread");
+        return 2;
+    }
+    if (!cs[0].peers[0].joined || !cs[0].peers[0].visible ||
+        !cs[0].peers[0].can_view ||
+        strcmp(cs[0].peers[0].title, "Group") != 0 ||
+        cs[0].peers[0].access_hash_hi != 0x01020304UL ||
+        cs[0].peers[1].joined || !cs[0].peers[1].visible ||
+        !cs[0].peers[1].can_view || cs[0].peers[1].access_hash_lo != 0x77UL ||
+        strcmp(cs[0].peers[1].title, "News") != 0 ||
+        cs[0].peers[2].visible || cs[0].peers[2].can_view ||
+        strcmp(cs[0].peers[2].title, "Staff") != 0 ||
+        cs[0].peers[3].peer_constructor != TG_PEER_USER_CONSTRUCTOR ||
+        !cs[0].peers[3].is_bot || !cs[0].peers[3].has_access_hash ||
+        strcmp(cs[0].peers[3].title, "HelpBot") != 0) {
+        puts("login self-test: a community's chat misread");
+        return 2;
+    }
+    /* another community's full chat says nothing of this one */
+    cs[1].peer_count = 0;
+    if (tg_mtproto_parse_community_full(buf, w->length, &cs[1]) != 1 ||
+        cs[1].peer_count != 0) {
+        puts("login self-test: a community took another's chats");
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+    if (tg_mtproto_build_community_collapse(w, 0UL, 0x900UL, 0x1UL, 0x2UL,
+                                            1) != TG_MTPROTO_TL_OK ||
+        w->length != 28UL || tg_read_u32_le(buf) != 0xd766e3eaUL ||
+        tg_read_u32_le(buf + 4) != 1UL ||
+        tg_read_u32_le(buf + 8) != TG_INPUT_CHANNEL_CONSTRUCTOR) {
+        puts("login self-test: community collapse request wrong");
+        return 2;
+    }
+    return 0;
+}
+#endif
+
 static int tg_layer236_request_self_test(void)
 {
     static const unsigned long want_send[] = {
@@ -28969,7 +29390,11 @@ int tg_mtproto_login_self_test(void)
         tg_layer236_more_self_test() != 0 ||
         tg_layer236_media_self_test() != 0 ||
         tg_layer236_rest_self_test() != 0 ||
-        tg_layer236_request_self_test() != 0) {
+        tg_layer236_request_self_test() != 0
+#if !defined(TG_NO_GUI)
+        || tg_community_self_test() != 0
+#endif
+        ) {
         return 2;
     }
 #if !defined(TG_NO_GUI)

@@ -6573,3 +6573,33 @@ Geen account aangemaakt.\n
 MSG_T_CREATING_ACCOUNT
 Account wordt aangemaakt...\n
 ; Creating the account...\n
+MSG_G_NOT_A_MEMBER
+Nog geen lid
+; Not a member yet
+MSG_G_SHOW_CHATS_APART
+Chats los tonen
+; Show its chats apart
+MSG_G_GATHER_IN_S
+Samenvoegen in %s
+; Gather in %s
+MSG_G_JOIN
+Lid worden
+; Join
+MSG_ST_COMMUNITY_ESC_GOES_BACK
+Community - ESC gaat terug
+; Community - ESC goes back
+MSG_ST_COMMUNITY_CHAT_CLOSED
+Alleen leden kunnen deze chat lezen
+; Only its members can read this chat
+MSG_RQ_COMMUNITY
+Community
+; Community
+MSG_RQ_NOT_IN_CHAT_S
+Je zit nog niet in %s.
+; You are not in %s yet.
+MSG_RQ_JOIN_READ_CANCEL
+Lid worden|Lezen|Annuleren
+; Join|Read|Cancel
+MSG_RQ_JOIN_CANCEL
+Lid worden|Annuleren
+; Join|Cancel
