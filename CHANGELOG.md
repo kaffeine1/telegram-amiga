@@ -35,9 +35,13 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   each, to let it in, turn it down, let every one in, or leave them for
   later. In a group's members list, a member of a group whose community
   the account runs offers Ban from the community..., out of every chat
-  of it, or Let back into the community. Telegram's "nothing changed"
-  (it keeps the chat a community was made around shown) reads as such
-  on the status line.
+  of it, or Let back into the community. Telegram sets whether a chat
+  is shown when it joins and will not change it after, so hiding or
+  showing one takes it out and puts it back the other way (back as it
+  was if that fails). The chat a community was made around stays shown:
+  Telegram's "nothing changed" reads as such on the status line. Tried
+  live on a test community with a second test group: added, hidden,
+  shown, taken out.
 - An account made from the client. When the code was right and no
   account stands behind the number, Telegram sends its terms of
   service with the answer: the window shows them in a requester

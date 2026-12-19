@@ -38695,15 +38695,35 @@ int tg_gui_session_community_link_state(int is_user, unsigned long id_hi,
     return c->peers[i].visible ? 1 : 2;
 }
 
+/* togglePeerLink for one of the community's chats: 0 done, 1 refused
+   (emsg says why), 2 failed. */
+static int tg_gui_community_link_ask(const tg_mtproto_community *c,
+                                     const tg_mtproto_community_peer *q,
+                                     int how, char *emsg,
+                                     unsigned long emsg_size, FILE *stream)
+{
+    static unsigned char query[96];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_community_link(
+            &writer, c, q->peer_constructor, q->id_hi, q->id_lo,
+            q->access_hash_hi, q->access_hash_lo, q->has_access_hash,
+            how) != TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    return tg_gui_community_ask(query, writer.length, &result,
+                                "mtproto communities.togglePeerLink", emsg,
+                                emsg_size, stream);
+}
+
 int tg_gui_session_community_link(int is_user, unsigned long id_hi,
                                   unsigned long id_lo, int how, char *emsg,
                                   unsigned long emsg_size, FILE *stream)
 {
-    static unsigned char query[96];
     tg_mtproto_community *c = tg_gui_community_managed();
     tg_mtproto_community_peer *q;
-    tg_mtproto_rpc_result result;
-    tg_mtproto_tl_writer writer;
     int rc;
     int i;
 
@@ -38716,21 +38736,50 @@ int tg_gui_session_community_link(int is_user, unsigned long id_hi,
     }
     i = tg_gui_community_peer_at(c, is_user, id_hi, id_lo);
     q = &c->peers[i];
-    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
-    if (tg_mtproto_build_community_link(
-            &writer, c, q->peer_constructor, q->id_hi, q->id_lo,
-            q->access_hash_hi, q->access_hash_lo, q->has_access_hash,
-            how == TG_GUI_COMMUNITY_SHOW
-                ? TG_MTPROTO_COMMUNITY_LINK_VISIBLE
-                : how == TG_GUI_COMMUNITY_HIDE
-                      ? TG_MTPROTO_COMMUNITY_LINK_HIDDEN
-                      : TG_MTPROTO_COMMUNITY_LINK_DELETED) !=
-        TG_MTPROTO_TL_OK) {
-        return 2;
+    rc = tg_gui_community_link_ask(
+        c, q,
+        how == TG_GUI_COMMUNITY_SHOW
+            ? TG_MTPROTO_COMMUNITY_LINK_VISIBLE
+            : how == TG_GUI_COMMUNITY_HIDE
+                  ? TG_MTPROTO_COMMUNITY_LINK_HIDDEN
+                  : TG_MTPROTO_COMMUNITY_LINK_DELETED,
+        emsg, emsg_size, stream);
+    /* Telegram sets whether a chat is shown when it joins the community
+       and keeps it (PEER_LINK_NOT_MODIFIED both ways, seen live): out
+       and back in the other way, or back as it was when that fails */
+    if (rc == 1 && how != TG_GUI_COMMUNITY_REMOVE && emsg != 0 &&
+        strstr(emsg, "NOT_MODIFIED") != 0 &&
+        q->visible != (how == TG_GUI_COMMUNITY_SHOW)) {
+        rc = tg_gui_community_link_ask(c, q,
+                                       TG_MTPROTO_COMMUNITY_LINK_DELETED,
+                                       emsg, emsg_size, stream);
+        if (rc == 0) {
+            rc = tg_gui_community_link_ask(
+                c, q,
+                how == TG_GUI_COMMUNITY_SHOW
+                    ? TG_MTPROTO_COMMUNITY_LINK_VISIBLE
+                    : TG_MTPROTO_COMMUNITY_LINK_HIDDEN,
+                emsg, emsg_size, stream);
+            if (rc != 0) {
+                char back[48];
+
+                if (tg_gui_community_link_ask(
+                        c, q,
+                        q->visible ? TG_MTPROTO_COMMUNITY_LINK_VISIBLE
+                                   : TG_MTPROTO_COMMUNITY_LINK_HIDDEN,
+                        back, sizeof(back), stream) != 0) {
+                    /* out of the community now: the list says so, the
+                       status line why */
+                    --c->peer_count;
+                    for (; i < c->peer_count; ++i) {
+                        c->peers[i] = c->peers[i + 1];
+                    }
+                    tg_gui_communities_save();
+                    tg_gui_session_reload_chats();
+                }
+            }
+        }
     }
-    rc = tg_gui_community_ask(query, writer.length, &result,
-                              "mtproto communities.togglePeerLink", emsg,
-                              emsg_size, stream);
     if (rc != 0) {
         return rc;
     }
