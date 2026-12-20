@@ -9949,9 +9949,12 @@ int tg_gui_chat_named(const tg_gui_state *state, const char *name)
     }
     want = (unsigned long)strlen(name);
     for (i = 0; i < state->chat_count; ++i) {
-        const char *row = state->chats[i].name;
+        char row[TG_GUI_NAME_MAX * 2];
         unsigned long k;
 
+        /* the name as CHATS prints it: emoji and Cyrillic pairs (1.0)
+           spelled out, so a script finds the chat by what it read */
+        tg_gui_emoji_expand_pairs(row, sizeof(row), state->chats[i].name);
         if ((unsigned long)strlen(row) != want) {
             continue;
         }
@@ -10200,9 +10203,14 @@ int tg_gui_chat_by_name(const tg_gui_state *state, const char *name)
     /* 0: the whole name; 1: its start; 2: anywhere in it. */
     for (pass = 0; pass < 3; ++pass) {
         for (i = 0; i < state->chat_count; ++i) {
-            const char *row = state->chats[i].name;
-            unsigned long have = (unsigned long)strlen(row);
+            char row[TG_GUI_NAME_MAX * 2];
+            unsigned long have;
             unsigned long at;
+
+            /* as CHATS prints it, as in tg_gui_chat_named */
+            tg_gui_emoji_expand_pairs(row, sizeof(row),
+                                      state->chats[i].name);
+            have = (unsigned long)strlen(row);
 
             if (have < want || (pass == 0 && have != want)) {
                 continue;

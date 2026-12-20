@@ -1090,6 +1090,40 @@ static void tg_gui_driver_initials(char *dest, unsigned long size,
     dest[out] = '\0';
 }
 
+/* One letter for an avatar: past blanks and emoji pairs, a Cyrillic pair
+   (1.0) by the first letter of its Latin spelling, upper case; `none`
+   when the name has no letter to give. */
+static char tg_gui_driver_initial1(const char *name, char none)
+{
+    unsigned long len = name != 0 ? (unsigned long)strlen(name) : 0UL;
+    unsigned long i = 0UL;
+    char c = none;
+
+    while (i < len) {
+        unsigned long pair;
+
+        if (name[i] == ' ' || name[i] == '\t') {
+            ++i;
+        } else if (tg_gui_emoji_pair_at(name, len, i, &pair)) {
+            if (tg_gui_cyr_codepoint(pair) != 0UL &&
+                tg_gui_session_emoji_text(pair)[0] != '\0') {
+                c = tg_gui_session_emoji_text(pair)[0];
+                break;
+            }
+            i += 2UL; /* an emoji: the next letter */
+        } else if (TG_GUI_PAIR_PREFIX(name[i])) {
+            ++i; /* a pair cut short */
+        } else {
+            c = name[i];
+            break;
+        }
+    }
+    if (c >= 'a' && c <= 'z') {
+        c = (char)(c - 'a' + 'A');
+    }
+    return c;
+}
+
 void tg_gui_driver_text_from_utf8(char *dest, unsigned long size,
                                   const char *utf8)
 {
@@ -1630,10 +1664,7 @@ static void tg_gui_search_driver_on_message(void *ctx,
             }
         }
     }
-    hit->initials[0] = (hit->name[0] != '\0') ? hit->name[0] : '?';
-    if (hit->initials[0] >= 'a' && hit->initials[0] <= 'z') {
-        hit->initials[0] = (char)(hit->initials[0] - 32);
-    }
+    hit->initials[0] = tg_gui_driver_initial1(hit->name, '?');
     hit->initials[1] = '\0';
     hit->avatar_color = tg_gui_driver_color_for(who);
     hit->index = row->id; /* a message id here, never a peer */
@@ -1718,21 +1749,7 @@ void tg_gui_driver_show_topics(tg_gui_state *state,
         }
         {
             /* one letter, past an emoji (its two-byte pair) or a blank */
-            const unsigned char *p = (const unsigned char *)row->name;
-
-            while (*p != 0U) {
-                if (*p == 0x80U || *p == 0x81U) {
-                    p += (p[1] != 0U) ? 2 : 1;
-                } else if (*p == ' ') {
-                    ++p;
-                } else {
-                    break;
-                }
-            }
-            row->initials[0] = (char)(*p != 0U ? *p : '#');
-            if (row->initials[0] >= 'a' && row->initials[0] <= 'z') {
-                row->initials[0] = (char)(row->initials[0] - 32);
-            }
+            row->initials[0] = tg_gui_driver_initial1(row->name, '#');
         }
         row->avatar_color = tg_gui_driver_topic_color(t->color);
         row->unread = (int)(t->unread > 9999UL ? 9999UL : t->unread);

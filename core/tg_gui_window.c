@@ -12119,6 +12119,10 @@ static int tg_gui_window_pick_cyr_font(tg_gui_state *state,
         case 2L:
             remove(TG_GUI_CYR_FONT_FILE);
             state->cyr_font_name[0] = '\0';
+            /* Type in Cyrillic goes with the font: its switch is greyed
+               without one, so it must not come back on by itself */
+            remove(TG_GUI_CYR_KEYS_FILE);
+            state->cyr_keys = 0;
             return 1;
         default:
             return 0;
