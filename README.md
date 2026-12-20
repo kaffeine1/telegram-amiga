@@ -51,6 +51,19 @@ License: GNU GPL version 3 or later (MIT up to the 0.1 beta, see
 non-commercial community project. Development diary:
 <https://androidlab.it/en/telegram-amiga-mtproto-client-development-diary/>
 
+## Gallery
+
+The same Saved Messages on every system, each greeting sent from the
+system in the picture, with a test account (the list shows two of its
+chats).
+
+<table>
+<tr><td align="center"><img src="assets/screenshots/gallery/amigaos3-aga.png" width="400" alt="AmigaOS 3.2 on an A1200, AGA in 256 colours, a photo in the chat"><br><sub>AmigaOS 3.2 on an A1200, AGA in 256 colours, a photo in the chat</sub></td><td align="center"><img src="assets/screenshots/gallery/amigaos3-68000-text.png" width="400" alt="AmigaOS 3.1 on a plain 68000: the text client"><br><sub>AmigaOS 3.1 on a plain 68000: the text client</sub></td></tr>
+<tr><td align="center"><img src="assets/screenshots/gallery/amigaos4.png" width="400" alt="AmigaOS 4.1"><br><sub>AmigaOS 4.1</sub></td><td align="center"><img src="assets/screenshots/gallery/morphos.png" width="400" alt="MorphOS"><br><sub>MorphOS</sub></td></tr>
+<tr><td align="center"><img src="assets/screenshots/gallery/aros-i386.png" width="400" alt="AROS i386 (AROS One)"><br><sub>AROS i386 (AROS One)</sub></td><td align="center"><img src="assets/screenshots/gallery/aros-x86_64.png" width="400" alt="AROS x86_64 (AROS One)"><br><sub>AROS x86_64 (AROS One)</sub></td></tr>
+<tr><td align="center"><img src="assets/screenshots/gallery/aros-aarch64.png" width="400" alt="AROS aarch64 (piAROS 0.6, Raspberry Pi)"><br><sub>AROS aarch64 (piAROS 0.6, Raspberry Pi)</sub></td></tr>
+</table>
+
 <!-- patreon-support:start -->
 ## Support development
 
