@@ -1613,8 +1613,8 @@ MSG_RQ_SUPPORT_DEVELOPMENT
 Apoyar el desarrollo
 ; Support development
 MSG_RQ_PATREON_KO_FI_CLOSE
-Patreon|Ko-fi|Cerrar
-; Patreon|Ko-fi|Close
+Patreon|GitHub|Ko-fi|Cerrar
+; Patreon|GitHub|Ko-fi|Close
 MSG_RQ_REMOVE_CHAT
 Quitar chat
 ; Remove chat
@@ -2063,13 +2063,14 @@ Ha salido Amigram %s: tú tienes la %s.\n\
 Actualizar lo instala desde aquí.\n\
 \n
 MSG_SUPPORT_TEXT
-Apoya mi trabajo en Patreon, o con una\n\
-propina puntual en Ko-fi.\n\
+Apoya mi trabajo en Patreon o GitHub Sponsors,\n\
+o con una propina puntual en Ko-fi.\n\
 \n\
 Las contribuciones son voluntarias; no hace falta\n\
 ninguna suscripción para usar este software.\n\
 \n\
 www.patreon.com/c/kaffeine1\n\
+github.com/sponsors/kaffeine1\n\
 ko-fi.com/kaffeine1
 MSG_HELP_TITLE
 Ayuda de Amigram
@@ -4905,6 +4906,9 @@ MSG_T_HELP_SWAP_SAVED_PEERS
 MSG_T_HELP_SUPPORT_MY_WORK
 Apoya mi trabajo en Patreon: www.patreon.com/c/kaffeine1
 ; Support my work on Patreon: www.patreon.com/c/kaffeine1
+MSG_T_HELP_OR_ON_GITHUB_SPONSORS
+o en GitHub Sponsors: github.com/sponsors/kaffeine1
+; or on GitHub Sponsors: github.com/sponsors/kaffeine1
 MSG_T_HELP_OR_WITH_A
 o con una propina puntual en Ko-fi: ko-fi.com/kaffeine1
 ; or with a one-time tip on Ko-fi: ko-fi.com/kaffeine1

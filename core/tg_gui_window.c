@@ -10146,6 +10146,7 @@ static void tg_gui_menu_set_photo_cache_limit(struct Menu *menu,
 
 #define TG_GUI_SUPPORT_URL "https://www.patreon.com/c/kaffeine1"
 #define TG_GUI_SUPPORT_KOFI_URL "https://ko-fi.com/kaffeine1"
+#define TG_GUI_SUPPORT_GITHUB_URL "https://github.com/sponsors/kaffeine1"
 
 /* A catalog text printed with up to three strings (a text with fewer
    conversions ignores the rest). One too long for dst falls back to the
@@ -10355,9 +10356,10 @@ static int tg_gui_window_about(tg_gui_amiga_ctx *main_ctx, struct Window *win)
     return tg_gui_amiga_easyreq_args(win, &es) == 1L;
 }
 
-/* The menu's "Support development...": the chosen link (Patreon or Ko-fi)
-   opens the way a link in a message does, or lands on the clipboard when no
-   OpenURL/URLOpen is there. Only on request, never at start-up. */
+/* The menu's "Support development...": the chosen link (Patreon, GitHub
+   Sponsors or Ko-fi) opens the way a link in a message does, or lands on
+   the clipboard when no OpenURL/URLOpen is there. Only on request, never
+   at start-up. */
 static void tg_gui_window_support(tg_gui_state *state, struct Window *win)
 {
     struct EasyStruct es;
@@ -10373,6 +10375,8 @@ static void tg_gui_window_support(tg_gui_state *state, struct Window *win)
     if (choice == 1L) {
         url = TG_GUI_SUPPORT_URL;
     } else if (choice == 2L) {
+        url = TG_GUI_SUPPORT_GITHUB_URL;
+    } else if (choice == 3L) {
         url = TG_GUI_SUPPORT_KOFI_URL;
     } else {
         return;

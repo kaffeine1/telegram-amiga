@@ -1102,7 +1102,7 @@ Update|OK
 MSG_RQ_SUPPORT_DEVELOPMENT (602//)
 Support development
 MSG_RQ_PATREON_KO_FI_CLOSE (603//)
-Patreon|Ko-fi|Close
+Patreon|GitHub|Ko-fi|Close
 MSG_RQ_REMOVE_CHAT (604//)
 Remove chat
 MSG_RQ_REMOVE_CANCEL (605//)
@@ -1434,13 +1434,14 @@ Amigram %s is out: you have %s.\n\
 Update installs it from here.\n\
 \n
 MSG_SUPPORT_TEXT (804//)
-Support my work on Patreon, or with a\n\
-one-time tip on Ko-fi.\n\
+Support my work on Patreon or GitHub Sponsors,\n\
+or with a one-time tip on Ko-fi.\n\
 \n\
 Contributions are voluntary; no subscription\n\
 is required to use this software.\n\
 \n\
 www.patreon.com/c/kaffeine1\n\
+github.com/sponsors/kaffeine1\n\
 ko-fi.com/kaffeine1
 MSG_HELP_TITLE (805//)
 Amigram Help
@@ -3366,6 +3367,8 @@ MSG_T_HELP_SWAP_SAVED_PEERS (2056//)
   /swap /saved /peers  the same as Tab, 0 and /list
 MSG_T_HELP_SUPPORT_MY_WORK (2057//)
 Support my work on Patreon: www.patreon.com/c/kaffeine1
+MSG_T_HELP_OR_ON_GITHUB_SPONSORS (2457//)
+or on GitHub Sponsors: github.com/sponsors/kaffeine1
 MSG_T_HELP_OR_WITH_A (2058//)
 or with a one-time tip on Ko-fi: ko-fi.com/kaffeine1
 MSG_T_HELP_CONTRIBUTIONS_ARE_VOLUNTARY (2059//)

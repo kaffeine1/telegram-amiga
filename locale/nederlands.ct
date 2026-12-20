@@ -1614,8 +1614,8 @@ MSG_RQ_SUPPORT_DEVELOPMENT
 Ontwikkeling steunen
 ; Support development
 MSG_RQ_PATREON_KO_FI_CLOSE
-Patreon|Ko-fi|Sluiten
-; Patreon|Ko-fi|Close
+Patreon|GitHub|Ko-fi|Sluiten
+; Patreon|GitHub|Ko-fi|Close
 MSG_RQ_REMOVE_CHAT
 Chat verwijderen
 ; Remove chat
@@ -2065,13 +2065,14 @@ Amigram %s is uit: jij hebt %s.\n\
 Bijwerken installeert hem van hieruit.\n\
 \n
 MSG_SUPPORT_TEXT
-Steun mijn werk op Patreon, of met een\n\
-eenmalige fooi op Ko-fi.\n\
+Steun mijn werk op Patreon of GitHub Sponsors,\n\
+of met een eenmalige fooi op Ko-fi.\n\
 \n\
 Bijdragen zijn vrijwillig; er is geen abonnement\n\
 nodig om deze software te gebruiken.\n\
 \n\
 www.patreon.com/c/kaffeine1\n\
+github.com/sponsors/kaffeine1\n\
 ko-fi.com/kaffeine1
 MSG_HELP_TITLE
 Amigram Help
@@ -4908,6 +4909,9 @@ MSG_T_HELP_SWAP_SAVED_PEERS
 MSG_T_HELP_SUPPORT_MY_WORK
 Steun mijn werk op Patreon: www.patreon.com/c/kaffeine1
 ; Support my work on Patreon: www.patreon.com/c/kaffeine1
+MSG_T_HELP_OR_ON_GITHUB_SPONSORS
+of op GitHub Sponsors: github.com/sponsors/kaffeine1
+; or on GitHub Sponsors: github.com/sponsors/kaffeine1
 MSG_T_HELP_OR_WITH_A
 of met een eenmalige fooi op Ko-fi: ko-fi.com/kaffeine1
 ; or with a one-time tip on Ko-fi: ko-fi.com/kaffeine1

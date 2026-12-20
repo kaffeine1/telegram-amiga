@@ -182,6 +182,11 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   page before. In every catalog.
 
 ### Changed
+- "Support development..." in the menu and /help in the text client
+  give GitHub Sponsors beside Patreon and Ko-fi: the requester has a
+  GitHub button, and every language says it.
+- From 1.0 the version stands alone, with no "beta" before it: About
+  shows "1.0" and the releases are tagged os3-1.0 and so on.
 - An Archive larger than the chat list's share of it (32 chats, 16 on
   68k) goes on in the same view: "More archived chats..." reads the
   rest from Telegram and lists the archived chats under the ones shown,

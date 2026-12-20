@@ -1068,7 +1068,7 @@
 #define MSG_RQ_SUPPORT_DEVELOPMENT 602
 #define MSG_RQ_SUPPORT_DEVELOPMENT_STR "Support development"
 #define MSG_RQ_PATREON_KO_FI_CLOSE 603
-#define MSG_RQ_PATREON_KO_FI_CLOSE_STR "Patreon|Ko-fi|Close"
+#define MSG_RQ_PATREON_KO_FI_CLOSE_STR "Patreon|GitHub|Ko-fi|Close"
 #define MSG_RQ_REMOVE_CHAT 604
 #define MSG_RQ_REMOVE_CHAT_STR "Remove chat"
 #define MSG_RQ_REMOVE_CANCEL 605
@@ -1334,7 +1334,7 @@
 #define MSG_ABOUT_NEWER_UPDATE 803
 #define MSG_ABOUT_NEWER_UPDATE_STR "Amigram %s is out: you have %s.\nUpdate installs it from here.\n\n"
 #define MSG_SUPPORT_TEXT 804
-#define MSG_SUPPORT_TEXT_STR "Support my work on Patreon, or with a\none-time tip on Ko-fi.\n\nContributions are voluntary; no subscription\nis required to use this software.\n\nwww.patreon.com/c/kaffeine1\nko-fi.com/kaffeine1"
+#define MSG_SUPPORT_TEXT_STR "Support my work on Patreon or GitHub Sponsors,\nor with a one-time tip on Ko-fi.\n\nContributions are voluntary; no subscription\nis required to use this software.\n\nwww.patreon.com/c/kaffeine1\ngithub.com/sponsors/kaffeine1\nko-fi.com/kaffeine1"
 #define MSG_HELP_TITLE 805
 #define MSG_HELP_TITLE_STR "Amigram Help"
 #define MSG_HELP_TEXT 806
@@ -3205,6 +3205,8 @@
 #define MSG_T_HELP_SWAP_SAVED_PEERS_STR "  /swap /saved /peers  the same as Tab, 0 and /list"
 #define MSG_T_HELP_SUPPORT_MY_WORK 2057
 #define MSG_T_HELP_SUPPORT_MY_WORK_STR "Support my work on Patreon: www.patreon.com/c/kaffeine1"
+#define MSG_T_HELP_OR_ON_GITHUB_SPONSORS 2457
+#define MSG_T_HELP_OR_ON_GITHUB_SPONSORS_STR "or on GitHub Sponsors: github.com/sponsors/kaffeine1"
 #define MSG_T_HELP_OR_WITH_A 2058
 #define MSG_T_HELP_OR_WITH_A_STR "or with a one-time tip on Ko-fi: ko-fi.com/kaffeine1"
 #define MSG_T_HELP_CONTRIBUTIONS_ARE_VOLUNTARY 2059
