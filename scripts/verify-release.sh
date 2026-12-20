@@ -76,14 +76,16 @@ verify() {
     if [ "$ok" = 1 ]; then echo "OK   $tag  [bin $(printf %.8s "$got")]"; else fail=1; fi
 }
 
+# The AROS releases also carry the APKG zip (Amigram-<ver>-<lane>-apkg.zip):
+# their patterns name the human zip alone, dated, or gh finds two assets.
 verify "os3-$CHANNEL_TAG$VERSION"        "*amigaos3*"   build/amigaos3-clib2/Amigram  "AmigaOS"
 verify "os4-$CHANNEL_TAG$VERSION"        "*amigaos4*"   build/amigaos4/Amigram        "PowerPC"
 verify "morphos-$CHANNEL_TAG$VERSION"    "*morphos*"    build/morphos-cross/Amigram   "PowerPC"
-verify "aros-i386-$CHANNEL_TAG$VERSION"  "*aros-i386*"  build/aros-i386-abiv0/Amigram "80386"
-verify "aros-x86_64-$CHANNEL_TAG$VERSION" "*x86_64*"    build/aros-x86_64/Amigram     "x86-64"
-verify "aros-aarch64-$CHANNEL_TAG$VERSION" "*aarch64*"  build/aros-aarch64/Amigram    "aarch64"
-verify "aros-arm64-new-$CHANNEL_TAG$VERSION" "*arm64-new*" build/aros-arm64-new/Amigram "aarch64"
-verify "aros-x86_64-v1-$CHANNEL_TAG$VERSION" "*x86_64-v1*" build/aros-x86_64-v1/Amigram "x86-64"
+verify "aros-i386-$CHANNEL_TAG$VERSION"  "Amigram-aros-i386-[0-9]*.zip" build/aros-i386-abiv0/Amigram "80386"
+verify "aros-x86_64-$CHANNEL_TAG$VERSION" "Amigram-aros-x86_64-[0-9]*.zip" build/aros-x86_64/Amigram     "x86-64"
+verify "aros-aarch64-$CHANNEL_TAG$VERSION" "Amigram-aros-aarch64-[0-9]*.zip" build/aros-aarch64/Amigram    "aarch64"
+verify "aros-arm64-new-$CHANNEL_TAG$VERSION" "Amigram-aros-arm64-new-[0-9]*.zip" build/aros-arm64-new/Amigram "aarch64"
+verify "aros-x86_64-v1-$CHANNEL_TAG$VERSION" "Amigram-aros-x86_64-v1-[0-9]*.zip" build/aros-x86_64-v1/Amigram "x86-64"
 verify "os3-68000-$CHANNEL_TAG$VERSION"  "*amigaos3-68000*" build/amigaos3-68000-lowmem/Amigram "AmigaOS"
 
 LHA_BIN=${LHA_BIN:-"$HOME/amiga-dev/tools/lha-src/src/lha"}
