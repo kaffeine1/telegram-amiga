@@ -14,6 +14,16 @@
  * footprint measurement, which is the whole point of milestone 0 on a 68k.
  */
 
+#if defined(__AROS__) && defined(__aarch64__) && defined(__GNUC__) && \
+    __GNUC__ < 7
+/* The ARM lane's gcc 6 runs out of memory on this file at -O2 on the
+   build bench, whose processes may hold 200 MB at most: global common
+   subexpression elimination is what takes it over. Without it the file
+   compiles well inside the limit, and the drawing code loses nothing a
+   person would see. */
+#pragma GCC optimize("no-gcse")
+#endif
+
 #include "tg_gui.h"
 #include "tg_qr.h"
 #include "tg_locale.h"
