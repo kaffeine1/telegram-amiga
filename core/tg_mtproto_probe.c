@@ -32475,22 +32475,44 @@ void tg_gui_session_folder_select(int k)
 }
 
 /* 1.0: All chats on show again, out of a folder or a community, for a
-   chat found that the list on show leaves out. 1 = the list changed. */
+   chat found that the list on show leaves out. 1 = the list changed.
+   Only a trial until tg_gui_session_show_all_chats_done: the folder is
+   saved as All chats once the chat is found there, and put back if it
+   is not (a chat gone from the cache left the folder lost, saved). */
+static unsigned long tg_gui_show_all_prev_folder;
+static int tg_gui_show_all_prev_community;
+
 int tg_gui_session_show_all_chats(void)
 {
     tg_gui_folder_load_choice();
     if (tg_gui_folder_id == 0UL && !tg_gui_community_view) {
         return 0;
     }
-    if (tg_gui_folder_id != 0UL) {
-        tg_gui_folder_id = 0UL;
-        tg_gui_folder_save_choice();
-    }
+    tg_gui_show_all_prev_folder = tg_gui_folder_id;
+    tg_gui_folder_id = 0UL;
 #if !defined(TG_NO_GUI)
+    tg_gui_show_all_prev_community = tg_gui_community_view;
     tg_gui_community_view = 0;
 #endif
     tg_gui_session_reload_chats();
     return 1;
+}
+
+void tg_gui_session_show_all_chats_done(int found)
+{
+    if (found) {
+        if (tg_gui_show_all_prev_folder != 0UL) {
+            tg_gui_folder_save_choice();
+        }
+    } else {
+        tg_gui_folder_id = tg_gui_show_all_prev_folder;
+#if !defined(TG_NO_GUI)
+        tg_gui_community_view = tg_gui_show_all_prev_community;
+#endif
+        tg_gui_session_reload_chats();
+    }
+    tg_gui_show_all_prev_folder = 0UL;
+    tg_gui_show_all_prev_community = 0;
 }
 
 #if !defined(TG_NO_SELFTEST)
@@ -38531,13 +38553,17 @@ static int tg_gui_search_open_entry(const tg_mtproto_peer_cache_entry *selected,
             int r;
             int found = 0;
             int pass;
+            int shown_all = 0;
 
             /* A chat outside the folder (or community) on show is not in
                the list: All chats then, or the header kept the chat
                open before (a fault seen in 0.9). */
             for (pass = 0; pass < 2 && !found; ++pass) {
-                if (pass == 1 && !tg_gui_session_show_all_chats()) {
-                    break;
+                if (pass == 1) {
+                    if (!tg_gui_session_show_all_chats()) {
+                        break;
+                    }
+                    shown_all = 1;
                 }
                 for (r = 0; r < gs->chat_count; ++r) {
                     if (gs->chats[r].index == idx) {
@@ -38546,6 +38572,9 @@ static int tg_gui_search_open_entry(const tg_mtproto_peer_cache_entry *selected,
                         break;
                     }
                 }
+            }
+            if (shown_all) {
+                tg_gui_session_show_all_chats_done(found);
             }
             if (found) {
                 const char *nm = gs->chats[gs->selected_chat].name;

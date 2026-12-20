@@ -22463,10 +22463,12 @@ static void tg_gui_window_open_by_index(tg_gui_state *state,
     if (tg_gui_session_show_all_chats()) {
         for (i = 0; i < state->chat_count; ++i) {
             if (state->chats[i].index == want) {
+                tg_gui_session_show_all_chats_done(1);
                 tg_gui_window_open_selection(state, i, backend);
                 return;
             }
         }
+        tg_gui_session_show_all_chats_done(0); /* the folder back */
     }
     tg_gui_window_paint(state, backend); /* gone from cache: plain list */
 }
