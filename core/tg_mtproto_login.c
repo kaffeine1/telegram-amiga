@@ -5114,18 +5114,6 @@ void tg_mtproto_upload_video_clear(void)
    app, and Play in ours) instead of a plain file: MP3 by its Xing, Info
    or VBRI header or else its bit rate, FLAC by its STREAMINFO, Ogg Vorbis
    and Ogg Opus by the granule of the last page. */
-static unsigned long tg_audio_be32(const unsigned char *p)
-{
-    return ((unsigned long)p[0] << 24) | ((unsigned long)p[1] << 16) |
-           ((unsigned long)p[2] << 8) | (unsigned long)p[3];
-}
-
-static unsigned long tg_audio_le32(const unsigned char *p)
-{
-    return ((unsigned long)p[3] << 24) | ((unsigned long)p[2] << 16) |
-           ((unsigned long)p[1] << 8) | (unsigned long)p[0];
-}
-
 /* frames * per / rate, without passing 32 bits on the way */
 static unsigned long tg_audio_seconds(unsigned long frames, unsigned long per,
                                       unsigned long rate)
@@ -5134,6 +5122,16 @@ static unsigned long tg_audio_seconds(unsigned long frames, unsigned long per,
         return 0UL;
     }
     return (frames / rate) * per + ((frames % rate) * per) / rate;
+}
+
+/* an MPEG Layer III frame header at b */
+static int tg_audio_mp3_sync(const unsigned char *b)
+{
+    return b[0] == 0xff && (b[1] & 0xe0) == 0xe0 &&
+           (b[1] & 0x06) == 0x02 &&              /* Layer III */
+           (b[1] & 0x18) != 0x08 &&              /* a version */
+           (b[2] & 0xf0) != 0xf0 && (b[2] & 0xf0) != 0 &&
+           (b[2] & 0x0c) != 0x0c;
 }
 
 static unsigned long tg_audio_mp3(FILE *f, unsigned long size)
@@ -5168,24 +5166,36 @@ static unsigned long tg_audio_mp3(FILE *f, unsigned long size)
             at += 10UL; /* its footer */
         }
     }
-    /* the first frame: a sync within the next 4 KB */
-    for (i = 0UL; i < 4096UL; ++i) {
-        if (fseek(f, (long)(at + i), SEEK_SET) != 0 ||
-            fread(b, 1, 4, f) != 4U) {
+    /* the first frame: a sync within the next 4 KB, read a block at a
+       time (one seek per byte was 4096 of them on a slow disk) */
+    for (i = 0UL; i < 4096UL; i += sizeof(b) - 4U) {
+        unsigned long j;
+
+        if (fseek(f, (long)(at + i), SEEK_SET) != 0) {
             return 0UL;
         }
-        if (b[0] == 0xff && (b[1] & 0xe0) == 0xe0 &&
-            (b[1] & 0x06) == 0x02 &&              /* Layer III */
-            (b[1] & 0x18) != 0x08 &&              /* a version */
-            (b[2] & 0xf0) != 0xf0 && (b[2] & 0xf0) != 0 &&
-            (b[2] & 0x0c) != 0x0c) {
+        n = (unsigned long)fread(b, 1, sizeof(b), f);
+        for (j = 0UL; j + 4UL <= n && j < sizeof(b) - 4U &&
+                      i + j < 4096UL; ++j) {
+            if (tg_audio_mp3_sync(b + j)) {
+                break;
+            }
+        }
+        if (j + 4UL <= n && j < sizeof(b) - 4U && i + j < 4096UL) {
+            i += j;
             break;
         }
+        if (n < sizeof(b)) {
+            return 0UL; /* the file ended */
+        }
     }
-    if (i == 4096UL) {
+    if (i >= 4096UL) {
         return 0UL;
     }
     at += i;
+    if (fseek(f, (long)at, SEEK_SET) != 0 || fread(b, 1, 4, f) != 4U) {
+        return 0UL;
+    }
     version = (b[1] >> 3) & 3;
     rate = rates[(b[2] >> 2) & 3];
     if (version == 2) {
@@ -5202,10 +5212,10 @@ static unsigned long tg_audio_mp3(FILE *f, unsigned long size)
         (memcmp(b + 4 + side, "Xing", 4) == 0 ||
          memcmp(b + 4 + side, "Info", 4) == 0) &&
         (b[4 + side + 7] & 1) != 0) {
-        return tg_audio_seconds(tg_audio_be32(b + 4 + side + 8), per, rate);
+        return tg_audio_seconds(tg_mp4_be32(b + 4 + side + 8), per, rate);
     }
     if (n >= 36UL + 18UL && memcmp(b + 36, "VBRI", 4) == 0) {
-        return tg_audio_seconds(tg_audio_be32(b + 36 + 14), per, rate);
+        return tg_audio_seconds(tg_mp4_be32(b + 36 + 14), per, rate);
     }
     if (kbps == 0UL || size <= at) {
         return 0UL;
@@ -5229,7 +5239,7 @@ static unsigned long tg_audio_flac(FILE *f)
     if ((b[21] & 0x0f) != 0) {
         return 0UL; /* past 32 bits of samples: more than a day */
     }
-    total = tg_audio_be32(b + 22);
+    total = tg_mp4_be32(b + 22);
     return rate != 0UL ? total / rate : 0UL;
 }
 
@@ -5249,7 +5259,7 @@ static unsigned long tg_audio_ogg(FILE *f, unsigned long size, int *opus)
     }
     for (i = 27UL; i + 16UL <= n; ++i) {
         if (memcmp(b + i, "\001vorbis", 7) == 0) {
-            rate = tg_audio_le32(b + i + 12);
+            rate = tg_le32(b + i + 12);
             *opus = 0;
             break;
         }
@@ -5262,21 +5272,29 @@ static unsigned long tg_audio_ogg(FILE *f, unsigned long size, int *opus)
     if (rate == 0UL) {
         return 0UL;
     }
-    /* the last page: searched in the last 4 KB, a page header is 27 */
-    from = size > sizeof(b) ? size - (unsigned long)sizeof(b) : 0UL;
-    if (fseek(f, (long)from, SEEK_SET) != 0) {
-        return 0UL;
-    }
-    n = (unsigned long)fread(b, 1, sizeof(b), f);
-    for (i = 0UL; i + 14UL <= n; ++i) {
-        if (b[i] == 'O' && memcmp(b + i, "OggS", 4) == 0) {
-            last = (long)i;
+    /* The last page, searched backwards 4 KB at a time: a page can be
+       up to 65307 bytes, and encoders write about a second per page
+       (8-16 KB), so its header is often not in the last 4 KB. Blocks
+       overlap by the 14 bytes read from a header. */
+    from = size;
+    do {
+        from = from > sizeof(b) ? from - (unsigned long)sizeof(b) + 14UL
+                                : 0UL;
+        if (fseek(f, (long)from, SEEK_SET) != 0) {
+            return 0UL;
         }
-    }
-    if (last < 0L || tg_audio_le32(b + last + 10) != 0UL) {
+        n = (unsigned long)fread(b, 1, sizeof(b), f);
+        for (i = 0UL; i + 14UL <= n; ++i) {
+            if (b[i] == 'O' && memcmp(b + i, "OggS", 4) == 0 &&
+                b[i + 4] == 0) { /* stream structure version 0 */
+                last = (long)i;
+            }
+        }
+    } while (last < 0L && from > 0UL && size - from < 65536UL + 4096UL);
+    if (last < 0L || tg_le32(b + last + 10) != 0UL) {
         return 0UL; /* none, or past 32 bits */
     }
-    return tg_audio_le32(b + last + 6) / rate;
+    return tg_le32(b + last + 6) / rate;
 }
 
 int tg_mtproto_audio_probe(FILE *f, const char *name, unsigned long *duration,
