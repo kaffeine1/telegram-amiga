@@ -88,6 +88,9 @@ PACKAGE_ROOT=${PACKAGE_ROOT:-"$ROOT_DIR/build/human-releases"}
 AMINET_ROOT=${AMINET_ROOT:-"$PACKAGE_ROOT/aminet"}
 OS4DEPOT_ROOT=${OS4DEPOT_ROOT:-"$PACKAGE_ROOT/os4depot"}
 AROSARCHIVES_ROOT=${AROSARCHIVES_ROOT:-"$PACKAGE_ROOT/arosarchives"}
+# Same snapshot suffixes as package-human-release.sh.
+AROS_ABIV1_SNAPSHOT=${AROS_ABIV1_SNAPSHOT:-202612}
+AROS_ARM_OLD_SNAPSHOT=${AROS_ARM_OLD_SNAPSHOT:-202608}
 
 verify_lha() {
     lhafile=$1; lhalabel=$2; localbin=$3; archpat=$4
@@ -126,9 +129,9 @@ else
     verify_lha "$OS4DEPOT_ROOT/amigram.lha"      "os4depot/amigram.lha"      build/amigaos4/Amigram              "PowerPC"
     verify_lha "$AROSARCHIVES_ROOT/amigram.i386-aros.lha"       "arosarchives/amigram.i386-aros.lha"       build/aros-i386-abiv0/Amigram "80386"
     verify_lha "$AROSARCHIVES_ROOT/amigram.x86_64-aros-v11.lha" "arosarchives/amigram.x86_64-aros-v11.lha" build/aros-x86_64/Amigram     "x86-64"
-    verify_lha "$AROSARCHIVES_ROOT/amigram.aarch64-aros.lha"    "arosarchives/amigram.aarch64-aros.lha"    build/aros-aarch64/Amigram    "aarch64"
-    verify_lha "$AROSARCHIVES_ROOT/amigram-new.aarch64-aros.lha" "arosarchives/amigram-new.aarch64-aros.lha" build/aros-arm64-new/Amigram "aarch64"
-    verify_lha "$AROSARCHIVES_ROOT/amigram.x86_64-aros.lha" "arosarchives/amigram.x86_64-aros.lha" build/aros-x86_64-v1/Amigram "x86-64"
+    verify_lha "$AROSARCHIVES_ROOT/amigram.aarch64-aros-$AROS_ARM_OLD_SNAPSHOT.lha" "arosarchives/amigram.aarch64-aros-$AROS_ARM_OLD_SNAPSHOT.lha" build/aros-aarch64/Amigram "aarch64"
+    verify_lha "$AROSARCHIVES_ROOT/amigram.aarch64-aros-$AROS_ABIV1_SNAPSHOT.lha" "arosarchives/amigram.aarch64-aros-$AROS_ABIV1_SNAPSHOT.lha" build/aros-arm64-new/Amigram "aarch64"
+    verify_lha "$AROSARCHIVES_ROOT/amigram.x86_64-aros-$AROS_ABIV1_SNAPSHOT.lha" "arosarchives/amigram.x86_64-aros-$AROS_ABIV1_SNAPSHOT.lha" build/aros-x86_64-v1/Amigram "x86-64"
 fi
 
 if [ "$fail" = 0 ]; then

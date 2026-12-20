@@ -125,6 +125,10 @@ AMINET_ROOT=${AMINET_ROOT:-"$PACKAGE_ROOT/aminet"}
 # Archives wants it at the end of their names (x86_64-aros-202612).
 AROS_ABIV1_SNAPSHOT=${AROS_ABIV1_SNAPSHOT:-202612}
 AROS_ABIV1_SNAPSHOT_NAME=${AROS_ABIV1_SNAPSHOT_NAME:-2026.12}
+# The older aarch64 line (AROS built 2026-08-22 to 2026-11-23) keeps the
+# snapshot it was made for: the 2026-08-22 Raspberry nightly.
+AROS_ARM_OLD_SNAPSHOT=${AROS_ARM_OLD_SNAPSHOT:-202608}
+AROS_ARM_OLD_SNAPSHOT_NAME=${AROS_ARM_OLD_SNAPSHOT_NAME:-2026.08}
 AROSARCHIVES_ROOT=${AROSARCHIVES_ROOT:-"$PACKAGE_ROOT/arosarchives"} # set here: package_one stages the aarch64 lha there
 # The program's name, and the name its archives had in the release before.
 # The first Amigram release (0.1) replaced the TelegramAmiga archives on
@@ -3014,21 +3018,21 @@ if [ "$AMINET" = "1" ] && { [ -f "$AMINET_ROOT/$APP_NAME-AROS.lha" ] || [ -f "$A
     # ABIv1 builds carry the AROS snapshot they were built and tried on at
     # the end of the name (the site's rule from 2026-12-20: "x86_64-aros-
     # 202612"), and Requirements says which snapshots they run on. The
-    # 0.9 files without it (amigram.x86_64-aros, amigram-new.aarch64-aros)
-    # are replaced by these.
+    # 0.9 files without it (amigram.x86_64-aros, amigram.aarch64-aros,
+    # amigram-new.aarch64-aros) are replaced by these.
     # Eighth package: x86_64 ABIv1 ("-v11" marks the other x86_64 line).
     write_arosarchives_pair "$APP_NAME-AROS64-ABIv1" "$app_lower.x86_64-aros-$AROS_ABIV1_SNAPSHOT" \
         "AROS x86_64 ABIv1 $AROS_ABIV1_SNAPSHOT_NAME snapshot (AROS.games 2.0, nightlies from 2026-11-24) with its TCP/IP stack. Will not work on older snapshots. For ABIv11 (AROS One x64) take $app_lower.x86_64-aros-v11" "$app_lower.x86_64-aros"
     # Sixth package since 0.0.94: the site already files ARM64 uploads under
     # the aarch64-aros suffix (pintp, commander_keen_4, super_trevor_land).
-    # 0.0.94 was its first upload (with "new"); from 0.0.95 on it replaces
-    # network/chat/telegramamiga.aarch64-aros.lha like the other two.
-    write_arosarchives_pair "$APP_NAME-ARM64" "$app_lower.aarch64-aros" \
-        "AROS aarch64 ABIv1 built from 2026-08-22 to 2026-11-23 (Raspberry Pi 4, 400 and 5) with its TCP/IP stack; for AROS built on 2026-11-24 or later take $app_lower.aarch64-aros-$AROS_ABIV1_SNAPSHOT"
+    # From the 2026-12-20 rule it carries its own snapshot too and replaces
+    # the plain amigram.aarch64-aros of 0.9.
+    write_arosarchives_pair "$APP_NAME-ARM64" "$app_lower.aarch64-aros-$AROS_ARM_OLD_SNAPSHOT" \
+        "AROS aarch64 ABIv1 $AROS_ARM_OLD_SNAPSHOT_NAME snapshot and AROS built up to 2026-11-23 (Raspberry Pi 4, 400 and 5) with its TCP/IP stack. Will not work on snapshots from 2026-11-24: for those (piAROS 0.6) take $app_lower.aarch64-aros-$AROS_ABIV1_SNAPSHOT" "$app_lower.aarch64-aros"
     # Seventh package: aarch64 for AROS from 2026-11-24, with the snapshot
     # suffix as above.
     write_arosarchives_pair "$APP_NAME-ARM64-New" "$app_lower.aarch64-aros-$AROS_ABIV1_SNAPSHOT" \
-        "AROS aarch64 ABIv1 $AROS_ABIV1_SNAPSHOT_NAME snapshot (piAROS 0.6, Raspberry Pi 4, 400 and 5) with its TCP/IP stack. Will not work on snapshots before 2026-11-24: for those take $app_lower.aarch64-aros" "$app_lower-new.aarch64-aros"
+        "AROS aarch64 ABIv1 $AROS_ABIV1_SNAPSHOT_NAME snapshot (piAROS 0.6, Raspberry Pi 4, 400 and 5) with its TCP/IP stack. Will not work on snapshots before 2026-11-24: for those take $app_lower.aarch64-aros-$AROS_ARM_OLD_SNAPSHOT" "$app_lower-new.aarch64-aros"
     echo
     echo "AROS Archives pairs ready in: $AROSARCHIVES_ROOT (up to 5 x .lha + _lha.readme; ABIv1 names end in the snapshot)"
     echo "Submit: https://archives.arosworld.org/index.php?function=submit (web form,"
