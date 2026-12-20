@@ -16653,11 +16653,14 @@ tg_mtproto_tl_status tg_mtproto_build_channels_edit_admin(
     }
     /* channels.editAdmin#9a98ad68 flags:# channel:InputChannel
        user_id:InputUser admin_rights:ChatAdminRights rank:flags.0?string
-       (layer 236): the title goes only when there is one, flags.0. */
+       (layer 236): the title goes, flags.0, whenever the caller gives
+       one, an empty one included: since 236 every member can carry a
+       title of their own, and a title left out may well stay as it was,
+       where Dismiss and a cleared field mean to take it away (until 236
+       an empty rank was always sent). 0 = no word about the title. */
     status = tg_mtproto_tl_write_u32(writer, 0x9a98ad68UL);
     if (status == TG_MTPROTO_TL_OK) {
-        status = tg_mtproto_tl_write_u32(
-            writer, rank_utf8 != 0 && rank_utf8[0] != '\0' ? 1UL : 0UL);
+        status = tg_mtproto_tl_write_u32(writer, rank_utf8 != 0 ? 1UL : 0UL);
     }
     if (status == TG_MTPROTO_TL_OK) {
         status = tg_write_input_channel(writer, channel_id_hi, channel_id_lo,
@@ -16674,8 +16677,7 @@ tg_mtproto_tl_status tg_mtproto_build_channels_edit_admin(
     if (status == TG_MTPROTO_TL_OK) {
         status = tg_mtproto_tl_write_u32(writer, admin_flags);
     }
-    if (status == TG_MTPROTO_TL_OK && rank_utf8 != 0 &&
-        rank_utf8[0] != '\0') {
+    if (status == TG_MTPROTO_TL_OK && rank_utf8 != 0) {
         status = tg_write_string(writer, rank_utf8);
     }
     return status;
@@ -27075,7 +27077,8 @@ static int tg_members_self_test(void)
     ok = ok && tg_mtproto_build_channels_edit_admin(
                    &w, 0UL, 7UL, 0UL, 8UL, 0UL, 9UL, 0UL, 10UL, 0UL, "") ==
                    TG_MTPROTO_TL_OK &&
-         w.length == 56UL && buf[4] == 0U && buf[52] == 0U &&
+         /* an empty title still goes: it takes the old one away */
+         w.length == 60UL && buf[4] == 1U && buf[52] == 0U && buf[56] == 0U &&
          tg_mtproto_build_channels_edit_admin(
              &w, 0UL, 7UL, 0UL, 8UL, 0UL, 9UL, 0UL, 10UL,
              TG_MTPROTO_MEMBER_CAN_EDIT, "") != TG_MTPROTO_TL_OK;
@@ -30378,8 +30381,8 @@ static int tg_layer236_request_gui_self_test(void)
     tg_mtproto_tl_writer w;
     int ok;
 
-    /* channels.editAdmin#9a98ad68: a title sets flags.0 and follows the
-       rights; none leaves both out */
+    /* channels.editAdmin#9a98ad68: a title (even empty) sets flags.0 and
+       follows the rights; a null one leaves both out */
     tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
     ok = tg_mtproto_build_channels_edit_admin(
              &w, 0UL, 7UL, 0UL, 8UL, 0UL, 9UL, 0UL, 10UL,
