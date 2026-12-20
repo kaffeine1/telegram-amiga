@@ -16,8 +16,8 @@ REPO=${REPO:-kaffeine1/telegram-amiga}
 VERSION=${VERSION:-$(sed -n 's/.*define TG_VERSION "\([^"]*\)".*/\1/p' \
     "$ROOT_DIR/include/tg_version.h" 2>/dev/null)}
 VERSION=${VERSION:-0.0.0}
-# Same rule as the packaging: three components means alpha, two means the beta
-# numbering (0.1). The release tags follow it.
+# Same rule as the packaging: three components means alpha, 0.x the beta,
+# and from 1.0 no word at all. The release tags follow it.
 # The channel word comes from the header, the same one the About box and the
 # banner print (TG_VERSION_CHANNEL), so the binary and the packaging cannot
 # disagree; the dot count is only a fallback for a tree without that macro.
@@ -25,9 +25,13 @@ CHANNEL=${CHANNEL:-$(sed -n 's/.*define TG_VERSION_CHANNEL "\([^"]*\)".*/\1/p' "
 if [ -z "$CHANNEL" ]; then
     case $VERSION in
         *.*.*) CHANNEL=alpha ;;
-        *)     CHANNEL=beta ;;
+        0.*)   CHANNEL=beta ;;
+        *)     CHANNEL= ;; # from 1.0 the number stands alone
     esac
 fi
+# "beta-" / "beta " in tags and titles, nothing from 1.0 on.
+CHANNEL_TAG=${CHANNEL:+$CHANNEL-}
+CHANNEL_SHOWN=${CHANNEL:+$CHANNEL }
 
 md5of() { if command -v md5 >/dev/null 2>&1; then md5 -q "$1"; else md5sum "$1" | awk '{print $1}'; fi; }
 
@@ -73,15 +77,15 @@ verify() {
     if [ "$ok" = 1 ]; then echo "OK   $tag  [bin $(printf %.8s "$got")]"; else fail=1; fi
 }
 
-verify "os3-$CHANNEL-$VERSION"        "*amigaos3*"   build/amigaos3-clib2/Amigram  "AmigaOS"
-verify "os4-$CHANNEL-$VERSION"        "*amigaos4*"   build/amigaos4/Amigram        "PowerPC"
-verify "morphos-$CHANNEL-$VERSION"    "*morphos*"    build/morphos-cross/Amigram   "PowerPC"
-verify "aros-i386-$CHANNEL-$VERSION"  "*aros-i386*"  build/aros-i386-abiv0/Amigram "80386"
-verify "aros-x86_64-$CHANNEL-$VERSION" "*x86_64*"    build/aros-x86_64/Amigram     "x86-64"
-verify "aros-aarch64-$CHANNEL-$VERSION" "*aarch64*"  build/aros-aarch64/Amigram    "aarch64"
-verify "aros-arm64-new-$CHANNEL-$VERSION" "*arm64-new*" build/aros-arm64-new/Amigram "aarch64"
-verify "aros-x86_64-v1-$CHANNEL-$VERSION" "*x86_64-v1*" build/aros-x86_64-v1/Amigram "x86-64"
-verify "os3-68000-$CHANNEL-$VERSION"  "*amigaos3-68000*" build/amigaos3-68000-lowmem/Amigram "AmigaOS"
+verify "os3-$CHANNEL_TAG$VERSION"        "*amigaos3*"   build/amigaos3-clib2/Amigram  "AmigaOS"
+verify "os4-$CHANNEL_TAG$VERSION"        "*amigaos4*"   build/amigaos4/Amigram        "PowerPC"
+verify "morphos-$CHANNEL_TAG$VERSION"    "*morphos*"    build/morphos-cross/Amigram   "PowerPC"
+verify "aros-i386-$CHANNEL_TAG$VERSION"  "*aros-i386*"  build/aros-i386-abiv0/Amigram "80386"
+verify "aros-x86_64-$CHANNEL_TAG$VERSION" "*x86_64*"    build/aros-x86_64/Amigram     "x86-64"
+verify "aros-aarch64-$CHANNEL_TAG$VERSION" "*aarch64*"  build/aros-aarch64/Amigram    "aarch64"
+verify "aros-arm64-new-$CHANNEL_TAG$VERSION" "*arm64-new*" build/aros-arm64-new/Amigram "aarch64"
+verify "aros-x86_64-v1-$CHANNEL_TAG$VERSION" "*x86_64-v1*" build/aros-x86_64-v1/Amigram "x86-64"
+verify "os3-68000-$CHANNEL_TAG$VERSION"  "*amigaos3-68000*" build/amigaos3-68000-lowmem/Amigram "AmigaOS"
 
 LHA_BIN=${LHA_BIN:-"$HOME/amiga-dev/tools/lha-src/src/lha"}
 PACKAGE_ROOT=${PACKAGE_ROOT:-"$ROOT_DIR/build/human-releases"}

@@ -1,4 +1,4 @@
-## version $VER: amigram.catalog 0.9 (12.12.2026)
+## version $VER: amigram.catalog 1.0 (20.12.2026)
 ## language español
 ## codeset 4
 ; Amigram en español. Cada texto conserva los %s, %lu, %d del inglés, en el

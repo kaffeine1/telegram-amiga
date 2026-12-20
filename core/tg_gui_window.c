@@ -10141,7 +10141,7 @@ static void tg_gui_menu_set_photo_cache_limit(struct Menu *menu,
 /* The top of About, the same in every language; the rest is the catalog's
    MSG_ABOUT_BODY. */
 #define TG_GUI_ABOUT_HEAD \
-    TG_APP_TITLE "\n" TG_VERSION_CHANNEL " " TG_VERSION \
+    TG_APP_TITLE "\n" TG_VERSION_SHOWN \
     "  (built " __DATE__ ")\n\n"
 
 #define TG_GUI_SUPPORT_URL "https://www.patreon.com/c/kaffeine1"

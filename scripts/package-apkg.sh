@@ -3,7 +3,8 @@
 # PkgManager) of an Amigram release, from the AROS zips already published
 # on GitHub, so the bytes inside are the ones users get everywhere else.
 #
-#   sh scripts/package-apkg.sh 0.9 beta
+#   sh scripts/package-apkg.sh 1.0
+#   sh scripts/package-apkg.sh 0.9 beta   (the word only for the betas)
 #
 # Needs: gh (signed in), python3 >= 3.11, unzip, and apkg-pack.pyz in
 # $APKG_PACK (default ~/amiga-dev/tools/apkg-pack/apkg-pack.pyz; see
@@ -25,7 +26,11 @@
 set -eu
 
 VERSION=${1:?version, e.g. 0.9}
-CHANNEL=${2:-beta}
+# The word in the release tags: "beta" up to 0.9, none from 1.0.
+case $VERSION in
+    0.*) CHANNEL=${2-beta} ;;
+    *)   CHANNEL=${2-} ;;
+esac
 REVISION=${REVISION:-1}
 APKG_PACK=${APKG_PACK:-$HOME/amiga-dev/tools/apkg-pack/apkg-pack.pyz}
 REPO=kaffeine1/telegram-amiga
@@ -73,7 +78,7 @@ EOF
 }
 
 echo "$LANES" | while read -r lane tagp arch abi libs; do
-  tag=$tagp-$CHANNEL-$VERSION
+  tag=$tagp-${CHANNEL:+$CHANNEL-}$VERSION
   work=$OUT/work-$lane
   mkdir -p "$work/dl" "$work/pkg"
   gh release download "$tag" -R $REPO -p "Amigram-$lane-*.zip" -D "$work/dl"

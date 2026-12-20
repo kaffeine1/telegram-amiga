@@ -35,38 +35,29 @@ on at least one real Amiga-like platform.
 
 ## Current Status
 
-On 2026-11-28: 0.6, the third beta, is out in all seven packages
-(2026-11-23), with the login by QR code. Direct chats, groups,
-channels and the topics of forum groups work on the six systems; what
-each release brought is in CHANGELOG.md. On `main` for the next
-release, not released yet: the update installed from inside Amigram
-(asked first, or by itself when switched on), the program and its text
-client in Italian, and the round described in
-"Done after 0.6: what a client is expected to show" below (the last
-message under each chat, forwarded and edited marks, online and last
-seen, who read, blocking, bots' buttons, comments, a date to go to,
-devices, t.me links, translation, scheduled messages, the address
-book, a forgotten password recovered by email, more ARexx, one's own
-profile, contacts, a reply quoting part of a message).
+On 2026-12-20: 0.9, the last beta, is out (2026-12-12) in nine
+packages: the seven of 0.8, a second aarch64 package for AROS built
+from 2026-11-24 (2026-12-13) and one for AROS x86_64 ABIv1 (2026-12-15).
+Direct chats, groups, channels, the topics of forum groups and
+communities work on the six systems; what each release brought is in
+CHANGELOG.md.
 
-Open, each in its section below:
+On `main` the version is 1.0 and the work is the release candidate:
+everything in "Planned for 1.0" below is done in code (the current
+protocol layer, the sticker panel, voice messages in the window, a new
+account, communities, a group's look, who reacted with their faces,
+the whole Archive, video played while it downloads, a second font for
+Cyrillic, any public screen, updates left to PkgManager, music through
+Reggae on MorphOS, the manual as AmigaGuide), except the AmiUpdate
+entry on AmigaOS 4, on hold until the site answers. From 1.0 the
+number stands alone, with no "beta" before it.
 
-- chat folders: on `main` for 0.8, read and chosen (see "Chat
-  folders"); making and changing them stays on the phone;
-- sending stickers, GIFs and a location: released in 0.8, from the
-  paperclip and the text client (see "Planned: sending stickers"); the
-  panel of the sets is planned for the release after 0.9;
-- for the version after the next one: group administration, voice in
-  the window;
-- creating an account, AmiUpdate on AmigaOS 4;
-- transfer speed, photo speed under AfA_OS, avatars on paletted
-  screens, the send-photo dialog's preview, a MorphOS popup flicker;
-- a sticker panel that suits each processor;
-- voice messages heard in the window on 68k, through opusfile.library
-  when it is installed;
-- letters outside Latin-1: on `main` for 0.8 one set at a time (see
-  "Letters outside Latin-1"), and from 1.0 a second font for Cyrillic
-  beside a Latin one.
+Done for the candidate on 2026-12-20: the sanitizer round, and the
+round on real machines and in the VMs on every lane but the plain
+68000. Left: the adversarial review, the plain 68000, then the README
+and the release.
+Not yet seen with a real account: creating one (no spare number), and
+the parts of 0.9 listed under "Planned for 1.0".
 
 A Bot-API text path stays available as a fallback for tokens and bots.
 TLS certificate validation passed a live CA-bundle smoke test on all four

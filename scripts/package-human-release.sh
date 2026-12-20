@@ -28,9 +28,9 @@ COMMIT_ID=${COMMIT_ID:-$(git -C "$ROOT_DIR" rev-parse --short HEAD 2>/dev/null |
 # startup banner) comes from include/tg_version.h, so the package always matches.
 VERSION=${VERSION:-$(sed -n 's/.*define TG_VERSION "\([^"]*\)".*/\1/p' "$ROOT_DIR/include/tg_version.h" 2>/dev/null)}
 VERSION=${VERSION:-0.0.0}
-# "alpha" while the number has three components, "beta" from the two integer
-# numbering the beta starts with (0.1, then 0.2, then 1.0). Derived rather than
-# written down, so the day the number loses a dot nothing keeps saying alpha.
+# "alpha" while the number has three components, "beta" from 0.1 to 0.9,
+# and no word from 1.0 on. Derived rather than written down, so the day the
+# number loses a dot nothing keeps saying alpha.
 # The channel word comes from the header, the same one the About box and the
 # banner print (TG_VERSION_CHANNEL), so the binary and the packaging cannot
 # disagree; the dot count is only a fallback for a tree without that macro.
@@ -77,9 +77,13 @@ fi
 if [ -z "$CHANNEL" ]; then
     case $VERSION in
         *.*.*) CHANNEL=alpha ;;
-        *)     CHANNEL=beta ;;
+        0.*)   CHANNEL=beta ;;
+        *)     CHANNEL= ;; # from 1.0 the number stands alone
     esac
 fi
+# "beta-" / "beta " in tags and titles, nothing from 1.0 on.
+CHANNEL_TAG=${CHANNEL:+$CHANNEL-}
+CHANNEL_SHOWN=${CHANNEL:+$CHANNEL }
 # The client offers to fetch its own WEBP datatype from a Telegram channel
 # and to install it (AmigaOS 3, AmigaOS 4, MorphOS), but only a build whose
 # header pins the hashes of the datatype's files makes the offer. While
@@ -839,7 +843,7 @@ write_readme() {
     cat > "$1" <<EOF
 $APP_TITLE
 $(printf '%s' "$APP_TITLE" | tr -c '\n' '=')
-$2 - $CHANNEL $VERSION
+$2 - $CHANNEL_SHOWN$VERSION
 
 The first native Telegram client for the Amiga, written from scratch. No
 MUI, no ixemul, no AmiSSL. It uses the Telegram API and is part of the

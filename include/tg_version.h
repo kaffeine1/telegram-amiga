@@ -10,20 +10,25 @@
 #ifndef TG_VERSION_H
 #define TG_VERSION_H
 
-#define TG_VERSION "0.9"
+#define TG_VERSION "1.0"
 /* Release date for the Amiga $VER tag (dd.mm.yyyy) -- bump WITH the version. */
-#define TG_VERSION_DATE "12.12.2026"
+#define TG_VERSION_DATE "20.12.2026"
 
 /* "alpha" while the number has three components, "beta" from 0.1 on.
    THE BETA STARTS AT 0.1, NOT AT 0.1.0. An AmigaOS version cookie is two
    integers, version.revision, so every release so far has read as plain "0.0"
    to the system and to any tool that compares versions, AmiUpdate included.
    From the beta the public number and the cookie are the same two integers:
-   0.1, then 0.2, and one day 1.0. Never map 0.0.9x onto 0.9x: the beta would
-   then look like a downgrade, revision 1 against revision 93. Bump this word
-   with the number; the packaging and the release check read this very word
-   from this header, so nothing is left saying alpha by accident. */
-#define TG_VERSION_CHANNEL "beta"
+   0.1, then 0.2, and from 1.0 the finished program. Never map 0.0.9x onto
+   0.9x: the beta would then look like a downgrade, revision 1 against
+   revision 93. Bump this word with the number; the packaging and the
+   release check read this very word from this header, so nothing is left
+   saying alpha by accident. From 1.0 the word is empty: the number stands
+   alone, in About and in the release tags (os3-1.0, not os3-beta-1.0). */
+#define TG_VERSION_CHANNEL ""
+/* The word and the number as shown: "beta 0.9" up to 0.9, "1.0" from 1.0.
+   Written out because a string literal cannot drop the space by itself. */
+#define TG_VERSION_SHOWN TG_VERSION
 
 /* The program's name: the executable, its icons, the drawer, the archives
    and the version string. Until 0.0.99 it was TelegramAmiga; the files the
