@@ -84,7 +84,7 @@ def main():
         text = f.read().decode('latin-1').replace('\r\n', '\n')
     contents = sys.argv[3] if len(sys.argv) > 3 else 'Contents'
     title, intro, sections = split(text)
-    found = re.search(r'Version: *([0-9][0-9.]*)', text)
+    found = re.search(r'Versione?: *([0-9][0-9.]*)', text)  # EN or IT manual
     version = found.group(1) if found else '1.0'
     used = {'MAIN'}
     out = ['@database "%s"' % sys.argv[2].split('/')[-1],

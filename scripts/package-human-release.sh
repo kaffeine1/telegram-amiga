@@ -28,7 +28,7 @@ COMMIT_ID=${COMMIT_ID:-$(git -C "$ROOT_DIR" rev-parse --short HEAD 2>/dev/null |
 # startup banner) comes from include/tg_version.h, so the package always matches.
 VERSION=${VERSION:-$(sed -n 's/.*define TG_VERSION "\([^"]*\)".*/\1/p' "$ROOT_DIR/include/tg_version.h" 2>/dev/null)}
 VERSION=${VERSION:-0.0.0}
-# "alpha" while the number has three components, "beta" from 0.1 to 0.9,
+# "alpha" for 0.0.x, "beta" from 0.1 to 0.9,
 # and no word from 1.0 on. Derived rather than written down, so the day the
 # number loses a dot nothing keeps saying alpha.
 # The channel word comes from the header, the same one the About box and the
@@ -76,13 +76,12 @@ if [ -n "$UPDATE_SHOWN" ]; then
 fi
 if [ -z "$CHANNEL" ]; then
     case $VERSION in
-        *.*.*) CHANNEL=alpha ;;
+        0.0.*) CHANNEL=alpha ;;
         0.*)   CHANNEL=beta ;;
         *)     CHANNEL= ;; # from 1.0 the number stands alone
     esac
 fi
-# "beta-" / "beta " in tags and titles, nothing from 1.0 on.
-CHANNEL_TAG=${CHANNEL:+$CHANNEL-}
+# "beta " in titles, nothing from 1.0 on.
 CHANNEL_SHOWN=${CHANNEL:+$CHANNEL }
 # The client offers to fetch its own WEBP datatype from a Telegram channel
 # and to install it (AmigaOS 3, AmigaOS 4, MorphOS), but only a build whose

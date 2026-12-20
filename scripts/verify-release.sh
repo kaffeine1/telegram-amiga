@@ -16,7 +16,7 @@ REPO=${REPO:-kaffeine1/telegram-amiga}
 VERSION=${VERSION:-$(sed -n 's/.*define TG_VERSION "\([^"]*\)".*/\1/p' \
     "$ROOT_DIR/include/tg_version.h" 2>/dev/null)}
 VERSION=${VERSION:-0.0.0}
-# Same rule as the packaging: three components means alpha, 0.x the beta,
+# Same rule as the packaging: 0.0.x means alpha, 0.x the beta,
 # and from 1.0 no word at all. The release tags follow it.
 # The channel word comes from the header, the same one the About box and the
 # banner print (TG_VERSION_CHANNEL), so the binary and the packaging cannot
@@ -24,14 +24,13 @@ VERSION=${VERSION:-0.0.0}
 CHANNEL=${CHANNEL:-$(sed -n 's/.*define TG_VERSION_CHANNEL "\([^"]*\)".*/\1/p' "$(dirname "$0")/../include/tg_version.h" 2>/dev/null)}
 if [ -z "$CHANNEL" ]; then
     case $VERSION in
-        *.*.*) CHANNEL=alpha ;;
+        0.0.*) CHANNEL=alpha ;;
         0.*)   CHANNEL=beta ;;
         *)     CHANNEL= ;; # from 1.0 the number stands alone
     esac
 fi
-# "beta-" / "beta " in tags and titles, nothing from 1.0 on.
+# "beta-" in tags, nothing from 1.0 on.
 CHANNEL_TAG=${CHANNEL:+$CHANNEL-}
-CHANNEL_SHOWN=${CHANNEL:+$CHANNEL }
 
 md5of() { if command -v md5 >/dev/null 2>&1; then md5 -q "$1"; else md5sum "$1" | awk '{print $1}'; fi; }
 
