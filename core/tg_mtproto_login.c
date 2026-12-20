@@ -18628,7 +18628,8 @@ int tg_mtproto_parse_custom_emoji_alts(const unsigned char *body,
     for (k = 0; k < count; ++k) {
         alt[(unsigned long)k * alt_size] = '\0';
     }
-    for (at = 0UL; at + 12UL <= body_length; at += 4UL) {
+    /* 16: the constructor, flags and the id's two words are read */
+    for (at = 0UL; at + 16UL <= body_length; at += 4UL) {
         unsigned long hi;
         unsigned long lo;
         unsigned long a;

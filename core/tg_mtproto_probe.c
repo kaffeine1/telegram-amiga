@@ -44330,8 +44330,10 @@ int tg_gui_session_chat_look_set(unsigned long peer_index, int what, long a,
                 a >= 0L ? (unsigned long)a : 0UL, has_emoji, eh, el);
         }
     } else if (what == TG_GUI_LOOK_STATUS) {
+        /* -1 takes the status off, which needs no list: the bound is
+           only for a status picked from it (the list may have failed) */
         if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
-            a < (long)tg_gui_look_emoji_n[0]) {
+            (a < 0L || a < (long)tg_gui_look_emoji_n[0])) {
             built = tg_mtproto_build_channel_status(
                 &writer, ph, pl, ahh, ahl, a >= 0L,
                 a >= 0L ? tg_gui_look_emoji_ids[0][2 * a] : 0UL,
