@@ -16033,6 +16033,11 @@ static int tg_stream_download_ended(unsigned long played, int trc,
     } else if (!tg_stream.armed) {
         return 0;
     }
+    if (played != tg_stream.msg_id) {
+        /* another video's download, while the stream still feeds the
+           first one's player: that stream is not its, Play plays it */
+        return 0;
+    }
     tg_gui_session_transfer_set_tap(0);
     if (!tg_stream.playing) {
         tg_stream_reset(); /* never started: Play plays the file */
