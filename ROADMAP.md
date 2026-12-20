@@ -474,7 +474,9 @@ constructor checked on the layer it is sent on. In the order of work:
    video feeds the player through PIPE: as it downloads, and an MP4
    sent from the client goes as a video; tried on MorphOS.
 10. AmiUpdate on AmigaOS 4 (see "Planned: AmiUpdate on AmigaOS 4");
-    from 1.0 the version cookie reads 1.0 as well.
+    from 1.0 the version cookie reads 1.0 as well. On hold 2026-12-20:
+    the account was asked for on the AmiUpdate site and no answer came,
+    so the entry waits and 1.0 does not depend on it.
 11. A second font for Cyrillic beside a Latin one. Done in code
     2026-12-19: Settings > Cyrillic font and Type in Cyrillic; tried on
     MorphOS.
@@ -2725,8 +2727,9 @@ release.
 
 ## Planned: AmiUpdate on AmigaOS 4
 
-Not done in 0.1 nor in 0.5: the entry still waits for the account on
-the AmiUpdate site. The version keeps the two numbers the system
+On hold since 2026-12-20: the account was asked for on the AmiUpdate
+site and nobody answered, so the entry waits until someone does; 1.0
+goes out without it. The version keeps the two numbers the system
 compares (0.5).
 
 A user asked for the client among the updates AmiUpdate offers, the
