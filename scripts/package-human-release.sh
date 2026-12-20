@@ -121,6 +121,10 @@ AROS_X86_64_V1_BINARY=${AROS_X86_64_V1_BINARY:-"$ROOT_DIR/build/aros-x86_64-v1/A
 AMINET=${AMINET:-1}
 LHA_BIN=${LHA_BIN:-"$HOME/amiga-dev/tools/lha-src/src/lha"}
 AMINET_ROOT=${AMINET_ROOT:-"$PACKAGE_ROOT/aminet"}
+# The AROS ABIv1 snapshot the ABIv1 builds are made and tried on: AROS
+# Archives wants it at the end of their names (x86_64-aros-202612).
+AROS_ABIV1_SNAPSHOT=${AROS_ABIV1_SNAPSHOT:-202612}
+AROS_ABIV1_SNAPSHOT_NAME=${AROS_ABIV1_SNAPSHOT_NAME:-2026.12}
 AROSARCHIVES_ROOT=${AROSARCHIVES_ROOT:-"$PACKAGE_ROOT/arosarchives"} # set here: package_one stages the aarch64 lha there
 # The program's name, and the name its archives had in the release before.
 # The first Amigram release (0.1) replaced the TelegramAmiga archives on
@@ -2973,6 +2977,8 @@ write_arosarchives_pair() {
     # $4 "new" = first upload of this file: the form refuses a replaces: line
     # for a file the site does not have yet; drop the argument from the next
     # release on, when the site wants replaces:network/chat/<name>.lha.
+    # Any other $4 is the name (without .lha) of the site's file this one
+    # replaces, for a file whose name changed since the release before.
     aa_src="$AMINET_ROOT/$1.lha"; aa_readme="$AMINET_ROOT/$1.readme"
     if [ ! -f "$aa_src" ]; then aa_src="$AROSARCHIVES_ROOT/$1.lha"; aa_readme="$AROSARCHIVES_ROOT/$1.readme"; fi
     [ -f "$aa_src" ] || return 0
@@ -2987,7 +2993,11 @@ write_arosarchives_pair() {
         printf 'url:%s\n' "$REPO_URL"
         printf 'donateurl:%s\n' "$KOFI_URL"
         printf 'category:network/chat\n'
-        if [ "${4:-}" != "new" ]; then printf 'replaces:network/chat/%s.lha\n' "$prev_lower${2#"$app_lower"}"; fi
+        case "${4:-}" in
+            new) ;;
+            '') printf 'replaces:network/chat/%s.lha\n' "$prev_lower${2#"$app_lower"}" ;;
+            *) printf 'replaces:network/chat/%s.lha\n' "$4" ;;
+        esac
         printf 'requirements:%s\n' "$3"
         printf 'license:GPL\n'
         printf 'distribute:yes\n'
@@ -3000,23 +3010,27 @@ if [ "$AMINET" = "1" ] && { [ -f "$AMINET_ROOT/$APP_NAME-AROS.lha" ] || [ -f "$A
     write_arosarchives_pair "$APP_NAME-AROS" "$app_lower.i386-aros" \
         "AROS i386 ABIv0 (AROS One, Icaros) with its TCP/IP stack"
     write_arosarchives_pair "$APP_NAME-AROS64" "$app_lower.x86_64-aros-v11" \
-        "AROS x86_64 ABIv11 (AROS One x64) with its TCP/IP stack; for the ABIv1 line take $app_lower.x86_64-aros"
-    # Eighth package: x86_64 ABIv1, the site's plain x86_64-aros suffix (its
-    # "-v11" marks the other line). First upload "new", without replaces:.
-    write_arosarchives_pair "$APP_NAME-AROS64-ABIv1" "$app_lower.x86_64-aros" \
-        "AROS x86_64 ABIv1 built on 2026-11-24 or later (AROS.games, nightlies) with its TCP/IP stack; for ABIv11 (AROS One x64) take $app_lower.x86_64-aros-v11" new
+        "AROS x86_64 ABIv11 (AROS One x64) with its TCP/IP stack; for the ABIv1 line take $app_lower.x86_64-aros-$AROS_ABIV1_SNAPSHOT"
+    # ABIv1 builds carry the AROS snapshot they were built and tried on at
+    # the end of the name (the site's rule from 2026-12-20: "x86_64-aros-
+    # 202612"), and Requirements says which snapshots they run on. The
+    # 0.9 files without it (amigram.x86_64-aros, amigram-new.aarch64-aros)
+    # are replaced by these.
+    # Eighth package: x86_64 ABIv1 ("-v11" marks the other x86_64 line).
+    write_arosarchives_pair "$APP_NAME-AROS64-ABIv1" "$app_lower.x86_64-aros-$AROS_ABIV1_SNAPSHOT" \
+        "AROS x86_64 ABIv1 $AROS_ABIV1_SNAPSHOT_NAME snapshot (AROS.games 2.0, nightlies from 2026-11-24) with its TCP/IP stack. Will not work on older snapshots. For ABIv11 (AROS One x64) take $app_lower.x86_64-aros-v11" "$app_lower.x86_64-aros"
     # Sixth package since 0.0.94: the site already files ARM64 uploads under
     # the aarch64-aros suffix (pintp, commander_keen_4, super_trevor_land).
     # 0.0.94 was its first upload (with "new"); from 0.0.95 on it replaces
     # network/chat/telegramamiga.aarch64-aros.lha like the other two.
     write_arosarchives_pair "$APP_NAME-ARM64" "$app_lower.aarch64-aros" \
-        "AROS aarch64 ABIv1 built from 2026-08-22 to 2026-11-23 (Raspberry Pi 4, 400 and 5) with its TCP/IP stack; for AROS built on 2026-11-24 or later take $app_lower-new.aarch64-aros"
-    # Seventh package (0.9): first upload "new", without replaces:; from
-    # the next release on drop the "new" so it replaces itself.
-    write_arosarchives_pair "$APP_NAME-ARM64-New" "$app_lower-new.aarch64-aros" \
-        "AROS aarch64 ABIv1 built on 2026-11-24 or later (Raspberry Pi 4, 400 and 5) with its TCP/IP stack; for AROS built before take $app_lower.aarch64-aros" new
+        "AROS aarch64 ABIv1 built from 2026-08-22 to 2026-11-23 (Raspberry Pi 4, 400 and 5) with its TCP/IP stack; for AROS built on 2026-11-24 or later take $app_lower.aarch64-aros-$AROS_ABIV1_SNAPSHOT"
+    # Seventh package: aarch64 for AROS from 2026-11-24, with the snapshot
+    # suffix as above.
+    write_arosarchives_pair "$APP_NAME-ARM64-New" "$app_lower.aarch64-aros-$AROS_ABIV1_SNAPSHOT" \
+        "AROS aarch64 ABIv1 $AROS_ABIV1_SNAPSHOT_NAME snapshot (piAROS 0.6, Raspberry Pi 4, 400 and 5) with its TCP/IP stack. Will not work on snapshots before 2026-11-24: for those take $app_lower.aarch64-aros" "$app_lower-new.aarch64-aros"
     echo
-    echo "AROS Archives pairs ready in: $AROSARCHIVES_ROOT (up to 5 x .lha + _lha.readme)"
+    echo "AROS Archives pairs ready in: $AROSARCHIVES_ROOT (up to 5 x .lha + _lha.readme; ABIv1 names end in the snapshot)"
     echo "Submit: https://archives.arosworld.org/index.php?function=submit (web form,"
     echo "        no FTP); queue: index.php?function=uploads"
     echo "        Set f_passphrase on OUR uploads (value in SECRETS, never here):"
