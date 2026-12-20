@@ -5801,6 +5801,9 @@ Gepland bericht verwijderd.
 MSG_T_USE_LATER
 Gebruik /later 21:30 tekst, /later 28/11 21:30 tekst, /later send n of /later delete n.
 ; Use /later 21:30 text, /later 28/11 21:30 text, /later send n or /later delete n.
+MSG_T_LATER_TOO_LONG
+Te lang voor één gepland bericht: hooguit 4096 tekens.
+; Too long for one scheduled message: 4096 letters at most.
 MSG_T_THAT_TIME_HAS_PASSED
 Die tijd is voorbij, of meer dan een jaar weg.
 ; That time has passed, or is more than a year away.

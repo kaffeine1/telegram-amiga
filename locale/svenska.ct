@@ -5798,6 +5798,9 @@ Schemalagt meddelande raderat.
 MSG_T_USE_LATER
 Använd /later 21:30 text, /later 28/11 21:30 text, /later send n eller /later delete n.
 ; Use /later 21:30 text, /later 28/11 21:30 text, /later send n or /later delete n.
+MSG_T_LATER_TOO_LONG
+För lång för ett schemalagt meddelande: högst 4096 tecken.
+; Too long for one scheduled message: 4096 letters at most.
 MSG_T_THAT_TIME_HAS_PASSED
 Den tiden har passerat, eller är mer än ett år bort.
 ; That time has passed, or is more than a year away.

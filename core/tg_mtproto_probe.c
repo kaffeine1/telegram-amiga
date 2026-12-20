@@ -17167,6 +17167,14 @@ static int tg_mtproto_chat_read_line_edit(char *line,
                    line as a synthesized /peer command. Half-typed text (not
                    a command) is kept as the draft of the chat being left:
                    the dispatch of the /peer line saves it there. */
+                if (tg_chat_drafts_on &&
+                    *line_length >= sizeof(tg_chat_left_text) &&
+                    line[0] != '/') {
+                    /* longer than a draft holds (the line can now take
+                       several messages): the key does nothing, rather
+                       than the text being lost on the way */
+                    return 0;
+                }
                 if (!tg_console_tui_active()) {
                     for (i = 0UL; i < *line_length; ++i) {
                         fputs("\b \b", stream);
@@ -25524,6 +25532,11 @@ int tg_mtproto_auth_chat_file(const char *host,
                 } else if (!tg_later_in_range(when, now_local)) {
                     tg_mtproto_chat_print_system_line(
                         stream, TG_TSTR(MSG_T_THAT_TIME_HAS_PASSED));
+                } else if (strlen(rest) > TG_CONSOLE_TUI_MESSAGE_MAX) {
+                    /* the line takes several messages, a scheduled one
+                       goes whole: Telegram would refuse it */
+                    tg_mtproto_chat_print_system_line(
+                        stream, TG_TSTR(MSG_T_LATER_TOO_LONG));
                 } else {
                     const char *send_text = rest;
                     unsigned long later_id = 0UL;
@@ -25606,8 +25619,9 @@ int tg_mtproto_auth_chat_file(const char *host,
                                       TG_CONSOLE_TUI_MESSAGE_MAX, &next);
                 const char *send_text = line_part;
 
-                if (tg_chat_parts_total > 1UL &&
-                    tg_chat_line_blank(line + at, part)) {
+                if (tg_chat_line_blank(line + at, part)) {
+                    /* a blank part never goes: Telegram refuses an
+                       empty message and the rest would not follow */
                     at += next;
                     continue;
                 }

@@ -5798,6 +5798,9 @@ Mensagem agendada apagada.
 MSG_T_USE_LATER
 Use /later 21:30 texto, /later 28/11 21:30 texto, /later send n ou /later delete n.
 ; Use /later 21:30 text, /later 28/11 21:30 text, /later send n or /later delete n.
+MSG_T_LATER_TOO_LONG
+Demasiado longo para uma mensagem agendada: 4096 letras no máximo.
+; Too long for one scheduled message: 4096 letters at most.
 MSG_T_THAT_TIME_HAS_PASSED
 Essa hora já passou, ou está a mais de um ano.
 ; That time has passed, or is more than a year away.

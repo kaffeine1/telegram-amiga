@@ -3847,6 +3847,8 @@
 #define MSG_T_SCHEDULED_DELETED_STR "Scheduled message deleted."
 #define MSG_T_USE_LATER 2377
 #define MSG_T_USE_LATER_STR "Use /later 21:30 text, /later 28/11 21:30 text, /later send n or /later delete n."
+#define MSG_T_LATER_TOO_LONG 4275
+#define MSG_T_LATER_TOO_LONG_STR "Too long for one scheduled message: 4096 letters at most."
 #define MSG_T_THAT_TIME_HAS_PASSED 2378
 #define MSG_T_THAT_TIME_HAS_PASSED_STR "That time has passed, or is more than a year away."
 #define MSG_T_HELP_CONTACTS 2379
@@ -4561,6 +4563,6 @@
 #define MSG_RQ_MANUAL_OK_STR "Manual|OK"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4274
+#define TG_STRINGS_ID_MAX 4275
 
 #endif

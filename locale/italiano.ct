@@ -5797,6 +5797,9 @@ Messaggio programmato eliminato.
 MSG_T_USE_LATER
 Usa /later 21:30 testo, /later 28/11 21:30 testo, /later send n o /later delete n.
 ; Use /later 21:30 text, /later 28/11 21:30 text, /later send n or /later delete n.
+MSG_T_LATER_TOO_LONG
+Troppo lungo per un messaggio programmato: 4096 lettere al massimo.
+; Too long for one scheduled message: 4096 letters at most.
 MSG_T_THAT_TIME_HAS_PASSED
 Quell'ora è passata, o è oltre un anno da adesso.
 ; That time has passed, or is more than a year away.

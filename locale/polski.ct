@@ -5799,6 +5799,9 @@ Zaplanowana wiadomość usunięta.
 MSG_T_USE_LATER
 Użyj /later 21:30 tekst, /later 28/11 21:30 tekst, /later send n lub /later delete n.
 ; Use /later 21:30 text, /later 28/11 21:30 text, /later send n or /later delete n.
+MSG_T_LATER_TOO_LONG
+Za długie na jedną zaplanowaną wiadomość: najwyżej 4096 znaków.
+; Too long for one scheduled message: 4096 letters at most.
 MSG_T_THAT_TIME_HAS_PASSED
 Ta godzina minęła lub jest za ponad rok.
 ; That time has passed, or is more than a year away.

@@ -4036,6 +4036,8 @@ MSG_T_SCHEDULED_DELETED (2376//)
 Scheduled message deleted.
 MSG_T_USE_LATER (2377//)
 Use /later 21:30 text, /later 28/11 21:30 text, /later send n or /later delete n.
+MSG_T_LATER_TOO_LONG (4275//)
+Too long for one scheduled message: 4096 letters at most.
 MSG_T_THAT_TIME_HAS_PASSED (2378//)
 That time has passed, or is more than a year away.
 MSG_T_HELP_CONTACTS (2379//)

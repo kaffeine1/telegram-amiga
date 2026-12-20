@@ -5801,6 +5801,9 @@ Ajastettu viesti poistettu.
 MSG_T_USE_LATER
 Käytä /later 21:30 teksti, /later 28/11 21:30 teksti, /later send n tai /later delete n.
 ; Use /later 21:30 text, /later 28/11 21:30 text, /later send n or /later delete n.
+MSG_T_LATER_TOO_LONG
+Liian pitkä yhdeksi ajastetuksi viestiksi: enintään 4096 merkkiä.
+; Too long for one scheduled message: 4096 letters at most.
 MSG_T_THAT_TIME_HAS_PASSED
 Aika on mennyt tai yli vuoden päässä.
 ; That time has passed, or is more than a year away.
