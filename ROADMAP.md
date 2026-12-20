@@ -430,10 +430,15 @@ constructor checked on the layer it is sent on. In the order of work:
    of writing), first, since it touches every constructor the client
    reads; each one checked on the new schema, then a full round on
    all the lanes before anything else is built on top.
-2. The sticker panel (see "Planned for the next release" above).
+2. The sticker panel (see "Planned for the next release" above). Done
+   in code 2026-12-18: the paperclip opens a panel of the account's sets,
+   a band to change set, each sticker's picture, sent with a click or the
+   keys (not on the 68000); tried in the OS4 VM.
 3. Voice messages heard in the window: opusfile.library and AHI where
    they are installed, with a fallback to the player of today (see
-   "Planned: voice messages heard in the window").
+   "Planned: voice messages heard in the window"). Done in code
+   2026-12-18 on AmigaOS 3: Play and Stop in the message's menu, heard
+   whole on a Vampire; the other systems keep the player.
 4. Creating an account from the client, with auth.signUp (see
    "Planned: create an account from the client"). Done in code
    2026-12-18; Telegram's test numbers refuse every code since early
@@ -500,7 +505,9 @@ constructor checked on the layer it is sent on. In the order of work:
 
 Known faults to fix before the candidate:
 
-- on AROS x86_64 and aarch64 the first text typed after F5 is lost;
+- on AROS x86_64 and aarch64 the first text typed after F5 is lost.
+  Left 2026-12-20: it could not be made to happen again, and nobody
+  remembers how it was seen;
 - after a "Search Telegram" result outside the chosen folder the
   chat's header shows the wrong chat. Fixed 2026-12-20: All chats come
   back and the chat opens, tried on MorphOS.
