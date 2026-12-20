@@ -31222,7 +31222,7 @@ int tg_mtproto_login_self_test(void)
             /* ftyp, moov (mvhd: 1000 a second, 4500 long; trak with a sound
                tkhd, then one 640x360 tkhd), mdat; then the same with the
                index after the data */
-            static unsigned char mp4[200];
+            static unsigned char mp4[320]; /* 296 with mdat first */
             unsigned long o = 0UL;
             unsigned long moov_at;
             unsigned long trak_at;

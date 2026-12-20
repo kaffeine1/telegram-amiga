@@ -14917,6 +14917,10 @@ static int tg_gui_reactions_self_test(void)
                                        1, &w);
         ok = ok && record.avatars == 0 && w <= 40;
         if (!ok) puts("gui self-test: faces of who reacted");
+        /* thumb ends with this block: the paints below must not look
+           for it */
+        record.watch_text[0] = 0;
+        record.watch_text[1] = 0;
     }
     metrics = tg_gui_layout_metrics(&backend, 100, 18, 0);
     (void)tg_gui_message_height_kept(state, &backend, 0, 100, 18, 0, metrics);
