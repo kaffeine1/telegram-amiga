@@ -46396,10 +46396,24 @@ static int tg_gui_presence_self_test(void)
         }
         doc.kind = TG_MTPROTO_DOC_KIND_AUDIO;
         strcpy(doc.mime, "audio/ogg");
+#if defined(__MORPHOS__)
+        /* MorphOS plays music in the window through Reggae (kind 3);
+           a format Reggae does not take still goes to the player */
+        if (tg_gui_doc_play_kind(&doc) != 3) {
+            puts("gui session self-test: music not through Reggae");
+            return 2;
+        }
+        strcpy(doc.mime, "audio/aac");
+        if (tg_gui_doc_play_kind(&doc) != 1) {
+            puts("gui session self-test: AAC music through Reggae");
+            return 2;
+        }
+#else
         if (tg_gui_doc_play_kind(&doc) != 1) {
             puts("gui session self-test: music in the window");
             return 2;
         }
+#endif
         doc.kind = TG_MTPROTO_DOC_KIND_VOICE;
         doc.has_document = 0;
         if (tg_gui_doc_playable(&doc) || tg_gui_doc_playable(0) ||

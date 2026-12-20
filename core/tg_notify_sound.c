@@ -1528,11 +1528,11 @@ int tg_voice_start(const char *path, unsigned long message_id)
     tg_music_err = err;
     if (tg_music.source == 0) {
         tg_music_step = "MediaNewObject";
-        rc = err == MMERR_NO_DECODER || err == MMERR_NOT_RECOGNIZED ||
-                     err == MMERR_RESOURCE_MISSING
-                 ? TG_VOICE_NO_LIBRARY
-                 : err == MMERR_OUT_OF_MEMORY ? TG_VOICE_NO_MEMORY
-                                              : TG_VOICE_BAD_FILE;
+        /* Anything Reggae cannot open goes to the system's player, as
+           every sound did before 1.0: a demuxer or stream error here
+           can be a file that player still plays. */
+        rc = err == MMERR_OUT_OF_MEMORY ? TG_VOICE_NO_MEMORY
+                                        : TG_VOICE_NO_LIBRARY;
     } else {
         tg_music.output = NewObject(0, (CONST_STRPTR)"audio.output",
                                     TAG_END);
