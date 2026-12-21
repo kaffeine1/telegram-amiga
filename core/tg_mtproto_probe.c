@@ -40226,6 +40226,13 @@ void tg_gui_session_set_archive_view(int on)
 #endif
     }
     tg_gui_archive_view = on ? 1 : 0;
+#if !defined(TG_NO_GUI)
+    if (on) {
+        /* the Archive, not a community's chats: with the community view
+           still set the list would show every chat */
+        tg_gui_community_view = 0;
+    }
+#endif
     tg_gui_topics_shown = 0; /* the Archive or the chats, not the topics */
 #if !defined(TG_NO_GUI)
     if (tg_gui_session_state.gui_driver.state != 0) {
