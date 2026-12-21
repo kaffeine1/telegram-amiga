@@ -1110,8 +1110,7 @@ field run answers this with evidence instead of reasoning.
 WEBP is a different question and the answer is different too.
 
 The licence is not the obstacle. libwebp is BSD-3, which sits fine
-beside our MIT, unlike the desktop client we are careful never to copy
-from. The obstacle is what a WEBP decoder is. Lossy WEBP is a VP8
+beside our GPL. The obstacle is what a WEBP decoder is. Lossy WEBP is a VP8
 keyframe: a boolean arithmetic decoder, inverse DCT and Walsh-Hadamard
 transforms, the full set of intra prediction modes and a loop filter,
 several thousand lines. Lossless WEBP is an unrelated format in the

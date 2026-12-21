@@ -2161,8 +2161,8 @@ It is voluntary: nothing is needed to use the program. All three are
 also under "Support development..." in the Amigram menu and at the end
 of /help in the text client.
 
-License: GNU GPL version 3 or later (MIT up to the 0.1 beta); the
-text is in the LICENSE file. A non-commercial community project. Diary:
+License: GNU GPL version 3 or later; the text is in the LICENSE
+file. A non-commercial community project. Diary:
 https://androidlab.it/en/telegram-amiga-mtproto-client-development-diary/
 EOF
 }
@@ -2331,8 +2331,8 @@ E' volontario: per usare il programma non serve niente. Tutti e tre
 sono anche in "Support development..." nel menu Amigram e in fondo a
 /help nel client testuale.
 
-Licenza: GNU GPL versione 3 o successive (MIT fino alla beta 0.1); il
-testo e' nel file LICENSE. Un progetto di comunita' non commerciale.
+Licenza: GNU GPL versione 3 o successive; il testo e' nel file
+LICENSE. Un progetto di comunita' non commerciale.
 Diario:
 https://androidlab.it/telegram-amiga-diario-sviluppo-client-mtproto/
 EOF
@@ -2949,7 +2949,7 @@ if [ "$AMINET" = "1" ] && [ -f "$AMINET_ROOT/$APP_NAME-OS4.lha" ]; then
         printf 'requirements:AmigaOS 4.x with its TCP/IP stack\n'
         # license must be one of THEIR values (help/help_submit.txt):
         # Other APL BSD Commercial Emailware Freeware GPL LGPL MPL
-        # "Public domain" Shareware -- GPL from 0.1.x (MIT up to 0.1 was Other).
+        # "Public domain" Shareware -- ours is GPL.
         # replaces is REQUIRED when updating an existing entry (0.0.8 failed
         # validation on both, 2026-07-31; 0.0.7 passed only because it was new).
         printf 'license:GPL\n'
