@@ -1,7 +1,15 @@
 The emoji glyph sheet in core/tg_emoji_sheet.c is derived from Noto Emoji,
-Copyright 2013 Google LLC, https://github.com/googlefonts/noto-emoji,
-licensed under the SIL Open Font License, Version 1.1 (see LICENSE here).
-Each glyph is the 128 pixel PNG of one emoji reduced to 16 by 16 pixels and
-a shared 255 colour palette by scripts/gen-emoji-sheet.py. The sheet itself
-is distributed under the same OFL 1.1; the rest of Amigram is MIT.
+Copyright 2013 Google LLC, https://github.com/googlefonts/noto-emoji
+(release v2.051). Each glyph is the 128 pixel PNG image of one emoji
+(png/128) reduced to 16 by 16 pixels and a shared 255 colour palette by
+scripts/gen-emoji-sheet.py.
+
+Noto Emoji's README puts its image resources under the Apache License,
+Version 2.0, and its fonts under the SIL Open Font License, Version 1.1;
+the LICENSE file at the root of that repository holds the OFL text. The
+sheet comes from the images, so it is used under the Apache License 2.0;
+both texts are here (LICENSE-Apache-2.0.txt, LICENSE-OFL-1.1.txt) so that
+it complies with either reading. The rest of Amigram is under the GNU
+General Public License, version 3 or later (see LICENSE at the top).
+
 Regenerate with: python3 scripts/gen-emoji-sheet.py <dir-with-emoji_u*.png>

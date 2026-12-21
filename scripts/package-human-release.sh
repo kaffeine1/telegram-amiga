@@ -2151,8 +2151,8 @@ the drawer icon, and let me ship his versions.
 ${thanks68k_line_en}${thanks_ev_line_en}Thanks to the testers who run it on real hardware and report what they
 find.
 
-The emoji pictures are Noto Emoji glyphs (Google, SIL Open Font License
-1.1) reduced to sixteen pixels; the licence text is in the archive.
+The emoji pictures are Noto Emoji images (Google, Apache License 2.0)
+reduced to sixteen pixels; the licence texts are in the archive.
 
 Support my work on Patreon: $SUPPORT_URL
 on GitHub Sponsors: $SPONSORS_URL
@@ -2321,9 +2321,8 @@ versioni.
 ${thanks68k_line_it}${thanks_ev_line_it}Grazie ai tester che lo provano su hardware vero e raccontano quello che
 trovano.
 
-Le immagini delle emoji sono glifi Noto Emoji (Google, SIL Open Font
-License 1.1) ridotti a sedici pixel; il testo della licenza e'
-nell'archivio.
+Le immagini delle emoji vengono da Noto Emoji (Google, Apache License
+2.0), ridotte a sedici pixel; i testi delle licenze sono nell'archivio.
 
 Sostieni il mio lavoro su Patreon: $SUPPORT_URL
 su GitHub Sponsors: $SPONSORS_URL
@@ -2800,10 +2799,14 @@ package_one() {
         exit 1
     }
     cp "$ROOT_DIR/LICENSE" "$dest/LICENSE"
-    # The emoji sheet is derived from Noto Emoji (OFL 1.1): the licence and the
-    # notice travel with every package, next to our own MIT text, so the
+    # The emoji sheet is derived from Noto Emoji's images (Apache 2.0; the
+    # upstream LICENSE file is the OFL, so both go): the licences and the
+    # notice travel with every package, next to our own GPL text, so the
     # credit line in the readme points at something the user actually has.
-    cp "$ROOT_DIR/third_party/noto-emoji/LICENSE" "$dest/LICENSE-NotoEmoji.txt"
+    cp "$ROOT_DIR/third_party/noto-emoji/LICENSE-Apache-2.0.txt" \
+        "$dest/LICENSE-NotoEmoji-Apache.txt"
+    cp "$ROOT_DIR/third_party/noto-emoji/LICENSE-OFL-1.1.txt" \
+        "$dest/LICENSE-NotoEmoji-OFL.txt"
     cp "$ROOT_DIR/third_party/noto-emoji/NOTICE.txt" "$dest/NOTICE-NotoEmoji.txt"
     # Full changelog in every package (release rule since 0.0.8): the repo
     # CHANGELOG.md is the single source; refuse to package a release whose
