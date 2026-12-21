@@ -6863,6 +6863,9 @@ Bis zum Ende abgespielt
 MSG_ST_MUSIC_NOT_READ
 Diese Tondatei ließ sich nicht abspielen
 ; This sound file could not be played
+MSG_ST_NO_OPUS_HANDED
+Kein Opus-Decoder: an die Workbench übergeben
+; No Opus decoder: handed to the Workbench
 MSG_RQ_MANUAL_OK
 Handbuch|OK
 ; Manual|OK

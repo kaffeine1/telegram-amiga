@@ -16098,9 +16098,17 @@ static void tg_stream_shutdown(void)
 /* Play on a video or a sound that is here: to the player of the settings,
    or to the Workbench, which opens it with what the system has for it. A
    file that is in fact a program is not run. */
+/* 1.0: the voice message about to go to the Workbench is Opus on a
+   MorphOS whose Reggae has no decoder for it: the status line says so,
+   or the hand-over would look like sound that never comes */
+static int tg_gui_voice_no_opus = 0;
+
 static void tg_gui_window_play_path(tg_gui_state *state,
                                     tg_gui_backend *backend, const char *path)
 {
+    int no_opus = tg_gui_voice_no_opus;
+
+    tg_gui_voice_no_opus = 0;
     if (tg_gui_session_file_is_program(path)) {
         tg_gui_window_copy(state->status, sizeof(state->status),
                            TG_STR(MSG_ST_THAT_FILE_IS_A_PROGRAM));
@@ -16114,7 +16122,8 @@ static void tg_gui_window_play_path(tg_gui_state *state,
 
         if (rc == 1) {
             tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_HANDED_TO_THE_WORKBENCH));
+                               no_opus ? TG_STR(MSG_ST_NO_OPUS_HANDED)
+                                       : TG_STR(MSG_ST_HANDED_TO_THE_WORKBENCH));
         } else if (rc < 0 && tg_gui_window_multiview(path)) {
             tg_gui_window_copy(state->status, sizeof(state->status),
                                TG_STR(MSG_ST_HANDED_TO_MULTIVIEW));
@@ -16152,6 +16161,10 @@ static int tg_gui_window_voice_begin(tg_gui_state *state,
     if (rc == TG_VOICE_NO_LIBRARY || rc == TG_VOICE_NO_AHI) {
         tg_gui_log(rc == TG_VOICE_NO_AHI ? "voice: no ahi.device"
                                          : "voice: no opusfile.library");
+#if defined(__MORPHOS__)
+        tg_gui_voice_no_opus = rc == TG_VOICE_NO_LIBRARY &&
+                               tg_voice_file_is_opus(path);
+#endif
         return 0;
     }
     if (rc == TG_VOICE_OK) {

@@ -4559,10 +4559,12 @@
 #define MSG_ST_MUSIC_ENDED_STR "Played to the end"
 #define MSG_ST_MUSIC_NOT_READ 4273
 #define MSG_ST_MUSIC_NOT_READ_STR "This sound file could not be played"
+#define MSG_ST_NO_OPUS_HANDED 4276
+#define MSG_ST_NO_OPUS_HANDED_STR "No Opus decoder: handed to the Workbench"
 #define MSG_RQ_MANUAL_OK 4274
 #define MSG_RQ_MANUAL_OK_STR "Manual|OK"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4275
+#define TG_STRINGS_ID_MAX 4276
 
 #endif

@@ -6857,6 +6857,9 @@ Reproduzido até ao fim
 MSG_ST_MUSIC_NOT_READ
 Não foi possível tocar este ficheiro de som
 ; This sound file could not be played
+MSG_ST_NO_OPUS_HANDED
+Sem descodificador Opus: entregue ao Workbench
+; No Opus decoder: handed to the Workbench
 MSG_RQ_MANUAL_OK
 Manual|OK
 ; Manual|OK

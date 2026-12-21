@@ -6857,6 +6857,9 @@ Spelat till slutet
 MSG_ST_MUSIC_NOT_READ
 Ljudfilen kunde inte spelas upp
 ; This sound file could not be played
+MSG_ST_NO_OPUS_HANDED
+Ingen Opus-avkodare: lämnad till Workbench
+; No Opus decoder: handed to the Workbench
 MSG_RQ_MANUAL_OK
 Manual|OK
 ; Manual|OK

@@ -6861,6 +6861,9 @@ Soitettu loppuun
 MSG_ST_MUSIC_NOT_READ
 Tätä äänitiedostoa ei voitu soittaa
 ; This sound file could not be played
+MSG_ST_NO_OPUS_HANDED
+Ei Opus-dekooderia: annettu Workbenchille
+; No Opus decoder: handed to the Workbench
 MSG_RQ_MANUAL_OK
 Ohjekirja|OK
 ; Manual|OK

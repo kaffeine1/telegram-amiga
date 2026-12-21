@@ -26,6 +26,32 @@
 #define TG_VOICE_BLOCKS_MAX 64
 #define TG_VOICE_QUEUE_MAX 2
 
+/* 1 when the file is Ogg Opus (its first page names OpusHead): what a
+   Telegram voice message is, and what Reggae on MorphOS has no decoder
+   for. */
+int tg_voice_file_is_opus(const char *path)
+{
+    unsigned char b[128];
+    size_t n;
+    size_t i;
+    FILE *f;
+
+    if (path == 0 || (f = fopen(path, "rb")) == 0) {
+        return 0;
+    }
+    n = fread(b, 1U, sizeof(b), f);
+    fclose(f);
+    if (n < 36U || memcmp(b, "OggS", 4U) != 0) {
+        return 0;
+    }
+    for (i = 0U; i + 8U <= n; ++i) {
+        if (memcmp(b + i, "OpusHead", 8U) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* The ring serves AmigaOS 3's player (below) and the self-test; a build
    with neither leaves it out, and a build without self-tests leaves out
    the test's 100 KB of samples. */

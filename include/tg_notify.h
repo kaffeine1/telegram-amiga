@@ -124,6 +124,7 @@ unsigned long tg_voice_sigmask(void);
 void tg_voice_woke(unsigned long signals);
 void tg_voice_shutdown(void);
 int tg_voice_self_test(void);         /* the ring, on any host */
+int tg_voice_file_is_opus(const char *path); /* Ogg Opus: a voice message */
 /* --voice-play <file>: the same player from the Shell, with its times
    (to the first sound, and in all), to measure a machine. 0 = heard. */
 int tg_voice_cli(const char *path, FILE *out);
