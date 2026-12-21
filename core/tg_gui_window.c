@@ -30436,7 +30436,11 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                 int add = tg_gui_session_community_add_target(
                                     chat->index, &more);
 
+                                /* a chat it can add is one it can build a
+                                   community around: no second read of the
+                                   peer file for it */
                                 state->ctx_community_create =
+                                    add > 0 ||
                                     tg_gui_session_community_create_target(
                                         chat->index);
 
