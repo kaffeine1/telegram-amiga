@@ -21422,7 +21422,10 @@ static int tg_gui_window_sticker_step(tg_gui_state *state)
         first = 0;
     }
     last = state->sticker_count;
-    for (k = 0; k < state->sticker_count; ++k) {
+    /* no more cells than slots: past them (60 stickers, 40 slots on a
+       68k) each still would push out one read before and the walk would
+       never end; the rest come when they scroll into view */
+    for (k = 0; k < state->sticker_count && k < TG_GUI_STK_SLOTS; ++k) {
         int cell = (first + k) % last;
         unsigned long hi = state->sticker_id_hi[cell];
         unsigned long lo = state->sticker_id_lo[cell];
