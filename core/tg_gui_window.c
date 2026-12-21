@@ -10364,14 +10364,23 @@ static void tg_gui_window_support(tg_gui_state *state, struct Window *win)
 {
     struct EasyStruct es;
     const char *url;
+    const char *b;
     LONG choice;
+    int bars = 0;
 
     es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
     es.es_Flags = 0UL;
     es.es_Title = (STRPTR)TG_STR(MSG_RQ_SUPPORT_DEVELOPMENT);
     es.es_TextFormat = (STRPTR)TG_STR(MSG_SUPPORT_TEXT);
     es.es_GadgetFormat = (STRPTR)TG_STR(MSG_RQ_PATREON_KO_FI_CLOSE);
+    for (b = (const char *)es.es_GadgetFormat; *b != '\0'; ++b) {
+        bars += *b == '|';
+    }
     choice = tg_gui_amiga_easyreq_cancel_args(win, &es);
+    if (bars < 3 && choice == 2L) {
+        /* a catalog older than 1.0: Patreon|Ko-fi|Close, no GitHub */
+        choice = 3L;
+    }
     if (choice == 1L) {
         url = TG_GUI_SUPPORT_URL;
     } else if (choice == 2L) {
