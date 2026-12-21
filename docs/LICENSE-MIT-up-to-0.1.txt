@@ -1,7 +1,7 @@
 Amigram (called TelegramAmiga up to 0.0.99) was released under the MIT
 License up to and including the 0.1 beta (2026-11-07). Those releases,
 and the code as it stood then, remain available under these terms. From
-the next version the project is licensed under the GNU General Public
+version 0.5 onwards the project is licensed under the GNU General Public
 License, version 3 or later (see LICENSE). Code contributed under the
 MIT License keeps this notice.
 
