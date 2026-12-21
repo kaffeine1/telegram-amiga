@@ -589,6 +589,7 @@ int tg_gui_session_sticker_still(int k, unsigned long *id_hi,
                                  unsigned long *h);
 int tg_gui_session_sticker_send(int k, char *emsg, unsigned long emsg_size,
                                 FILE *stream);
+int tg_gui_session_sticker_page_reread(void);
 int tg_gui_session_resend(unsigned long message_id, FILE *stream);
 /* 0.9 step 12, under the paperclip: a throw Telegram makes (the emoji in
    UTF-8: dice, darts, ...) and a contact card (number, first and last

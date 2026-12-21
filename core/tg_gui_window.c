@@ -21649,8 +21649,13 @@ static int tg_gui_window_sticker_send(tg_gui_state *state,
     if (k < 0 || k >= state->sticker_count) {
         return 0;
     }
-    (void)backend;
     rc = tg_gui_session_sticker_send(k, why, sizeof(why), stdout);
+    if (tg_gui_session_sticker_page_reread() && rc != 0) {
+        /* the tab was read again under the panel (an expired file
+           reference) and not sent: its cells read anew, so the next
+           click sends the sticker it shows */
+        tg_gui_window_sticker_load(state, backend, state->sticker_tab);
+    }
     if (rc == 1) {
         tg_locale_format(line, sizeof(line),
                          TG_STR(MSG_ST_TELEGRAM_REFUSED_48S), why);

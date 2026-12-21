@@ -36984,6 +36984,7 @@ static tg_mtproto_sticker_sets tg_sticker_sets;
 static int tg_sticker_sets_loaded;      /* the file was read */
 static int tg_sticker_sets_asked;       /* Telegram was asked this session */
 static int tg_sticker_page_tab = -1;    /* the tab tg_sticker_page holds */
+static int tg_sticker_page_reread = 0; /* read again under the panel */
 
 /* src into dest, bounded, never ending inside a UTF-8 sequence */
 static void tg_sticker_copy(char *dest, unsigned long size, const char *src)
@@ -37275,6 +37276,16 @@ void tg_gui_session_sticker_alt(int k, char *out, unsigned long size)
     }
 }
 
+/* 1 once after a send read the tab again (an expired file reference):
+   the panel's cells no longer match the page and are to be read anew. */
+int tg_gui_session_sticker_page_reread(void)
+{
+    int was = tg_sticker_page_reread;
+
+    tg_sticker_page_reread = 0;
+    return was;
+}
+
 int tg_gui_session_sticker_send(int k, char *emsg, unsigned long emsg_size,
                                 FILE *stream)
 {
@@ -37301,6 +37312,7 @@ int tg_gui_session_sticker_send(int k, char *emsg, unsigned long emsg_size,
     tg_gui_log("stickers: file reference expired, page read again");
     id_hi = tg_sticker_page.docs[k].id_hi;
     id_lo = tg_sticker_page.docs[k].id_lo;
+    tg_sticker_page_reread = 1;
     if (tg_gui_session_sticker_page(tg_sticker_page_tab, 0, stream) <= 0) {
         return rc;
     }
