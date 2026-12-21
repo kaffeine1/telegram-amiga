@@ -16017,7 +16017,7 @@ static void tg_stream_check(tg_gui_state *state, unsigned long got)
     tg_stream.playing = 1;
     tg_stream_played_id = tg_stream.msg_id;
     {
-        char line[96];
+        char line[160];
 
         sprintf(line, "stream: player started at %lu of %lu bytes, %lu B/s "
                 "for %lu B/s", got, tg_stream.size, rate, need);
