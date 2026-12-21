@@ -513,6 +513,27 @@ machines and in the VMs on all the lanes (the plain 68000 and the
 stock A1200 included), the README, the manuals and "Current Status"
 above brought up to date.
 
+## Planned for 1.1: an Opus decoder of our own on MorphOS
+
+The owner's choice on 2026-12-21, after trying 1.0 on the G5: voice
+messages heard in the window on MorphOS too, with a decoder inside the
+program. Reggae on MorphOS 3.21 reads Ogg Vorbis (ogg.demuxer and
+vorbis.decoder are there) but has no Opus decoder, and a Telegram voice
+message is always Ogg Opus. Since 1.0 the window hands such a file to
+the Workbench and says "No Opus decoder" on the status line, but on a
+stock MorphOS nothing plays it: the Workbench's player goes through
+Reggae as well.
+
+The plan: libopus and opusfile (BSD-3, which sits fine beside our GPL,
+their notice in every package) built for PowerPC into the MorphOS
+binary, decoding the downloaded file in slices at the window's quiet
+moments, as the AmigaOS 3 player does, and the sound going out through
+AHI, or through Reggae's audio.output as plain 16-bit samples. A PowerPC
+decodes speech far faster than it plays, so no long wait first. Some
+hundreds of KB more in the binary; to measure on the G5. The same code
+could later serve AmigaOS 4 and AROS, which today hand voice messages
+to a media player.
+
 ## The 0.5 list: what shipped and what is left over
 
 What a desktop user expects. Planned as 0.2 and shipped as 0.5 on
