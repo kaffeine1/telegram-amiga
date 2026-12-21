@@ -26,6 +26,15 @@
 #define TG_VOICE_BLOCKS_MAX 64
 #define TG_VOICE_QUEUE_MAX 2
 
+/* The ring serves AmigaOS 3's player (below) and the self-test; a build
+   with neither leaves it out, and a build without self-tests leaves out
+   the test's 100 KB of samples. */
+#if !defined(TG_NO_SELFTEST) || \
+    (defined(__amigaos3__) && !defined(TG_LOWMEM))
+#define TG_VOICE_RING 1
+#endif
+
+#if defined(TG_VOICE_RING)
 typedef struct tg_voice_ring {
     short *pcm; /* blocks * block samples */
     long block; /* samples of a block */
@@ -152,6 +161,9 @@ static int tg_voice_ring_over(const tg_voice_ring *r)
 {
     return r->done && r->queued == 0 && r->ready == 0;
 }
+#endif /* TG_VOICE_RING */
+
+#if !defined(TG_NO_SELFTEST)
 
 /* Feeds `frames` 48 kHz frames of a ramp (sample i of the message is i,
    both channels) as a decoder would, as far as the ring takes them. */
@@ -324,6 +336,7 @@ int tg_voice_self_test(void)
     }
     return 0;
 }
+#endif /* !TG_NO_SELFTEST */
 
 #if (defined(__amigaos3__) || defined(__amigaos4__) || \
      defined(__MORPHOS__) || defined(__AROS__)) && !defined(TG_LOWMEM)
