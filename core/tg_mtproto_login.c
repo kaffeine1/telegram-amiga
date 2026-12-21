@@ -22501,6 +22501,8 @@ int tg_mtproto_parse_community_full(const unsigned char *body,
         unsigned long count;
         unsigned long i;
         unsigned long b0;
+        tg_mtproto_tl_reader start;
+        int pass;
         int n = 0;
 
         if (tg_read_u32_le(body + at) != TG_COMMUNITY_FULL_CONSTRUCTOR) {
@@ -22516,39 +22518,47 @@ int tg_mtproto_parse_community_full(const unsigned char *body,
             count > 256UL) {
             continue;
         }
-        for (i = 0UL; i < count; ++i) {
-            tg_mtproto_community_peer one;
-            tg_mtproto_dialog_peer peer;
-            unsigned long ctor;
-            unsigned long pf;
-            unsigned long b;
+        /* Two passes over the peers: the first only reads them, so an
+           entry it cannot read leaves the community as it was; the second,
+           over the same bytes, writes them in. */
+        start = r;
+        for (pass = 0; pass < 2; ++pass) {
+            r = start;
+            n = 0;
+            for (i = 0UL; i < count; ++i) {
+                tg_mtproto_community_peer one;
+                tg_mtproto_dialog_peer peer;
+                unsigned long ctor;
+                unsigned long pf;
+                unsigned long b;
 
-            memset(&one, 0, sizeof(one));
-            memset(&peer, 0, sizeof(peer));
-            if (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK ||
-                ctor != TG_COMMUNITY_PEER_CONSTRUCTOR ||
-                tg_mtproto_tl_read_u32(&r, &pf) != TG_MTPROTO_TL_OK) {
-                return 1;
-            }
-            one.visible = 1;
-            if ((pf & 1UL) != 0UL) {
-                if (tg_mtproto_tl_read_u32(&r, &b) != TG_MTPROTO_TL_OK ||
-                    (b != 0x997275b5UL && b != 0xbc799737UL)) {
+                memset(&one, 0, sizeof(one));
+                memset(&peer, 0, sizeof(peer));
+                if (tg_mtproto_tl_read_u32(&r, &ctor) != TG_MTPROTO_TL_OK ||
+                    ctor != TG_COMMUNITY_PEER_CONSTRUCTOR ||
+                    tg_mtproto_tl_read_u32(&r, &pf) != TG_MTPROTO_TL_OK) {
                     return 1;
                 }
-                one.visible = b == 0x997275b5UL;
+                one.visible = 1;
+                if ((pf & 1UL) != 0UL) {
+                    if (tg_mtproto_tl_read_u32(&r, &b) != TG_MTPROTO_TL_OK ||
+                        (b != 0x997275b5UL && b != 0xbc799737UL)) {
+                        return 1;
+                    }
+                    one.visible = b == 0x997275b5UL;
+                }
+                one.can_view = (pf & 4UL) != 0UL;
+                if (tg_read_peer_ref(&r, &peer) != TG_MTPROTO_TL_OK) {
+                    return 1;
+                }
+                if (pass == 0 || n >= TG_MTPROTO_COMMUNITY_PEERS_MAX) {
+                    continue;
+                }
+                one.peer_constructor = peer.peer_constructor;
+                one.id_hi = peer.id_hi;
+                one.id_lo = peer.id_lo;
+                c->peers[n++] = one;
             }
-            one.can_view = (pf & 4UL) != 0UL;
-            if (tg_read_peer_ref(&r, &peer) != TG_MTPROTO_TL_OK) {
-                return 1;
-            }
-            if (n >= TG_MTPROTO_COMMUNITY_PEERS_MAX) {
-                continue;
-            }
-            one.peer_constructor = peer.peer_constructor;
-            one.id_hi = peer.id_hi;
-            one.id_lo = peer.id_lo;
-            c->peers[n++] = one;
         }
         c->mute_until = 0UL;
         c->requests_pending = 0UL;
@@ -30749,6 +30759,30 @@ static int tg_community_self_test(void)
         cs[1].peer_count != 0) {
         puts("login self-test: a community took another's chats");
         return 2;
+    }
+    /* an entry it cannot read (the last one, spoilt) leaves the chats it
+       had: none of the first three written over */
+    {
+        unsigned long at4;
+
+        for (at4 = 0UL; at4 + 12UL <= w->length; at4 += 4UL) {
+            if (tg_read_u32_le(buf + at4) == TG_COMMUNITY_PEER_CONSTRUCTOR &&
+                tg_read_u32_le(buf + at4 + 4UL) == 0UL &&
+                tg_read_u32_le(buf + at4 + 8UL) == TG_PEER_USER_CONSTRUCTOR) {
+                break;
+            }
+        }
+        if (at4 + 12UL <= w->length) {
+            buf[at4] ^= 0xffU;
+        }
+        if (at4 + 12UL > w->length ||
+            tg_mtproto_parse_community_full(buf, w->length, &cs[0]) != 1 ||
+            cs[0].peer_count != 4 || !cs[0].peers[0].joined ||
+            strcmp(cs[0].peers[0].title, "Group") != 0 ||
+            strcmp(cs[0].peers[3].title, "HelpBot") != 0) {
+            puts("login self-test: a spoilt community chat wrote over the rest");
+            return 2;
+        }
     }
     /* two chats asking to join: a channel to be shown to every member,
        a basic group to its own members */
