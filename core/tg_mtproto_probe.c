@@ -61112,6 +61112,17 @@ static void tg_mtproto_logout_remove_files(const char *auth_file,
     (void)remove("data/telegram-thumbs.bin");
 #if !defined(TG_NO_GUI)
     tg_gui_last_forget(); /* the chat list's lines: messages, after all */
+    /* the account's sticker sets and communities, on disk and in memory:
+       the next account would be shown them while it is offline */
+    (void)remove(TG_STICKER_SETS_FILE);
+    memset(&tg_sticker_sets, 0, sizeof(tg_sticker_sets));
+    tg_sticker_sets_loaded = 0;
+    tg_sticker_sets_asked = 0;
+    tg_sticker_page_tab = -1;
+    (void)remove(TG_GUI_COMMUNITIES_FILE);
+    tg_gui_community_count = 0;
+    tg_gui_communities_loaded = 0;
+    tg_gui_community_view = 0;
     tg_gui_window_clear_drawer("avatars");
     tg_gui_window_clear_drawer("photos");
 #endif
