@@ -91,6 +91,37 @@ and status bar. To put a native list or text field in place of one of
 them, that part has to be left out of `tg_gui_paint()`. This has not been
 done yet. Say what you need in an issue before you copy the renderer.
 
+## Working with us
+
+A front end lives best in this repository, beside ours: it then gets every
+protocol fix and new Telegram feature with no porting. Work in a fork and
+send pull requests to `main`.
+
+1. **Open an issue first.** Say which toolkit and systems you aim at, and
+   which parts you want native: the chat list, the text field, the menus,
+   the settings.
+2. **Keep to a directory of your own**, such as `frontends/reaction/`, and
+   touch `core/` as little as you can.
+3. **Start small.** A good first pull request is a window that lists the
+   chats and shows the messages, like the minimal example. Then one pull
+   request for each feature.
+4. **Ask for the shared parts.** When you need something that is still in
+   our window (see below), say so in the issue and we will move it out.
+   Doing it in your fork would clash with our own work on that file.
+
+The Intuition client stays the standard one and needs nothing installed; a
+front end on a toolkit is a program built beside it. While it is young it
+is not part of our release packages. Its files carry their author's name.
+
+To run it you need an `api_id` and an `api_hash` of your own, free from
+<https://my.telegram.org>. Put them in `data/telegram-api.txt`, the id on
+the first line and the hash on the second. Never commit that file, nor
+`telegram-auth.bin`, which is the key to the account. A second Telegram
+account for the tests is a good idea.
+
+[CONTRIBUTING.md](../CONTRIBUTING.md) has the checks to run before a pull
+request.
+
 ## Still in our window
 
 Some of `core/tg_gui_window.c` is not about Intuition and will move out

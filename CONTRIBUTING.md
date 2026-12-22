@@ -37,6 +37,12 @@ ran on real hardware, in an emulator, or was only compiled.
 You do not need every system, but a change must not break the others on
 purpose.
 
+## Another front end
+
+A client on ReAction, MUI or another toolkit can use the same Telegram
+code: see [docs/FRONTENDS.md](docs/FRONTENDS.md), and open an issue before
+you start.
+
 ## Before a pull request
 
 - Build the target you changed, and the host build with warnings as
