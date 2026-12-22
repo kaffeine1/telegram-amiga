@@ -43,6 +43,67 @@ A client on ReAction, MUI or another toolkit can use the same Telegram
 code: see [docs/FRONTENDS.md](docs/FRONTENDS.md), and open an issue before
 you start.
 
+## Fork and pull request from the command line
+
+If GitHub is new to you: a fork is your own copy of the repository on
+GitHub, and a pull request asks us to take a branch of it. You need a free
+GitHub account, `git` and GitHub's own command, `gh`
+(<https://cli.github.com>).
+
+Once only:
+
+```sh
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+gh auth login
+gh repo fork kaffeine1/telegram-amiga --clone
+cd telegram-amiga
+```
+
+The name and the address are public in every commit. GitHub gives you an
+address that hides yours, under Settings, Emails.
+
+In the new directory `origin` is your fork, where you push, and `upstream`
+is this repository. To open an issue:
+
+```sh
+gh issue create --repo kaffeine1/telegram-amiga
+```
+
+For every change, a branch of its own that starts from our latest `main`:
+
+```sh
+git fetch upstream
+git switch --no-track -c my-change upstream/main
+```
+
+Edit, build and test. Then look at what changed, commit it, push it to
+your fork and open the pull request:
+
+```sh
+git status
+git diff
+git add path/to/file.c
+git commit
+git push -u origin my-change
+gh pr create --repo kaffeine1/telegram-amiga --base main
+```
+
+Add files by name rather than with `git add .`, so that nothing private
+goes in by mistake.
+
+If we ask for a correction, commit it on the same branch and run
+`git push`: the pull request updates by itself. If `main` has moved in the
+meantime and the two clash:
+
+```sh
+git fetch upstream
+git merge upstream/main
+git push
+```
+
+`gh pr status` shows how your pull requests are doing.
+
 ## Before a pull request
 
 - Build the target you changed, and the host build with warnings as

@@ -119,8 +119,8 @@ the first line and the hash on the second. Never commit that file, nor
 `telegram-auth.bin`, which is the key to the account. A second Telegram
 account for the tests is a good idea.
 
-[CONTRIBUTING.md](../CONTRIBUTING.md) has the checks to run before a pull
-request.
+[CONTRIBUTING.md](../CONTRIBUTING.md) has the commands for the fork and the
+pull request, step by step, and the checks to run before you send one.
 
 ## Still in our window
 
