@@ -551,6 +551,34 @@ the hard part, since that page is a whole document of its own: there the
 counts may stay unknown, and the reader goes on to the next message as
 it does today.
 
+## Planned for 1.1: back and forward between chats
+
+Asked for by a user on 2026-12-22: go back to the chat you were reading
+before, and forward again, as in a web browser or with the phone's back
+button.
+
+The plan: the window remembers the last chats opened, in memory only and
+never on disk. Two entries in the Chats menu with their shortcuts, and
+two small arrows only where the window has room for them. A chat that
+has left the list meanwhile is skipped. Nothing here depends on the
+toolkit, so the list of visited chats goes in the shared code, where
+another front end can use it too.
+
+## Planned for 1.1: the sender's ID for ARexx scripts
+
+From the same user: command the Amiga by writing to it from another
+account of one's own. Most of it is there: "Script for new messages..."
+runs a script, `NEWS` gives it the chat's name and the text, `SEND`
+answers. What is missing is a safe way to know who wrote, because a name
+is all the script gets and anyone can take the same name.
+
+The plan: let the script read the numeric ID of the chat and of the
+sender of the last news, without changing what `NEWS` answers today, and
+put in the manual an example that obeys one ID, in its private chat
+only, and only a fixed list of commands. Amigram itself will not run
+commands it receives: whoever got hold of that account would have the
+whole machine.
+
 ## The 0.5 list: what shipped and what is left over
 
 What a desktop user expects. Planned as 0.2 and shipped as 0.5 on
