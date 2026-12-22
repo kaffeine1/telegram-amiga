@@ -1,0 +1,16 @@
+/*
+ * Copyright (c) 2026 Michele Dipace <michele.dipace@kaffeine.net>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * The system clipboard (clipboard.device, unit 0), for any window client. Text
+ * is in the composer's own characters: Latin-1 with the emoji pairs.
+ */
+
+#ifndef TG_GUI_CLIP_H
+#define TG_GUI_CLIP_H
+
+int tg_gui_clip_write_text(const char *text);
+int tg_gui_clip_has_picture(void);
+unsigned long tg_gui_clip_read_text(char *out, unsigned long out_size);
+
+#endif

@@ -8,6 +8,14 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 
 ## [Unreleased]
 
+### Changed
+- For developers: the window is now one front end among those possible.
+  The drawing, the clipboard and the reading of the settings are files
+  of their own, and the makefiles take the front end to link from
+  GUI_FRONTEND_SRC, so that a client on another toolkit can use the
+  same Telegram code. docs/FRONTENDS.md explains how, and examples/ has
+  the smallest one. Nothing changes in use.
+
 ## [1.0] - 2026-12-22
 
 ### Added

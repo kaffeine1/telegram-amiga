@@ -1409,13 +1409,6 @@ int tg_gui_photo_cache_clear_files(const char *const *paths, int count,
                                    unsigned long *removed_files,
                                    unsigned long *removed_bytes);
 
-/* Native cache-manager notifications. Host builds provide harmless stubs. */
-void tg_gui_window_photo_cache_file_changed(const char *path);
-void tg_gui_window_photo_cache_file_removed(const char *path);
-/* Log out: the files of a cache drawer (avatars, photos) removed, the
-   drawer itself kept. */
-void tg_gui_window_clear_drawer(const char *drawer);
-
 /* Right-click context-menu geometry/items. MINIMUM box width: the real width
    is measured from the item labels when the menu opens (state->ctx_w, see
    tg_gui_context_menu_measure) because label pixels depend on each platform's
@@ -1924,10 +1917,6 @@ int tg_gui_mention_move(tg_gui_state *state, int delta, int wrap);
 int tg_gui_mention_click(const tg_gui_state *state, tg_gui_backend *backend,
                          int x, int y);
 
-/* Window layer: drop the cached avatar pen grid for one peer (after a fresh
-   download) so the next repaint rebuilds it from the disk JPEG. */
-void tg_gui_window_avatar_invalidate(unsigned long id_hi, unsigned long id_lo);
-
 /* Portable inline-photo cache policy. Returns a free slot first, otherwise the
    least-recently-used completed/rejected slot that is neither active nor
    visible. Returns -1 when every slot is protected. Kept public so host CI can
@@ -2018,28 +2007,6 @@ void tg_gui_set_background_clear(int enabled);
    one-line result and returns 0 on success. Host-CI runnable. */
 int tg_gui_self_test(void);
 
-/* Milestone 0: opens a real native window painted by tg_gui_paint, with a
-   close gadget / Q to quit, live resize, and a redraw-time + footprint
-   measurement printed to stdout. The Amiga backends implement it over
-   Intuition/RastPort; the host build prints a notice (use --gui-self-test).
-   Returns 0 on a clean exit, non-zero when the window could not open.
-   The state is mutable: number keys 1-9 and n/p move the chat selection in
-   place (updating the highlighted row and the header title). */
-int tg_gui_run_window(tg_gui_state *state);
-
-/* A one-shot task the next window runs right after its first paint, before
-   its event loop. The live client connects there, so the window (the cached
-   chats, "Connecting to Telegram...") is on screen while a link is slow; an
-   iconified window that reopens does not run it again. */
-void tg_gui_window_set_startup(int (*task)(tg_gui_state *state));
-/* ICONIFY (the launch icon's tooltype, --iconify from a Shell): the first
-   window gives way to the AppIcon as soon as its startup task has
-   connected. Once, and only with a chat list to go back to: a login, or a
-   connection that failed, keeps the window. */
-void tg_gui_window_start_iconified(int on);
-/* 0.9 step 12: with --after-update, waits for the Amigram that started
-   this one to end. 1 = gone, go on; 0 = the user chose to quit. */
-int tg_gui_window_after_update_wait(void);
 /* Whether a window in this mode, with the session open or not, may do
    so. */
 int tg_gui_may_start_iconified(int mode, int session_open);
@@ -2063,8 +2030,6 @@ int tg_gui_link_app_only(const char *url);
    year first (2026-11-12). 1 = a day that exists, from 2013 on; anything
    else is words. */
 int tg_gui_parse_date(const char *text, int *year, int *month, int *day);
-/* For that task: show `text` in the status bar at once. */
-void tg_gui_window_startup_status(const char *text);
 
 #if !defined(TG_NO_SELFTEST)
 /* One zeroed scratch model for the self-tests of the GUI and of its chat

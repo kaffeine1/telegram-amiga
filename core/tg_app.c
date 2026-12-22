@@ -21,6 +21,7 @@
 #include "tg_version.h"
 #include "tg_api_default.h"
 #include "tg_gui_driver.h"
+#include "tg_gui_frontend.h"
 #include "tg_gui_session.h"
 #include "tg_https.h"
 #include "tg_http.h"

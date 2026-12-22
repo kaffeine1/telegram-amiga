@@ -47,6 +47,7 @@
 #include "tg_text_style.h"
 #include "tg_gui.h"
 #include "tg_gui_driver.h"
+#include "tg_gui_frontend.h"
 #include "tg_gui_session.h"
 
 #if defined(TG_NO_GUI)
