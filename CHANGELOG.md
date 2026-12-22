@@ -16,6 +16,13 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   same Telegram code. docs/FRONTENDS.md explains how, and examples/ has
   the smallest one. Nothing changes in use.
 
+### Fixed
+- The .lha archives open cleanly in UnArc on AmigaOS 3.9 and the systems
+  built on it, which said "Failed to open file 'Amigram/'" once for each
+  drawer: the archives no longer carry separate entries for the drawers.
+  The 1.0 archives were made again this way; the programs in them are
+  the same.
+
 ## [1.0] - 2026-12-22
 
 ### Added

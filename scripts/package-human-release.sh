@@ -2853,7 +2853,16 @@ package_one() {
         cp -R "$dest"/* "$amiwork"/ # -R: the package now contains data/
         cp "$icons/drawer.info" "$amiwork.info" # the drawer's icon, beside it
         rm -f "$lhafile"
-        ( cd "$AMINET_ROOT" && "$LHA_BIN" a "$lhaname.lha" "$AMINET_DRAWER" "$AMINET_DRAWER.info" >/dev/null )
+        # Files only, as the Amiga archivers write them: given a drawer, this
+        # LhA adds an entry for each drawer too, and the UnArc of AmigaOS 3.9
+        # stops at every one with "Failed to open file 'Amigram/'". The empty
+        # data/ is left out with them; the program makes it when it starts.
+        ( cd "$AMINET_ROOT" && find "$AMINET_DRAWER" "$AMINET_DRAWER.info" -type f |
+            LC_ALL=C sort | tr '\n' '\0' |
+            xargs -0 "$LHA_BIN" a "$lhaname.lha" >/dev/null )
+        if "$LHA_BIN" v "$lhafile" | grep -q -e '-lhd-'; then
+            echo "ERROR $platform: $lhafile has drawer entries" >&2; exit 1
+        fi
         rm -rf "$amiwork" "$amiwork.info"
         # Verify it extracts under UNIX lha (Aminet's own checklist requirement).
         if ! "$LHA_BIN" t "$lhafile" >/dev/null 2>&1; then
