@@ -12,7 +12,7 @@
 
 #define TG_VERSION "1.0"
 /* Release date for the Amiga $VER tag (dd.mm.yyyy) -- bump WITH the version. */
-#define TG_VERSION_DATE "20.12.2026"
+#define TG_VERSION_DATE "22.12.2026"
 
 /* "alpha" while the number has three components, "beta" from 0.1 on.
    THE BETA STARTS AT 0.1, NOT AT 0.1.0. An AmigaOS version cookie is two

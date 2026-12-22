@@ -8,6 +8,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 
 ## [Unreleased]
 
+## [1.0] - 2026-12-22
+
 ### Added
 - The manuals come as AmigaGuide too, Manual-EN.guide and
   Manuale-IT.guide, one page per section with a contents page; Help in
@@ -16,8 +18,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 - On MorphOS, Play on a music message (MP3, FLAC, Ogg Vorbis) plays it
   in the window through Reggae, with Stop in its menu and a line when
   it ends; what Reggae cannot read (an Opus voice message, today) goes
-  to the media player as before. `--voice-play <file>` plays a file
-  the same way from the Shell.
+  to the media player as before, and for Opus the status line says that
+  MorphOS has no decoder for it. `--voice-play <file>` plays a file the
+  same way from the Shell.
 - An MP3, FLAC, Ogg Vorbis or Ogg Opus file sent from Amigram goes as
   music, with its length (read from the file), so it plays in every
   app instead of arriving as a plain file.

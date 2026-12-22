@@ -22,22 +22,19 @@ a text client for the Shell, which also runs on a plain 68000.
 *Amigram 0.5 on MorphOS: a forum group, with its topics in place of the
 chat list.*
 
-Status: **beta 0.9** (2026-12-12). Direct chats, groups, channels and the
-topics of forum groups work on all six platforms. 0.9 runs groups and
-channels from the Amiga: their members and each one's rights, the name,
-description and picture, the public link, permissions, slow mode and
-reactions, invite links shown as a QR code, join requests, recent
-actions, and new groups and channels. It brings the privacy settings
-with their exceptions, the blocked list, connected websites, two-step
-verification and a passcode set up from here, the rest of one's own
-profile with its picture, and skins: the window's colours in a file of
-their own, a font of one's choice and a chat background. Smaller ones:
-a chat's media and pinned messages, the calls, dice and contacts sent,
-a calendar for Go to date, a picture pasted from the clipboard, Ctrl+Tab
-between chats, menu keys of one's own, who reacted to a message, and a
-restart after an update. Since 0.7 the update notice can download the
-new program and its catalogs, checked against a signed list, and
-install them. The
+Status: **1.0** (2026-12-22). Direct chats, groups, channels, the topics
+of forum groups and communities work on all six platforms. 1.0 speaks
+the current layer of the Telegram API and brings the sticker panel,
+voice messages heard in the window on AmigaOS 3 and music on MorphOS, a
+video that starts while it downloads, a new account made from here,
+communities with what their admins do, the look of a group or channel,
+the faces of who reacted, the whole Archive, a second font for Cyrillic,
+the window on another program's public screen, and the manual as
+AmigaGuide. Groups and channels are run from the Amiga, with the privacy
+settings, two-step verification, a passcode and skins, since 0.9. Since
+0.7 the update notice can download the new program and its catalogs,
+checked against a signed list, and install them; an Amigram installed by
+the AROS package manager is updated by it instead. The
 whole list is in
 [CHANGELOG.md](CHANGELOG.md); what comes next is in
 [ROADMAP.md](ROADMAP.md).
@@ -82,15 +79,15 @@ client. No private files.
 
 | Platform | CPU | Release |
 |---|---|---|
-| AmigaOS 3.x (68020+) | m68k | [os3-beta-0.9](https://github.com/kaffeine1/telegram-amiga/releases/tag/os3-beta-0.9) |
-| AmigaOS 3.x (plain 68000, text client) | m68k | [os3-68000-beta-0.9](https://github.com/kaffeine1/telegram-amiga/releases/tag/os3-68000-beta-0.9) |
-| AmigaOS 4.x | PPC | [os4-beta-0.9](https://github.com/kaffeine1/telegram-amiga/releases/tag/os4-beta-0.9) |
-| MorphOS | PPC | [morphos-beta-0.9](https://github.com/kaffeine1/telegram-amiga/releases/tag/morphos-beta-0.9) |
-| AROS i386 (ABIv0) | x86 | [aros-i386-beta-0.9](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-i386-beta-0.9) |
-| AROS x86_64 ABIv11 (AROS One x86_64) | x86-64 | [aros-x86_64-beta-0.9](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-x86_64-beta-0.9) |
-| AROS x86_64 ABIv1 (AROS.games, nightlies) built 2026-11-24 or later | x86-64 | [aros-x86_64-v1-beta-0.9](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-x86_64-v1-beta-0.9) |
-| AROS aarch64 (Raspberry Pi), AROS built 2026-08-22 to 2026-11-23 | ARM64 | [aros-aarch64-beta-0.9](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-aarch64-beta-0.9) |
-| AROS aarch64 (Raspberry Pi), AROS built 2026-11-24 or later | ARM64 | [aros-arm64-new-beta-0.9](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-arm64-new-beta-0.9) |
+| AmigaOS 3.x (68020+) | m68k | [os3-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/os3-1.0) |
+| AmigaOS 3.x (plain 68000, text client) | m68k | [os3-68000-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/os3-68000-1.0) |
+| AmigaOS 4.x | PPC | [os4-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/os4-1.0) |
+| MorphOS | PPC | [morphos-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/morphos-1.0) |
+| AROS i386 (ABIv0) | x86 | [aros-i386-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-i386-1.0) |
+| AROS x86_64 ABIv11 (AROS One x86_64) | x86-64 | [aros-x86_64-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-x86_64-1.0) |
+| AROS x86_64 ABIv1 (AROS.games, nightlies) built 2026-11-24 or later | x86-64 | [aros-x86_64-v1-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-x86_64-v1-1.0) |
+| AROS aarch64 (Raspberry Pi), AROS built 2026-08-22 to 2026-11-23 | ARM64 | [aros-aarch64-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-aarch64-1.0) |
+| AROS aarch64 (Raspberry Pi), AROS built 2026-11-24 or later | ARM64 | [aros-arm64-new-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-arm64-new-1.0) |
 
 All releases: <https://github.com/kaffeine1/telegram-amiga/releases>.
 

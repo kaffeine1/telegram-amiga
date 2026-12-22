@@ -35,27 +35,19 @@ on at least one real Amiga-like platform.
 
 ## Current Status
 
-On 2026-12-20: 0.9, the last beta, is out (2026-12-12) in nine
-packages: the seven of 0.8, a second aarch64 package for AROS built
-from 2026-11-24 (2026-12-13) and one for AROS x86_64 ABIv1 (2026-12-15).
-Direct chats, groups, channels, the topics of forum groups and
-communities work on the six systems; what each release brought is in
-CHANGELOG.md.
+**1.0, the first release without "beta", RELEASED 2026-12-22** in nine
+packages: AmigaOS 3 (68020+ and the plain 68000), AmigaOS 4, MorphOS,
+AROS i386, AROS x86_64 (ABIv11 and ABIv1) and AROS aarch64 (for systems
+built before and from 2026-11-24). Direct chats, groups, channels, the
+topics of forum groups and communities work on the six systems; what
+each release brought is in CHANGELOG.md. From 1.0 the number stands
+alone, with no "beta" before it.
 
-On `main` the version is 1.0 and the work is the release candidate:
-everything in "Planned for 1.0" below is done in code (the current
-protocol layer, the sticker panel, voice messages in the window, a new
-account, communities, a group's look, who reacted with their faces,
-the whole Archive, video played while it downloads, a second font for
-Cyrillic, any public screen, updates left to PkgManager, music through
-Reggae on MorphOS, the manual as AmigaGuide), except the AmiUpdate
-entry on AmigaOS 4, on hold until the site answers. From 1.0 the
-number stands alone, with no "beta" before it.
-
-Done for the candidate on 2026-12-20: the sanitizer round, and the
-round on real machines and in the VMs on every lane but the plain
-68000. Left: the adversarial review, the plain 68000, then the README
-and the release.
+Everything in "Planned for 1.0" below is in it, except the AmiUpdate
+entry on AmigaOS 4, on hold until the site answers. Before the release:
+the adversarial review of the whole of 1.0, the sanitizer round, real
+machines (MorphOS on a G5, AmigaOS 3 on a Vampire) and every lane in a
+VM or an emulator, the plain 68000 included.
 Not yet seen with a real account: creating one (no spare number), and
 the parts of 0.9 listed under "Planned for 1.0".
 
@@ -314,6 +306,11 @@ Features are therefore grouped by the work they share.
   defined. They touch every colour on screen, so they wait until the
   quiet cycle is over; see the section below. Translations came with
   0.7; more languages are a text file each.
+- **1.0, the first release without "beta".** RELEASED 2026-12-22. The
+  current protocol layer (236), the sticker panel, voice messages in the
+  window on AmigaOS 3, music on MorphOS, video played while it
+  downloads, a new account, communities, a group's look and the whole
+  Archive (see "Planned for 1.0" below).
 
 Two things run outside this list. The plain-68000 lane has its own
 rhythm, since it depends on field logs from one machine: the client runs
