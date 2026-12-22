@@ -534,6 +534,26 @@ hundreds of KB more in the binary; to measure on the G5. The same code
 could later serve AmigaOS 4 and AROS, which today hand voice messages
 to a media player.
 
+## Planned for 1.1: views and comments on posts with a link preview
+
+A channel's post shows how many times it was seen and how many comments
+it has, but not when it carries a link preview. In the message those two
+counts stand after the preview, and Amigram stops reading a preview at
+its picture (`tg_mtproto_read_web_page`): what follows, such as the
+address and size of a video player, is skipped by looking for the next
+message. The text, its styles and the reactions are not affected: the
+styles are looked for further on and the reactions are asked for apart.
+Found on 2026-12-22 in the log of the MorphOS round and then in the
+code; still to be seen on a real channel.
+
+The plan: read the preview to its last byte (`webPage#e89c45b2`: the
+player's fields, the duration, the author, the document, the
+attributes), so that the views and the comments behind it are read as
+after a photo. A preview with an Instant View page (`cached_page`) is
+the hard part, since that page is a whole document of its own: there the
+counts may stay unknown, and the reader goes on to the next message as
+it does today.
+
 ## The 0.5 list: what shipped and what is left over
 
 What a desktop user expects. Planned as 0.2 and shipped as 0.5 on
