@@ -3460,6 +3460,20 @@ static int tg_gui_file_label(const tg_gui_message *message,
     return 0;
 }
 
+/* 1 when somebody wrote something in it: a photo or a file sent alone only
+   has its label. */
+static int tg_gui_message_has_words(const tg_gui_message *message)
+{
+    unsigned long from;
+    unsigned long to;
+
+    if (message->text[0] == '\0' || message->photo_only) {
+        return 0;
+    }
+    return !tg_gui_file_label(message, &from, &to) || from > 0UL ||
+           message->text[to] != '\0';
+}
+
 void tg_gui_message_words(const tg_gui_message *message, char *out,
                           unsigned long size)
 {
@@ -9856,12 +9870,12 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
             ids[n] = TG_GUI_CTX_SAVE_PHOTO;
             ++n;
         }
-        if (m->text[0] != '\0') {
+        if (tg_gui_message_has_words(m)) {
             labels[n] = TG_STR(MSG_G_COPY_TEXT);
             ids[n] = TG_GUI_CTX_COPY;
             ++n;
         }
-        if (m->text[0] != '\0' && !m->is_own && !m->is_system &&
+        if (tg_gui_message_has_words(m) && !m->is_own && !m->is_system &&
             !tg_gui_open_chat_is_self(state)) {
             /* Someone else's words: Telegram puts them in the language
                this client speaks. */
@@ -16632,6 +16646,27 @@ int tg_gui_self_test(void)
                     ok_translate = 0;
                 }
             }
+        }
+        /* a photo or a file sent alone has no words to copy or translate */
+        state.messages[0].is_own = 0;
+        state.messages[0].is_system = 0;
+        for (kind = 0; kind < 4; ++kind) {
+            int words = 0;
+
+            state.messages[0].photo_only = kind == 0;
+            state.messages[0].has_photo = kind <= 1;
+            state.messages[0].has_document = kind >= 2;
+            strcpy(state.messages[0].text,
+                   kind == 0   ? "[Photo]"
+                   : kind == 1 ? "ciao"
+                   : kind == 2 ? "[File: a.txt (1 KB)]"
+                               : "ciao\n[File: a.txt (1 KB)]");
+            count = tg_gui_context_items(&state, labels, ids);
+            for (i = 0; i < count; ++i) {
+                words += ids[i] == TG_GUI_CTX_COPY ||
+                         ids[i] == TG_GUI_CTX_TRANSLATE;
+            }
+            ok_translate = ok_translate && words == (kind & 1 ? 2 : 0);
         }
         state.ctx_visible = 0;
         state.ctx_msg = -1;

@@ -25,6 +25,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 - Editing the caption of a photo or of a file no longer puts its label,
   "[Photo]" or "[File: name (3 MB)]", in the text that is saved, and a
   photo given its first caption shows it at once.
+- Copy text and Translate no longer appear on a photo or a file sent
+  without a caption, where they took its label, "[Photo]", for the text;
+  with a caption, Copy text copies the caption alone.
 
 ## [1.0] - 2026-12-22
 

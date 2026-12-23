@@ -23524,14 +23524,14 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                     } else if (it == TG_GUI_CTX_COPY && m != 0 &&
                                m->text[0] != '\0') {
                         static char ctxsel[TG_GUI_MSG_TEXT_MAX];
-                        const char *src = m->text;
+                        const char *src = ctxsel;
 
                         /* A dragged selection in THIS message wins over the
-                           whole text. */
-                        if (state->sel_active && state->sel_msg == mi &&
-                            tg_gui_selection_get(state, ctxsel,
-                                                 sizeof(ctxsel))) {
-                            src = ctxsel;
+                           whole text, which goes without its file's label. */
+                        if (!state->sel_active || state->sel_msg != mi ||
+                            !tg_gui_selection_get(state, ctxsel,
+                                                  sizeof(ctxsel))) {
+                            tg_gui_message_words(m, ctxsel, sizeof(ctxsel));
                         }
                         state->selected_msg = mi; /* keep the row highlighted */
                         tg_gui_window_copy(state->status,
