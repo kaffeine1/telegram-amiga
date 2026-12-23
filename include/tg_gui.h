@@ -1747,6 +1747,14 @@ const tg_gui_chat *tg_gui_open_chat_row(const tg_gui_state *state);
    is always filled. */
 int tg_gui_edit_text(const tg_gui_state *state, const char *shown, char *out,
                      unsigned long size);
+/* The words of a message without the label that stands for its photo or its
+   file ("[Photo]", "[File: name (3 MB)]" on a line of its own): what an
+   edit is made of. */
+void tg_gui_message_words(const tg_gui_message *message, char *out,
+                          unsigned long size);
+/* New words for a message, with the label of the file it carries. */
+void tg_gui_message_labelled(const tg_gui_message *message, const char *words,
+                             char *out, unsigned long size);
 
 /* A message that did not leave, in words for the status line (47
    characters at most). rc is what the session's send returned: 3 = no

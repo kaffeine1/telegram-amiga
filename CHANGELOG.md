@@ -22,6 +22,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   drawer: the archives no longer carry separate entries for the drawers.
   The 1.0 archives were made again this way; the programs in them are
   the same.
+- Editing the caption of a photo or of a file no longer puts its label,
+  "[Photo]" or "[File: name (3 MB)]", in the text that is saved, and a
+  photo given its first caption shows it at once.
 
 ## [1.0] - 2026-12-22
 

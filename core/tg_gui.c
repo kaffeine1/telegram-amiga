@@ -3421,6 +3421,90 @@ int tg_gui_markdown_display(const char *in, char *out, unsigned long size)
     return 1;
 }
 
+/* Where the addresses of the links begin in a message's text (the line feed
+   before them), or its end. */
+static unsigned long tg_gui_notes_at(const char *text)
+{
+    unsigned long i;
+
+    for (i = 0UL; text[i] != '\0'; ++i) {
+        if (text[i] == '\n' && text[i + 1UL] == TG_TEXT_MARKER_NOTE) {
+            break;
+        }
+    }
+    return i;
+}
+
+/* The label of the file a message carries, in its text: the last line, or
+   the last one before the addresses of the links. 1 = found. */
+static int tg_gui_file_label(const tg_gui_message *message,
+                             unsigned long *from, unsigned long *to)
+{
+    const char *text = message->text;
+    int pass;
+
+    if (!message->has_document) {
+        return 0;
+    }
+    *to = (unsigned long)strlen(text);
+    for (pass = 0; pass < 2; ++pass) {
+        *from = *to;
+        while (*from > 0UL && text[*from - 1UL] != '\n') {
+            --*from;
+        }
+        if (*to > *from && text[*from] == '[' && text[*to - 1UL] == ']') {
+            return 1;
+        }
+        *to = tg_gui_notes_at(text);
+    }
+    return 0;
+}
+
+void tg_gui_message_words(const tg_gui_message *message, char *out,
+                          unsigned long size)
+{
+    unsigned long from;
+    unsigned long to;
+
+    if (out == 0 || size == 0UL) {
+        return;
+    }
+    out[0] = '\0';
+    if (message->photo_only) {
+        return;
+    }
+    strncat(out, message->text, (size_t)size - 1U);
+    if (tg_gui_file_label(message, &from, &to) && to <= strlen(out)) {
+        from -= from > 0UL ? 1UL : 0UL; /* and its line feed */
+        memmove(out + from, out + to, strlen(out + to) + 1U);
+    }
+}
+
+void tg_gui_message_labelled(const tg_gui_message *message, const char *words,
+                             char *out, unsigned long size)
+{
+    unsigned long from;
+    unsigned long to;
+    unsigned long at = tg_gui_notes_at(words);
+
+    if (out == 0 || size == 0UL) {
+        return;
+    }
+    out[0] = '\0';
+    if (!tg_gui_file_label(message, &from, &to) ||
+        strlen(words) + (to - from) + 2UL > size) {
+        strncat(out, words, (size_t)size - 1U);
+        return;
+    }
+    memcpy(out, words, (size_t)at);
+    if (at > 0UL) {
+        out[at] = '\n';
+    }
+    memcpy(out + at + (at > 0UL ? 1UL : 0UL), message->text + from,
+           (size_t)(to - from));
+    strcpy(out + at + (at > 0UL ? 1UL : 0UL) + (to - from), words + at);
+}
+
 int tg_gui_edit_text(const tg_gui_state *state, const char *shown, char *out,
                      unsigned long size)
 {
@@ -14445,6 +14529,48 @@ static int tg_gui_notify_menu_self_test(void)
             return 2;
         }
         state->markdown = was;
+    }
+    {
+        static const struct {
+            const char *text;
+            int photo_only;
+            int document;
+            const char *words;
+        } said[] = {
+            {"[Photo]", 1, 0, ""},
+            {"a caption", 0, 0, "a caption"},
+            {"[mine]", 0, 0, "[mine]"},
+            {"[File: a.lha (3 MB)]", 0, 1, ""},
+            {"two\n[lines]\n[File: a.lha (3 MB)]", 0, 1, "two\n[lines]"},
+            {"no label", 0, 1, "no label"},
+            {"x\n[File: a]\n" "\031" "[1] http://a.b", 0, 1,
+             "x\n" "\031" "[1] http://a.b"}};
+        static tg_gui_message m;
+        char words[64];
+        unsigned long c;
+
+        for (c = 0UL; c < sizeof(said) / sizeof(said[0]); ++c) {
+            memset(&m, 0, sizeof(m));
+            strcpy(m.text, said[c].text);
+            m.photo_only = said[c].photo_only;
+            m.has_document = said[c].document;
+            tg_gui_message_words(&m, words, sizeof(words));
+            if (strcmp(words, said[c].words) != 0) {
+                printf("gui self-test: words of a message %lu wrong (%s)\n",
+                       c, words);
+                return 2;
+            }
+            if (said[c].document) {
+                char again[64];
+
+                tg_gui_message_labelled(&m, words, again, sizeof(again));
+                if (strcmp(again, said[c].text) != 0) {
+                    printf("gui self-test: label of a message %lu wrong "
+                           "(%s)\n", c, again);
+                    return 2;
+                }
+            }
+        }
     }
     {
         char name[16];

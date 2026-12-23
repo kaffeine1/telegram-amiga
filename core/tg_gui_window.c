@@ -8891,6 +8891,7 @@ static void tg_gui_window_poll_vote(tg_gui_state *state,
 static int tg_gui_window_save_edit(tg_gui_state *state)
 {
     static char before[TG_GUI_MSG_TEXT_MAX];
+    static char words[TG_GUI_MSG_TEXT_MAX];
     int i;
 
     if (strlen(state->input) >= sizeof(before)) {
@@ -8898,8 +8899,8 @@ static int tg_gui_window_save_edit(tg_gui_state *state)
     }
     for (i = 0; i < state->message_count; ++i) {
         if (state->messages[i].id == state->edit_to_id) {
-            (void)tg_gui_edit_text(state, state->messages[i].text, before,
-                                   sizeof(before));
+            tg_gui_message_words(&state->messages[i], words, sizeof(words));
+            (void)tg_gui_edit_text(state, words, before, sizeof(before));
             if (strcmp(before, state->input) == 0) {
                 return 1;
             }
@@ -23340,7 +23341,10 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                            the next ENTER routes to editMessage (edit_to_id).
                            The people it names by name are read first, so
                            that the edit names them again as theirs. */
+                        static char words[TG_GUI_MSG_TEXT_MAX];
+
                         (void)tg_gui_session_edit_begin(m->id, stdout);
+                        tg_gui_message_words(m, words, sizeof(words));
                         state->edit_to_id = m->id;
                         state->reply_to_id = 0UL;
                         state->reply_sender[0] = '\0';
@@ -23349,7 +23353,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                            again; plain when they cannot be. */
                         tg_gui_window_copy(
                             state->status, sizeof(state->status),
-                            tg_gui_edit_text(state, m->text, state->input,
+                            tg_gui_edit_text(state, words, state->input,
                                              sizeof(state->input))
                                 ? TG_STR(MSG_ST_EDITING_ENTER_SAVES_ESC_CANCELS)
                                 : TG_STR(MSG_ST_EDITING_SAVING_CHANGES_THE_FORMATTING));

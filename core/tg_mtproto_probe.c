@@ -47283,9 +47283,26 @@ int tg_gui_session_edit(const char *text, unsigned long message_id, FILE *stream
     (void)styled;
 #endif
     if (rc == 0) {
+#if !defined(TG_NO_GUI)
+        static char bubble[TG_GUI_MSG_TEXT_MAX];
+        const tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+        int i;
+
+#endif
         /* Update the on-screen bubble at once with the ORIGINAL Latin-1 text. */
         tg_gui_driver_set_pending_webpage(&tg_gui_session_state.gui_driver,
                                           message_id, 0UL, 0UL);
+#if !defined(TG_NO_GUI)
+        for (i = 0; gst != 0 && i < gst->message_count; ++i) {
+            if (gst->messages[i].id == message_id) {
+                /* a file keeps the line that names it */
+                tg_gui_message_labelled(&gst->messages[i], text, bubble,
+                                        sizeof(bubble));
+                text = bubble;
+                break;
+            }
+        }
+#endif
         (void)tg_gui_driver_update_text(&tg_gui_session_state.gui_driver,
                                         message_id, text);
     }

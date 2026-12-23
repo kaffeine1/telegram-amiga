@@ -854,6 +854,10 @@ int tg_gui_driver_update_text(tg_gui_chat_driver *gui, unsigned long message_id,
             if (strcmp(m->text + m->fwd_len, text) != 0) {
                 tg_gui_driver_copy(m->text + m->fwd_len,
                                    sizeof(m->text) - m->fwd_len, text);
+                /* a photo given a caption shows it, one that lost its own
+                   does not show the label in its place */
+                m->photo_only = m->has_photo && !m->photo_is_link &&
+                                strcmp(text, TG_STR(MSG_S_LBL_PHOTO)) == 0;
                 gui->state->msg_gen++;
             }
             return 1;
