@@ -8,6 +8,12 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 
 ## [Unreleased]
 
+### Added
+- Five ARexx commands: SENDFILE sends a file to a chat, MARKREAD marks a
+  chat as read without opening it, MESSAGES answers with the newest
+  messages of the open chat, STATUS says whether the program is online,
+  and HELP lists the commands.
+
 ### Changed
 - For developers: the window is now one front end among those possible.
   The drawing, the clipboard and the reading of the settings are files

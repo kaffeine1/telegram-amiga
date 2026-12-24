@@ -1410,9 +1410,18 @@ ARexx
   The chat's name must be the whole name, in quotes if it has spaces.
   It is switched off until you allow it: any program on your machine
   could otherwise write as you.
-- The result code is 0; 5 when no chat has that name; 10 for an unknown
-  command, a missing argument, or SEND while it is switched off; 20
-  when Telegram could not be reached.
+- SENDFILE <chat> <file> sends a file, under the same switch and with
+  the chat's name as for SEND: SENDFILE "Mario Rossi" RAM:log.txt. The
+  script goes on when the file has gone up, or could not.
+- MARKREAD <chat> marks a chat as read without opening it, its whole
+  name as for SEND. MESSAGES answers with the ten newest messages of the
+  open chat, the oldest first, each as LAST has it; MESSAGES 30 with
+  thirty, as far as they are in the window. STATUS answers ONLINE,
+  OFFLINE or LOGIN, and HELP with all the commands, one a line.
+- The result code is 0; 5 when no chat has that name, or for SENDFILE
+  while another file goes up; 10 for an unknown command, a missing
+  argument, or SEND and SENDFILE while sending is switched off; 20 when
+  Telegram could not be reached or the file could not be sent.
 - The two switches are in the settings: "ARexx port" and "Scripts may
   send messages". The port is on and sending is off until you change
   them.
@@ -1994,9 +2003,19 @@ ARexx
   finita. Il nome della chat deve essere quello intero, tra virgolette
   se ha spazi. E' spento finche' non lo permetti tu: altrimenti
   qualunque programma sulla macchina potrebbe scrivere a tuo nome.
-- Il codice di ritorno e' 0; 5 se nessuna chat ha quel nome; 10 per un
-  comando sconosciuto, un argomento mancante, o SEND mentre e' spento;
-  20 se Telegram non e' raggiungibile.
+- SENDFILE <chat> <file> manda un file, con lo stesso interruttore e il
+  nome della chat come per SEND: SENDFILE "Mario Rossi" RAM:log.txt. Lo
+  script prosegue quando il file e' salito, o non ha potuto.
+- MARKREAD <chat> segna una chat come letta senza aprirla, col nome
+  intero come per SEND. MESSAGES risponde con i dieci messaggi piu'
+  recenti della chat aperta, prima il piu' vecchio, ognuno come lo da'
+  LAST; MESSAGES 30 con trenta, fin dove sono nella finestra. STATUS
+  risponde ONLINE, OFFLINE o LOGIN, e HELP con tutti i comandi, uno per
+  riga.
+- Il codice di ritorno e' 0; 5 se nessuna chat ha quel nome, o per
+  SENDFILE mentre sale un altro file; 10 per un comando sconosciuto, un
+  argomento mancante, o SEND e SENDFILE con l'invio spento; 20 se
+  Telegram non e' raggiungibile o il file non e' partito.
 - I due interruttori sono nelle impostazioni: "ARexx port" e "Scripts
   may send messages". La porta e' accesa e l'invio e' spento finche'
   non li cambi.

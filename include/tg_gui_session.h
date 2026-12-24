@@ -245,6 +245,8 @@ int tg_gui_session_transfer_start_photo(const char *path,
    (at most ten, photos or files, never both), the caption on the first;
    batch_end closes the batch and drops what it still holds. */
 int tg_gui_session_batch_begin(FILE *stream);
+/* The same for the chat at this 1-based cache index, open or not. */
+int tg_gui_session_batch_begin_to(unsigned long peer_index, FILE *stream);
 int tg_gui_session_transfer_start_batch_photo(const char *path, FILE *stream);
 int tg_gui_session_transfer_start_batch_doc(const char *path, FILE *stream);
 int tg_gui_session_transfer_start_batch_file(const char *path,

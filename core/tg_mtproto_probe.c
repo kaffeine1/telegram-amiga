@@ -54553,7 +54553,7 @@ int tg_gui_session_transfer_start_photo(const char *path,
    ended like any other transfer. batch_send_album() makes one message out
    of what arrived, the caption on the first; batch_end() closes the batch
    and drops what it still holds. */
-int tg_gui_session_batch_begin(FILE *stream)
+static int tg_gui_session_batch_open(const char *peer_index, FILE *stream)
 {
     tg_mtproto_file_ctx fc;
     FILE *quiet;
@@ -54567,7 +54567,8 @@ int tg_gui_session_batch_begin(FILE *stream)
     memset(&tg_gui_batch, 0, sizeof(tg_gui_batch));
     quiet = tg_mtproto_open_quiet_stream(stream);
     rc = tg_mtproto_load_peer_cache_peer(
-        fc.peer_cache_file, fc.peer_index, &tg_gui_batch.pc,
+        fc.peer_cache_file,
+        peer_index != 0 ? peer_index : fc.peer_index, &tg_gui_batch.pc,
         &tg_gui_batch.ph, &tg_gui_batch.pl, &tg_gui_batch.ahh,
         &tg_gui_batch.ahl, &tg_gui_batch.hah, quiet, "mtproto batch");
     tg_mtproto_close_quiet_stream(quiet, stream);
@@ -54576,6 +54577,26 @@ int tg_gui_session_batch_begin(FILE *stream)
     }
     tg_gui_batch.open = 1;
     return 0;
+}
+
+int tg_gui_session_batch_begin(FILE *stream)
+{
+    return tg_gui_session_batch_open(0, stream);
+}
+
+int tg_gui_session_batch_begin_to(unsigned long peer_index, FILE *stream)
+{
+    char index_text[24];
+
+    if (peer_index == 0UL) {
+        return 1;
+    }
+    if (peer_index == TG_GUI_SAVED_PEER_INDEX) {
+        strcpy(index_text, "self");
+    } else {
+        sprintf(index_text, "%lu", peer_index % 100000000UL);
+    }
+    return tg_gui_session_batch_open(index_text, stream);
 }
 
 static int tg_gui_session_transfer_start_batch(const char *path,

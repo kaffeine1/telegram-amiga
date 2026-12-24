@@ -1683,6 +1683,11 @@ int tg_gui_settings_hit(const tg_gui_state *state, int x, int y);
 #define TG_GUI_REXX_CHATS 9 /* the chat list: "name<TAB>unread" a line */
 #define TG_GUI_REXX_LAST 10 /* the open chat's newest message */
 #define TG_GUI_REXX_NEWS 11 /* the last news told: "chat<TAB>text" */
+#define TG_GUI_REXX_HELP 12 /* the commands, one a line */
+#define TG_GUI_REXX_STATUS 13 /* ONLINE, OFFLINE or LOGIN */
+#define TG_GUI_REXX_MARKREAD 14 /* <chat>: read, without opening it */
+#define TG_GUI_REXX_MESSAGES 15 /* [n]: the open chat's newest, 10 if unsaid */
+#define TG_GUI_REXX_SENDFILE 16 /* <chat> <file>, as SEND */
 int tg_gui_rexx_command(char *text, const char **arg);
 /* SEND's argument in its two parts: the chat, one word or a name between
    quotes, and the text after it. 1 = both are there. rest is cut. */
@@ -1702,6 +1707,13 @@ int tg_gui_rexx_chats_text(const tg_gui_state *state, char *out,
                            unsigned long size);
 int tg_gui_rexx_last_text(const tg_gui_state *state, char *out,
                           unsigned long size);
+/* What MESSAGES answers: the newest `many` messages of the open chat that
+   are in the window, the oldest first, each as LAST has it; as many as fit
+   in out, the newest being the ones that stay. Returns how many. */
+int tg_gui_rexx_messages_text(const tg_gui_state *state, int many, char *out,
+                              unsigned long size);
+/* What HELP answers: the commands, one a line. */
+void tg_gui_rexx_help_text(char *out, unsigned long size);
 /* What NEWS answers: the last news told (the chat a pop-up would name and
    its text, "Sender: text" in a group), the chat's name, a TAB and the
    text on one line, both with their emoji as text. 1 = there is some, 0 =
