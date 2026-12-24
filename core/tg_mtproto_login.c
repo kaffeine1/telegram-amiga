@@ -22828,6 +22828,30 @@ tg_mtproto_tl_status tg_mtproto_build_community_ban(
     return status;
 }
 
+/* channels.joinChannel#416cb50c flags:# for_news:flags.0?true
+   channel:InputChannel, as layer 236 has it (24b524c5, without the flags,
+   was layer 214's) */
+tg_mtproto_tl_status tg_mtproto_build_channels_join(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, 0x416cb50cUL);
+    if (status == TG_MTPROTO_TL_OK)
+        status = tg_mtproto_tl_write_u32(writer, 0UL);
+    if (status == TG_MTPROTO_TL_OK)
+        status = tg_mtproto_tl_write_u32(writer, TG_INPUT_CHANNEL_CONSTRUCTOR);
+    if (status == TG_MTPROTO_TL_OK)
+        status = tg_mtproto_tl_write_u64(writer, id_hi, id_lo);
+    if (status == TG_MTPROTO_TL_OK)
+        status = tg_mtproto_tl_write_u64(writer, hash_hi, hash_lo);
+    return status;
+}
+
 /* communities.peerLinkRequests#2244afad flags:# total_count:int
    requests:Vector<CommunityPeerRequest> next_offset:flags.0?string chats
    users; communityPeerRequest#7beafa85 flags:# visible:flags.0?true
@@ -31004,6 +31028,17 @@ static int tg_community_self_test(void)
         tg_read_u32_le(buf + 4) != 1UL ||
         tg_read_u32_le(buf + 8) != TG_INPUT_CHANNEL_CONSTRUCTOR) {
         puts("login self-test: community collapse request wrong");
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
+    if (tg_mtproto_build_channels_join(w, 0UL, 0x501UL, 0UL, 0x77UL) !=
+            TG_MTPROTO_TL_OK ||
+        w->length != 28UL || tg_read_u32_le(buf) != 0x416cb50cUL ||
+        tg_read_u32_le(buf + 4) != 0UL ||
+        tg_read_u32_le(buf + 8) != TG_INPUT_CHANNEL_CONSTRUCTOR ||
+        tg_read_u32_le(buf + 12) != 0x501UL ||
+        tg_read_u32_le(buf + 20) != 0x77UL) {
+        puts("login self-test: channel join request wrong");
         return 2;
     }
     return 0;

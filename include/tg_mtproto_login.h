@@ -1601,6 +1601,13 @@ tg_mtproto_tl_status tg_mtproto_build_community_ban(
     tg_mtproto_tl_writer *writer, const tg_mtproto_community *c,
     unsigned long user_hi, unsigned long user_lo, unsigned long hash_hi,
     unsigned long hash_lo, int unban);
+/* channels.joinChannel: into a public or a community's channel or group.
+   Telegram answers messages.chatInviteJoinResultOk, or the WebView form
+   when a bot must let the person in first: nobody has joined then. */
+#define TG_MTPROTO_JOIN_RESULT_WEB_VIEW 0x61ca29d3UL
+tg_mtproto_tl_status tg_mtproto_build_channels_join(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo);
 /* communities.peerLinkRequests: the chats asking to join, at most max,
    with their names and hashes (visible = asked to be shown to every
    member). How many, -1 for no such answer; total gets Telegram's

@@ -38974,14 +38974,9 @@ int tg_gui_session_community_peer_open(unsigned long row_index, int join,
     if (join && !q->joined &&
         q->peer_constructor == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
         tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
-        if (tg_mtproto_tl_write_u32(&writer, 0x24b524c5UL) !=
-                TG_MTPROTO_TL_OK ||
-            tg_mtproto_tl_write_u32(&writer, 0xf35aec28UL) !=
-                TG_MTPROTO_TL_OK ||
-            tg_mtproto_tl_write_u64(&writer, q->id_hi, q->id_lo) !=
-                TG_MTPROTO_TL_OK ||
-            tg_mtproto_tl_write_u64(&writer, q->access_hash_hi,
-                                    q->access_hash_lo) != TG_MTPROTO_TL_OK) {
+        if (tg_mtproto_build_channels_join(
+                &writer, q->id_hi, q->id_lo, q->access_hash_hi,
+                q->access_hash_lo) != TG_MTPROTO_TL_OK) {
             return 2;
         }
         rc = tg_gui_community_ask(query, writer.length, &result,
@@ -38989,6 +38984,9 @@ int tg_gui_session_community_peer_open(unsigned long row_index, int join,
                                   emsg_size, stream);
         if (rc != 0) {
             return rc;
+        }
+        if (result.result_constructor == TG_MTPROTO_JOIN_RESULT_WEB_VIEW) {
+            return 1; /* a bot's page decides, which cannot be shown here */
         }
         q->joined = 1;
         tg_gui_communities_save();
