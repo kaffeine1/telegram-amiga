@@ -1767,6 +1767,7 @@ void tg_gui_strip_to_line(char *dest, unsigned long size, const char *src)
     unsigned long i = 0UL;
     unsigned long o = 0UL;
     int in_link = 0;
+    int hidden = 0;
 
     if (dest == 0 || size == 0UL) {
         return;
@@ -1787,8 +1788,15 @@ void tg_gui_strip_to_line(char *dest, unsigned long size, const char *src)
                     src[i + 3UL] == ']') {
                     i += 3UL;
                 }
+            } else if (src[i] == TG_TEXT_MARKER_SPOILER) {
+                hidden = !hidden;
             }
             ++i;
+            continue;
+        }
+        if (hidden && src[i] != ' ' && src[i] != '\n') {
+            dest[o++] = '*'; /* it is uncovered in the chat, not here */
+            i += n;
             continue;
         }
         if (o + n >= size) {
@@ -13109,6 +13117,12 @@ static int tg_gui_plain_text_self_test(void)
     tg_gui_strip_to_line(got, sizeof(got), got);
     if (strcmp(got, "qui") != 0) {
         puts("gui self-test: a line kept the address of a link");
+        return 2;
+    }
+    strcpy(got, "chi: \032un \034gran\034 finale\032 [2]");
+    tg_gui_strip_to_line(got, sizeof(got), got);
+    if (strcmp(got, "chi: ** **** ****** [2]") != 0) {
+        puts("gui self-test: a line gave a hidden text away");
         return 2;
     }
     tg_gui_strip_markers(got, 2UL, "\034\x80!");

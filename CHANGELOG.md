@@ -40,6 +40,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   name.
 
 ### Fixed
+- The words of a hidden text are covered in the chat list, in the
+  notices and above a reply as well, not only in the message itself.
 - The time of a message written in the other half of the year was an hour
   off, because the clock had changed since. It is right where the time
   zone is known: a TZ or TZONE variable with the rule of the summer time,

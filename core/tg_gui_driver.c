@@ -1450,6 +1450,10 @@ static void tg_gui_driver_notify_text(tg_gui_state *state,
     tg_gui_driver_copy_latin1(state->notify_last_text + prefix,
                               sizeof(state->notify_last_text) - prefix,
                               entry->text);
+    /* no marks, and what is hidden in the chat is hidden here as well */
+    tg_gui_strip_to_line(state->notify_last_text + prefix,
+                         sizeof(state->notify_last_text) - prefix,
+                         state->notify_last_text + prefix);
 }
 
 /* News that is not being read, told: counted for the title, and, unless
