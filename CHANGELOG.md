@@ -28,6 +28,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 - Copy text and Translate no longer appear on a photo or a file sent
   without a caption, where they took its label, "[Photo]", for the text;
   with a caption, Copy text copies the caption alone.
+- A start that finds no connection keeps the small avatars of the last
+  run; it emptied their file.
 
 ## [1.0] - 2026-12-22
 

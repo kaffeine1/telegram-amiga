@@ -8288,11 +8288,16 @@ int tg_mtproto_avatar_meta_lookup(unsigned long id_hi, unsigned long id_lo,
 #define TG_AVATAR_STORE_FILE "data/telegram-thumbs.bin"
 #define TG_AVATAR_STORE_VERSION 1UL
 
+static int tg_avatar_store_read = 0; /* the file has been looked at */
+
 void tg_mtproto_avatar_store_save(void)
 {
     FILE *f;
     unsigned long header[2];
 
+    if (!tg_avatar_store_read) {
+        return; /* a session that did not open knows less than the file */
+    }
     f = tg_file_fopen_replace(TG_AVATAR_STORE_FILE, "wb");
     if (f == 0) {
         return;
@@ -8310,6 +8315,7 @@ void tg_mtproto_avatar_store_load(void)
     FILE *f;
     unsigned long header[2];
 
+    tg_avatar_store_read = 1;
     f = fopen(TG_AVATAR_STORE_FILE, "rb");
     if (f == 0) {
         return;
