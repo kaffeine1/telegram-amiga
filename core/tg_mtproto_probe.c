@@ -31173,10 +31173,13 @@ static int tg_gui_draft_is_open_peer(unsigned long peer_constructor,
 }
 
 
-/* News of a chat while a forum's topics stand in the sidebar, where the
-   chat has no row to count it on: its unread count goes up in the chat
-   cache, which the chat list is drawn from when it comes back, and its
-   name is given for the pop-up. Only a chat the list would show: not a
+/* The chat cache's count has this message in it already. */
+static int tg_gui_offlist_counted = 0;
+
+/* News of a chat with no row to count it on, as the folder on show leaves
+   it out or a forum's topics stand in the sidebar: its unread count goes up
+   in the chat cache, which the chat list is drawn from when it comes back,
+   and its name is given for the pop-up. Only a chat the list would show: not a
    hidden one, not an archived one, not one the cache does not know.
    1 = counted. */
 static int tg_gui_offlist_news(const tg_chat_notify_entry *entry, char *name,
@@ -31213,7 +31216,7 @@ static int tg_gui_offlist_news(const tg_chat_notify_entry *entry, char *name,
                 is_user) {
             continue;
         }
-        if (e->unread_count < 99999UL) {
+        if (!tg_gui_offlist_counted && e->unread_count < 99999UL) {
             ++e->unread_count;
             (void)tg_mtproto_save_peer_cache_file(
                 tg_gui_session_state.peer_cache_file, &tg_gui_probe_cache, 0,
@@ -57919,8 +57922,10 @@ static int tg_gui_session_apply_new_chats(FILE *stream)
             }
         }
         if (tg_gui_session_state.driver.on_notification != 0) {
+            tg_gui_offlist_counted = 1;
             tg_gui_session_state.driver.on_notification(
                 tg_gui_session_state.driver.ctx, &joined[k]);
+            tg_gui_offlist_counted = 0;
         }
     }
     tg_gui_session_persist_unread();

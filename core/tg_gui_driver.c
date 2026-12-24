@@ -1478,8 +1478,8 @@ static unsigned long tg_gui_driver_entry_topic(
 /* A cross-chat notification: find the sidebar row whose peer id matches and
    bump its unread badge + flag it to blink. Peer ids in one cache are unique
    per chat, so the id alone disambiguates. The currently open chat does not
-   flash (you are already reading it). Unmatched peers (not in the sidebar) are
-   ignored -- there is no row to badge.
+   flash (you are already reading it). A chat with no row on show (the
+   folder leaves it out) is counted by the session for when its row is back.
    A forum is read one topic at a time: a message in another of its topics
    is news like any other chat's. While its topics stand in the sidebar the
    topic's row takes the count (and the list is read again soon, for the
@@ -1565,6 +1565,26 @@ static void tg_gui_driver_notify_at(void *ctx,
                                           server_now);
             }
             return;
+        }
+    }
+    if (gui->offlist_news != 0) {
+        char name[TG_GUI_NAME_MAX];
+
+        /* The open chat may be one the folder leaves out. */
+        if (state->open_chat_valid &&
+            state->open_chat.peer_id_hi == entry->peer_id_hi &&
+            state->open_chat.peer_id_lo == entry->peer_id_lo &&
+            !(state->forum_open &&
+              tg_gui_driver_entry_topic(entry) != state->topic_open)) {
+            if (state->notify_away) {
+                tg_gui_driver_notify_tell(state, entry, state->open_chat.name,
+                                          server_now);
+            }
+            return;
+        }
+        name[0] = '\0';
+        if (gui->offlist_news(entry, name, sizeof(name))) {
+            tg_gui_driver_notify_tell(state, entry, name, server_now);
         }
     }
 }
@@ -2878,6 +2898,40 @@ static int tg_gui_driver_topics_self_test(void)
         tg_gui_driver_notify_at(&gui, &note, 1000UL);
         if (state.chats[0].unread != 1 || state.notify_seq != seq + 1UL) {
             puts("gui driver self-test: the open chat's message is news");
+            return 0;
+        }
+        /* a folder on show leaves out the open chat and another one: the
+           other's message is told, the open one's only with the window
+           behind */
+        chat.index = 6UL;
+        strcpy(chat.name, "Listed");
+        chat.peer_id_lo = 0x777UL;
+        chat.is_current = 0;
+        driver.on_chat_list_changed(driver.ctx, &chat, 1);
+        gui.offlist_news = tg_gui_driver_test_offlist_yes;
+        state.open_chat_valid = 1;
+        state.open_chat.peer_id_hi = 0UL;
+        state.open_chat.peer_id_lo = 0x1234UL;
+        strcpy(state.open_chat.name, "Forum");
+        seq = state.notify_seq;
+        tg_gui_driver_notify_at(&gui, &note, 1000UL);
+        if (state.notify_seq != seq) {
+            puts("gui driver self-test: the open chat out of the folder");
+            return 0;
+        }
+        state.notify_away = 1;
+        tg_gui_driver_notify_at(&gui, &note, 1000UL);
+        state.notify_away = 0;
+        note.peer_id_lo = 0x999UL;
+        if (state.notify_seq != seq + 1UL ||
+            strcmp(state.notify_last_name, "Forum") != 0) {
+            puts("gui driver self-test: the open chat, away, untold");
+            return 0;
+        }
+        tg_gui_driver_notify_at(&gui, &note, 1000UL);
+        if (state.notify_seq != seq + 2UL || state.chats[0].unread != 0 ||
+            strcmp(state.notify_last_name, "Bob") != 0) {
+            puts("gui driver self-test: a chat out of the folder untold");
             return 0;
         }
         (void)remove(state.notify_override_path);

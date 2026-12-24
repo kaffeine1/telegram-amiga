@@ -28,6 +28,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 - Copy text and Translate no longer appear on a photo or a file sent
   without a caption, where they took its label, "[Photo]", for the text;
   with a caption, Copy text copies the caption alone.
+- With a folder on show, a message to a chat outside it is counted on
+  that chat and told by the pop-up and the sound, where it was passed
+  over.
 - Saved Messages shows in the folders that hold it.
 - A start that finds no connection keeps the small avatars of the last
   run; it emptied their file.
