@@ -25715,6 +25715,9 @@ static int tg_odd_media_self_test(void)
     static tg_mtproto_message_text_list list;
     tg_mtproto_tl_writer w;
     unsigned long flags = 512UL | (1UL << 17); /* media, an album's id */
+    unsigned long fit = TG_MTPROTO_MESSAGE_TEXT_LIST_MAX < 10U
+                            ? (unsigned long)TG_MTPROTO_MESSAGE_TEXT_LIST_MAX
+                            : 10UL; /* the 68000 keeps eight */
     unsigned long k;
 
     tg_mtproto_tl_writer_init(&w, rpc, sizeof(rpc));
@@ -25797,12 +25800,12 @@ static int tg_odd_media_self_test(void)
     if (tg_mtproto_parse_message_text_list(TG_MESSAGES_MESSAGES_CONSTRUCTOR,
                                            rpc, w.length, &list) !=
             TG_MTPROTO_TL_OK ||
-        list.count != 10UL) {
+        list.count != fit) {
         printf("login self-test: messages with odd media do not parse "
                "(%lu)\n", list.count);
         return 2;
     }
-    for (k = 0UL; k < 10UL; ++k) {
+    for (k = 0UL; k < fit; ++k) {
         if (strcmp(list.messages[k].text, want[k]) != 0 ||
             (k < 9UL && list.messages[k].grouped_id_lo != 100UL + k)) {
             printf("login self-test: odd media %lu reads \"%s\"\n", k,
