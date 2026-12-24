@@ -1701,7 +1701,8 @@ int tg_gui_rexx_split_send(char *rest, const char **chat, const char **text);
 int tg_gui_rexx_split_file(char *rest, const char **path, int *document,
                            const char **caption);
 /* The row of the chat with exactly this name (letters in either case),
-   -1 when there is none: a message is never sent on a near match. */
+   -1 when there is none: a message is never sent on a near match, nor to
+   a row that is no chat (a forum's topics, a community). */
 int tg_gui_chat_named(const tg_gui_state *state, const char *name);
 /* Unread messages over the whole chat list, as its badges count them. */
 unsigned long tg_gui_unread_total(const tg_gui_state *state);

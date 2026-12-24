@@ -65,6 +65,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 - The pinned bar, the last message in the chat list and the line of a
   reply no longer show the numbers and the addresses of a message's
   links, which are for the message itself.
+- With a forum's topics in the list, the ARexx commands SEND, SENDFILE
+  and MARKREAD answer that there is no such chat (code 5): the name of a
+  topic was taken for a chat's, and could reach another chat.
 
 ## [1.0] - 2026-12-22
 

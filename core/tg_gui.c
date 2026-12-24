@@ -10191,13 +10191,18 @@ int tg_gui_chat_named(const tg_gui_state *state, const char *name)
     unsigned long want;
     int i;
 
-    if (state == 0 || name == 0 || name[0] == '\0') {
+    if (state == 0 || name == 0 || name[0] == '\0' ||
+        tg_gui_topics_listed(state)) { /* a topic's row is no chat */
         return -1;
     }
     want = (unsigned long)strlen(name);
     for (i = 0; i < state->chat_count; ++i) {
         char row[TG_GUI_NAME_MAX * 2];
         unsigned long k;
+
+        if (TG_GUI_IS_NOT_A_CHAT_ROW(state->chats[i].index)) {
+            continue;
+        }
 
         /* the name as CHATS prints it: emoji and Cyrillic pairs (1.0)
            spelled out, so a script finds the chat by what it read */
@@ -18169,6 +18174,23 @@ int tg_gui_self_test(void)
                 tg_gui_chat_named(&state, "Amiga I") == -1 &&
                 tg_gui_chat_named(&state, "italia") == -1 &&
                 tg_gui_unread_total(&state) == 7UL;
+        {
+            /* a forum's topics beside its messages: their rows carry the
+               topics' numbers, and none is taken for a chat; nor is a
+               community's row, which stands for several */
+            unsigned long first = state.chats[0].index;
+            unsigned long second = state.chats[1].index;
+            int view = state.topic_view;
+
+            state.chats[0].index = TG_GUI_TOPIC_BACK_INDEX;
+            state.topic_view = 1;
+            ok_rx = ok_rx && tg_gui_chat_named(&state, "amiga") == -1;
+            state.topic_view = view;
+            state.chats[0].index = first;
+            state.chats[1].index = TG_GUI_COMMUNITY_ROW;
+            ok_rx = ok_rx && tg_gui_chat_named(&state, "amiga") == -1;
+            state.chats[1].index = second;
+        }
         /* CHATS: a line a chat, whole lines only, none while the list
            holds search results; LAST: the newest message of the open
            chat, the sender, a TAB and the text on one line. */
