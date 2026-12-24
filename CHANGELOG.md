@@ -40,6 +40,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   name.
 
 ### Fixed
+- An Ogg Vorbis song sent as a file arrives as music. Telegram used to turn
+  it into a voice message, which many programs could not play.
 - The words of a hidden text are covered in the chat list, in the
   notices and above a reply as well, not only in the message itself.
 - The time of a message written in the other half of the year was an hour

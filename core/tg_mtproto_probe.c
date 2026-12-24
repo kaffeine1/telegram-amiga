@@ -50326,6 +50326,7 @@ static const char *tg_gui_dl_mime_ext(const char *mime)
         "image/jpeg", "jpg",          "image/png", "png",
         "image/gif", "gif",           "image/webp", "webp",
         "audio/ogg", "ogg",           "audio/mpeg", "mp3",
+        "audio/vorbis", "ogg",
         "audio/mp4", "m4a",           "audio/x-m4a", "m4a",
         "audio/flac", "flac",         "audio/x-wav", "wav",
         "audio/wav", "wav",           "application/pdf", "pdf",

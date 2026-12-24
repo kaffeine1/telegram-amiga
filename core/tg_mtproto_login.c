@@ -5335,7 +5335,6 @@ int tg_mtproto_audio_probe(FILE *f, const char *name, unsigned long *duration,
     int opus = 0;
     long end;
 
-    (void)opus;
     *duration = 0UL;
     *mime = 0;
     if (fseek(f, 0L, SEEK_END) != 0 || (end = ftell(f)) <= 0L) {
@@ -5346,7 +5345,9 @@ int tg_mtproto_audio_probe(FILE *f, const char *name, unsigned long *duration,
     if ((secs = tg_audio_flac(f)) != 0UL) {
         *mime = "audio/flac";
     } else if ((secs = tg_audio_ogg(f, size, &opus)) != 0UL) {
-        *mime = "audio/ogg"; /* Vorbis or Opus, the same Ogg */
+        /* Told "audio/ogg", Telegram makes a voice message of it, which
+           players take for Opus: a song in Vorbis is told as such. */
+        *mime = opus ? "audio/ogg" : "audio/vorbis";
     } else if (n > 4UL && name[n - 4UL] == '.' &&
                (name[n - 3UL] | 0x20) == 'm' && (name[n - 2UL] | 0x20) == 'p' &&
                name[n - 1UL] == '3' &&
@@ -34070,7 +34071,9 @@ int tg_mtproto_login_self_test(void)
                                                           : "a.bin",
                                              &dur, &mime);
                 fclose(tf);
-                if ((want != 0UL && (!got || dur != want || mime == 0)) ||
+                if ((want != 0UL && (!got || dur != want || mime == 0 ||
+                                     (kind == 1 &&
+                                      strcmp(mime, "audio/vorbis") != 0))) ||
                     (want == 0UL && got)) {
                     printf("1.0 self-test: music length wrong (kind %d: "
                            "%d %lu)\n", kind, got, dur);
