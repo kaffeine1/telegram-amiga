@@ -21813,7 +21813,12 @@ void tg_mtproto_service_text(const tg_mtproto_message_text *message,
         TG_SV(MSG_SV_JOINED);
         break;
     case TG_ACTION_CHANNEL_CREATE:
-        TG_SVT1(MSG_SV_CHANNEL_CREATED, message->text);
+        /* a supergroup is a channel to Telegram, a group to who reads */
+        if (post) {
+            TG_SVT1(MSG_SV_CHANNEL_CREATED, message->text);
+        } else {
+            TG_SV1(MSG_SV_CREATED_GROUP, message->text);
+        }
         break;
     case TG_ACTION_CHAT_MIGRATE_TO:
     case TG_ACTION_CHANNEL_MIGRATE_FROM:
@@ -23444,6 +23449,17 @@ static int tg_service_message_self_test(void)
     strcpy(m.text, "News");
     if (!tg_service_line_case(&m, "Anna", 0, 0,
                               "Channel renamed to \"News\"")) {
+        return 2;
+    }
+    m.service_action = TG_ACTION_CHANNEL_CREATE;
+    if (!tg_service_line_case(&m, 0, 0, 0, "Channel \"News\" created")) {
+        return 2;
+    }
+    m.flags = 0UL; /* the same action in a supergroup */
+    if (!tg_service_line_case(&m, "Anna", 0, 0,
+                              "Anna created the group \"News\"") ||
+        !tg_service_line_case(&m, "Anna", 1, 0,
+                              "You created the group \"News\"")) {
         return 2;
     }
     m.service_action = 0x12345678UL;
