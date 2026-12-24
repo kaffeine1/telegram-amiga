@@ -36,6 +36,18 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   run; it emptied their file.
 - A chat put into a community or taken out of it says so in its
   messages, where they only said "Service message".
+- The times of the messages are Telegram's own also when the machine's
+  clock is a little off: with a clock some seconds slow or fast they
+  read a minute early or late. A clock more than three minutes off is
+  followed as before.
+- A t.me link to a chat that is in the list opens it without asking
+  Telegram, which answers only so many of these questions: after a few
+  the links went to the browser.
+- The letters of a chat without a picture are those of the first and of
+  the last word of its name, as in the official clients, and signs and
+  emoji are passed over.
+- Edit is no longer offered on a poll or a sticker, which cannot be
+  edited.
 
 ## [1.0] - 2026-12-22
 

@@ -9802,9 +9802,13 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
            the self chat is "outgoing"), yet every message is the user's own
            -- so the self chat offers Edit/Delete on all of them. */
         if (m->is_own || tg_gui_open_chat_is_self(state)) {
-            labels[n] = TG_STR(MSG_MENU_EDIT);
-            ids[n] = TG_GUI_CTX_EDIT;
-            ++n;
+            /* a poll and a sticker have no words to change */
+            if (m->poll_id_hi == 0UL && m->poll_id_lo == 0UL &&
+                m->resend_kind != 1) {
+                labels[n] = TG_STR(MSG_MENU_EDIT);
+                ids[n] = TG_GUI_CTX_EDIT;
+                ++n;
+            }
             labels[n] = TG_STR(MSG_G_DELETE);
             ids[n] = TG_GUI_CTX_DELETE;
             ++n;
