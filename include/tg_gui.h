@@ -1668,12 +1668,13 @@ int tg_gui_settings_hit(const tg_gui_state *state, int x, int y);
    that needs no Amiga): what a command line asks, and the chat a name
    means. SHOW brings the window up, HIDE parks it on its AppIcon, OPEN
    <name> opens a chat, QUIT ends the program; UNREAD, CHAT and VERSION
-   answer with a text (how many unread messages, the open chat's name,
-   the program's version); SEND <chat> <text> sends a message, when the
-   user has allowed it. The command word may be in any case. OPEN's
-   argument comes back in *arg without the quotes around it if it had any,
-   SEND's as written (tg_gui_rexx_split_send parts it); arg points into
-   text, which is cut there. */
+   answer with a text (how many unread messages, in all or in the chat
+   named, the open chat's name, the program's version); SEND <chat>
+   <text> sends a message, when the user has allowed it. The command word
+   may be in any case. The one name of OPEN, MARKREAD and UNREAD comes
+   back in *arg without the quotes around it if it had any, the arguments
+   of SEND and MESSAGES as written (the split functions part them); arg
+   points into text, which is cut there. */
 #define TG_GUI_REXX_UNKNOWN 0
 #define TG_GUI_REXX_SHOW 1
 #define TG_GUI_REXX_HIDE 2
@@ -1689,8 +1690,9 @@ int tg_gui_settings_hit(const tg_gui_state *state, int x, int y);
 #define TG_GUI_REXX_HELP 12 /* the commands, one a line */
 #define TG_GUI_REXX_STATUS 13 /* ONLINE, OFFLINE or LOGIN */
 #define TG_GUI_REXX_MARKREAD 14 /* <chat>: read, without opening it */
-#define TG_GUI_REXX_MESSAGES 15 /* [n]: the open chat's newest, 10 if unsaid */
+#define TG_GUI_REXX_MESSAGES 15 /* [chat] [n]: the newest, 10 if unsaid */
 #define TG_GUI_REXX_SENDFILE 16 /* <chat> <file>, as SEND */
+#define TG_GUI_REXX_CONTACTS 17 /* the account's contacts, a name a line */
 int tg_gui_rexx_command(char *text, const char **arg);
 /* SEND's argument in its two parts: the chat, one word or a name between
    quotes, and the text after it. 1 = both are there. rest is cut. */
@@ -1700,6 +1702,10 @@ int tg_gui_rexx_split_send(char *rest, const char **chat, const char **text);
    file; *caption is "" without one. rest is cut. */
 int tg_gui_rexx_split_file(char *rest, const char **path, int *document,
                            const char **caption);
+/* MESSAGES' argument: a chat, one word or a name between quotes, and how
+   many, either or both left out. A number alone is how many. *chat is ""
+   for the open one, *many 10 when unsaid; 0 = wrong. rest is cut. */
+int tg_gui_rexx_split_messages(char *rest, const char **chat, int *many);
 /* The row of the chat with exactly this name (letters in either case),
    -1 when there is none: a message is never sent on a near match, nor to
    a row that is no chat (a forum's topics, a community). */
@@ -1721,6 +1727,14 @@ int tg_gui_rexx_last_text(const tg_gui_state *state, char *out,
    in out, the newest being the ones that stay. Returns how many. */
 int tg_gui_rexx_messages_text(const tg_gui_state *state, int many, char *out,
                               unsigned long size);
+/* The same for a chat that is not in the window, a message at a time, the
+   oldest first: added to out, whose oldest lines go to keep `many` at most
+   and to make room. */
+void tg_gui_rexx_messages_add(char *out, unsigned long size, int many,
+                              const char *who, const char *text);
+/* What CONTACTS answers, a name at a time (the emoji as text): 1 = added on
+   a line of its own, 0 = no room for the whole of it. */
+int tg_gui_rexx_names_add(char *out, unsigned long size, const char *name);
 /* What HELP answers: the commands, one a line. */
 void tg_gui_rexx_help_text(char *out, unsigned long size);
 /* What NEWS answers: the last news told (the chat a pop-up would name and

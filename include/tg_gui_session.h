@@ -661,6 +661,15 @@ int tg_gui_session_mark_unread(unsigned long peer_index, int unread,
 int tg_gui_session_send_to(unsigned long peer_index, const char *text,
                            FILE *stream);
 
+/* The newest `many` messages of the chat at this 1-based cache index, open
+   or not (the ARexx port's MESSAGES): asked of Telegram and written into
+   out as tg_gui_rexx_messages_add puts them. The chat is not opened, nor
+   marked as read. As many as one answer brings, at most: 12 on MorphOS, 30
+   on a 68k, 60 elsewhere. 0 = read (out may be empty), 2 = failed. */
+int tg_gui_session_messages_text(unsigned long peer_index, int many,
+                                 char *out, unsigned long size,
+                                 FILE *stream);
+
 /* Shows the open chat around the oldest unread message that mentions this
    account (state->unread_mentions says how many there are) and marks that
    mention as read: 1 = shown, 0 = none left, -1 = failed. */

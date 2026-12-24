@@ -16,6 +16,10 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   and HELP lists the commands.
 - The caption of a photo, a file or an album takes the same formatting as
   a message: **bold**, __italic__, links and the rest.
+- ARexx: CONTACTS answers with the names of the account's contacts,
+  UNREAD "chat" with how many unread messages that chat has, and MESSAGES
+  "chat" [n] with the newest messages of a chat that is not open, which
+  stays unread.
 
 ### Changed
 - For developers: the window is now one front end among those possible.

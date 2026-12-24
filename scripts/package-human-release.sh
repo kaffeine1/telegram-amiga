@@ -1382,7 +1382,8 @@ ARexx
   name starts with it or contains it; QUIT ends the program.
 - UNREAD, CHAT and VERSION answer with a text in RESULT (the script
   needs "options results"): how many unread messages there are, the
-  name of the open chat, the program's version.
+  name of the open chat, the program's version. UNREAD <chat> counts
+  those of one chat, its whole name as for SEND: UNREAD "Mario Rossi".
 - CHATS answers with the chat list, a line a chat: its name, a TAB and
   its unread count (code 5 while the list shows search results or a
   forum's topics). LAST answers with the open chat's newest message:
@@ -1419,10 +1420,17 @@ ARexx
 - MARKREAD <chat> marks a chat as read without opening it, its whole
   name as for SEND. MESSAGES answers with the ten newest messages of the
   open chat, the oldest first, each as LAST has it; MESSAGES 30 with
-  thirty, as far as they are in the window. STATUS answers ONLINE,
+  thirty, as far as they are in the window. MESSAGES <chat> asks
+  Telegram for those of another chat, which is neither opened nor
+  marked as read: MESSAGES "Mario Rossi", or MESSAGES "Mario Rossi" 5.
+  At most 12 of them come on MorphOS, 30 on a 68k machine, 60 on the
+  others; of a forum, those of all its topics. STATUS answers ONLINE,
   OFFLINE or LOGIN, and HELP with all the commands, one a line.
-- The result code is 0; 5 when no chat has that name, or for SENDFILE
-  while another file goes up; 10 for an unknown command, a missing
+- CONTACTS answers with the names in the address book of the account, one
+  a line, by name; of a large one the first 128 (64 on a 68k machine).
+- The result code is 0; 5 when no chat has that name, for SENDFILE
+  while another file goes up, or for CONTACTS while the list shows
+  search results; 10 for an unknown command, a missing
   argument, or SEND and SENDFILE while sending is switched off; 20 when
   Telegram could not be reached or the file could not be sent.
 - The two switches are in the settings: "ARexx port" and "Scripts may
@@ -1976,7 +1984,9 @@ ARexx
   comincia cosi' o lo contiene; QUIT chiude il programma.
 - UNREAD, CHAT e VERSION rispondono con un testo in RESULT (allo script
   serve "options results"): quanti messaggi non letti ci sono, il nome
-  della chat aperta, la versione del programma.
+  della chat aperta, la versione del programma. UNREAD <chat> conta
+  quelli di una chat, col nome intero come per SEND: UNREAD "Mario
+  Rossi".
 - CHATS risponde con la lista chat, una riga per chat: il nome, un TAB e
   i suoi non letti (codice 5 mentre la lista mostra risultati di una
   ricerca o gli argomenti di un forum). LAST risponde con il messaggio
@@ -2015,11 +2025,18 @@ ARexx
 - MARKREAD <chat> segna una chat come letta senza aprirla, col nome
   intero come per SEND. MESSAGES risponde con i dieci messaggi piu'
   recenti della chat aperta, prima il piu' vecchio, ognuno come lo da'
-  LAST; MESSAGES 30 con trenta, fin dove sono nella finestra. STATUS
-  risponde ONLINE, OFFLINE o LOGIN, e HELP con tutti i comandi, uno per
-  riga.
-- Il codice di ritorno e' 0; 5 se nessuna chat ha quel nome, o per
-  SENDFILE mentre sale un altro file; 10 per un comando sconosciuto, un
+  LAST; MESSAGES 30 con trenta, fin dove sono nella finestra.
+  MESSAGES <chat> chiede a Telegram quelli di un'altra chat, che non
+  viene ne' aperta ne' segnata come letta: MESSAGES "Mario Rossi", o
+  MESSAGES "Mario Rossi" 5. Ne arrivano al massimo 12 su MorphOS, 30 su
+  un 68k, 60 sugli altri; di un forum, quelli di tutti gli argomenti.
+  STATUS risponde ONLINE, OFFLINE o LOGIN, e HELP con tutti i comandi,
+  uno per riga.
+- CONTACTS risponde con i nomi della rubrica dell'account, uno per riga,
+  in ordine di nome; di una rubrica grande i primi 128 (64 su un 68k).
+- Il codice di ritorno e' 0; 5 se nessuna chat ha quel nome, per
+  SENDFILE mentre sale un altro file, o per CONTACTS mentre la lista
+  mostra i risultati di una ricerca; 10 per un comando sconosciuto, un
   argomento mancante, o SEND e SENDFILE con l'invio spento; 20 se
   Telegram non e' raggiungibile o il file non e' partito.
 - I due interruttori sono nelle impostazioni: "ARexx port" e "Scripts

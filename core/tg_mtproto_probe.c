@@ -992,6 +992,9 @@ static long tg_mtproto_history_add_offset_override = 0L;
    TG_HIST_GAP, and the tick fills the hole in order from the last message
    it had. */
 static int tg_hist_gap_guard = 0;
+/* Set around the reading of a chat that is not the open one: its writers
+   and its photos are not for the window. */
+static int tg_hist_aside = 0;
 #define TG_HIST_GAP 5
 /* The pts of the last messages.channelMessages answer, 0 after any other:
    where a channel's getChannelDifference starts. */
@@ -19721,7 +19724,7 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
 #if !defined(TG_NO_GUI)
                             /* Who writes in the window's open group can be
                                mentioned there, member list or not. */
-                            if (is_group &&
+                            if (is_group && !tg_hist_aside &&
                                 tg_chat_message_driver_override != 0) {
                                 tg_gui_people_note(
                                     &tg_chat_sender_cache.entries[k]);
@@ -19921,7 +19924,8 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
                     }
                 }
                 if (row.has_photo) {
-                    if (tg_chat_message_driver_override != 0) {
+                    if (tg_chat_message_driver_override != 0 &&
+                        !tg_hist_aside) {
                         /* Keep credentials for a later visible-only inline
                            request or an explicit viewer click. Parsing alone
                            never starts background photo work. */
@@ -47064,6 +47068,103 @@ int tg_gui_session_send_to(unsigned long peer_index, const char *text,
     tg_gui_log(rc == 0 ? "arexx: message sent" : "arexx: send failed");
     return rc == 0 ? 0 : 2;
 }
+
+#if !defined(TG_NO_GUI)
+/* Where the messages read aside go. */
+typedef struct tg_gui_aside {
+    char *out;
+    unsigned long size;
+    int many;
+    const char *label; /* the chat's name, when the message names nobody */
+} tg_gui_aside;
+
+static void tg_gui_aside_on_message(void *ctx, const tg_chat_message_row *row)
+{
+    static char text[TG_GUI_MSG_TEXT_MAX];
+    char who[TG_GUI_NAME_MAX];
+    const tg_gui_aside *aside = (const tg_gui_aside *)ctx;
+
+    if (row->is_service || row->id == 0UL) {
+        return; /* as LAST, which passes these over */
+    }
+    tg_gui_driver_text_from_utf8(who, sizeof(who),
+                                 row->sender != 0 ? row->sender
+                                                  : aside->label);
+    tg_gui_driver_text_from_utf8(text, sizeof(text),
+                                 row->text != 0 ? row->text : "");
+    tg_gui_rexx_messages_add(aside->out, aside->size, aside->many,
+                             row->is_out ? TG_STR(MSG_S_YOU) : who, text);
+}
+
+/* Public: what a script asks with MESSAGES and a chat's name. The page is
+   read as a search in the open chat is, into rows of its own, and nothing
+   of the open chat changes: not its topic, not the size of its pages. */
+int tg_gui_session_messages_text(unsigned long peer_index, int many,
+                                 char *out, unsigned long size, FILE *stream)
+{
+    static char label[TG_GUI_NAME_MAX * 4];
+    tg_gui_aside aside;
+    tg_chat_driver driver;
+    FILE *quiet;
+    char index_text[24];
+    char limit_text[16];
+    unsigned long last_seen = 0UL;
+    unsigned long printed = 0UL;
+    unsigned long hist_limit = tg_gui_last_hist_limit;
+    unsigned long prev_timeout;
+    int limit = atoi(TG_GUI_OPEN_HISTORY_LIMIT);
+    int rc;
+
+    if (out == 0 || size == 0UL) {
+        return 2;
+    }
+    out[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0 || peer_index == 0UL ||
+        many < 1) {
+        return 2;
+    }
+    if (peer_index == TG_GUI_SAVED_PEER_INDEX) {
+        strcpy(index_text, "self");
+    } else {
+        sprintf(index_text, "%lu", peer_index % 100000000UL);
+    }
+    if (tg_mtproto_load_peer_cache_label(tg_gui_session_state.peer_cache_file,
+                                         index_text, label,
+                                         sizeof(label)) != 0) {
+        label[0] = '\0';
+    }
+    /* A few more than asked: the service lines among them do not count. */
+    sprintf(limit_text, "%d", many + 5 < limit ? many + 5 : limit);
+    aside.out = out;
+    aside.size = size;
+    aside.many = many;
+    aside.label = label;
+    memset(&driver, 0, sizeof(driver));
+    driver.ctx = &aside;
+    driver.on_message = tg_gui_aside_on_message;
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    tg_mtproto_history_topic_id = 0UL;
+    tg_hist_aside = 1;
+    tg_chat_message_driver_override = &driver;
+    rc = tg_mtproto_auth_print_history_text_peer_on_context(
+        tg_gui_session_state.host, tg_gui_session_state.port,
+        tg_gui_session_state.api_id, tg_gui_session_state.auth_file,
+        tg_gui_session_state.dc_id_text, &tg_gui_session_state.context,
+        tg_gui_session_state.peer_cache_file, index_text, limit_text, quiet,
+        &last_seen, &printed, 0, 1, 0, label,
+        tg_gui_session_state.own_label);
+    tg_chat_message_driver_override = 0;
+    tg_hist_aside = 0;
+    tg_gui_topic_apply();
+    tg_gui_last_hist_limit = hist_limit;
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0 ? "arexx: messages read" : "arexx: messages not read");
+    return rc == 0 ? 0 : 2;
+}
+#endif
 
 const char *tg_gui_session_last_action_error(void)
 {

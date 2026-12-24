@@ -9965,9 +9965,10 @@ static const struct {
     {"send", TG_GUI_REXX_SEND, 1},
     {"sendfile", TG_GUI_REXX_SENDFILE, 1},
     {"markread", TG_GUI_REXX_MARKREAD, 1},
-    {"unread", TG_GUI_REXX_UNREAD, 0},
+    {"unread", TG_GUI_REXX_UNREAD, 2},
     {"chat", TG_GUI_REXX_CHAT, 0},
     {"chats", TG_GUI_REXX_CHATS, 0},
+    {"contacts", TG_GUI_REXX_CONTACTS, 0},
     {"last", TG_GUI_REXX_LAST, 0},
     {"messages", TG_GUI_REXX_MESSAGES, 2},
     {"news", TG_GUI_REXX_NEWS, 0},
@@ -10048,14 +10049,20 @@ int tg_gui_rexx_command(char *text, const char **arg)
                 tg_gui_rexx_words[k].takes != (rest[0] != '\0')) {
                 return TG_GUI_REXX_UNKNOWN;
             }
-            /* OPEN's and MARKREAD's is one name: the quotes around it are
-               not part of it. SEND's has a name and a text, parted later. */
-            if ((code == TG_GUI_REXX_OPEN || code == TG_GUI_REXX_MARKREAD) &&
+            /* OPEN's, MARKREAD's and UNREAD's is one name: the quotes
+               around it are not part of it. SEND's and MESSAGES' have more
+               than a name, parted later. */
+            if ((code == TG_GUI_REXX_OPEN || code == TG_GUI_REXX_MARKREAD ||
+                 code == TG_GUI_REXX_UNREAD) &&
                 len >= 2UL &&
                 (rest[0] == '"' || rest[0] == '\'') &&
                 rest[len - 1UL] == rest[0]) {
                 rest[len - 1UL] = '\0';
                 ++rest;
+                if (rest[0] == '\0' && code == TG_GUI_REXX_UNREAD) {
+                    /* a script's empty name, not the count of them all */
+                    return TG_GUI_REXX_UNKNOWN;
+                }
             }
             if (arg != 0) {
                 *arg = rest;
@@ -10184,6 +10191,63 @@ int tg_gui_rexx_split_send(char *rest, const char **chat, const char **text)
     *chat = s;
     *text = end;
     return 1;
+}
+
+int tg_gui_rexx_split_messages(char *rest, const char **chat, int *many)
+{
+    char *s = rest;
+    char *end;
+    int n = 0;
+
+    if (rest == 0 || chat == 0 || many == 0) {
+        return 0;
+    }
+    *chat = "";
+    *many = 10;
+    while (*s == ' ' || *s == '\t') {
+        ++s;
+    }
+    if (*s == '\0') {
+        return 1;
+    }
+    for (end = s; *end >= '0' && *end <= '9'; ++end) {
+    }
+    if (*end != '\0') {
+        /* not a number alone: the chat comes first */
+        if (*s == '"' || *s == '\'') {
+            char quote = *s++;
+
+            end = s;
+            while (*end != '\0' && *end != quote) {
+                ++end;
+            }
+            if (*end != quote || end == s) {
+                return 0; /* the quote never closes, or no name in it */
+            }
+        } else {
+            for (end = s; *end != '\0' && *end != ' ' && *end != '\t';
+                 ++end) {
+            }
+        }
+        *chat = s;
+        s = end;
+        if (*s != '\0') {
+            *s++ = '\0';
+        }
+        while (*s == ' ' || *s == '\t') {
+            ++s;
+        }
+        if (*s == '\0') {
+            return 1;
+        }
+    }
+    for (; *s >= '0' && *s <= '9'; ++s) {
+        if (n < 1000) {
+            n = n * 10 + (*s - '0');
+        }
+    }
+    *many = n;
+    return *s == '\0' && n > 0;
 }
 
 int tg_gui_chat_named(const tg_gui_state *state, const char *name)
@@ -10321,29 +10385,54 @@ int tg_gui_rexx_news_text(const tg_gui_state *state, char *out,
     return 1;
 }
 
+int tg_gui_rexx_names_add(char *out, unsigned long size, const char *name)
+{
+    char plain[TG_GUI_NAME_MAX * 2];
+    unsigned long used;
+    unsigned long n;
+    unsigned long k;
+
+    if (out == 0 || size == 0UL || name == 0) {
+        return 0;
+    }
+    tg_gui_emoji_expand_pairs(plain, sizeof(plain), name);
+    for (k = 0UL; plain[k] != '\0'; ++k) {
+        if (plain[k] == '\n' || plain[k] == '\r' || plain[k] == '\t') {
+            plain[k] = ' ';
+        }
+    }
+    used = (unsigned long)strlen(out);
+    n = (unsigned long)strlen(plain);
+    if (n == 0UL || used + n + 2UL > size) {
+        return 0;
+    }
+    if (used > 0UL) {
+        out[used++] = '\n';
+    }
+    memcpy(out + used, plain, n + 1UL);
+    return 1;
+}
+
 /* A message as LAST and MESSAGES answer it: who, a TAB, the text on one
    line, the emoji as text. Its length, 0 when not even who fits. */
-static unsigned long tg_gui_rexx_message_line(const tg_gui_state *state,
-                                              const tg_gui_message *m,
-                                              char *out, unsigned long size)
+static char tg_gui_rexx_line[TG_GUI_MSG_TEXT_MAX + TG_GUI_NAME_MAX];
+static unsigned long tg_gui_rexx_message_line(const char *who,
+                                              const char *body, char *out,
+                                              unsigned long size)
 {
     static char plain[TG_GUI_MSG_TEXT_MAX];
     static char text[TG_GUI_MSG_TEXT_MAX * 2];
-    const char *who;
     unsigned long n;
     unsigned long k;
 
     out[0] = '\0';
-    tg_gui_strip_markers(plain, sizeof(plain), m->text + m->fwd_len);
+    tg_gui_strip_markers(plain, sizeof(plain), body);
     tg_gui_emoji_expand_pairs(text, sizeof(text), plain);
     for (k = 0UL; text[k] != '\0'; ++k) {
         if (text[k] == '\n' || text[k] == '\r' || text[k] == '\t') {
             text[k] = ' ';
         }
     }
-    who = m->is_own ? TG_STR(MSG_S_YOU)
-                    : (m->sender[0] != '\0' ? m->sender
-                                            : state->open_chat.name);
     tg_gui_emoji_expand_pairs(plain, sizeof(plain), who);
     n = (unsigned long)strlen(plain);
     if (n + 2UL > size) {
@@ -10370,7 +10459,7 @@ int tg_gui_rexx_last_text(const tg_gui_state *state, char *out,
 int tg_gui_rexx_messages_text(const tg_gui_state *state, int many, char *out,
                               unsigned long size)
 {
-    static char line[TG_GUI_MSG_TEXT_MAX + TG_GUI_NAME_MAX];
+    char *line = tg_gui_rexx_line;
     unsigned long at;
     int told = 0;
     int i;
@@ -10395,7 +10484,12 @@ int tg_gui_rexx_messages_text(const tg_gui_state *state, int many, char *out,
             continue;
         }
         n = tg_gui_rexx_message_line(
-            state, m, line, size < sizeof(line) ? size : sizeof(line));
+            m->is_own ? TG_STR(MSG_S_YOU)
+                      : (m->sender[0] != '\0' ? m->sender
+                                              : state->open_chat.name),
+            m->text + m->fwd_len, line,
+            size < sizeof(tg_gui_rexx_line) ? size
+                                            : sizeof(tg_gui_rexx_line));
         if (n == 0UL || n + (told > 0 ? 1UL : 0UL) > at) {
             break;
         }
@@ -10408,6 +10502,46 @@ int tg_gui_rexx_messages_text(const tg_gui_state *state, int many, char *out,
     }
     memmove(out, out + at, size - at);
     return told;
+}
+
+void tg_gui_rexx_messages_add(char *out, unsigned long size, int many,
+                              const char *who, const char *text)
+{
+    unsigned long used;
+    unsigned long n;
+    unsigned long k;
+    int lines = 0;
+
+    if (out == 0 || size == 0UL || who == 0 || text == 0) {
+        return;
+    }
+    n = tg_gui_rexx_message_line(who, text, tg_gui_rexx_line,
+                                 size < sizeof(tg_gui_rexx_line)
+                                     ? size : sizeof(tg_gui_rexx_line));
+    if (n == 0UL) {
+        return;
+    }
+    used = (unsigned long)strlen(out);
+    for (k = 0UL; k < used; ++k) {
+        lines += out[k] == '\n';
+    }
+    lines += used > 0UL;
+    /* the oldest go until the new one fits */
+    while (used > 0UL && (lines >= many || used + n + 2UL > size)) {
+        const char *next = strchr(out, '\n');
+
+        if (next == 0) {
+            used = 0UL;
+        } else {
+            used -= (unsigned long)(next + 1 - out);
+            memmove(out, next + 1, used + 1UL);
+        }
+        --lines;
+    }
+    if (used > 0UL) {
+        out[used++] = '\n';
+    }
+    memcpy(out + used, tg_gui_rexx_line, n + 1UL);
 }
 
 void tg_gui_arexx_preferences_load(const char *path, int *port_on,
@@ -18046,15 +18180,24 @@ int tg_gui_self_test(void)
 
         /* The commands that answer, and SEND with its two parts. */
         strcpy(line, "unread");
-        ok_rx = ok_rx && tg_gui_rexx_command(line, &arg) == TG_GUI_REXX_UNREAD;
+        ok_rx = ok_rx &&
+                tg_gui_rexx_command(line, &arg) == TG_GUI_REXX_UNREAD &&
+                arg[0] == '\0';
         strcpy(line, "Chat");
         ok_rx = ok_rx && tg_gui_rexx_command(line, &arg) == TG_GUI_REXX_CHAT;
         strcpy(line, "VERSION");
         ok_rx = ok_rx &&
                 tg_gui_rexx_command(line, &arg) == TG_GUI_REXX_VERSION;
-        strcpy(line, "unread now");
+        strcpy(line, "unread \"Mario Rossi\"");
+        ok_rx = ok_rx &&
+                tg_gui_rexx_command(line, &arg) == TG_GUI_REXX_UNREAD &&
+                strcmp(arg, "Mario Rossi") == 0;
+        strcpy(line, "unread \"\"");
         ok_rx = ok_rx &&
                 tg_gui_rexx_command(line, &arg) == TG_GUI_REXX_UNKNOWN;
+        strcpy(line, "contacts");
+        ok_rx = ok_rx &&
+                tg_gui_rexx_command(line, &arg) == TG_GUI_REXX_CONTACTS;
         strcpy(line, "Chats");
         ok_rx = ok_rx && tg_gui_rexx_command(line, &arg) == TG_GUI_REXX_CHATS;
         strcpy(line, " LAST ");
@@ -18076,6 +18219,35 @@ int tg_gui_self_test(void)
         ok_rx = ok_rx &&
                 tg_gui_rexx_command(line, &arg) == TG_GUI_REXX_MESSAGES &&
                 strcmp(arg, "5") == 0;
+        {
+            /* MESSAGES' chat and how many, each there or not */
+            static const struct {
+                const char *rest;
+                const char *chat;
+                int many; /* 0 = refused */
+            } wants[] = {
+                {"", "", 10}, {"5", "", 5}, {"0", "", 0},
+                {"\"Mario Rossi\"", "Mario Rossi", 10},
+                {"'Mario Rossi'  30", "Mario Rossi", 30},
+                {"Amiga", "Amiga", 10}, {"Amiga 3", "Amiga", 3},
+                {"\"2048\"", "2048", 10}, {"Mario Rossi", "", 0},
+                {"\"Amiga\" 0", "", 0}, {"\"Amiga\" 3x", "", 0},
+                {"\"Amiga", "", 0}, {"\"\" 5", "", 0},
+            };
+            unsigned int w;
+
+            for (w = 0U; w < sizeof(wants) / sizeof(wants[0]); ++w) {
+                const char *chat = 0;
+                int many = -1;
+                int got;
+
+                strcpy(line, wants[w].rest);
+                got = tg_gui_rexx_split_messages(line, &chat, &many);
+                ok_rx = ok_rx && got == (wants[w].many != 0) &&
+                        (!got || (many == wants[w].many &&
+                                  strcmp(chat, wants[w].chat) == 0));
+            }
+        }
         strcpy(line, "status");
         ok_rx = ok_rx &&
                 tg_gui_rexx_command(line, &arg) == TG_GUI_REXX_STATUS;
@@ -18254,6 +18426,22 @@ int tg_gui_self_test(void)
                 state.messages[1] = second;
                 state.message_count = 1;
             }
+            /* the same lines one by one, the oldest first: no more than
+               asked, and the oldest leave when there is no room */
+            out[0] = '\0';
+            tg_gui_rexx_messages_add(out, sizeof(out), 2, "Anna", "uno");
+            tg_gui_rexx_messages_add(out, sizeof(out), 2, "Anna", "d\nue");
+            ok_rx = ok_rx && strcmp(out, "Anna\tuno\nAnna\td ue") == 0;
+            tg_gui_rexx_messages_add(out, sizeof(out), 2, "Bob", "tre");
+            ok_rx = ok_rx && strcmp(out, "Anna\td ue\nBob\ttre") == 0;
+            tg_gui_rexx_messages_add(out, 18UL, 9, "Bob", "quattro");
+            ok_rx = ok_rx && strcmp(out, "Bob\tquattro") == 0;
+            /* CONTACTS: a name a line, whole names only */
+            out[0] = '\0';
+            ok_rx = ok_rx && tg_gui_rexx_names_add(out, 12UL, "Anna") &&
+                    tg_gui_rexx_names_add(out, 12UL, "Bob\n") &&
+                    !tg_gui_rexx_names_add(out, 12UL, "Carlo") &&
+                    strcmp(out, "Anna\nBob ") == 0;
             state.messages[0].is_system = 1;
             ok_rx = ok_rx && tg_gui_rexx_last_text(&state, out,
                                                    sizeof(out)) == 0 &&

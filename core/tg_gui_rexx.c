@@ -263,10 +263,12 @@ static int tg_gui_rexx_news_back(struct Message *m)
 }
 
 #if defined(__m68k__)
-#define TG_GUI_REXX_MESSAGES_TEXT 4096
+#define TG_GUI_REXX_LONG_TEXT 4096
 #else
-#define TG_GUI_REXX_MESSAGES_TEXT 16384
+#define TG_GUI_REXX_LONG_TEXT 16384
 #endif
+/* What MESSAGES and CONTACTS answer. */
+static char tg_gui_rexx_long[TG_GUI_REXX_LONG_TEXT];
 
 /* The script that waits for the end of its SENDFILE. */
 static struct Message *tg_gui_rexx_file_msg = 0;
@@ -287,14 +289,72 @@ int tg_gui_rexx_file_ended(int rc)
 
 /* The row of the chat a command names, -1 when there is none or the list
    shows something else. */
-static int tg_gui_rexx_row(const tg_gui_state *state, const char *name)
+static int tg_gui_rexx_listed(const tg_gui_state *state, const char *name)
 {
     if (state->mode != TG_GUI_MODE_CHAT || state->in_search ||
-        state->in_filter || state->forward_pick_active ||
-        !tg_gui_session_is_open()) {
+        state->in_filter || state->forward_pick_active) {
         return -1;
     }
     return tg_gui_chat_named(state, name);
+}
+
+/* The same for the commands that ask something of Telegram. */
+static int tg_gui_rexx_row(const tg_gui_state *state, const char *name)
+{
+    return tg_gui_session_is_open() ? tg_gui_rexx_listed(state, name) : -1;
+}
+
+/* CONTACTS: the names into tg_gui_rexx_long. They are read into the place
+   of the online search's results, which the list may be showing. */
+static long tg_gui_rexx_contacts(const tg_gui_state *state)
+{
+    int n;
+    int k;
+
+    tg_gui_rexx_long[0] = '\0';
+    if (state->mode != TG_GUI_MODE_CHAT || state->in_search ||
+        state->forward_pick_active) {
+        return 5L;
+    }
+    n = tg_gui_session_contacts_run(stdout);
+    if (n < 0) {
+        return 20L;
+    }
+    for (k = 0; k < n; ++k) {
+        (void)tg_gui_rexx_names_add(tg_gui_rexx_long,
+                                    sizeof(tg_gui_rexx_long),
+                                    tg_gui_session_search_name(k));
+    }
+    return 0L;
+}
+
+/* MESSAGES: into tg_gui_rexx_long, from the window or, for a chat named,
+   from Telegram. */
+static long tg_gui_rexx_messages(const tg_gui_state *state, char *arg)
+{
+    const char *chat = 0;
+    int many = 0;
+    int row;
+
+    tg_gui_rexx_long[0] = '\0';
+    if (!tg_gui_rexx_split_messages(arg, &chat, &many)) {
+        return 10L;
+    }
+    if (chat[0] == '\0') {
+        (void)tg_gui_rexx_messages_text(state, many, tg_gui_rexx_long,
+                                        sizeof(tg_gui_rexx_long));
+        return 0L;
+    }
+    row = tg_gui_rexx_row(state, chat);
+    if (row < 0) {
+        return 5L;
+    }
+    return tg_gui_session_messages_text(state->chats[row].index, many,
+                                        tg_gui_rexx_long,
+                                        sizeof(tg_gui_rexx_long),
+                                        stdout) == 0
+               ? 0L
+               : 20L;
 }
 
 /* SENDFILE <chat> <file> [DOCUMENT] [CAPTION <text>]: 0 = it goes up, and is
@@ -346,7 +406,21 @@ int tg_gui_rexx_common(tg_gui_state *state, struct Message *m,
 
     *sent = 0;
     if (code == TG_GUI_REXX_UNREAD) {
-        sprintf(text, "%lu", tg_gui_unread_total(state));
+        unsigned long count;
+
+        if (arg[0] != '\0') {
+            int row = tg_gui_rexx_listed(state, arg);
+
+            if (row < 0) {
+                tg_gui_rexx_reply(m, 5L);
+                return 1;
+            }
+            count = state->chats[row].unread > 0
+                        ? (unsigned long)state->chats[row].unread : 0UL;
+        } else {
+            count = tg_gui_unread_total(state);
+        }
+        sprintf(text, "%lu", count);
         tg_gui_rexx_reply_text(m, 0L, text);
         return 1;
     }
@@ -383,17 +457,12 @@ int tg_gui_rexx_common(tg_gui_state *state, struct Message *m,
         tg_gui_rexx_reply_text(m, 0L, last);
         return 1;
     }
-    if (code == TG_GUI_REXX_MESSAGES) {
-        /* the newest messages of the open chat: 10, or as many as said */
-        static char all[TG_GUI_REXX_MESSAGES_TEXT];
-        int many = arg[0] != '\0' ? atoi(arg) : 10;
+    if (code == TG_GUI_REXX_MESSAGES || code == TG_GUI_REXX_CONTACTS) {
+        long rc = code == TG_GUI_REXX_MESSAGES
+                      ? tg_gui_rexx_messages(state, arg)
+                      : tg_gui_rexx_contacts(state);
 
-        if (many < 1) {
-            tg_gui_rexx_reply(m, 10L);
-            return 1;
-        }
-        (void)tg_gui_rexx_messages_text(state, many, all, sizeof(all));
-        tg_gui_rexx_reply_text(m, 0L, all);
+        tg_gui_rexx_reply_text(m, rc, tg_gui_rexx_long);
         return 1;
     }
     if (code == TG_GUI_REXX_HELP) {
