@@ -1041,59 +1041,6 @@ int tg_gui_driver_mark_photo_ready(tg_gui_chat_driver *gui,
     return changed;
 }
 
-/* Derives 1-2 uppercase initials from a display name (skipping a leading '@'):
-   first letter of the first word, plus the first letter of the second word if
-   present. "Mario Rossi" -> "MR", "Anna" -> "A", "" -> "?". */
-static void tg_gui_driver_initials(char *dest, unsigned long size,
-                                   const char *name)
-{
-    unsigned long out;
-    unsigned long i;
-    int in_word;
-    int words;
-
-    if (dest == 0 || size == 0UL) {
-        return;
-    }
-    if (name != 0 && name[0] == '@') {
-        ++name;
-    }
-    out = 0UL;
-    in_word = 0;
-    words = 0;
-    for (i = 0UL; name != 0 && name[i] != '\0' && out + 1UL < size; ++i) {
-        char c;
-
-        c = name[i];
-        if (c == ' ' || c == '\t') {
-            in_word = 0;
-            continue;
-        }
-        if (!in_word) {
-            unsigned long pair;
-
-            in_word = 1;
-            ++words;
-            if (words > 2) {
-                break;
-            }
-            if (tg_gui_emoji_pair_at(name, (unsigned long)strlen(name), i,
-                                     &pair) &&
-                tg_gui_cyr_codepoint(pair) != 0UL) {
-                c = tg_gui_session_emoji_text(pair)[0]; /* Latin spelling */
-            }
-            if (c >= 'a' && c <= 'z') {
-                c = (char)(c - 'a' + 'A');
-            }
-            dest[out++] = c;
-        }
-    }
-    if (out == 0UL && size > 1UL) {
-        dest[out++] = '?';
-    }
-    dest[out] = '\0';
-}
-
 /* One letter for an avatar: past blanks and emoji pairs, a Cyrillic pair
    (1.0) by the first letter of its Latin spelling, upper case; `none`
    when the name has no letter to give. */
@@ -1126,6 +1073,58 @@ static char tg_gui_driver_initial1(const char *name, char none)
         c = (char)(c - 'a' + 'A');
     }
     return c;
+}
+
+/* Derives 1-2 uppercase initials from a display name, as the official
+   clients do: the first letter of the first word and of the last one, past
+   signs and emoji. "Mario Rossi" -> "MR", "The Amiga Club" -> "TC", "Anna"
+   -> "A", "" -> "?". */
+static void tg_gui_driver_initials(char *dest, unsigned long size,
+                                   const char *name)
+{
+    unsigned long len = name != 0 ? (unsigned long)strlen(name) : 0UL;
+    unsigned long out = 0UL;
+    unsigned long i;
+    int in_word = 0;
+
+    if (dest == 0 || size == 0UL) {
+        return;
+    }
+    for (i = 0UL; i < len; ++i) {
+        unsigned char c = (unsigned char)name[i];
+        unsigned long pair;
+
+        if (c == ' ' || c == '\t') {
+            in_word = 0;
+            continue;
+        }
+        if (tg_gui_emoji_pair_at(name, len, i, &pair)) {
+            ++i;
+            if (tg_gui_cyr_codepoint(pair) == 0UL) {
+                continue; /* an emoji: the word's letter is after it */
+            }
+            c = (unsigned char)tg_gui_session_emoji_text(pair)[0];
+        }
+        if (in_word || !((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') ||
+                         (c >= 'a' && c <= 'z') || c >= 0xc0U)) {
+            continue;
+        }
+        in_word = 1;
+        if (c >= 'a' && c <= 'z') {
+            c = (unsigned char)(c - 'a' + 'A');
+        } else if (c >= 0xe0U && c != 0xf7U && c != 0xffU) {
+            c = (unsigned char)(c - 0x20U); /* the same of Latin-1 */
+        }
+        if (out == 2UL) {
+            dest[1] = (char)c; /* a later word: the last one stays */
+        } else if (out + 1UL < size) {
+            dest[out++] = (char)c;
+        }
+    }
+    if (out == 0UL && size > 1UL) { /* signs only: the first of them */
+        dest[out++] = tg_gui_driver_initial1(name, '?');
+    }
+    dest[out] = '\0';
 }
 
 void tg_gui_driver_text_from_utf8(char *dest, unsigned long size,
@@ -3362,6 +3361,23 @@ int tg_gui_driver_self_test(void)
             strcmp(state.chats[3].initials, "C") != 0) {
             puts("gui driver self-test: chat[3] @username projection wrong");
             return 2;
+        }
+        {
+            static const char *const names[][2] = {
+                {"The Amiga Club", "TC"}, {"\x80! Rossi \x80!", "R"},
+                {"[AMIGA] cats & dogs", "AD"}, {"\xe9 vero", "\xc9V"},
+                {"-- 4 --", "4"}, {"**", "*"}, {"", "?"}};
+            char two[TG_GUI_INITIALS_MAX];
+            int k;
+
+            for (k = 0; k < (int)(sizeof(names) / sizeof(names[0])); ++k) {
+                tg_gui_driver_initials(two, sizeof(two), names[k][0]);
+                if (strcmp(two, names[k][1]) != 0) {
+                    printf("gui driver self-test: initials, case %d: %s\n",
+                           k, two);
+                    return 2;
+                }
+            }
         }
         if (state.chats[0].avatar_color < 0 ||
             state.chats[0].avatar_color >= TG_GUI_AVATAR_COLORS) {
