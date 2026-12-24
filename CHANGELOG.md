@@ -24,6 +24,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   the smallest one. Nothing changes in use.
 
 ### Fixed
+- A picture sent as a file has its small picture in the chat, as from
+  the other clients: Telegram was not told what it was.
 - The .lha archives open cleanly in UnArc on AmigaOS 3.9 and the systems
   built on it, which said "Failed to open file 'Amigram/'" once for each
   drawer: the archives no longer carry separate entries for the drawers.

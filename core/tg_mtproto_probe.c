@@ -50528,6 +50528,17 @@ static int tg_upload_ext_is(const char *name, const char *ext)
     return 1;
 }
 
+/* What a file sent as a file is: told of a picture, Telegram makes a small
+   one of it. The rest needs no better word. */
+static const char *tg_upload_file_mime(const char *name)
+{
+    return tg_upload_ext_is(name, "jpg") || tg_upload_ext_is(name, "jpeg")
+               ? "image/jpeg"
+           : tg_upload_ext_is(name, "png") ? "image/png"
+           : tg_upload_ext_is(name, "pdf") ? "application/pdf"
+                                           : "application/octet-stream";
+}
+
 static const char *tg_upload_mime(const char *name)
 {
     unsigned long n = (unsigned long)strlen(name);
@@ -50546,7 +50557,7 @@ static const char *tg_upload_mime(const char *name)
         tg_mtproto_ascii_lower((unsigned char)name[n - 1UL]) == 'f') {
         return "image/gif";
     }
-    return "application/octet-stream";
+    return tg_upload_file_mime(name);
 }
 
 #if !defined(TG_NO_GUI)
@@ -51880,7 +51891,8 @@ static int tg_mtproto_upload_step(void)
                     tg_gui_ul.ahh, tg_gui_ul.ahl, tg_gui_ul.hah,
                     tg_gui_ul.file_id_hi, tg_gui_ul.file_id_lo,
                     tg_gui_ul.parts, tg_gui_ul.big_file, tg_gui_ul.name,
-                    "application/octet-stream") != TG_MTPROTO_TL_OK) {
+                    tg_upload_file_mime(tg_gui_ul.name)) !=
+                    TG_MTPROTO_TL_OK) {
                 return 0; /* rc 1 */
             }
             memset(&result, 0, sizeof(result));
@@ -54791,6 +54803,12 @@ static int tg_gui_batch_self_test(void)
          tg_gui_ul.as_photo && tg_gui_ul.pl == 22UL;
     tg_mtproto_upload_cancel();
     ok = ok && tg_mtproto_upload_end() == 6;
+    ok = ok && strcmp(tg_upload_mime("Foto.JPG"), "image/jpeg") == 0 &&
+         strcmp(tg_upload_mime("a.png"), "image/png") == 0 &&
+         strcmp(tg_upload_mime("a.gif"), "image/gif") == 0 &&
+         strcmp(tg_upload_file_mime("a.gif"), "application/octet-stream") ==
+             0 &&
+         strcmp(tg_upload_mime("jpg"), "application/octet-stream") == 0;
     /* a photo sent alone to the batch's chat, with no chat open */
     fc.peer_index = "";
     ok = ok && tg_mtproto_upload_begin(&fc, "c", path, stdout, 6) == 0 &&
