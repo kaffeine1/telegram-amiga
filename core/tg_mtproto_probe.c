@@ -32264,6 +32264,23 @@ static const tg_mtproto_folder *tg_gui_folder_current(void)
     return 0;
 }
 
+/* The account itself, that is Saved Messages: Telegram names it by its own
+   user, whichever way it was put in the folder. */
+static int tg_gui_folder_peer_self(const tg_mtproto_folder_peer *peer)
+{
+    if (peer->constructor != TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
+        return peer->constructor == 0UL;
+    }
+#if !defined(TG_NO_GUI)
+    if (tg_gui_self_known && peer->id_hi == tg_gui_self_hi &&
+        peer->id_lo == tg_gui_self_lo) {
+        return 1;
+    }
+#endif
+    return tg_chat_self_known && peer->id_hi == tg_chat_self_hi &&
+           peer->id_lo == tg_chat_self_lo;
+}
+
 static int tg_gui_folder_peer_in(const tg_mtproto_folder_peer *peers,
                                  unsigned long n, const tg_chat_list_row *row)
 {
@@ -32271,7 +32288,7 @@ static int tg_gui_folder_peer_in(const tg_mtproto_folder_peer *peers,
     int saved = row->index == TG_GUI_SAVED_PEER_INDEX;
 
     for (k = 0UL; k < n; ++k) {
-        if (peers[k].constructor == 0UL) { /* the account: Saved Messages */
+        if (tg_gui_folder_peer_self(&peers[k])) {
             if (saved) {
                 return 1;
             }
@@ -32607,6 +32624,28 @@ static int tg_gui_folder_self_test(void)
     if (!ok) {
         puts("probe self-test: a chat folder filters the list wrong");
         return 2;
+    }
+    {   /* Saved Messages put in a folder comes named by the own user */
+        int known = tg_chat_self_known;
+        unsigned long self_hi = tg_chat_self_hi;
+        unsigned long self_lo = tg_chat_self_lo;
+
+        memset(&rows[0], 0, sizeof(rows[0]));
+        rows[0].index = TG_GUI_SAVED_PEER_INDEX;
+        tg_chat_self_known = 1;
+        tg_chat_self_hi = 0UL;
+        tg_chat_self_lo = 5UL;
+        ok = tg_gui_folder_contains(&list, &list.folders[0], &rows[0], 0);
+        tg_chat_self_lo = 77UL;
+        ok = ok && !tg_gui_folder_contains(&list, &list.folders[0], &rows[0],
+                                           0);
+        tg_chat_self_known = known;
+        tg_chat_self_hi = self_hi;
+        tg_chat_self_lo = self_lo;
+        if (!ok) {
+            puts("probe self-test: Saved Messages lost from its folder");
+            return 2;
+        }
     }
     saved_list = tg_gui_folders;
     tg_gui_folders = list;
