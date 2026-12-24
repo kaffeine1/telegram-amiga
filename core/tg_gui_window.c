@@ -21330,6 +21330,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             char *clip = tg_gui_window_clip_text;
                             unsigned long got = tg_gui_clip_read_text(
                                 clip, sizeof(tg_gui_window_clip_text));
+                            unsigned long left = tg_gui_clip_text_left();
                             unsigned long src, dst = 0UL;
 
                             for (src = 0UL; src < got; ++src) {
@@ -21412,17 +21413,18 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                 state->cursor_on = 1;
                                 caret_ticks = 0;
                                 tg_gui_window_mention_refresh(state);
-                                if (p < got) {
-                                    /* The composer took what it could hold.
-                                       Saying so beats dropping the rest in
-                                       silence, which read as a broken paste
-                                       (issue #14). Sized for two 64-bit
-                                       counts. */
+                                if (p < got || left > 0UL) {
+                                    /* The composer took what it could hold,
+                                       and so did the buffer the clipboard
+                                       was read into. Saying so beats
+                                       dropping the rest in silence, which
+                                       read as a broken paste (issue #14).
+                                       Sized for two 64-bit counts. */
                                     char cut[80];
 
                                     tg_locale_format(cut, sizeof(cut), TG_STR(MSG_ST_PASTED_LU_OF_LU_CHARACTERS),
                                             (unsigned long)p,
-                                            (unsigned long)got);
+                                            (unsigned long)(got + left));
                                     tg_gui_window_copy(state->status,
                                                        sizeof(state->status),
                                                        cut);

@@ -178,6 +178,13 @@ int tg_gui_clip_has_picture(void)
     return picture;
 }
 
+static unsigned long tg_gui_clip_left = 0UL;
+
+unsigned long tg_gui_clip_text_left(void)
+{
+    return tg_gui_clip_left;
+}
+
 /* Reads the first CHRS chunk of a FORM FTXT clip into out (NUL-terminated).
    Returns the number of bytes copied (0 = empty clip / not text). */
 unsigned long tg_gui_clip_read_text(char *out, unsigned long out_size)
@@ -187,6 +194,7 @@ unsigned long tg_gui_clip_read_text(char *out, unsigned long out_size)
     unsigned char hdr[12];
     unsigned long copied = 0;
 
+    tg_gui_clip_left = 0UL;
     if (out == 0 || out_size == 0UL) {
         return 0;
     }
@@ -216,6 +224,7 @@ unsigned long tg_gui_clip_read_text(char *out, unsigned long out_size)
                 if (want > 0UL &&
                     tg_gui_clip_read(io, out, want) == (long)want) {
                     copied = want;
+                    tg_gui_clip_left = clen - want;
                 }
                 out[copied] = '\0';
                 break; /* first text chunk is all we paste */

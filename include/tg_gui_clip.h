@@ -12,5 +12,8 @@
 int tg_gui_clip_write_text(const char *text);
 int tg_gui_clip_has_picture(void);
 unsigned long tg_gui_clip_read_text(char *out, unsigned long out_size);
+/* The bytes the last tg_gui_clip_read_text left behind: its text was longer
+   than the buffer. */
+unsigned long tg_gui_clip_text_left(void);
 
 #endif
