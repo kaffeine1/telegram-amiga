@@ -37,6 +37,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   name.
 
 ### Fixed
+- Offers for gifts, prices of messages, answers added to a poll, suggested
+  posts and other events that read "Service message" now say what happened.
 - Places with a name, live locations, checklists, invoices, games,
   stories, giveaways, paid media and live streams say what they are
   instead of "[Media]": the place's name and address, the items of a

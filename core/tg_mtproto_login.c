@@ -360,20 +360,21 @@
 #define TG_ACTION_TODO_COMPLETIONS 0xcc7c5c89UL
 #define TG_ACTION_TODO_APPEND_TASKS 0xc7edbc83UL
 #define TG_ACTION_GIFT_TON 0xa8a3c699UL
-/* Layer 236. Four gifts change form, none of them walked here: the
+/* Layer 236. Four gifts change form, the older one not walked here: the
    Premium gift and the gift code count days where they counted months
    (messageActionGiftPremium#48e91302, messageActionGiftCode#31c48347),
    messageActionStarGift#ea2c31d3 adds to_id:flags.18?Peer and
    gift_num:flags.19?int at the end, messageActionStarGiftUnique#7e1c1187
    drop_original_details_stars:flags.12?long, can_craft_at:flags.15?int
-   and message:flags.18?TextWithEntities. New and read through:
+   and message:flags.18?TextWithEntities. New and read one by one:
    messageActionChangeCreator#e188503b new_creator_id:long,
    messageActionNewCreatorPending#b07ed085 new_creator_id:long,
    messageActionBotInvite#e509b17b inviter_id:long,
    messageActionChatJoinedViaCommunity#4a8bfe80 community_id:long and
    messageActionSuggestBirthday#2c8f2a25 birthday:Birthday (birthday
-   #6c8e1e06 flags:# day:int month:int year:flags.0?int). The other new
-   actions get the generic line, as any action not known. */
+   #6c8e1e06 flags:# day:int month:int year:flags.0?int). The rest is in
+   tg_tl_fields, with what each carries; an action not known gets the
+   generic line. */
 #define TG_ACTION_GIFT_PREMIUM_236 0x48e91302UL
 #define TG_ACTION_GIFT_CODE_236 0x31c48347UL
 #define TG_ACTION_STAR_GIFT_236 0xea2c31d3UL
@@ -385,6 +386,33 @@
 #define TG_ACTION_CHANGE_COMMUNITY 0x5d20bae8UL
 #define TG_ACTION_SUGGEST_BIRTHDAY 0x2c8f2a25UL
 #define TG_BIRTHDAY_CONSTRUCTOR 0x6c8e1e06UL
+#define TG_ACTION_SECURE_VALUES_SENT_ME 0x1b287353UL
+#define TG_ACTION_SECURE_VALUES_SENT 0xd95c6154UL
+#define TG_ACTION_PROXIMITY_REACHED 0x98e0d697UL
+#define TG_ACTION_REQUESTED_PEER 0x31518e9bUL
+#define TG_ACTION_REQUESTED_PEER_SENT_ME 0x93b31848UL
+#define TG_ACTION_PAID_MESSAGES_REFUNDED 0xac1f1fcdUL
+#define TG_ACTION_PAID_MESSAGES_PRICE 0x84b88578UL
+#define TG_ACTION_POST_APPROVAL 0xee7a1596UL
+#define TG_ACTION_POST_SUCCESS 0x95ddcf69UL
+#define TG_ACTION_POST_REFUND 0x69f916f8UL
+#define TG_ACTION_GIFT_OFFER 0x774278d4UL
+#define TG_ACTION_GIFT_OFFER_DECLINED 0x73ada76bUL
+#define TG_ACTION_NO_FORWARDS_TOGGLE 0xbf7d6572UL
+#define TG_ACTION_NO_FORWARDS_REQUEST 0x3e2793baUL
+#define TG_ACTION_POLL_APPEND_ANSWER 0x9da1cd6cUL
+#define TG_ACTION_POLL_DELETE_ANSWER 0x399674dcUL
+#define TG_ACTION_MANAGED_BOT_CREATED 0x16605e3eUL
+#define TG_ACTION_GRAM_TRANSFER 0x34f87469UL
+#define TG_ACTION_WALLET_REQUEST 0x69b8c4bfUL
+#define TG_ACTION_NO_PAID_TOKEN_USED 0xc1d2f1c6UL
+#define TG_ACTION_GIFT_ONCHAIN_OFFER 0x444a6568UL
+/* service_flags of our own: a sum is in TON and not in Stars (no action
+   has a flag that high); someone came near: whoever writes is the one
+   reached, not the one who moved, and the one named is the reader. */
+#define TG_SERVICE_IN_TON 0x80000000UL
+#define TG_SERVICE_NEAR_BACK 1UL
+#define TG_SERVICE_NEAR_READER 2UL
 #define TG_INPUT_GROUP_CALL 0xd8aa840fUL
 #define TG_INPUT_GROUP_CALL_SLUG 0xfe06823fUL
 #define TG_INPUT_GROUP_CALL_INVITE_MESSAGE 0x8c10603fUL
@@ -12480,14 +12508,267 @@ static tg_mtproto_tl_status tg_read_action_user(tg_mtproto_tl_reader *reader,
                                   &out->service_user_lo);
 }
 
+/* The actions read field by field, and what they carry: a letter a field, in
+   the order of telegram_api.tl, layer 236. # is the flags; I an int or an
+   enumeration (a constructor and nothing else), L a long, S a string or
+   bytes, P a Peer, T a TextWithEntities, D a Document, F a Photo, O one of
+   the constructors here, V a vector of what follows. A small letter is the
+   flag that the field after it hangs on, a = 0. Kept for the sentence: N a
+   string and W a TextWithEntities (the text), U a gift's number (behind its
+   title), Q a Peer (the one named), C an int (service_value), K a long and
+   A a StarsAmount (the sum: service_value, its high half service_reason). */
+static const struct {
+    unsigned long constructor;
+    const char *fields;
+} tg_tl_fields[] = {
+    {0xffa00cccUL, "#SLSaObSOeI"}, /* messageActionPaymentSentMe */
+    {0xc624b16eUL, "#SLaSeI"}, /* messageActionPaymentSent */
+    {0xc516d679UL, "#aScO"}, /* messageActionBotAllowed */
+    {0x1b287353UL, "VOO"}, /* messageActionSecureValuesSentMe */
+    {0xd95c6154UL, "VI"}, /* messageActionSecureValuesSent */
+    {0xb91bbd3aUL, "O"}, /* messageActionSetChatTheme */
+    {0x48e91302UL, "#SLIaSaLbT"}, /* messageActionGiftPremium */
+    {0x31518e9bUL, "IVQ"}, /* messageActionRequestedPeer */
+    {0x5060a3f4UL, "#O"}, /* messageActionSetChatWallPaper */
+    {0x31c48347UL, "#bPIScScLdSdLeT"}, /* messageActionGiftCode */
+    {0xa80f51e4UL, "#aL"}, /* messageActionGiveawayLaunch */
+    {0x87e2f155UL, "#II"}, /* messageActionGiveawayResults */
+    {0x93b31848UL, "IVO"}, /* messageActionRequestedPeerSentMe */
+    {0x41b3e202UL, "#PSLaSO"}, /* messageActionPaymentRefunded */
+    {0x45d5b021UL, "#SLLaSaLbS"}, /* messageActionGiftStars */
+    {0xb00c47a2UL, "#LSPI"}, /* messageActionPrizeStars */
+    {0xea2c31d3UL, "#ObTeLfIiLlPmPmLoSpIsPtI"}, /* messageActionStarGift */
+    /* messageActionStarGiftUnique */
+    {0x7e1c1187UL, "#OdIeLgPhPhLiAjIkImLpIsT"},
+    {0xac1f1fcdUL, "IK"}, /* messageActionPaidMessagesRefunded */
+    {0x84b88578UL, "#K"}, /* messageActionPaidMessagesPrice */
+    {0x2ffe2f7aUL, "#LcIdVP"}, /* messageActionConferenceCall */
+    {0xcc7c5c89UL, "VIVI"}, /* messageActionTodoCompletions */
+    {0xc7edbc83UL, "VO"}, /* messageActionTodoAppendTasks */
+    {0xee7a1596UL, "#cNdIeA"}, /* messageActionSuggestedPostApproval */
+    {0x95ddcf69UL, "A"}, /* messageActionSuggestedPostSuccess */
+    {0x69f916f8UL, "#"}, /* messageActionSuggestedPostRefund */
+    {0xa8a3c699UL, "#SLSLaS"}, /* messageActionGiftTon */
+    {0x774278d4UL, "#OAI"}, /* messageActionStarGiftPurchaseOffer */
+    {0x73ada76bUL, "#OA"}, /* messageActionStarGiftPurchaseOfferDeclined */
+    {0xbf7d6572UL, "IC"}, /* messageActionNoForwardsToggle */
+    {0x3e2793baUL, "#IC"}, /* messageActionNoForwardsRequest */
+    {0x9da1cd6cUL, "O"}, /* messageActionPollAppendAnswer */
+    {0x399674dcUL, "O"}, /* messageActionPollDeleteAnswer */
+    {0x34f87469UL, "#KSSaScS"}, /* messageActionGramTransfer */
+    {0x69b8c4bfUL, "#LIaSbSeN"}, /* messageActionWalletTonConnectRequest */
+    {0x444a6568UL, "#LOKIISeLfL"}, /* messageActionStarGiftOnchainOffer */
+    {0x909c3f94UL, "#aSbScSdO"}, /* paymentRequestedInfo */
+    {0x1e8caaebUL, "SSSSSS"}, /* postAddress */
+    {0xea02c27eUL, "SS"}, /* paymentCharge */
+    {0x95fcd1d6UL, "#LLSSSFaDL"}, /* botApp */
+    {0x5da674b7UL, ""}, /* botAppNotModified */
+    {0x187fa0caUL, "#IaObOcOdOgVOeVOfOS"}, /* secureValue */
+    {0x8aeabec3UL, "SSS"}, /* secureData */
+    {0x7d09c27eUL, "LLLIISS"}, /* secureFile */
+    {0x64199744UL, ""}, /* secureFileEmpty */
+    {0x7d6099ddUL, "S"}, /* securePlainPhone */
+    {0x21ec5a5fUL, "S"}, /* securePlainEmail */
+    {0x33f0ea47UL, "SSS"}, /* secureCredentialsEncrypted */
+    {0xc3dffc04UL, "S"}, /* chatTheme */
+    {0x3458f9c8UL, "OVO"}, /* chatThemeUniqueGift */
+    {0xfa58b6d4UL, "#IIdIaVIbO"}, /* themeSettings */
+    {0xa437c3edUL, "L#LSDcO"}, /* wallPaper */
+    {0xe0804116UL, "L#cO"}, /* wallPaperNoFile */
+    {0x372efcd0UL, "#aIeIfIgIdIeIhS"}, /* wallPaperSettings */
+    {0xd62ff46aUL, "#LaNaSbScF"}, /* requestedPeerUser */
+    {0x7307544fUL, "#LaNcF"}, /* requestedPeerChat */
+    {0x8ba403e4UL, "#LaNbScF"}, /* requestedPeerChannel */
+    {0xcba9a52fUL, "IT"}, /* todoItem */
+    {0x4b7d786aUL, "#WSaObPbI"}, /* pollAnswer */
+    {0xe216eb63UL, "#aFcIeD"}, /* messageMediaPhoto */
+    {0x52d8ccd9UL, "#aDfVDjFkIcI"}, /* messageMediaDocument */
+    {0x56e0d474UL, "O"}, /* messageMediaGeo */
+    {0x2ec0533fUL, "OSSSSS"}, /* messageMediaVenue */
+    {0xb2a2f663UL, "#LLLaI"}, /* geoPoint */
+    {0x1117dd5fUL, ""}, /* geoPointEmpty */
+    {0x313a9547UL, "#LDLaIaIeLLbIbIdLeLfNgPiIiIjIlSlIlImInO"}, /* starGift */
+    {0xaff56398UL, "III"}, /* starGiftBackground */
+    /* starGiftUnique */
+    {0x87214192UL, "#sLuILLNSUaPbScSVOIIdSeVAfPiLiSiLkPlOmPnIqI"},
+    {0x565251e2UL, "#SDO"}, /* starGiftAttributeModel */
+    {0x4e7085eaUL, "SDO"}, /* starGiftAttributePattern */
+    {0x9f2504e4UL, "SIIIIIO"}, /* starGiftAttributeBackdrop */
+    {0xe0bff26cUL, "#aPPIbT"}, /* starGiftAttributeOriginalDetails */
+    {0x36437737UL, "I"}, /* starGiftAttributeRarity */
+    {0xdbce6389UL, ""}, /* starGiftAttributeRarityUncommon */
+    {0xf08d516bUL, ""}, /* starGiftAttributeRarityRare */
+    {0x78fbf3a8UL, ""}, /* starGiftAttributeRarityEpic */
+    {0xcef7e7a8UL, ""}, /* starGiftAttributeRarityLegendary */
+    {0xb54b5acfUL, "#aIbL"}, /* peerColor */
+    {0xb9c0639aUL, "#LLLIVIaIbVI"}, /* peerColorCollectible */
+};
+
+static const char *tg_tl_fields_of(unsigned long constructor)
+{
+    unsigned int i;
+
+    for (i = 0U; i < sizeof(tg_tl_fields) / sizeof(tg_tl_fields[0]); ++i) {
+        if (tg_tl_fields[i].constructor == constructor) {
+            return tg_tl_fields[i].fields;
+        }
+    }
+    return 0;
+}
+
+static tg_mtproto_tl_status tg_read_text_with_entities(
+    tg_mtproto_tl_reader *reader, char *text, unsigned long size);
+static int tg_read_tl_fields(tg_mtproto_tl_reader *reader,
+                             tg_mtproto_message_text *out,
+                             const char *fields, unsigned int depth);
+
+/* One field that is there. 1 = read. */
+static int tg_read_tl_field(tg_mtproto_tl_reader *reader,
+                            tg_mtproto_message_text *out, char kind,
+                            unsigned int depth)
+{
+    tg_mtproto_dialog_peer peer;
+    const char *inside;
+    unsigned long ctor = 0UL;
+    unsigned long at;
+    char skipped[4];
+    int ok;
+
+    switch (kind) {
+    case 'I':
+        return tg_skip_u32s(reader, 1UL) == TG_MTPROTO_TL_OK;
+    case 'L':
+        return tg_skip_u32s(reader, 2UL) == TG_MTPROTO_TL_OK;
+    case 'C':
+        return tg_mtproto_tl_read_u32(reader, &out->service_value) ==
+               TG_MTPROTO_TL_OK;
+    case 'U':
+        ok = tg_mtproto_tl_read_u32(reader, &ctor) == TG_MTPROTO_TL_OK;
+        at = (unsigned long)strlen(out->text);
+        if (ok && at > 0UL && at + 16UL < sizeof(out->text)) {
+            sprintf(out->text + at, " #%lu", ctor);
+        }
+        return ok;
+    case 'A': /* starsAmount amount:long nanos:int, starsTonAmount
+                 amount:long */
+        if (tg_mtproto_tl_read_u32(reader, &ctor) != TG_MTPROTO_TL_OK ||
+            (ctor != 0xbbb6b4a3UL && ctor != 0x74aee3e0UL)) {
+            return 0;
+        }
+        out->service_flags &= ~TG_SERVICE_IN_TON;
+        if (ctor == 0x74aee3e0UL) {
+            out->service_flags |= TG_SERVICE_IN_TON;
+        }
+        return tg_mtproto_tl_read_u64(reader, &out->service_reason,
+                                      &out->service_value) ==
+                   TG_MTPROTO_TL_OK &&
+               (ctor != 0xbbb6b4a3UL ||
+                tg_skip_u32s(reader, 1UL) == TG_MTPROTO_TL_OK);
+    case 'K':
+        return tg_mtproto_tl_read_u64(reader, &out->service_reason,
+                                      &out->service_value) ==
+               TG_MTPROTO_TL_OK;
+    case 'N':
+        if (out->text[0] == '\0') { /* the first there is */
+            return tg_read_string_copy_cut(reader, out->text,
+                                           sizeof(out->text), 0) ==
+                   TG_MTPROTO_TL_OK;
+        }
+        return tg_skip_string(reader) == TG_MTPROTO_TL_OK;
+    case 'S':
+        return tg_skip_string(reader) == TG_MTPROTO_TL_OK;
+    case 'W':
+        return tg_read_text_with_entities(reader, out->text,
+                                          sizeof(out->text)) ==
+               TG_MTPROTO_TL_OK;
+    case 'T':
+        return tg_read_text_with_entities(reader, skipped,
+                                          sizeof(skipped)) ==
+               TG_MTPROTO_TL_OK;
+    case 'P':
+    case 'Q':
+        if (tg_read_peer_ref(reader, &peer) != TG_MTPROTO_TL_OK) {
+            return 0;
+        }
+        if (kind == 'Q' && ++out->service_user_count == 1UL &&
+            peer.peer_constructor == TG_PEER_USER_CONSTRUCTOR) {
+            out->service_user_hi = peer.id_hi;
+            out->service_user_lo = peer.id_lo;
+        }
+        return 1;
+    case 'D':
+        ok = tg_mtproto_read_document(reader, &out->document, 0) ==
+             TG_MTPROTO_TL_OK;
+        memset(&out->document, 0, sizeof(out->document));
+        return ok;
+    case 'F':
+        ok = tg_mtproto_read_photo(reader, &out->photo) == TG_MTPROTO_TL_OK;
+        memset(&out->photo, 0, sizeof(out->photo));
+        return ok;
+    case 'O':
+        inside = depth < 6U && tg_mtproto_tl_read_u32(reader, &ctor) ==
+                                   TG_MTPROTO_TL_OK
+                     ? tg_tl_fields_of(ctor) : 0;
+        return inside != 0 &&
+               tg_read_tl_fields(reader, out, inside, depth + 1U);
+    default:
+        return 0;
+    }
+}
+
+/* The fields told, one after the other. 1 = read to the last byte. Nothing
+   in a vector is read from no bytes, so its count is held by the data. */
+static int tg_read_tl_fields(tg_mtproto_tl_reader *reader,
+                             tg_mtproto_message_text *out,
+                             const char *fields, unsigned int depth)
+{
+    unsigned long flags = 0UL;
+    unsigned long count;
+    int there;
+
+    for (; *fields != '\0'; ++fields) {
+        if (*fields == '#') {
+            if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK) {
+                return 0;
+            }
+            if (depth == 0U) {
+                out->service_flags = flags; /* the action's own */
+            }
+            continue;
+        }
+        there = 1;
+        if (*fields >= 'a' && *fields <= 'z') {
+            there = (flags & (1UL << (*fields - 'a'))) != 0UL;
+            ++fields;
+        }
+        count = 1UL;
+        if (*fields == 'V') {
+            ++fields;
+            if (there &&
+                tg_read_vector_count(reader, &count) != TG_MTPROTO_TL_OK) {
+                return 0;
+            }
+        }
+        for (; there && count > 0UL; --count) {
+            if (!tg_read_tl_field(reader, out, *fields, depth)) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
 /* The MessageAction of a service message. *complete says the reader now
-   stands just past it; an action whose wording is known but whose fields
-   are not walked here leaves it 0, and the caller stops at its line. */
+   stands just past it; an action not known, or with something not known in
+   it, leaves it 0, and the caller stops at its line. */
 static tg_mtproto_tl_status tg_read_message_action(
     tg_mtproto_tl_reader *reader, tg_mtproto_message_text *out,
     int *complete)
 {
-    static tg_mtproto_photo_meta photo; /* only skipped: off the stack */
+    tg_mtproto_dialog_peer mover;
+    tg_mtproto_dialog_peer reached;
+    const char *fields;
+    unsigned long start;
     unsigned long flags;
     unsigned long scratch;
     unsigned long hi;
@@ -12508,6 +12789,7 @@ static tg_mtproto_tl_status tg_read_message_action(
     case TG_ACTION_SCREENSHOT_TAKEN:
     case TG_ACTION_CONTACT_SIGN_UP:
     case TG_ACTION_CHAT_JOINED_BY_REQUEST:
+    case TG_ACTION_NO_PAID_TOKEN_USED:
         break;
     case TG_ACTION_CHAT_CREATE:
         status = tg_read_string_copy(reader, out->text, sizeof(out->text));
@@ -12522,7 +12804,8 @@ static tg_mtproto_tl_status tg_read_message_action(
         break;
     case TG_ACTION_CHAT_EDIT_PHOTO:
     case TG_ACTION_SUGGEST_PROFILE_PHOTO:
-        status = tg_mtproto_read_photo(reader, &photo);
+        status = tg_mtproto_read_photo(reader, &out->photo);
+        memset(&out->photo, 0, sizeof(out->photo)); /* only skipped */
         break;
     case TG_ACTION_CHAT_ADD_USER:
         status = tg_read_action_users(reader, out);
@@ -12538,7 +12821,8 @@ static tg_mtproto_tl_status tg_read_message_action(
     case TG_ACTION_CHANGE_CREATOR:
     case TG_ACTION_NEW_CREATOR_PENDING:
     case TG_ACTION_BOT_INVITE:
-        /* the new owner, or who invited the bot: the one named */
+    case TG_ACTION_MANAGED_BOT_CREATED:
+        /* the new owner, who invited the bot, the new bot: the one named */
         status = tg_read_action_user(reader, out);
         break;
     case TG_ACTION_SUGGEST_BIRTHDAY:
@@ -12589,16 +12873,23 @@ static tg_mtproto_tl_status tg_read_message_action(
             status = tg_mtproto_tl_read_u32(reader, &out->service_value);
         }
         break;
-    case TG_ACTION_BOT_ALLOWED:
-        /* flags:# domain:flags.0?string app:flags.2?BotApp: a BotApp is not
-           walked, so the line stands there */
-        status = tg_mtproto_tl_read_u32(reader, &flags);
-        if (status == TG_MTPROTO_TL_OK && (flags & 4UL) != 0UL) {
-            return TG_MTPROTO_TL_OK;
+    case TG_ACTION_PROXIMITY_REACHED:
+        /* from_id:Peer to_id:Peer distance:int, from_id having come near
+           to_id. Named is the one of the two who does not write. */
+        if (tg_read_peer_ref(reader, &mover) != TG_MTPROTO_TL_OK ||
+            tg_read_peer_ref(reader, &reached) != TG_MTPROTO_TL_OK) {
+            return TG_MTPROTO_TL_INVALID_DATA;
         }
-        if (status == TG_MTPROTO_TL_OK && (flags & 1UL) != 0UL) {
-            status = tg_skip_string(reader);
+        if (out->from_constructor == reached.peer_constructor &&
+            out->from_id_hi == reached.id_hi &&
+            out->from_id_lo == reached.id_lo) {
+            out->service_flags = TG_SERVICE_NEAR_BACK;
+            reached = mover;
         }
+        out->service_user_count = 1UL;
+        out->service_user_hi = reached.id_hi;
+        out->service_user_lo = reached.id_lo;
+        status = tg_mtproto_tl_read_u32(reader, &out->service_value);
         break;
     case TG_ACTION_GROUP_CALL:
         /* flags:# call:InputGroupCall duration:flags.0?int */
@@ -12690,9 +12981,20 @@ static tg_mtproto_tl_status tg_read_message_action(
         }
         break;
     default:
-        /* gifts, payments, giveaways and whatever comes next: a generic line,
-           and the walk resyncs past the fields */
-        return TG_MTPROTO_TL_OK;
+        /* gifts, payments and the rest by their fields; whatever comes next
+           has a generic line, and the walk resyncs past it */
+        fields = tg_tl_fields_of(out->service_action);
+        if (fields == 0) {
+            return TG_MTPROTO_TL_OK;
+        }
+        start = reader->offset;
+        if (!tg_read_tl_fields(reader, out, fields, 0U)) {
+            reader->offset = start;
+            out->service_value = 0UL; /* half a sum is none */
+            out->service_reason = 0UL;
+            return TG_MTPROTO_TL_OK;
+        }
+        break;
     }
     if (status != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
@@ -12714,6 +13016,7 @@ static tg_mtproto_tl_status tg_read_service_message(
     unsigned long flags;
     unsigned long scratch;
     tg_mtproto_dialog_peer peer;
+    tg_mtproto_dialog_peer chat;
     int action_complete;
 
     *complete = 0;
@@ -12734,6 +13037,7 @@ static tg_mtproto_tl_status tg_read_service_message(
     if (tg_read_peer_ref(reader, &peer) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
+    chat = peer;
     if (out_dest != 0) {
         *out_dest = peer;
     }
@@ -12757,6 +13061,22 @@ static tg_mtproto_tl_status tg_read_service_message(
         tg_read_message_action(reader, out, &action_complete) !=
             TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (out->service_action == TG_ACTION_PROXIMITY_REACHED &&
+        chat.peer_constructor == TG_PEER_USER_CONSTRUCTOR) {
+        /* between two: the chat's person and the reader, and the message
+           may leave out who writes */
+        int is_chat = out->service_user_hi == chat.id_hi &&
+                      out->service_user_lo == chat.id_lo;
+
+        if (!out->is_out) {
+            out->service_flags |= TG_SERVICE_NEAR_READER;
+        }
+        if (out->from_constructor == 0UL && is_chat != out->is_out) {
+            out->service_flags |= TG_SERVICE_NEAR_BACK;
+            out->service_user_hi = chat.id_hi;
+            out->service_user_lo = chat.id_lo;
+        }
     }
     out->has_text = 1;
     if (!action_complete) {
@@ -22036,6 +22356,60 @@ static void tg_service_set(char *out, unsigned long out_size,
     tg_service_put(out, out_size, &length, text);
 }
 
+/* ": " and a text behind the sentence. */
+static void tg_service_add(char *out, unsigned long out_size,
+                           const char *text)
+{
+    unsigned long length = (unsigned long)strlen(out);
+
+    if (text != 0 && text[0] != '\0') {
+        tg_service_put(out, out_size, &length, ": ");
+        tg_service_put(out, out_size, &length, text);
+    }
+}
+
+/* The sum of an action, into 40 bytes: "50 Stars", or "5.5 TON" out of its
+   billionths. */
+static void tg_service_sum(char *out, const tg_mtproto_message_text *message,
+                           int ton)
+{
+    unsigned long rest = message->service_reason;
+    unsigned long low = message->service_value;
+    unsigned long whole = 0UL;
+    unsigned long n;
+    int bit;
+
+    if (!ton) {
+        if (rest == 0UL && low == 1UL) {
+            tg_service_set(out, 40UL, TG_STR_U8(MSG_SV_STAR_1));
+        } else {
+            tg_locale_format(out, 40U, TG_STR_U8(MSG_SV_STARS),
+                             rest != 0UL ? 0xffffffffUL : low);
+        }
+        return;
+    }
+    if (rest >= 1000000000UL) {
+        rest = 999999999UL; /* more than there is */
+    }
+    for (bit = 31; bit >= 0; --bit) { /* 64 bits by 32, a bit at a time */
+        rest = (rest << 1) | ((low >> bit) & 1UL);
+        whole <<= 1;
+        if (rest >= 1000000000UL) {
+            rest -= 1000000000UL;
+            whole |= 1UL;
+        }
+    }
+    sprintf(out, "%lu.%09lu", whole, rest);
+    n = (unsigned long)strlen(out);
+    while (out[n - 1UL] == '0') {
+        --n;
+    }
+    if (out[n - 1UL] == '.') {
+        --n;
+    }
+    strcpy(out + n, " TON");
+}
+
 /* An auto-delete period the way the clients offer it: 1 day, 1 week... */
 static void tg_service_period(char *out, unsigned long out_size,
                               unsigned long period)
@@ -22124,6 +22498,9 @@ static void tg_service_period(char *out, unsigned long out_size,
     tg_service_set(out, out_size, TG_SV_F(name, name##_STR))
 #define TG_SVT1(name, a) \
     tg_locale_format(out, (size_t)out_size, TG_SV_F(name, name##_STR), (a))
+#define TG_SVT2(name, a, b) \
+    tg_locale_format(out, (size_t)out_size, TG_SV_F(name, name##_STR), \
+                     (a), (b))
 
 void tg_mtproto_service_text(const tg_mtproto_message_text *message,
                              const char *actor, int actor_is_self,
@@ -22135,6 +22512,7 @@ void tg_mtproto_service_text(const tg_mtproto_message_text *message,
     int post;
     int self_named;
     int video;
+    int ton;
     char number[40];
 
     if (out == 0 || out_size == 0UL) {
@@ -22154,6 +22532,7 @@ void tg_mtproto_service_text(const tg_mtproto_message_text *message,
                  message->from_id_hi == message->service_user_hi &&
                  message->from_id_lo == message->service_user_lo;
     video = (message->service_flags & 4UL) != 0UL;
+    ton = (message->service_flags & TG_SERVICE_IN_TON) != 0UL;
     switch (message->service_action) {
     case TG_ACTION_CHAT_CREATE:
         TG_SV1(MSG_SV_CREATED_GROUP, message->text);
@@ -22345,6 +22724,18 @@ void tg_mtproto_service_text(const tg_mtproto_message_text *message,
             TG_SV(MSG_SV_BOOSTED);
         }
         break;
+    case TG_ACTION_REQUESTED_PEER:
+    case TG_ACTION_REQUESTED_PEER_SENT_ME:
+        if (message->text[0] != '\0') {
+            whom = message->text; /* the name that came with it */
+        }
+        if (whom != 0 && message->service_user_count < 2UL) {
+            TG_SVT1(MSG_SV_BOT_SHARED, whom);
+            break;
+        }
+        /* fall through */
+    case TG_ACTION_SECURE_VALUES_SENT:
+    case TG_ACTION_SECURE_VALUES_SENT_ME:
     case TG_ACTION_WEB_VIEW_DATA_SENT:
     case TG_ACTION_WEB_VIEW_DATA_SENT_ME:
         TG_SVT(MSG_SV_DATA_SENT);
@@ -22411,6 +22802,144 @@ void tg_mtproto_service_text(const tg_mtproto_message_text *message,
     case TG_ACTION_TODO_APPEND_TASKS:
         TG_SV(MSG_SV_CHECKLIST);
         break;
+    case TG_ACTION_PROXIMITY_REACHED: {
+        /* who came near, who was reached; the reader is 0 */
+        const char *mover = actor_is_self ? 0 : who;
+        const char *reached =
+            whom != 0 ? whom : TG_STR_U8(MSG_SV_SOMEONE);
+
+        if ((message->service_flags & TG_SERVICE_NEAR_READER) != 0UL &&
+            !actor_is_self) {
+            reached = 0;
+        }
+        if ((message->service_flags & TG_SERVICE_NEAR_BACK) != 0UL) {
+            const char *other = mover;
+
+            mover = reached;
+            reached = other;
+        }
+        if (message->service_value < 1000UL) {
+            sprintf(number, "%lu m", message->service_value);
+        } else {
+            sprintf(number, "%lu.%lu km", message->service_value / 1000UL,
+                    message->service_value / 100UL % 10UL);
+        }
+        if (mover == 0) {
+            TG_SVT2(MSG_SV_NEAR_YOU, number, reached);
+        } else if (reached == 0) {
+            TG_SVT2(MSG_SV_NEAR_READER, mover, number);
+        } else {
+            tg_locale_format(out, (size_t)out_size,
+                             TG_SV_F(MSG_SV_NEAR, MSG_SV_NEAR_STR), mover,
+                             number, reached);
+        }
+        break;
+    }
+    case TG_ACTION_PAID_MESSAGES_REFUNDED:
+        tg_service_sum(number, message, 0);
+        TG_SV1(MSG_SV_REFUNDED, number);
+        break;
+    case TG_ACTION_PAID_MESSAGES_PRICE:
+        if (message->service_value != 0UL) {
+            tg_service_sum(number, message, 0);
+            TG_SVT1(MSG_SV_PRICE, number);
+        } else if ((message->service_flags & 1UL) != 0UL) {
+            TG_SVT(MSG_SV_DIRECT_ON);
+        } else if (post) {
+            TG_SVT(MSG_SV_DIRECT_OFF);
+        } else {
+            TG_SVT(MSG_SV_PRICE_FREE);
+        }
+        break;
+    case TG_ACTION_NO_PAID_TOKEN_USED:
+        TG_SVT(MSG_SV_PRICE_FREE);
+        break;
+    case TG_ACTION_POST_APPROVAL:
+        /* rejected:flags.0 balance_too_low:flags.1 */
+        if ((message->service_flags & 2UL) != 0UL) {
+            TG_SVT(MSG_SV_POST_POOR);
+        } else if ((message->service_flags & 1UL) != 0UL) {
+            TG_SVT(MSG_SV_POST_NO);
+            tg_service_add(out, out_size, message->text);
+        } else {
+            TG_SVT(MSG_SV_POST_OK);
+        }
+        break;
+    case TG_ACTION_POST_SUCCESS:
+        tg_service_sum(number, message, ton);
+        TG_SVT1(MSG_SV_POST_PAID, number);
+        break;
+    case TG_ACTION_POST_REFUND:
+        if ((message->service_flags & 1UL) != 0UL) { /* by who paid */
+            TG_SVT(MSG_SV_PAYMENT_REFUNDED);
+        } else {
+            TG_SVT(MSG_SV_POST_GONE);
+        }
+        break;
+    case TG_ACTION_GIFT_OFFER:
+    case TG_ACTION_GIFT_OFFER_DECLINED:
+    case TG_ACTION_GIFT_ONCHAIN_OFFER: {
+        unsigned long f = message->service_flags;
+        int over; /* 1 = no longer valid, 2 = rejected */
+
+        if (message->text[0] == '\0' ||
+            (message->service_value | message->service_reason) == 0UL) {
+            TG_SVT(MSG_SV_SERVICE); /* a gift not known */
+            break;
+        }
+        over = 0;
+        if (message->service_action == TG_ACTION_GIFT_OFFER_DECLINED) {
+            over = (f & 1UL) != 0UL ? 1 : 2;
+        } else if (message->service_action == TG_ACTION_GIFT_ONCHAIN_OFFER) {
+            /* declined:flags.1 cancelled:flags.2 expired:flags.3
+               buyer:flags.7 cancelling:flags.8 */
+            ton = 1;
+            actor_is_self = (f & 128UL) != 0UL;
+            over = (f & 2UL) != 0UL ? 2 : (f & (4UL | 8UL | 256UL)) != 0UL;
+        }
+        tg_service_sum(number, message, ton);
+        if (over == 2) {
+            TG_SVT2(MSG_SV_OFFER_NO, number, message->text);
+        } else if (over == 1) {
+            TG_SVT2(MSG_SV_OFFER_OVER, number, message->text);
+        } else {
+            TG_SV2(MSG_SV_OFFER, number, message->text);
+        }
+        break;
+    }
+    case TG_ACTION_NO_FORWARDS_TOGGLE:
+        if (message->service_value == 0x997275b5UL) { /* boolTrue */
+            TG_SVT(MSG_SV_NOFWD_ON);
+        } else {
+            TG_SVT(MSG_SV_NOFWD_OFF);
+        }
+        break;
+    case TG_ACTION_NO_FORWARDS_REQUEST:
+        TG_SVT(MSG_SV_NOFWD_ASK);
+        break;
+    case TG_ACTION_POLL_APPEND_ANSWER:
+        TG_SV1(MSG_SV_POLL_ADDED, message->text);
+        break;
+    case TG_ACTION_POLL_DELETE_ANSWER:
+        TG_SV1(MSG_SV_POLL_CUT, message->text);
+        break;
+    case TG_ACTION_MANAGED_BOT_CREATED:
+        TG_SVT(MSG_SV_BOT_MADE);
+        tg_service_add(out, out_size, whom);
+        break;
+    case TG_ACTION_GRAM_TRANSFER:
+        if (actor_is_self) {
+            TG_SVT(MSG_SV_PAYMENT_SENT);
+        } else {
+            TG_SVT(MSG_SV_PAYMENT_RECEIVED);
+        }
+        tg_service_sum(number, message, 1);
+        tg_service_add(out, out_size, number);
+        break;
+    case TG_ACTION_WALLET_REQUEST:
+        TG_SVT(MSG_SV_WALLET_ASK);
+        tg_service_add(out, out_size, message->text);
+        break;
     default:
         TG_SVT(MSG_SV_SERVICE);
         break;
@@ -22422,6 +22951,7 @@ void tg_mtproto_service_text(const tg_mtproto_message_text *message,
 #undef TG_SV2
 #undef TG_SVT
 #undef TG_SVT1
+#undef TG_SVT2
 #undef TG_SV_F
 
 tg_mtproto_tl_status tg_mtproto_parse_updates_summary(
@@ -23931,7 +24461,16 @@ int tg_mtproto_session_texts_self_test(void)
         TG_ACTION_GIFT_CODE_236, TG_ACTION_CHANGE_CREATOR,
         TG_ACTION_NEW_CREATOR_PENDING, TG_ACTION_BOT_INVITE,
         TG_ACTION_JOINED_VIA_COMMUNITY, TG_ACTION_SUGGEST_BIRTHDAY,
-        TG_ACTION_CHANGE_COMMUNITY,
+        TG_ACTION_CHANGE_COMMUNITY, TG_ACTION_SECURE_VALUES_SENT,
+        TG_ACTION_PROXIMITY_REACHED, TG_ACTION_REQUESTED_PEER,
+        TG_ACTION_PAID_MESSAGES_REFUNDED, TG_ACTION_PAID_MESSAGES_PRICE,
+        TG_ACTION_POST_APPROVAL, TG_ACTION_POST_SUCCESS,
+        TG_ACTION_POST_REFUND, TG_ACTION_GIFT_OFFER,
+        TG_ACTION_GIFT_OFFER_DECLINED, TG_ACTION_NO_FORWARDS_TOGGLE,
+        TG_ACTION_NO_FORWARDS_REQUEST, TG_ACTION_POLL_APPEND_ANSWER,
+        TG_ACTION_POLL_DELETE_ANSWER, TG_ACTION_MANAGED_BOT_CREATED,
+        TG_ACTION_GRAM_TRANSFER, TG_ACTION_WALLET_REQUEST,
+        TG_ACTION_NO_PAID_TOKEN_USED, TG_ACTION_GIFT_ONCHAIN_OFFER,
         0x12345678UL
     };
     static tg_mtproto_message_text m;
@@ -31056,6 +31595,355 @@ static int tg_layer236_rest_self_test(void)
 #undef WSTR
 #undef WBYTES
 
+#if !defined(TG_NO_GUI) /* long, and the same reader everywhere */
+/* An action as the schema lays it out, written small: x and eight digits a
+   word, i an int (7), l a long (50), g a long of 5.5 billion, s the string
+   "abc", 'text' that string, p a user (9), v and a digit a vector's head,
+   w the head of a textWithEntities. */
+static void tg_said_put(tg_mtproto_tl_writer *w, const char *say)
+{
+    static const char digits[] = "0123456789abcdef";
+    char text[16];
+    unsigned long word;
+    unsigned int n;
+
+    for (; *say != '\0'; ++say) {
+        switch (*say) {
+        case 'x':
+            for (word = 0UL, n = 0U; n < 8U; ++n) {
+                word = (word << 4) |
+                       (unsigned long)(strchr(digits, *++say) - digits);
+            }
+            (void)tg_mtproto_tl_write_u32(w, word);
+            break;
+        case 'i':
+            (void)tg_mtproto_tl_write_u32(w, 7UL);
+            break;
+        case 'l':
+            (void)tg_mtproto_tl_write_u64(w, 0UL, 50UL);
+            break;
+        case 'g':
+            (void)tg_mtproto_tl_write_u64(w, 1UL, 1205032704UL);
+            break;
+        case 's':
+            (void)tg_write_string(w, "abc");
+            break;
+        case '\'':
+            for (n = 0U; *++say != '\'' && n < sizeof(text) - 1U; ++n) {
+                text[n] = *say;
+            }
+            text[n] = '\0';
+            (void)tg_write_string(w, text);
+            break;
+        case 'p':
+            (void)tg_mtproto_tl_write_u32(w, TG_PEER_USER_CONSTRUCTOR);
+            (void)tg_mtproto_tl_write_u64(w, 0UL, 9UL);
+            break;
+        case 'v':
+            (void)tg_mtproto_tl_write_u32(w, TG_VECTOR_CONSTRUCTOR);
+            (void)tg_mtproto_tl_write_u32(w, (unsigned long)(*++say - '0'));
+            break;
+        default: /* w */
+            (void)tg_mtproto_tl_write_u32(w,
+                                          TG_TEXT_WITH_ENTITIES_CONSTRUCTOR);
+            break;
+        }
+    }
+}
+
+/* Who came near to whom, between user 9 (the chat's person, "Ugo") and the
+   reader (user 5): `from` is who the message says it is from, 0 = nobody. */
+static int tg_said_near_case(int is_out, unsigned long from,
+                             unsigned long mover, unsigned long reached,
+                             const char *want)
+{
+    static tg_mtproto_message_text m;
+    unsigned char buf[96];
+    tg_mtproto_tl_writer w;
+    tg_mtproto_tl_reader r;
+    int complete = 0;
+
+    tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+    (void)tg_mtproto_tl_write_u32(&w, (is_out ? 2UL : 0UL) |
+                                          (from != 0UL ? 256UL : 0UL));
+    (void)tg_mtproto_tl_write_u32(&w, 90UL);
+    if (from != 0UL) {
+        (void)tg_mtproto_tl_write_u32(&w, TG_PEER_USER_CONSTRUCTOR);
+        (void)tg_mtproto_tl_write_u64(&w, 0UL, from);
+    }
+    tg_said_put(&w, "pix98e0d697x59511722");
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, mover);
+    (void)tg_mtproto_tl_write_u32(&w, TG_PEER_USER_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, reached);
+    (void)tg_mtproto_tl_write_u32(&w, 200UL);
+    memset(&m, 0, sizeof(m));
+    tg_mtproto_tl_reader_init(&r, buf, w.length);
+    return tg_read_service_message(&r, &m, 0, &complete) ==
+               TG_MTPROTO_TL_OK &&
+           complete && r.offset == w.length &&
+           tg_service_line_case(&m, is_out ? "" : "Ugo", is_out,
+                                m.service_user_lo == 9UL ? "Ugo" : "Eva",
+                                want);
+}
+
+/* What a service message says, for the actions read by their fields: each
+   with all it can carry, an ordinary message behind it that is read with no
+   looking for it, and cut short anywhere, when it must not pass for whole. */
+static int tg_said_self_test(void)
+{
+    static const struct {
+        const char *action;
+        const char *want;
+    } said[] = {
+        /* messageActionPaymentSentMe */
+        {"xffa00cccx0000001fslsx909c3f94x0000000fsssx1e8caaebsssssssxea02c27"
+         "essi",
+         "Payment received"},
+        /* messageActionPaymentSent */
+        {"xc624b16ex0000001dslsi",
+         "Payment sent"},
+        /* messageActionBotAllowed */
+        {"xc516d679x0000000fsx95fcd1d6x00000001llsssx2331b22dlx36f8c871ll",
+         "You allowed this bot to message you"},
+        /* messageActionSecureValuesSentMe */
+        {"x1b287353v1x187fa0cax0000007fxb320aadbx8aeabec3sssx7d09c27ellliiss"
+         "x7d09c27ellliissx7d09c27ellliissv1x7d09c27ellliissv1x7d09c27elllii"
+         "ssx7d6099ddssx33f0ea47sss",
+         "Data sent to the bot"},
+        /* messageActionSecureValuesSent */
+        {"xd95c6154v1xb320aadb",
+         "Data sent to the bot"},
+        /* messageActionGeoProximityReached */
+        {"x98e0d697ppx000005dc",
+         "Zoe is now within 1.5 km from Ugo"},
+        /* messageActionSetChatTheme */
+        {"xb91bbd3ax3458f9c8x313a9547x00007ffflx36f8c871lliilliillspiiisiiix"
+         "aff56398iiiv1xfa58b6d4x0000000fxfbd81688iiv1ixa437c3edlx0000001fls"
+         "x36f8c871lx372efcd0x000000ffiiiiiis",
+         "Zoe changed the chat theme"},
+        /* messageActionGiftPremium */
+        {"x48e91302x00000003slislwsv0",
+         "Zoe sent a gift"},
+        /* messageActionRequestedPeer */
+        {"x31518e9biv1p",
+         "You shared Ugo with the bot"},
+        /* messageActionRequestedPeerSentMe */
+        {"x93b31848iv1xd62ff46ax00000007l'Ada'ssx2331b22dl",
+         "You shared Ada with the bot"},
+        /* messageActionSetChatWallPaper */
+        {"x5060a3f4x00000003xa437c3edlx0000001flsx36f8c871lx372efcd0x000000f"
+         "fiiiiiis",
+         "Zoe changed the chat wallpaper"},
+        /* messageActionGiftCode */
+        {"x31c48347x0000003fpisslslwsv0",
+         "Zoe sent a gift"},
+        /* messageActionGiveawayLaunch */
+        {"xa80f51e4x00000001l",
+         "Zoe started a giveaway"},
+        /* messageActionGiveawayResults */
+        {"x87e2f155x00000001ii",
+         "Giveaway results"},
+        /* messageActionPaymentRefunded */
+        {"x41b3e202x00000001pslsxea02c27ess",
+         "Payment refunded"},
+        /* messageActionGiftStars */
+        {"x45d5b021x00000003sllsls",
+         "Zoe sent a gift"},
+        /* messageActionPrizeStars */
+        {"xb00c47a2x00000001lspi",
+         "Zoe sent a gift"},
+        /* messageActionStarGift */
+        {"xea2c31d3x000fff3fx313a9547x00007ffflx36f8c871lliilliillspiiisiiix"
+         "aff56398iiiwsv0lilpplsipi",
+         "Zoe sent a gift"},
+        /* messageActionStarGiftUnique */
+        {"x7e1c1187x0007ffffx87214192x003ffffflillssipssv4x565251e2x00000001"
+         "sx36f8c871lx36437737ix4e7085easx36f8c871lx36437737ix9f2504e4siiiii"
+         "x36437737ixe0bff26cx00000003ppiwsv0iisv1xbbb6b4a3liplslpxb9c0639ax"
+         "00000003llliv1iiv1ipiiilpplxbbb6b4a3liiiliwsv0",
+         "Zoe sent a gift"},
+        /* messageActionPaidMessagesRefunded */
+        {"xac1f1fcdil",
+         "Zoe refunded 50 Stars to you"},
+        /* messageActionPaidMessagesPrice */
+        {"x84b88578x00000001l",
+         "Messages here now cost 50 Stars each"},
+        /* messageActionConferenceCall */
+        {"x2ffe2f7ax0000001fliv1p",
+         "Group call"},
+        /* messageActionTodoCompletions */
+        {"xcc7c5c89v1iv1i",
+         "Zoe updated a checklist"},
+        /* messageActionTodoAppendTasks */
+        {"xc7edbc83v1xcba9a52fiwsv0",
+         "Zoe updated a checklist"},
+        /* messageActionSuggestedPostApproval */
+        {"xee7a1596x0000001d'too long'ixbbb6b4a3li",
+         "The suggested post was rejected: too long"},
+        /* messageActionSuggestedPostSuccess */
+        {"x95ddcf69x74aee3e0g",
+         "The channel received 5.5 TON for the post"},
+        /* messageActionSuggestedPostRefund */
+        {"x69f916f8x00000000",
+         "The post was deleted early and its price refunded"},
+        /* messageActionGiftTon */
+        {"xa8a3c699x00000001slsls",
+         "Zoe sent a gift"},
+        /* messageActionStarGiftPurchaseOffer */
+        {"x774278d4x00000003x87214192x003ffffflill'Pepe'sipssv4x565251e2x000"
+         "00001sx36f8c871lx36437737ix4e7085easx36f8c871lx36437737ix9f2504e4s"
+         "iiiiix36437737ixe0bff26cx00000003ppiwsv0iisv1xbbb6b4a3liplslpxb9c0"
+         "639ax00000003llliv1iiv1ipiixbbb6b4a3lii",
+         "Zoe offered you 50 Stars for Pepe #7"},
+        /* messageActionStarGiftPurchaseOfferDeclined */
+        {"x73ada76bx00000000x87214192x003ffffflill'Pepe'sipssv4x565251e2x000"
+         "00001sx36f8c871lx36437737ix4e7085easx36f8c871lx36437737ix9f2504e4s"
+         "iiiiix36437737ixe0bff26cx00000003ppiwsv0iisv1xbbb6b4a3liplslpxb9c0"
+         "639ax00000003llliv1iiv1ipiixbbb6b4a3li",
+         "The offer of 50 Stars for Pepe #7 was rejected"},
+        /* messageActionNoForwardsToggle */
+        {"xbf7d6572x997275b5x997275b5",
+         "Forwarding and saving are now off in this chat"},
+        /* messageActionNoForwardsRequest */
+        {"x3e2793bax00000001x997275b5x997275b5",
+         "A request to allow forwarding and saving again"},
+        /* messageActionPollAppendAnswer */
+        {"x9da1cd6cx4b7d786ax00000003w'Rome'v0sx2ec0533fxb2a2f663x00000001ll"
+         "lissssspi",
+         "Zoe added \"Rome\" to the poll"},
+        /* messageActionPollDeleteAnswer */
+        {"x399674dcx4b7d786ax00000003w'Rome'v0sx2ec0533fxb2a2f663x00000001ll"
+         "lissssspi",
+         "Zoe removed \"Rome\" from the poll"},
+        /* messageActionManagedBotCreated */
+        {"x16605e3el",
+         "A bot was created: Ugo"},
+        /* messageActionGramTransfer */
+        {"x34f87469x00000007gssss",
+         "Payment received: 5.5 TON"},
+        /* messageActionWalletTonConnectRequest */
+        {"x69b8c4bfx0000001fliss'Dapp'",
+         "A request to connect a wallet: Dapp"},
+        /* messageActionNoPaidMessagesTokenUsed */
+        {"xc1d2f1c6",
+         "Messages here are now free"},
+        /* messageActionStarGiftOnchainOffer */
+        {"x444a6568x000000b0lx87214192x003ffffflill'Pepe'sipssv4x565251e2x00"
+         "000001sx36f8c871lx36437737ix4e7085easx36f8c871lx36437737ix9f2504e4"
+         "siiiiix36437737ixe0bff26cx00000003ppiwsv0iisv1xbbb6b4a3giplslpxb9c"
+         "0639ax00000003llliv1iiv1ipiigiisll",
+         "You offered 5.5 TON for Pepe #7"},
+    };
+    static unsigned char buf[1024];
+    static tg_mtproto_message_text_list list;
+    static tg_mtproto_message_text m;
+    tg_mtproto_tl_writer w;
+    tg_mtproto_tl_reader r;
+    unsigned long start;
+    unsigned long end;
+    unsigned long at;
+    unsigned int k;
+    int complete;
+
+    for (k = 0U; k < sizeof(said) / sizeof(said[0]); ++k) {
+        tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+        /* from user 7 in group 3, with a ttl_period after the action */
+        tg_said_put(&w, "v2x7a800e0ax02000100x0000005ax59511722x00000007"
+                        "x00000000x36c6019ax00000003x00000000i");
+        start = w.length;
+        tg_said_put(&w, said[k].action);
+        end = w.length;
+        tg_said_put(&w, "i");
+        if (!tg_l236_write_head(&w, 1, 89UL, 0UL, "after")) {
+            return 2;
+        }
+        tg_said_put(&w, "v0v0");
+        if (tg_mtproto_parse_message_text_list(
+                TG_MESSAGES_MESSAGES_CONSTRUCTOR, buf, w.length, &list) !=
+                TG_MTPROTO_TL_OK ||
+            list.count != 2UL || list.resync_attempts != 0UL ||
+            !list.messages[0].reactions_known ||
+            strcmp(list.messages[1].text, "after") != 0 ||
+            !tg_service_line_case(&list.messages[0], "Zoe",
+                                  strncmp(said[k].want, "You offered", 11) ==
+                                      0,
+                                  "Ugo", said[k].want)) {
+            printf("login self-test: action %.9s is not read whole\n",
+                   said[k].action);
+            return 2;
+        }
+        for (at = start + 4UL; at <= end; at += 4UL) {
+            memset(&m, 0, sizeof(m));
+            tg_mtproto_tl_reader_init(&r, buf + start, at - start);
+            if ((tg_read_message_action(&r, &m, &complete) ==
+                     TG_MTPROTO_TL_OK && complete) != (at == end)) {
+                printf("login self-test: action %.9s cut at %lu\n",
+                       said[k].action, at - start);
+                return 2;
+            }
+        }
+    }
+    /* 200 m between two; the message may leave out who writes */
+    if (!tg_said_near_case(0, 0UL, 9UL, 5UL,
+                           "Ugo is now within 200 m from you") ||
+        !tg_said_near_case(0, 9UL, 9UL, 5UL,
+                           "Ugo is now within 200 m from you") ||
+        !tg_said_near_case(0, 0UL, 5UL, 9UL,
+                           "You are now within 200 m from Ugo") ||
+        !tg_said_near_case(0, 9UL, 5UL, 9UL,
+                           "You are now within 200 m from Ugo") ||
+        !tg_said_near_case(1, 0UL, 5UL, 9UL,
+                           "You are now within 200 m from Ugo") ||
+        !tg_said_near_case(1, 5UL, 9UL, 5UL,
+                           "Ugo is now within 200 m from you") ||
+        !tg_said_near_case(1, 0UL, 9UL, 5UL,
+                           "Ugo is now within 200 m from you")) {
+        return 2;
+    }
+    /* what the flags change */
+    memset(&m, 0, sizeof(m));
+    m.service_action = TG_ACTION_PAID_MESSAGES_PRICE;
+    if (!tg_service_line_case(&m, "Zoe", 0, 0,
+                              "Messages here are now free")) {
+        return 2;
+    }
+    m.service_value = 1UL;
+    if (!tg_service_line_case(&m, "Zoe", 0, 0,
+                              "Messages here now cost 1 Star each")) {
+        return 2;
+    }
+    m.service_value = 0UL;
+    m.service_flags = 1UL;
+    if (!tg_service_line_case(&m, "Zoe", 0, 0,
+                              "The channel enabled direct messages")) {
+        return 2;
+    }
+    m.service_flags = 0UL;
+    m.flags = 1UL << 14;
+    if (!tg_service_line_case(&m, "Zoe", 0, 0,
+                              "The channel disabled direct messages")) {
+        return 2;
+    }
+    m.service_action = TG_ACTION_POST_APPROVAL;
+    if (!tg_service_line_case(&m, "Zoe", 0, 0,
+                              "The suggested post was approved")) {
+        return 2;
+    }
+    m.service_action = TG_ACTION_GIFT_OFFER_DECLINED;
+    m.service_flags = 1UL | TG_SERVICE_IN_TON;
+    m.service_reason = 0UL;
+    m.service_value = 2000000000UL;
+    strcpy(m.text, "Pepe #7");
+    if (!tg_service_line_case(&m, "Zoe", 0, 0,
+                              "The offer of 2 TON for Pepe #7 is no longer "
+                              "valid")) {
+        return 2;
+    }
+    m.service_value = 0UL; /* the gift was not read: nothing half said */
+    return tg_service_line_case(&m, "Zoe", 0, 0, "Service message") ? 0 : 2;
+}
+#endif /* !TG_NO_GUI */
+
 /* Layer 236, what is sent: each request built as it goes on the wire,
    word for word, against the 236 schema (the layer itself, the new
    method ids, the new flags words, the poll's new layout). Byte for
@@ -31888,6 +32776,9 @@ int tg_mtproto_login_self_test(void)
         tg_layer236_more_self_test() != 0 ||
         tg_layer236_media_self_test() != 0 ||
         tg_layer236_rest_self_test() != 0 ||
+#if !defined(TG_NO_GUI)
+        tg_said_self_test() != 0 ||
+#endif
         tg_layer236_request_self_test() != 0
 #if !defined(TG_NO_GUI)
         || tg_community_self_test() != 0

@@ -703,15 +703,17 @@ typedef struct tg_mtproto_message_text {
     unsigned long pending_webpage_lo;
     /* A service message (someone joined, a message was pinned, a call...):
        the MessageAction constructor, 0 for an ordinary message. text then
-       holds only the action's own string (a title, a custom line); the line
+       holds only the action's own string (a title, a gift's name); the line
        shown is written with the names by tg_mtproto_service_text. */
     unsigned long service_action;
     unsigned long service_user_hi;  /* the user the action names, if any */
     unsigned long service_user_lo;
     unsigned long service_user_count;
-    unsigned long service_value;    /* seconds, timer period, score, boosts */
+    unsigned long service_value;    /* seconds, timer period, score, boosts,
+                                       metres, a sum's low half */
     unsigned long service_flags;    /* the action's own flags */
-    unsigned long service_reason;   /* a call's PhoneCallDiscardReason */
+    unsigned long service_reason;   /* a call's PhoneCallDiscardReason, a
+                                       sum's high half */
     tg_reactions reactions;
     /* 1 when the reader got as far as the reactions field: reactions is
        then the message's own (none when it had no field). A reader that
