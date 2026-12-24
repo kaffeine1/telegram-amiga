@@ -14976,7 +14976,14 @@ static void tg_gui_window_pick_delete(tg_gui_state *state, struct Window *win,
         tg_gui_window_paint(state, backend);
         return;
     }
-    if (n_others == 0) {
+    if (tg_gui_open_chat_is_self(state)) {
+        /* Saved Messages: all of them this account's, and nobody else there
+           to delete them for. */
+        tg_locale_format(body, sizeof(body),
+                         n_own == 1 ? TG_STR(MSG_RQ_DELETE_MESSAGES_ASK_1)
+                                    : TG_STR(MSG_RQ_DELETE_MESSAGES_ASK),
+                         n_own);
+    } else if (n_others == 0) {
         tg_locale_format(body, sizeof(body),
                          n_own == 1 ? TG_STR(MSG_RQ_DELETE_FOR_EVERYONE_1)
                                     : TG_STR(MSG_RQ_DELETE_FOR_EVERYONE),
