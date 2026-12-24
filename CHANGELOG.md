@@ -14,6 +14,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   chat as read without opening it, MESSAGES answers with the newest
   messages of the open chat, STATUS says whether the program is online,
   and HELP lists the commands.
+- The caption of a photo, a file or an album takes the same formatting as
+  a message: **bold**, __italic__, links and the rest.
 
 ### Changed
 - For developers: the window is now one front end among those possible.

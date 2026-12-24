@@ -50512,11 +50512,13 @@ typedef struct tg_gui_ul_state {
 } tg_gui_ul_state;
 
 /* The sendMedia that attaches the parts: the longest caption above, the
-   file name twice (a document repeats it in its attributes) and the fixed
-   fields, which take about a hundred bytes. */
+   file name twice (a document repeats it in its attributes), the caption's
+   styles (an address in one is out of the caption) and the fixed fields,
+   which take about a hundred bytes. */
+#define TG_GUI_UL_STYLES_MAX (TG_MTPROTO_SEND_STYLES_MAX * 20U)
 #define TG_GUI_UL_MEDIA_QUERY_MAX \
     (((TG_MTPROTO_CAPTION_MAX * 2U) + 1U) + (2U * TG_MTPROTO_DOC_NAME_MAX) + \
-     256U)
+     TG_GUI_UL_STYLES_MAX + 256U)
 
 static tg_gui_ul_state tg_gui_ul;
 
@@ -51783,6 +51785,7 @@ static int tg_mtproto_upload_step(void)
         /* Every part is up: attach them to the chat with the sendMedia. */
         unsigned long rand_hi, rand_lo;
         tg_mtproto_tl_status build_status;
+        const char *caption;
         const char *query_name;
 
         tg_mtproto_saved_session_random(rnd, sizeof(rnd));
@@ -51975,12 +51978,15 @@ static int tg_mtproto_upload_step(void)
             return 0;
         }
 #endif
+        /* the caption's markers become styles only now: other messages may
+           have gone while the file went up */
+        caption = tg_gui_markdown_for_send(tg_gui_ul.caption);
         if (tg_gui_ul.as_photo) {
             build_status = tg_mtproto_build_messages_send_media_photo(
                 &writer, tg_gui_ul.pc, tg_gui_ul.ph, tg_gui_ul.pl,
                 tg_gui_ul.ahh, tg_gui_ul.ahl, tg_gui_ul.hah,
                 tg_gui_ul.file_id_hi, tg_gui_ul.file_id_lo,
-                tg_gui_ul.parts, tg_gui_ul.name, tg_gui_ul.caption,
+                tg_gui_ul.parts, tg_gui_ul.name, caption,
                 rand_hi, rand_lo);
             query_name = "mtproto sendMedia(photo)";
         } else if (tg_gui_ul.big_file) {
@@ -51995,7 +52001,7 @@ static int tg_mtproto_upload_step(void)
                 tg_gui_ul.ahh, tg_gui_ul.ahl, tg_gui_ul.hah,
                 tg_gui_ul.file_id_hi, tg_gui_ul.file_id_lo,
                 tg_gui_ul.parts, tg_gui_ul.name,
-                tg_upload_mime(tg_gui_ul.name), tg_gui_ul.caption,
+                tg_upload_mime(tg_gui_ul.name), caption,
                 rand_hi, rand_lo);
             query_name = "mtproto sendMedia(document)";
         } else {
@@ -52010,10 +52016,11 @@ static int tg_mtproto_upload_step(void)
                 tg_gui_ul.ahh, tg_gui_ul.ahl, tg_gui_ul.hah,
                 tg_gui_ul.file_id_hi, tg_gui_ul.file_id_lo,
                 tg_gui_ul.parts, tg_gui_ul.name,
-                tg_upload_mime(tg_gui_ul.name), tg_gui_ul.caption,
+                tg_upload_mime(tg_gui_ul.name), caption,
                 rand_hi, rand_lo);
             query_name = "mtproto sendMedia(document)";
         }
+        tg_mtproto_send_set_styles(0, 0);
         tg_mtproto_upload_video_clear();
         if (build_status != TG_MTPROTO_TL_OK) {
             return 0; /* rc 1 */
@@ -54689,7 +54696,7 @@ void tg_gui_session_batch_end(void)
    longest caption and the fixed fields. */
 #define TG_GUI_ALBUM_QUERY_MAX \
     ((TG_MTPROTO_ALBUM_MAX * (TG_MTPROTO_FILE_REF_MAX + 56U)) + \
-     ((TG_MTPROTO_CAPTION_MAX * 2U) + 1U) + 64U)
+     ((TG_MTPROTO_CAPTION_MAX * 2U) + 1U) + TG_GUI_UL_STYLES_MAX + 64U)
 
 int tg_gui_session_batch_send_album(const char *caption, FILE *stream)
 {
@@ -54719,7 +54726,8 @@ int tg_gui_session_batch_send_album(const char *caption, FILE *stream)
     if (tg_mtproto_build_messages_send_multi_media(
             &writer, tg_gui_batch.pc, tg_gui_batch.ph, tg_gui_batch.pl,
             tg_gui_batch.ahh, tg_gui_batch.ahl, tg_gui_batch.hah,
-            tg_gui_batch.photos, tg_gui_batch.count, tg_gui_ul.caption,
+            tg_gui_batch.photos, tg_gui_batch.count,
+            tg_gui_markdown_for_send(tg_gui_ul.caption),
             random_ids) == TG_MTPROTO_TL_OK) {
         quiet = tg_mtproto_open_quiet_stream(stream);
         memset(&result, 0, sizeof(result));
@@ -54741,6 +54749,7 @@ int tg_gui_session_batch_send_album(const char *caption, FILE *stream)
                 tg_gui_batch.count, tg_mtproto_query_fail);
         tg_gui_log(al);
     }
+    tg_mtproto_send_set_styles(0, 0);
     tg_gui_batch.count = 0U; /* sent, or lost: either way not sent twice */
     return rc;
 }

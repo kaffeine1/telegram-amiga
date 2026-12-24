@@ -5936,8 +5936,11 @@ static tg_mtproto_tl_status tg_build_messages_send_media_document_common(
     status = tg_mtproto_tl_write_u32(writer,
                                      TG_MESSAGES_SEND_MEDIA_CONSTRUCTOR);
     if (status == TG_MTPROTO_TL_OK) {
-        /* flags: reply_to (flags.0) in a forum topic */
-        status = tg_mtproto_tl_write_u32(writer, tg_send_media_flags());
+        /* flags: reply_to (flags.0) in a forum topic, entities
+           (flags.3) when the caption is formatted */
+        status = tg_mtproto_tl_write_u32(
+            writer, tg_send_media_flags() |
+                        (tg_send_styles_pending() ? 8UL : 0UL));
     }
     if (status == TG_MTPROTO_TL_OK) {
         status = tg_write_input_peer(writer, peer_constructor, peer_id_hi,
@@ -5960,6 +5963,9 @@ static tg_mtproto_tl_status tg_build_messages_send_media_document_common(
     }
     if (status == TG_MTPROTO_TL_OK) {
         status = tg_mtproto_tl_write_u64(writer, random_id_hi, random_id_lo);
+    }
+    if (status == TG_MTPROTO_TL_OK && tg_send_styles_pending()) {
+        status = tg_write_send_styles_vector(writer);
     }
     return status;
 }
@@ -6012,8 +6018,11 @@ tg_mtproto_tl_status tg_mtproto_build_messages_send_media_photo(
     status = tg_mtproto_tl_write_u32(writer,
                                      TG_MESSAGES_SEND_MEDIA_CONSTRUCTOR);
     if (status == TG_MTPROTO_TL_OK) {
-        /* sendMedia flags: reply_to (flags.0) in a forum topic */
-        status = tg_mtproto_tl_write_u32(writer, tg_send_media_flags());
+        /* sendMedia flags: reply_to (flags.0) in a forum topic, entities
+           (flags.3) when the caption is formatted */
+        status = tg_mtproto_tl_write_u32(
+            writer, tg_send_media_flags() |
+                        (tg_send_styles_pending() ? 8UL : 0UL));
     }
     if (status == TG_MTPROTO_TL_OK) {
         status = tg_write_input_peer(writer, peer_constructor, peer_id_hi,
@@ -6051,6 +6060,9 @@ tg_mtproto_tl_status tg_mtproto_build_messages_send_media_photo(
     }
     if (status == TG_MTPROTO_TL_OK) {
         status = tg_mtproto_tl_write_u64(writer, random_id_hi, random_id_lo);
+    }
+    if (status == TG_MTPROTO_TL_OK && tg_send_styles_pending()) {
+        status = tg_write_send_styles_vector(writer);
     }
     return status;
 }
@@ -6299,7 +6311,9 @@ tg_mtproto_tl_status tg_mtproto_build_messages_send_multi_media(
         }
         status = tg_mtproto_tl_write_u32(writer, 0x1cc6e91fUL);
         if (status == TG_MTPROTO_TL_OK) {
-            status = tg_mtproto_tl_write_u32(writer, 0UL); /* item flags */
+            /* item flags: entities (flags.0) beside the caption */
+            status = tg_mtproto_tl_write_u32(
+                writer, i == 0U && tg_send_styles_pending() ? 1UL : 0UL);
         }
         if (status == TG_MTPROTO_TL_OK) {
             /* inputMediaDocument#a8763ab5 or inputMediaPhoto#e3af4434 */
@@ -6334,6 +6348,10 @@ tg_mtproto_tl_status tg_mtproto_build_messages_send_multi_media(
         if (status == TG_MTPROTO_TL_OK) {
             status = tg_write_string(
                 writer, (i == 0U && caption != 0) ? caption : "");
+        }
+        if (status == TG_MTPROTO_TL_OK && i == 0U &&
+            tg_send_styles_pending()) {
+            status = tg_write_send_styles_vector(writer);
         }
     }
     return status;
@@ -26312,6 +26330,7 @@ static int tg_peer_notify_self_test(void)
    and the sendMultiMedia that names two photos, caption on the first. */
 static int tg_album_self_test(void)
 {
+    tg_mtproto_send_style bold;
     static unsigned char wire[768];
     static tg_mtproto_album_photo photos[TG_MTPROTO_ALBUM_MAX + 1U];
     static const unsigned char ref_a[] = { 1U, 2U, 3U, 4U, 5U };
@@ -26399,6 +26418,7 @@ static int tg_album_self_test(void)
     }
     /* the album: two photos, the caption on the first one only */
     memset(photos, 0, sizeof(photos));
+    memset(&bold, 0, sizeof(bold));
     photos[0].id_hi = 0x0aUL;
     photos[0].id_lo = 0x0bUL;
     photos[0].access_hash_hi = 0x0cUL;
@@ -26452,6 +26472,17 @@ static int tg_album_self_test(void)
              (c != 0UL || memcmp(bytes, "two", 3U) == 0);
     }
     ok = ok && r.offset == w.length;
+    /* "tw" bold: a flag and a vector of one, on the first photo alone */
+    c = w.length;
+    bold.kind = TG_MTPROTO_STYLE_BOLD;
+    bold.length = 2UL;
+    tg_mtproto_send_set_styles(&bold, 1);
+    tg_mtproto_tl_writer_init(&w, wire, sizeof(wire));
+    ok = tg_mtproto_build_messages_send_multi_media(
+             &w, TG_MTPROTO_PEER_SELF_CONSTRUCTOR, 0UL, 0UL, 0UL, 0UL, 0,
+             photos, 2U, "two", rnd) == TG_MTPROTO_TL_OK &&
+         ok && w.length == c + 20UL && tg_read_u32_le(wire + 24) == 1UL;
+    tg_mtproto_send_set_styles(0, 0);
     /* none, too many, or a photo without its reference: not built (the
        eleven are all good photos, so that only their number is wrong) */
     for (c = 2UL; c <= TG_MTPROTO_ALBUM_MAX; ++c) {
@@ -32384,6 +32415,33 @@ int tg_mtproto_login_self_test(void)
             q[68] != 0x22U || q[72] != 0x11U) {
             puts("photo send self-test: sendMedia(photo) layout mismatch");
             return 2;
+        }
+        /* A formatted caption: "Hi" bold, flags.3 and, after the
+           random_id, a vector of one messageEntityBold. */
+        {
+            tg_mtproto_send_style bold;
+            tg_mtproto_tl_status st;
+
+            memset(&bold, 0, sizeof(bold));
+            bold.kind = TG_MTPROTO_STYLE_BOLD;
+            bold.length = 2UL;
+            tg_mtproto_send_set_styles(&bold, 1);
+            tg_mtproto_tl_writer_init(&w, q, sizeof(q));
+            st = tg_mtproto_build_messages_send_media_photo(
+                &w, TG_PEER_USER_CONSTRUCTOR, 0UL, 1UL, 0UL, 2UL, 1,
+                0x0000deadUL, 0x0000beefUL, 3UL, "p.jpg", "Hi!",
+                0x11UL, 0x22UL);
+            tg_mtproto_send_set_styles(0, 0);
+            if (st != TG_MTPROTO_TL_OK || w.length != 96UL ||
+                q[4] != 0x08U || q[65] != (unsigned char)'H' ||
+                q[72] != 0x11U || tg_read_u32_le(q + 76) != 0x1cb5c415UL ||
+                tg_read_u32_le(q + 80) != 1UL ||
+                tg_read_u32_le(q + 84) != 0xbd610bc9UL ||
+                tg_read_u32_le(q + 88) != 0UL ||
+                tg_read_u32_le(q + 92) != 2UL) {
+                puts("photo send self-test: a formatted caption");
+                return 2;
+            }
         }
         /* Caption run (0.0.91): "Hi!" lands in the message field. A 3-byte
            TL string is 1 length byte + 3 bytes, already a multiple of four,
