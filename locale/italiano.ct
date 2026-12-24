@@ -6922,3 +6922,6 @@ MSG_S_LBL_PAID_MEDIA
 MSG_S_LBL_VIDEO_STREAM
 [Diretta]
 ; [Live stream]
+MSG_SET_SCRIPT_OFFLINE
+Script se cade la linea...
+; Script when offline...

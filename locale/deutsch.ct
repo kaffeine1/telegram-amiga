@@ -6929,3 +6929,6 @@ MSG_S_LBL_PAID_MEDIA
 MSG_S_LBL_VIDEO_STREAM
 [Livestream]
 ; [Live stream]
+MSG_SET_SCRIPT_OFFLINE
+Skript wenn offline...
+; Script when offline...

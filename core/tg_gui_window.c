@@ -1111,7 +1111,8 @@ static void tg_gui_timer_arm(tg_gui_timereq *request, int fast)
 #define TG_MENU_PUBSCREEN_PREV 68
 #define TG_MENU_AREXX_START 69 /* the settings' "Script at start..." */
 #define TG_MENU_AREXX_QUIT 70  /* ...at quit */
-#define TG_MENU_AREXX_ONLINE 71 /* ...and when back online */
+#define TG_MENU_AREXX_ONLINE 71 /* ...when back online */
+#define TG_MENU_AREXX_OFFLINE 72 /* ...and when offline */
 
 typedef struct tg_gui_photo_save_job {
     int pending;
@@ -19002,6 +19003,7 @@ static APTR tg_gui_window_settings_action(tg_gui_state *state, int id,
     case TG_GUI_SET_AREXX_START: return (APTR)TG_MENU_AREXX_START;
     case TG_GUI_SET_AREXX_QUIT: return (APTR)TG_MENU_AREXX_QUIT;
     case TG_GUI_SET_AREXX_ONLINE: return (APTR)TG_MENU_AREXX_ONLINE;
+    case TG_GUI_SET_AREXX_OFFLINE: return (APTR)TG_MENU_AREXX_OFFLINE;
     case TG_GUI_SET_LANGUAGE: return (APTR)TG_MENU_LANGUAGE;
     case TG_GUI_SET_SKIN:
         return (APTR)(dir < 0 ? TG_MENU_SKIN_PREV : TG_MENU_SKIN_NEXT);
@@ -21708,14 +21710,17 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             tg_gui_window_paint(state, &backend);
                         } else if (ud == (APTR)TG_MENU_AREXX_START ||
                                    ud == (APTR)TG_MENU_AREXX_QUIT ||
-                                   ud == (APTR)TG_MENU_AREXX_ONLINE) {
+                                   ud == (APTR)TG_MENU_AREXX_ONLINE ||
+                                   ud == (APTR)TG_MENU_AREXX_OFFLINE) {
                             tg_gui_window_choose_script(
                                 state, ctx.window,
                                 ud == (APTR)TG_MENU_AREXX_START
                                     ? TG_GUI_AREXX_START
                                 : ud == (APTR)TG_MENU_AREXX_QUIT
                                     ? TG_GUI_AREXX_QUIT
-                                    : TG_GUI_AREXX_ONLINE);
+                                : ud == (APTR)TG_MENU_AREXX_ONLINE
+                                    ? TG_GUI_AREXX_ONLINE
+                                    : TG_GUI_AREXX_OFFLINE);
                             tg_gui_window_paint(state, &backend);
                         } else if (ud == (APTR)TG_MENU_NOTIFY_SOUND ||
                                    ud == (APTR)TG_MENU_NOTIFY_CHIME) {

@@ -4802,3 +4802,5 @@ MSG_S_LBL_PAID_MEDIA (5208//)
 [Paid media, Stars: %lu]
 MSG_S_LBL_VIDEO_STREAM (5209//)
 [Live stream]
+MSG_SET_SCRIPT_OFFLINE (5170//)
+Script when offline...

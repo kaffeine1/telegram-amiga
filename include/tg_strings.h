@@ -4603,6 +4603,8 @@
 #define MSG_S_LBL_PAID_MEDIA_STR "[Paid media, Stars: %lu]"
 #define MSG_S_LBL_VIDEO_STREAM 5209
 #define MSG_S_LBL_VIDEO_STREAM_STR "[Live stream]"
+#define MSG_SET_SCRIPT_OFFLINE 5170
+#define MSG_SET_SCRIPT_OFFLINE_STR "Script when offline..."
 
 /* the highest id above: the host build sizes its table by it */
 #define TG_STRINGS_ID_MAX 5209

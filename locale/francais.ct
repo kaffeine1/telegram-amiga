@@ -6923,3 +6923,6 @@ MSG_S_LBL_PAID_MEDIA
 MSG_S_LBL_VIDEO_STREAM
 [Direct]
 ; [Live stream]
+MSG_SET_SCRIPT_OFFLINE
+Script à la perte de connexion...
+; Script when offline...

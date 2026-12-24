@@ -6924,3 +6924,6 @@ MSG_S_LBL_PAID_MEDIA
 MSG_S_LBL_VIDEO_STREAM
 [Transmisja]
 ; [Live stream]
+MSG_SET_SCRIPT_OFFLINE
+Skrypt po utracie sieci...
+; Script when offline...

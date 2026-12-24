@@ -1407,13 +1407,13 @@ ARexx
       call close('l')
   ARexx must be running (RexxMast); a script still running when more
   news comes is not started again and again.
-- Three more scripts can be picked under it, each run once with one word
-  as its argument: "Script at start..." (START) when the chats are on
-  show, "Script when back online..." (ONLINE) when the connection comes
-  back after it was lost, "Script at quit..." (QUIT) when the program
-  ends. One script can serve all three and look at the word. The one at
-  quit cannot use the port, which is closed by then, and the program
-  waits for it five seconds at most.
+- Four more scripts can be picked under it, each run with one word as
+  its argument: "Script at start..." (START) when the chats are on show,
+  "Script when offline..." (OFFLINE) once each time the connection is
+  lost, "Script when back online..." (ONLINE) when it comes back, "Script
+  at quit..." (QUIT) when the program ends. One script can serve all
+  four and look at the word. The one at quit cannot use the port, which
+  is closed by then, and the program waits for it five seconds at most.
 - SEND <chat> <text> sends a message: SEND "Mario Rossi" build done.
   The chat's name must be the whole name, in quotes if it has spaces.
   It is switched off until you allow it: any program on your machine
@@ -2019,14 +2019,14 @@ ARexx
       call close('l')
   Serve ARexx in funzione (RexxMast); uno script ancora in corso quando
   arrivano altre novita' non viene riavviato all'infinito.
-- Sotto quello si possono scegliere altri tre script, ognuno avviato una
-  volta con una parola come argomento: "Script all'avvio..." (START)
-  quando compaiono le chat, "Script al ritorno in linea..." (ONLINE)
-  quando la connessione torna dopo essersi persa, "Script all'uscita..."
-  (QUIT) quando il programma finisce. Uno stesso script puo' servire per
-  tutti e tre e guardare la parola. Quello all'uscita non puo' usare la
-  porta, che a quel punto e' chiusa, e il programma lo aspetta al massimo
-  cinque secondi.
+- Sotto quello si possono scegliere altri quattro script, ognuno avviato
+  con una parola come argomento: "Script all'avvio..." (START) quando
+  compaiono le chat, "Script se cade la linea..." (OFFLINE) ogni volta
+  che la connessione si perde, "Script al ritorno in linea..." (ONLINE)
+  quando torna, "Script all'uscita..." (QUIT) quando il programma
+  finisce. Uno stesso script puo' servire per tutti e quattro e guardare
+  la parola. Quello all'uscita non puo' usare la porta, che a quel punto
+  e' chiusa, e il programma lo aspetta al massimo cinque secondi.
 - SEND <chat> <testo> manda un messaggio: SEND "Mario Rossi" build
   finita. Il nome della chat deve essere quello intero, tra virgolette
   se ha spazi. E' spento finche' non lo permetti tu: altrimenti
