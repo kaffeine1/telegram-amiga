@@ -37,6 +37,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   name.
 
 ### Fixed
+- An open group kept its messages only for a few attempts when the
+  connection was lost, and then stood empty until it came back. They stay.
 - Offers for gifts, prices of messages, answers added to a poll, suggested
   posts and other events that read "Service message" now say what happened.
 - Places with a name, live locations, checklists, invoices, games,

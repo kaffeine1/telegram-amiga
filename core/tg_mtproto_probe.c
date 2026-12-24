@@ -61152,7 +61152,10 @@ int tg_gui_session_tick(FILE *stream)
         if (is_channel && tg_gui_chan_catchup && tg_gui_chan_pts != 0UL) {
             tg_gui_session_channel_catchup(quiet);
         }
-        if (tg_gui_chan_stale) {
+        /* Not while the link is down: the chat would be emptied and nothing
+           come in its place. The look below makes the link again. */
+        if (tg_gui_chan_stale && tg_gui_session_link_failed == 0UL &&
+            tg_gui_session_state.context.connection_open) {
             tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
 
             tg_gui_chan_stale = 0;
