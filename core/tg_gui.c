@@ -1767,8 +1767,10 @@ void tg_gui_strip_to_line(char *dest, unsigned long size, const char *src)
     while (i < len && o + 1UL < size) {
         unsigned long n = tg_gui_text_unit_len(src, len, i);
 
-        if (src[i] == '\n' && src[i + 1UL] == TG_TEXT_MARKER_NOTE) {
-            break; /* from here on, the addresses */
+        if ((src[i] == '\n' || src[i] == ' ') &&
+            src[i + 1UL] == TG_TEXT_MARKER_NOTE) {
+            break; /* from here on, the addresses; the chat list keeps its
+                      texts with blanks for line breaks */
         }
         if (TG_TEXT_IS_MARKER(src[i])) {
             if (src[i] == TG_TEXT_MARKER_LINK) {
@@ -13091,6 +13093,12 @@ static int tg_gui_plain_text_self_test(void)
     tg_gui_strip_to_line(got, sizeof(got), got);
     if (strcmp(got, "qui e la [2]") != 0) {
         puts("gui self-test: a line kept the number of a link");
+        return 2;
+    }
+    strcpy(got, "\030qui\030[1] \031[1] https://a.b");
+    tg_gui_strip_to_line(got, sizeof(got), got);
+    if (strcmp(got, "qui") != 0) {
+        puts("gui self-test: a line kept the address of a link");
         return 2;
     }
     tg_gui_strip_markers(got, 2UL, "\034\x80!");
