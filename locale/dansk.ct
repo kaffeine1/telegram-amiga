@@ -6875,3 +6875,24 @@ Ingen Opus-dekoder: givet videre til Workbench
 MSG_RQ_MANUAL_OK
 Manual|OK
 ; Manual|OK
+MSG_SET_SCRIPT_AT_START
+Script ved start...
+; Script at start...
+MSG_SET_SCRIPT_BACK_ONLINE
+Script når online igen...
+; Script when back online...
+MSG_SET_SCRIPT_AT_QUIT
+Script ved afslutning...
+; Script at quit...
+MSG_RQ_AREXX_SCRIPT
+ARexx-script
+; ARexx script
+MSG_W_SCRIPT_CHOSEN_S
+Valgt script:\n\
+%s
+MSG_ST_THAT_SCRIPT_WILL_RUN
+Det script vil blive kørt
+; That script will run
+MSG_ST_NO_SCRIPT_WILL_RUN
+Intet script vil blive kørt
+; No script will run

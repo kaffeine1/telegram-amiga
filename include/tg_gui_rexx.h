@@ -38,5 +38,10 @@ int tg_gui_rexx_common(tg_gui_state *state, struct Message *m, int code,
 int tg_gui_rexx_file_ended(int rc);
 /* Runs the user's script for new messages, when there is one. */
 void tg_gui_rexx_news_script(const tg_gui_state *state);
+/* The same for the scripts at start and when back online: called on every
+   turn of the window, parked or not, it sees when one is due. */
+void tg_gui_rexx_event_turn(const tg_gui_state *state);
+/* ...and at quit, just before tg_gui_rexx_close, which waits for it. */
+void tg_gui_rexx_quit_script(const tg_gui_state *state);
 
 #endif

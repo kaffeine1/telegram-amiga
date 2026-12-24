@@ -509,6 +509,23 @@ int tg_gui_markdown_display(const char *in, char *out, unsigned long size);
    runs (TG_GUI_REXX_NEWS reads it), one line with its path, as the
    player's file; no file or an empty line = none. */
 #define TG_GUI_AREXX_NEWS_FILE "data/telegram-arexx-news.txt"
+/* The scripts for what happens to the program itself, chosen and kept the
+   same way, each in a file of its own: when it has started, when it quits,
+   when the connection is back after it was lost. The word is the script's
+   one argument: START, QUIT or ONLINE. */
+#define TG_GUI_AREXX_START 0
+#define TG_GUI_AREXX_QUIT 1
+#define TG_GUI_AREXX_ONLINE 2
+#define TG_GUI_AREXX_EVENTS 3
+const char *tg_gui_arexx_event_file(int event);
+const char *tg_gui_arexx_event_word(int event);
+/* What has just happened, TG_GUI_AREXX_START or _ONLINE, or -1. Asked on
+   every turn of the window, with whether the chats are on show, whether
+   the session is open and how many looks in a row lost the link; *watch, 0
+   at the start of the program, is its memory. One look lost is no lost
+   connection: Telegram closes a quiet one now and then. */
+int tg_gui_arexx_event_due(int *watch, int in_chats, int session_open,
+                           unsigned long link_failures);
 
 /* A chat's name for a requester's button ("For me and Anna"): '|' and '%'
    would break the requester apart and are replaced, a name longer than
@@ -694,6 +711,8 @@ typedef struct tg_gui_state {
     char video_player[TG_NOTIFY_SOUND_MAX];
     /* The ARexx script news runs ("" = none), in TG_GUI_AREXX_NEWS_FILE. */
     char arexx_news[TG_NOTIFY_SOUND_MAX];
+    /* ...and the ones of TG_GUI_AREXX_START, _QUIT and _ONLINE. */
+    char arexx_event[TG_GUI_AREXX_EVENTS][TG_NOTIFY_SOUND_MAX];
     int notify_explicit;   /* the user picked the mode (else "auto") */
     int notify_default_resolved; /* hardware default sampled this run */
     tg_gui_notify_peer notify_peers[TG_GUI_NOTIFY_PEERS];
@@ -1599,6 +1618,13 @@ int tg_gui_attachment_is_photo(const char *path);
 #define TG_GUI_SET_CYR_FONT 32    /* action: a second font for Cyrillic */
 #define TG_GUI_SET_CYR_KEYS 33    /* the keyboard types Cyrillic */
 #define TG_GUI_SET_PUBSCREEN 34   /* choice: the default public screen or one */
+#define TG_GUI_SET_AREXX_START 35 /* actions: the scripts at start, */
+#define TG_GUI_SET_AREXX_QUIT 36  /* at quit */
+#define TG_GUI_SET_AREXX_ONLINE 37 /* and when back online, or none */
+/* which of the three (TG_GUI_AREXX_START...) a line sets, -1 = none */
+#define TG_GUI_SET_AREXX_EVENT(id) \
+    ((id) >= TG_GUI_SET_AREXX_START && (id) <= TG_GUI_SET_AREXX_ONLINE \
+         ? (id) - TG_GUI_SET_AREXX_START : -1)
 #define TG_GUI_SET_KIND_HEADING 0
 #define TG_GUI_SET_KIND_SWITCH 1
 #define TG_GUI_SET_KIND_CHOICE 2

@@ -20,6 +20,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   UNREAD "chat" with how many unread messages that chat has, and MESSAGES
   "chat" [n] with the newest messages of a chat that is not open, which
   stays unread.
+- An ARexx script of your choice can run when the program starts, when it
+  quits and when the connection comes back, as one already could for new
+  messages. They are chosen in the settings, under ARexx.
 
 ### Changed
 - For developers: the window is now one front end among those possible.

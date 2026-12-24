@@ -6876,3 +6876,24 @@ Brak dekodera Opus: przekazano Workbenchowi
 MSG_RQ_MANUAL_OK
 Podręcznik|OK
 ; Manual|OK
+MSG_SET_SCRIPT_AT_START
+Skrypt przy starcie...
+; Script at start...
+MSG_SET_SCRIPT_BACK_ONLINE
+Skrypt po powrocie sieci...
+; Script when back online...
+MSG_SET_SCRIPT_AT_QUIT
+Skrypt przy wyjściu...
+; Script at quit...
+MSG_RQ_AREXX_SCRIPT
+Skrypt ARexx
+; ARexx script
+MSG_W_SCRIPT_CHOSEN_S
+Wybrany skrypt:\n\
+%s
+MSG_ST_THAT_SCRIPT_WILL_RUN
+Ten skrypt zostanie uruchomiony
+; That script will run
+MSG_ST_NO_SCRIPT_WILL_RUN
+Żaden skrypt nie zostanie uruchomiony
+; No script will run

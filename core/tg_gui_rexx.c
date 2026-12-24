@@ -156,47 +156,49 @@ void tg_gui_rexx_reply(struct Message *m, long rc)
     tg_gui_rexx_reply_text(m, rc, 0);
 }
 
-/* The script news runs (Settings > ARexx): handed to ARexx at its REXX
-   port as a function with the chat's name as its one argument, its host
-   this port, so that ADDRESS AMIGRAM is in place and NEWS reads the rest.
-   It runs on its own; its message comes back here when it ends, and is
-   only counted and freed. Without ARexx running, or with a few still
-   running, none is started. rm_Args is a pointer-sized integer on AROS. */
+/* The scripts of the user's (Settings > ARexx): handed to ARexx at its
+   REXX port as a function with one argument, its host this port, so that
+   ADDRESS AMIGRAM is in place. For news it is the chat's name, and NEWS
+   reads the rest; for what happens to the program, the word for it. A
+   script runs on its own; its message comes back here when it ends, and is
+   only counted and freed. Without ARexx running none is started, nor with
+   a few still running for news, nor one that is still running for the
+   rest. rm_Args is a pointer-sized integer on AROS. */
 #if defined(__AROS__)
 #define TG_GUI_REXX_ARG(p) ((IPTR)(p))
 #else
 #define TG_GUI_REXX_ARG(p) ((STRPTR)(p))
 #endif
 #define TG_GUI_REXX_NEWS_RUNNING_MAX 3
-static struct RexxMsg *tg_gui_rexx_news_msgs[TG_GUI_REXX_NEWS_RUNNING_MAX];
-static int tg_gui_rexx_news_out = 0;
+/* The news' places, then one for each of TG_GUI_AREXX_START and on. */
+#define TG_GUI_REXX_RUNNING_MAX \
+    (TG_GUI_REXX_NEWS_RUNNING_MAX + TG_GUI_AREXX_EVENTS)
+static struct RexxMsg *tg_gui_rexx_script_msgs[TG_GUI_REXX_RUNNING_MAX];
+static int tg_gui_rexx_scripts_out = 0;
 
-void tg_gui_rexx_news_script(const tg_gui_state *state)
+/* "arexx: QUIT script <what>" in the log, by the script's place. */
+static void tg_gui_rexx_script_log(int slot, const char *what)
 {
-    static char name[TG_GUI_NAME_MAX * 2];
+    char line[80];
+
+    sprintf(line, "arexx: %.8s script %.50s",
+            slot < TG_GUI_REXX_NEWS_RUNNING_MAX
+                ? "news"
+                : tg_gui_arexx_event_word(slot -
+                                          TG_GUI_REXX_NEWS_RUNNING_MAX),
+            what);
+    tg_gui_log(line);
+}
+
+static void tg_gui_rexx_script(int slot, const char *path, const char *arg)
+{
     struct RexxMsg *rm;
     struct MsgPort *rexx;
-    int slot;
 
-    if (state == 0 || state->arexx_news[0] == '\0' ||
-        tg_gui_rexx_port == 0) {
-        return;
-    }
-    for (slot = 0; slot < TG_GUI_REXX_NEWS_RUNNING_MAX; ++slot) {
-        if (tg_gui_rexx_news_msgs[slot] == 0) {
-            break;
-        }
-    }
-    if (slot == TG_GUI_REXX_NEWS_RUNNING_MAX) {
-        tg_gui_log("arexx: news scripts still running, none started");
-        return;
-    }
     if (!tg_gui_rexx_lib_open()) {
-        tg_gui_log("arexx: no rexxsyslib.library, news script not started");
+        tg_gui_rexx_script_log(slot, "not started: no rexxsyslib.library");
         return;
     }
-    /* the chat's name, its emoji as text and no style marks */
-    tg_gui_emoji_expand_pairs(name, sizeof(name), state->notify_last_name);
     /* STRPTR: the strings are CONST_STRPTR on some systems, not on AROS */
     rm = CreateRexxMsg(tg_gui_rexx_port, (STRPTR)"rexx",
                        (STRPTR)tg_gui_rexx_port_name);
@@ -204,9 +206,9 @@ void tg_gui_rexx_news_script(const tg_gui_state *state)
         return;
     }
     rm->rm_Args[0] = TG_GUI_REXX_ARG(CreateArgstring(
-        (CONST_STRPTR)state->arexx_news, (ULONG)strlen(state->arexx_news)));
+        (CONST_STRPTR)path, (ULONG)strlen(path)));
     rm->rm_Args[1] = TG_GUI_REXX_ARG(CreateArgstring(
-        (CONST_STRPTR)name, (ULONG)strlen(name)));
+        (CONST_STRPTR)arg, (ULONG)strlen(arg)));
     if (rm->rm_Args[0] == 0 || rm->rm_Args[1] == 0) {
         ClearRexxMsg(rm, 2UL);
         DeleteRexxMsg(rm);
@@ -220,41 +222,105 @@ void tg_gui_rexx_news_script(const tg_gui_state *state)
     }
     Permit();
     if (rexx == 0) {
-        tg_gui_log("arexx: ARexx is not running, news script not started");
+        tg_gui_rexx_script_log(slot, "not started: ARexx is not running");
         ClearRexxMsg(rm, 2UL);
         DeleteRexxMsg(rm);
         return;
     }
-    tg_gui_rexx_news_msgs[slot] = rm;
-    ++tg_gui_rexx_news_out;
-    tg_gui_log("arexx: news script started");
+    tg_gui_rexx_script_msgs[slot] = rm;
+    ++tg_gui_rexx_scripts_out;
+    tg_gui_rexx_script_log(slot, "started");
 }
 
-/* A message come back to the port: one of the news scripts, ended, is
-   counted and freed (1); anything else is not ours to touch (0). */
-static int tg_gui_rexx_news_back(struct Message *m)
+void tg_gui_rexx_news_script(const tg_gui_state *state)
 {
-    struct RexxMsg *rm = (struct RexxMsg *)m;
-    char line[80];
+    static char name[TG_GUI_NAME_MAX * 2];
     int slot;
 
+    if (state == 0 || state->arexx_news[0] == '\0' ||
+        tg_gui_rexx_port == 0) {
+        return;
+    }
     for (slot = 0; slot < TG_GUI_REXX_NEWS_RUNNING_MAX; ++slot) {
-        if (tg_gui_rexx_news_msgs[slot] == rm) {
+        if (tg_gui_rexx_script_msgs[slot] == 0) {
             break;
         }
     }
     if (slot == TG_GUI_REXX_NEWS_RUNNING_MAX) {
+        tg_gui_log("arexx: news scripts still running, none started");
+        return;
+    }
+    /* the chat's name, its emoji as text and no style marks */
+    tg_gui_emoji_expand_pairs(name, sizeof(name), state->notify_last_name);
+    tg_gui_rexx_script(slot, state->arexx_news, name);
+}
+
+static void tg_gui_rexx_event_script(const tg_gui_state *state, int event)
+{
+    int slot = TG_GUI_REXX_NEWS_RUNNING_MAX + event;
+
+    if (state->arexx_event[event][0] == '\0' || tg_gui_rexx_port == 0) {
+        return;
+    }
+    if (tg_gui_rexx_script_msgs[slot] != 0) {
+        tg_gui_rexx_script_log(slot, "still running, not started again");
+        return;
+    }
+    tg_gui_rexx_script(slot, state->arexx_event[event],
+                       tg_gui_arexx_event_word(event));
+}
+
+/* tg_gui_arexx_event_due's memory; the program quits only if it started. */
+static int tg_gui_rexx_event_watch = 0;
+
+void tg_gui_rexx_event_turn(const tg_gui_state *state)
+{
+    int event;
+
+    if (state == 0) {
+        return;
+    }
+    event = tg_gui_arexx_event_due(&tg_gui_rexx_event_watch,
+                                   state->mode == TG_GUI_MODE_CHAT,
+                                   tg_gui_session_is_open(),
+                                   tg_gui_session_link_failures());
+    if (event >= 0) {
+        tg_gui_rexx_event_script(state, event);
+    }
+}
+
+void tg_gui_rexx_quit_script(const tg_gui_state *state)
+{
+    if (state != 0 && tg_gui_rexx_event_watch != 0) {
+        tg_gui_rexx_event_script(state, TG_GUI_AREXX_QUIT);
+    }
+}
+
+/* A message come back to the port: one of the user's scripts, ended, is
+   counted and freed (1); anything else is not ours to touch (0). */
+static int tg_gui_rexx_script_back(struct Message *m)
+{
+    struct RexxMsg *rm = (struct RexxMsg *)m;
+    char ended[80];
+    int slot;
+
+    for (slot = 0; slot < TG_GUI_REXX_RUNNING_MAX; ++slot) {
+        if (tg_gui_rexx_script_msgs[slot] == rm) {
+            break;
+        }
+    }
+    if (slot == TG_GUI_REXX_RUNNING_MAX) {
         return 0;
     }
-    tg_gui_rexx_news_msgs[slot] = 0;
-    --tg_gui_rexx_news_out;
+    tg_gui_rexx_script_msgs[slot] = 0;
+    --tg_gui_rexx_scripts_out;
     if (rm->rm_Result1 != 0) {
         /* 5 with error 1 when the script was not found, for one */
-        sprintf(line, "arexx: news script ended with %ld (error %ld)",
+        sprintf(ended, "ended with %ld (error %ld)",
                 (long)rm->rm_Result1, (long)rm->rm_Result2);
-        tg_gui_log(line);
+        tg_gui_rexx_script_log(slot, ended);
     } else {
-        tg_gui_log("arexx: news script ended");
+        tg_gui_rexx_script_log(slot, "ended");
     }
     /* no RXFF_RESULT asked: no result string to free */
     ClearRexxMsg(rm, 2UL);
@@ -547,27 +613,27 @@ void tg_gui_rexx_close(void)
     }
     RemPort(tg_gui_rexx_port); /* nobody finds it from here on */
     (void)tg_gui_rexx_file_ended(1);
-    /* News scripts still running answer here: a few seconds for them. */
+    /* Scripts still running answer here: a few seconds for them. */
     for (tries = 0; tries < 50; ++tries) {
         while ((m = GetMsg(tg_gui_rexx_port)) != 0) {
             if (m->mn_Node.ln_Type == NT_REPLYMSG) {
-                (void)tg_gui_rexx_news_back(m);
+                (void)tg_gui_rexx_script_back(m);
             } else {
                 tg_gui_rexx_reply(m, 20L); /* the program is going */
             }
         }
-        if (tg_gui_rexx_news_out <= 0) {
+        if (tg_gui_rexx_scripts_out <= 0) {
             break;
         }
         Delay(5L);
     }
-    if (tg_gui_rexx_news_out > 0) {
+    if (tg_gui_rexx_scripts_out > 0) {
         /* One that does not end would answer into freed memory: the port
            stays, deaf, and its few bytes with it. */
         tg_gui_rexx_port->mp_Flags = PA_IGNORE;
-        memset(tg_gui_rexx_news_msgs, 0, sizeof(tg_gui_rexx_news_msgs));
-        tg_gui_rexx_news_out = 0;
-        tg_gui_log("arexx: a news script still runs: its port stays");
+        memset(tg_gui_rexx_script_msgs, 0, sizeof(tg_gui_rexx_script_msgs));
+        tg_gui_rexx_scripts_out = 0;
+        tg_gui_log("arexx: a script still runs: its port stays");
     } else {
         DeleteMsgPort(tg_gui_rexx_port);
     }
@@ -598,10 +664,10 @@ struct Message *tg_gui_rexx_get(int *code, char *arg,
     if (tg_gui_rexx_port == 0) {
         return 0;
     }
-    /* A news script's message back is no command: freed, and the next. */
+    /* A script's message back is no command: freed, and the next. */
     while ((m = GetMsg(tg_gui_rexx_port)) != 0 &&
            m->mn_Node.ln_Type == NT_REPLYMSG) {
-        (void)tg_gui_rexx_news_back(m);
+        (void)tg_gui_rexx_script_back(m);
     }
     if (m == 0) {
         return 0;

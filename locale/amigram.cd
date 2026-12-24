@@ -4769,3 +4769,18 @@ MSG_ST_NO_OPUS_HANDED (4276//)
 No Opus decoder: handed to the Workbench
 MSG_RQ_MANUAL_OK (4274//)
 Manual|OK
+MSG_SET_SCRIPT_AT_START (5100//)
+Script at start...
+MSG_SET_SCRIPT_BACK_ONLINE (5101//)
+Script when back online...
+MSG_SET_SCRIPT_AT_QUIT (5102//)
+Script at quit...
+MSG_RQ_AREXX_SCRIPT (5103//)
+ARexx script
+MSG_W_SCRIPT_CHOSEN_S (5104//)
+Script chosen:\n\
+%s
+MSG_ST_THAT_SCRIPT_WILL_RUN (5105//)
+That script will run
+MSG_ST_NO_SCRIPT_WILL_RUN (5106//)
+No script will run

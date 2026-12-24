@@ -4571,8 +4571,22 @@
 #define MSG_ST_NO_OPUS_HANDED_STR "No Opus decoder: handed to the Workbench"
 #define MSG_RQ_MANUAL_OK 4274
 #define MSG_RQ_MANUAL_OK_STR "Manual|OK"
+#define MSG_SET_SCRIPT_AT_START 5100
+#define MSG_SET_SCRIPT_AT_START_STR "Script at start..."
+#define MSG_SET_SCRIPT_BACK_ONLINE 5101
+#define MSG_SET_SCRIPT_BACK_ONLINE_STR "Script when back online..."
+#define MSG_SET_SCRIPT_AT_QUIT 5102
+#define MSG_SET_SCRIPT_AT_QUIT_STR "Script at quit..."
+#define MSG_RQ_AREXX_SCRIPT 5103
+#define MSG_RQ_AREXX_SCRIPT_STR "ARexx script"
+#define MSG_W_SCRIPT_CHOSEN_S 5104
+#define MSG_W_SCRIPT_CHOSEN_S_STR "Script chosen:\n%s"
+#define MSG_ST_THAT_SCRIPT_WILL_RUN 5105
+#define MSG_ST_THAT_SCRIPT_WILL_RUN_STR "That script will run"
+#define MSG_ST_NO_SCRIPT_WILL_RUN 5106
+#define MSG_ST_NO_SCRIPT_WILL_RUN_STR "No script will run"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 4276
+#define TG_STRINGS_ID_MAX 5106
 
 #endif

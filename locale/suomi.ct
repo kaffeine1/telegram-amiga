@@ -6879,3 +6879,24 @@ Ei Opus-dekooderia: annettu Workbenchille
 MSG_RQ_MANUAL_OK
 Ohjekirja|OK
 ; Manual|OK
+MSG_SET_SCRIPT_AT_START
+Skripti käynnistyessä...
+; Script at start...
+MSG_SET_SCRIPT_BACK_ONLINE
+Skripti yhteyden palatessa...
+; Script when back online...
+MSG_SET_SCRIPT_AT_QUIT
+Skripti lopetettaessa...
+; Script at quit...
+MSG_RQ_AREXX_SCRIPT
+ARexx-skripti
+; ARexx script
+MSG_W_SCRIPT_CHOSEN_S
+Valittu skripti:\n\
+%s
+MSG_ST_THAT_SCRIPT_WILL_RUN
+Se skripti ajetaan
+; That script will run
+MSG_ST_NO_SCRIPT_WILL_RUN
+Mitään skriptiä ei ajeta
+; No script will run

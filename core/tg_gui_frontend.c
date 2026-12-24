@@ -100,6 +100,15 @@ void tg_gui_frontend_load_prefs(tg_gui_state *state)
                        sizeof(state->video_player));
     tg_gui_player_load(TG_GUI_AREXX_NEWS_FILE, state->arexx_news,
                        sizeof(state->arexx_news));
+    {
+        int event;
+
+        for (event = 0; event < TG_GUI_AREXX_EVENTS; ++event) {
+            tg_gui_player_load(tg_gui_arexx_event_file(event),
+                               state->arexx_event[event],
+                               sizeof(state->arexx_event[event]));
+        }
+    }
     if (state->photo_cache_limit_mb != TG_GUI_PHOTO_CACHE_UNLIMITED_MB &&
         state->photo_cache_limit_mb != 10UL &&
         state->photo_cache_limit_mb != 50UL &&

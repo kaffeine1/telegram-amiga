@@ -1109,6 +1109,9 @@ static void tg_gui_timer_arm(tg_gui_timereq *request, int fast)
 #define TG_MENU_CYR_FONT 66    /* 1.0: the settings' Cyrillic font line */
 #define TG_MENU_PUBSCREEN_NEXT 67 /* 1.0: the settings' Public screen line */
 #define TG_MENU_PUBSCREEN_PREV 68
+#define TG_MENU_AREXX_START 69 /* the settings' "Script at start..." */
+#define TG_MENU_AREXX_QUIT 70  /* ...at quit */
+#define TG_MENU_AREXX_ONLINE 71 /* ...and when back online */
 
 typedef struct tg_gui_photo_save_job {
     int pending;
@@ -18844,6 +18847,54 @@ static void tg_gui_window_notify_open(tg_gui_state *state,
     }
 }
 
+/* The ARexx script news runs (event -1), or the one of TG_GUI_AREXX_START
+   and on, or none. With one chosen, the line asks which. */
+static void tg_gui_window_choose_script(tg_gui_state *state,
+                                        struct Window *window, int event)
+{
+    char *script = event < 0 ? state->arexx_news : state->arexx_event[event];
+    const char *title = event < 0 ? TG_STR(MSG_RQ_SCRIPT_FOR_NEW_MESSAGES)
+                                  : TG_STR(MSG_RQ_AREXX_SCRIPT);
+    LONG pick = 1;
+
+    if (script[0] != '\0') {
+        struct EasyStruct es;
+        char text[2 * TG_NOTIFY_SOUND_MAX + 32];
+        char shown[2 * TG_NOTIFY_SOUND_MAX];
+
+        tg_gui_requester_text(shown, sizeof(shown), script, 2);
+        tg_locale_format(text, sizeof(text),
+                         event < 0 ? TG_STR(MSG_W_NEW_MESSAGES_RUN_S)
+                                   : TG_STR(MSG_W_SCRIPT_CHOSEN_S),
+                         shown);
+        es.es_StructSize = (ULONG)sizeof(es);
+        es.es_Flags = 0UL;
+        es.es_Title = (APTR)title;
+        es.es_TextFormat = (APTR)text;
+        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_CHOOSE_ANOTHER_NONE_CANCEL);
+        pick = tg_gui_amiga_easyreq_args(window, &es);
+    }
+    if (pick == 2) {
+        script[0] = '\0';
+    } else if (pick != 1 ||
+               !tg_gui_window_pick_file(state, window, title, script,
+                                        TG_NOTIFY_SOUND_MAX)) {
+        return;
+    }
+    (void)mkdir("data", 0777);
+    tg_gui_window_copy(
+        state->status, sizeof(state->status),
+        tg_gui_player_save(event < 0 ? TG_GUI_AREXX_NEWS_FILE
+                                     : tg_gui_arexx_event_file(event),
+                           script) != 0
+            ? TG_STR(MSG_ST_COULD_NOT_SAVE_THE_SCRIPT)
+        : script[0] != '\0'
+            ? (event < 0 ? TG_STR(MSG_ST_NEW_MESSAGES_RUN_THAT_SCRIPT)
+                         : TG_STR(MSG_ST_THAT_SCRIPT_WILL_RUN))
+            : (event < 0 ? TG_STR(MSG_ST_NO_SCRIPT_FOR_NEW_MESSAGES)
+                         : TG_STR(MSG_ST_NO_SCRIPT_WILL_RUN)));
+}
+
 /* What a line of the settings panel does: the menu action that sets it
    (the handlers the Settings menu had are still the one place each
    preference is set and saved), 0 when it was done here. dir steps a
@@ -18948,6 +18999,9 @@ static APTR tg_gui_window_settings_action(tg_gui_state *state, int id,
     case TG_GUI_SET_DOWNLOAD: return (APTR)TG_MENU_DLDIR;
     case TG_GUI_SET_PLAYER: return (APTR)TG_MENU_PLAYER;
     case TG_GUI_SET_AREXX_NEWS: return (APTR)TG_MENU_AREXX_NEWS;
+    case TG_GUI_SET_AREXX_START: return (APTR)TG_MENU_AREXX_START;
+    case TG_GUI_SET_AREXX_QUIT: return (APTR)TG_MENU_AREXX_QUIT;
+    case TG_GUI_SET_AREXX_ONLINE: return (APTR)TG_MENU_AREXX_ONLINE;
     case TG_GUI_SET_LANGUAGE: return (APTR)TG_MENU_LANGUAGE;
     case TG_GUI_SET_SKIN:
         return (APTR)(dir < 0 ? TG_MENU_SKIN_PREV : TG_MENU_SKIN_NEXT);
@@ -19827,6 +19881,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
         }
         tg_stream_pump();
         TG_GUI_PHASE("arexx");
+        tg_gui_rexx_event_turn(state);
         /* ARexx commands, the window open. */
         {
             struct Message *rxm;
@@ -21648,51 +21703,19 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             }
                             tg_gui_window_paint(state, &backend);
                         } else if (ud == (APTR)TG_MENU_AREXX_NEWS) {
-                            /* The ARexx script news runs, or none. With
-                               one chosen, the line asks which. */
-                            int changed = 0;
-                            LONG pick = 1;
-
-                            if (state->arexx_news[0] != '\0') {
-                                struct EasyStruct es;
-                                char text[2 * TG_NOTIFY_SOUND_MAX + 32];
-                                char shown[2 * TG_NOTIFY_SOUND_MAX];
-
-                                tg_gui_requester_text(shown, sizeof(shown),
-                                                      state->arexx_news, 2);
-                                tg_locale_format(text, sizeof(text),
-                                    TG_STR(MSG_W_NEW_MESSAGES_RUN_S), shown);
-                                es.es_StructSize = (ULONG)sizeof(es);
-                                es.es_Flags = 0UL;
-                                es.es_Title =
-                                    (APTR)TG_STR(MSG_RQ_SCRIPT_FOR_NEW_MESSAGES);
-                                es.es_TextFormat = (APTR)text;
-                                es.es_GadgetFormat =
-                                    (APTR)TG_STR(MSG_RQ_CHOOSE_ANOTHER_NONE_CANCEL);
-                                pick = tg_gui_amiga_easyreq_args(ctx.window,
-                                                                 &es);
-                            }
-                            if (pick == 2) {
-                                state->arexx_news[0] = '\0';
-                                changed = 1;
-                            } else if (pick == 1) {
-                                changed = tg_gui_window_pick_file(state,
-                                    ctx.window,
-                                    TG_STR(MSG_RQ_SCRIPT_FOR_NEW_MESSAGES),
-                                    state->arexx_news,
-                                    sizeof(state->arexx_news));
-                            }
-                            if (changed) {
-                                (void)mkdir("data", 0777);
-                                tg_gui_window_copy(state->status,
-                                    sizeof(state->status),
-                                    tg_gui_player_save(TG_GUI_AREXX_NEWS_FILE,
-                                        state->arexx_news) != 0
-                                        ? TG_STR(MSG_ST_COULD_NOT_SAVE_THE_SCRIPT)
-                                        : state->arexx_news[0] != '\0'
-                                              ? TG_STR(MSG_ST_NEW_MESSAGES_RUN_THAT_SCRIPT)
-                                              : TG_STR(MSG_ST_NO_SCRIPT_FOR_NEW_MESSAGES));
-                            }
+                            tg_gui_window_choose_script(state, ctx.window,
+                                                        -1);
+                            tg_gui_window_paint(state, &backend);
+                        } else if (ud == (APTR)TG_MENU_AREXX_START ||
+                                   ud == (APTR)TG_MENU_AREXX_QUIT ||
+                                   ud == (APTR)TG_MENU_AREXX_ONLINE) {
+                            tg_gui_window_choose_script(
+                                state, ctx.window,
+                                ud == (APTR)TG_MENU_AREXX_START
+                                    ? TG_GUI_AREXX_START
+                                : ud == (APTR)TG_MENU_AREXX_QUIT
+                                    ? TG_GUI_AREXX_QUIT
+                                    : TG_GUI_AREXX_ONLINE);
                             tg_gui_window_paint(state, &backend);
                         } else if (ud == (APTR)TG_MENU_NOTIFY_SOUND ||
                                    ud == (APTR)TG_MENU_NOTIFY_CHIME) {
@@ -25140,6 +25163,7 @@ static int tg_gui_window_iconify_wait(tg_gui_state *state)
         if ((sigs & SIGBREAKF_CTRL_C) != 0UL) {
             break; /* a clean quit */
         }
+        tg_gui_rexx_event_turn(state);
         /* ARexx commands, the window parked: SHOW and OPEN bring it back. */
         {
             struct Message *rxm;
@@ -25338,6 +25362,7 @@ int tg_gui_run_window(tg_gui_state *state)
             continue; /* own-screen toggle: reopen immediately, no AppIcon */
         }
         if (rc != 2) {
+            tg_gui_rexx_quit_script(state);
             tg_gui_rexx_close();
             tg_gui_photo_cache_end();
 #if defined(TG_DIAG_FREEZE)
@@ -25346,6 +25371,7 @@ int tg_gui_run_window(tg_gui_state *state)
             return rc;
         }
         if (!tg_gui_window_iconify_wait(state)) {
+            tg_gui_rexx_quit_script(state);
             tg_gui_rexx_close();
             tg_gui_photo_cache_end();
 #if defined(TG_DIAG_FREEZE)

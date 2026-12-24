@@ -6875,3 +6875,24 @@ Ingen Opus-avkodare: lämnad till Workbench
 MSG_RQ_MANUAL_OK
 Manual|OK
 ; Manual|OK
+MSG_SET_SCRIPT_AT_START
+Skript vid start...
+; Script at start...
+MSG_SET_SCRIPT_BACK_ONLINE
+Skript när åter ansluten...
+; Script when back online...
+MSG_SET_SCRIPT_AT_QUIT
+Skript vid avslut...
+; Script at quit...
+MSG_RQ_AREXX_SCRIPT
+ARexx-skript
+; ARexx script
+MSG_W_SCRIPT_CHOSEN_S
+Valt skript:\n\
+%s
+MSG_ST_THAT_SCRIPT_WILL_RUN
+Det skriptet kommer att köras
+; That script will run
+MSG_ST_NO_SCRIPT_WILL_RUN
+Inget skript kommer att köras
+; No script will run

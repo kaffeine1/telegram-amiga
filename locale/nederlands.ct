@@ -6878,3 +6878,24 @@ Geen Opus-decoder: doorgegeven aan de Workbench
 MSG_RQ_MANUAL_OK
 Handleiding|OK
 ; Manual|OK
+MSG_SET_SCRIPT_AT_START
+Script bij het starten...
+; Script at start...
+MSG_SET_SCRIPT_BACK_ONLINE
+Script bij weer online...
+; Script when back online...
+MSG_SET_SCRIPT_AT_QUIT
+Script bij het afsluiten...
+; Script at quit...
+MSG_RQ_AREXX_SCRIPT
+ARexx-script
+; ARexx script
+MSG_W_SCRIPT_CHOSEN_S
+Gekozen script:\n\
+%s
+MSG_ST_THAT_SCRIPT_WILL_RUN
+Dat script wordt uitgevoerd
+; That script will run
+MSG_ST_NO_SCRIPT_WILL_RUN
+Er wordt geen script uitgevoerd
+; No script will run

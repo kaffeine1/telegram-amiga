@@ -479,6 +479,43 @@ int tg_gui_player_save(const char *path, const char *player)
     return failed;
 }
 
+const char *tg_gui_arexx_event_file(int event)
+{
+    return event == TG_GUI_AREXX_START  ? "data/telegram-arexx-start.txt"
+           : event == TG_GUI_AREXX_QUIT ? "data/telegram-arexx-quit.txt"
+                                        : "data/telegram-arexx-online.txt";
+}
+
+const char *tg_gui_arexx_event_word(int event)
+{
+    return event == TG_GUI_AREXX_START  ? "START"
+           : event == TG_GUI_AREXX_QUIT ? "QUIT"
+                                        : "ONLINE";
+}
+
+int tg_gui_arexx_event_due(int *watch, int in_chats, int session_open,
+                           unsigned long link_failures)
+{
+    /* *watch: 0 not started, 1 connected, 2 the connection was lost */
+    int started = *watch == 0;
+
+    if (!in_chats) {
+        if (!started) {
+            *watch = 1; /* a new login is no connection come back */
+        }
+        return -1;
+    }
+    if (!session_open || link_failures >= 2UL) {
+        *watch = 2;
+    } else if (started) {
+        *watch = 1;
+    } else if (*watch == 2 && link_failures == 0UL) {
+        *watch = 1;
+        return TG_GUI_AREXX_ONLINE;
+    }
+    return started ? TG_GUI_AREXX_START : -1;
+}
+
 int tg_gui_player_command(char *out, unsigned long size, const char *player,
                           const char *file)
 {
@@ -11655,6 +11692,9 @@ static const tg_gui_settings_line tg_gui_settings_table[] = {
     {MSG_SET_AREXX_PORT, MSG_SET_AREXX_PORT_STR, TG_GUI_SET_AREXX_PORT},
     {MSG_SET_SCRIPTS_MAY_SEND_MESSAGES, MSG_SET_SCRIPTS_MAY_SEND_MESSAGES_STR, TG_GUI_SET_AREXX_SEND},
     {MSG_SET_SCRIPT_FOR_NEW_MESSAGES, MSG_SET_SCRIPT_FOR_NEW_MESSAGES_STR, TG_GUI_SET_AREXX_NEWS},
+    {MSG_SET_SCRIPT_AT_START, MSG_SET_SCRIPT_AT_START_STR, TG_GUI_SET_AREXX_START},
+    {MSG_SET_SCRIPT_BACK_ONLINE, MSG_SET_SCRIPT_BACK_ONLINE_STR, TG_GUI_SET_AREXX_ONLINE},
+    {MSG_SET_SCRIPT_AT_QUIT, MSG_SET_SCRIPT_AT_QUIT_STR, TG_GUI_SET_AREXX_QUIT},
 };
 #define TG_GUI_SETTINGS_LINES \
     ((int)(sizeof(tg_gui_settings_table) / sizeof(tg_gui_settings_table[0])))
@@ -11695,6 +11735,9 @@ int tg_gui_settings_kind(int id)
     case TG_GUI_SET_DOWNLOAD:
     case TG_GUI_SET_PLAYER:
     case TG_GUI_SET_AREXX_NEWS:
+    case TG_GUI_SET_AREXX_START:
+    case TG_GUI_SET_AREXX_QUIT:
+    case TG_GUI_SET_AREXX_ONLINE:
     case TG_GUI_SET_LANGUAGE:
     case TG_GUI_SET_FONT:
     case TG_GUI_SET_CYR_FONT:
@@ -11718,6 +11761,7 @@ int tg_gui_settings_disabled(const tg_gui_state *state, int id)
            (id == TG_GUI_SET_STICKERS && !state->inline_photos) ||
            (id == TG_GUI_SET_AREXX_SEND && !state->arexx_port) ||
            (id == TG_GUI_SET_AREXX_NEWS && !state->arexx_port) ||
+           (TG_GUI_SET_AREXX_EVENT(id) >= 0 && !state->arexx_port) ||
            (id == TG_GUI_SET_UPDATES && !state->update_can) ||
            (id == TG_GUI_SET_LANGUAGE && !state->update_can) ||
            (id == TG_GUI_SET_CYR_KEYS && state->cyr_font_name[0] == '\0') ||
@@ -11811,6 +11855,13 @@ void tg_gui_settings_value(const tg_gui_state *state, int id, char *out,
         text = state->arexx_news[0] != '\0'
                    ? tg_gui_settings_leaf(state->arexx_news)
                    : TG_STR(MSG_SETV_NO_SCRIPT);
+        break;
+    case TG_GUI_SET_AREXX_START:
+    case TG_GUI_SET_AREXX_QUIT:
+    case TG_GUI_SET_AREXX_ONLINE:
+        text = state->arexx_event[TG_GUI_SET_AREXX_EVENT(id)];
+        text = text[0] != '\0' ? tg_gui_settings_leaf(text)
+                               : TG_STR(MSG_SETV_NO_SCRIPT);
         break;
     case TG_GUI_SET_BACKDROP:
         text = state->backdrop[0] != '\0'
@@ -16655,6 +16706,57 @@ int tg_gui_self_test(void)
                 state.arexx_port = 0;
                 ok = ok && strcmp(value, "news.rexx") == 0 &&
                      tg_gui_settings_disabled(&state, TG_GUI_SET_AREXX_NEWS);
+                /* the script at quit, the same kind of line */
+                tg_gui_copy(state.arexx_event[TG_GUI_AREXX_QUIT],
+                            sizeof(state.arexx_event[0]), "S:bye.rexx");
+                tg_gui_settings_value(&state, TG_GUI_SET_AREXX_QUIT, value,
+                                      sizeof(value));
+                ok = ok && strcmp(value, "bye.rexx") == 0 &&
+                     tg_gui_settings_disabled(&state, TG_GUI_SET_AREXX_QUIT);
+                state.arexx_event[TG_GUI_AREXX_QUIT][0] = '\0';
+                tg_gui_settings_value(&state, TG_GUI_SET_AREXX_QUIT, value,
+                                      sizeof(value));
+                ok = ok && strcmp(value, TG_STR(MSG_SETV_NO_SCRIPT)) == 0 &&
+                     tg_gui_settings_kind(TG_GUI_SET_AREXX_QUIT) ==
+                         TG_GUI_SET_KIND_ACTION;
+                {
+                    /* START once, when the chats are there; ONLINE after a
+                       connection really lost, not after one look */
+                    static const struct {
+                        int chats;
+                        int open;
+                        unsigned long lost;
+                        int due;
+                    } turns[] = {
+                        {0, 0, 0UL, -1},
+                        {1, 1, 0UL, TG_GUI_AREXX_START},
+                        {1, 1, 0UL, -1},
+                        {1, 1, 1UL, -1},
+                        {1, 1, 0UL, -1},
+                        {1, 1, 2UL, -1},
+                        {1, 1, 3UL, -1},
+                        {1, 1, 0UL, TG_GUI_AREXX_ONLINE},
+                        {1, 1, 0UL, -1},
+                        {1, 0, 0UL, -1},
+                        {0, 0, 0UL, -1},
+                        {1, 1, 0UL, -1}
+                    };
+                    unsigned int t;
+                    int watch = 0;
+
+                    for (t = 0U; t < sizeof(turns) / sizeof(turns[0]); ++t) {
+                        ok = ok && tg_gui_arexx_event_due(
+                                       &watch, turns[t].chats, turns[t].open,
+                                       turns[t].lost) == turns[t].due;
+                    }
+                    /* started without a connection: both, in their turn */
+                    watch = 0;
+                    ok = ok &&
+                         tg_gui_arexx_event_due(&watch, 1, 0, 0UL) ==
+                             TG_GUI_AREXX_START &&
+                         tg_gui_arexx_event_due(&watch, 1, 1, 0UL) ==
+                             TG_GUI_AREXX_ONLINE;
+                }
                 state.arexx_port = port;
                 state.arexx_news[0] = '\0';
                 state.notify_seq = 0UL;
@@ -17655,7 +17757,7 @@ int tg_gui_self_test(void)
                  tg_gui_settings_kind(TG_GUI_SET_PUBSCREEN) ==
                      TG_GUI_SET_KIND_CHOICE;
         state.pub_screen[0] = '\0';
-        ok_set = ok_set && lines == 40 && switches == 16 &&
+        ok_set = ok_set && lines == 43 && switches == 16 &&
                  tg_gui_settings_line_id(0) == 0 &&
                  tg_gui_settings_kind(TG_GUI_SET_NOTIFY) ==
                      TG_GUI_SET_KIND_CHOICE &&
@@ -17904,7 +18006,7 @@ int tg_gui_self_test(void)
            panel it is outside. */
         memset(&rec, 0, sizeof(rec));
         rec.width = 640;
-        rec.height = 780; /* tall enough for every line */
+        rec.height = 840; /* tall enough for every line */
         rec.watch_text[0] = TG_STR(MSG_SET_TITLE);
         rec.watch_text[1] = TG_STR(MSG_SET_PHOTOS_AND_EMOJI);
         rec.watch_text[2] = TG_STR(MSG_SET_BUILT_IN_CHIME);
@@ -17960,11 +18062,11 @@ int tg_gui_self_test(void)
             (void)tg_gui_settings_move(&state, 1);
         }
         ok_set = ok_set &&
-                 tg_gui_settings_selected(&state) == TG_GUI_SET_AREXX_NEWS;
+                 tg_gui_settings_selected(&state) == TG_GUI_SET_AREXX_QUIT;
         memset(&rec, 0, sizeof(rec));
         rec.width = 640;
         rec.height = 200;
-        rec.watch_text[0] = TG_STR(MSG_SET_SCRIPT_FOR_NEW_MESSAGES);
+        rec.watch_text[0] = TG_STR(MSG_SET_SCRIPT_AT_QUIT);
         rec.watch_text[1] = TG_STR(MSG_SET_NOTIFICATIONS);
         rec.watch_text[2] = TG_STR(MSG_SET_MORE_ABOVE);
         b.context = &rec;

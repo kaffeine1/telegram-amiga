@@ -6881,3 +6881,24 @@ Kein Opus-Decoder: an die Workbench übergeben
 MSG_RQ_MANUAL_OK
 Handbuch|OK
 ; Manual|OK
+MSG_SET_SCRIPT_AT_START
+Skript beim Start...
+; Script at start...
+MSG_SET_SCRIPT_BACK_ONLINE
+Skript wenn wieder online...
+; Script when back online...
+MSG_SET_SCRIPT_AT_QUIT
+Skript beim Beenden...
+; Script at quit...
+MSG_RQ_AREXX_SCRIPT
+ARexx-Skript
+; ARexx script
+MSG_W_SCRIPT_CHOSEN_S
+Gewähltes Skript:\n\
+%s
+MSG_ST_THAT_SCRIPT_WILL_RUN
+Dieses Skript wird ausgeführt
+; That script will run
+MSG_ST_NO_SCRIPT_WILL_RUN
+Kein Skript wird ausgeführt
+; No script will run
