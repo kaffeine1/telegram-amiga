@@ -6929,3 +6929,93 @@ MSG_S_LBL_VIDEO_STREAM
 MSG_SET_SCRIPT_OFFLINE
 Script bij offline...
 ; Script when offline...
+MSG_SV_STAR_1
+1 Ster
+; 1 Star
+MSG_SV_STARS
+%lu Sterren
+; %lu Stars
+MSG_SV_NEAR
+%s is nu binnen %s van %s
+; %s is now within %s from %s
+MSG_SV_NEAR_YOU
+Je bent nu binnen %s van %s
+; You are now within %s from %s
+MSG_SV_NEAR_READER
+%s is nu binnen %s van jou
+; %s is now within %s from you
+MSG_SV_BOT_SHARED
+Je hebt %s met de bot gedeeld
+; You shared %s with the bot
+MSG_SV_REFUNDED
+%s heeft je %s terugbetaald
+; %s refunded %s to you
+MSG_SV_REFUNDED_YOU
+Je hebt %s terugbetaald
+; You refunded %s
+MSG_SV_PRICE
+Berichten kosten hier nu %s per stuk
+; Messages here now cost %s each
+MSG_SV_PRICE_FREE
+Berichten zijn hier nu gratis
+; Messages here are now free
+MSG_SV_DIRECT_ON
+Het kanaal heeft directe berichten ingeschakeld
+; The channel enabled direct messages
+MSG_SV_DIRECT_OFF
+Het kanaal heeft directe berichten uitgeschakeld
+; The channel disabled direct messages
+MSG_SV_POST_OK
+Het voorgestelde bericht is goedgekeurd
+; The suggested post was approved
+MSG_SV_POST_NO
+Het voorgestelde bericht is afgewezen
+; The suggested post was rejected
+MSG_SV_POST_POOR
+Het voorgestelde bericht is mislukt: het saldo is te laag
+; The suggested post failed: the balance is too low
+MSG_SV_POST_PAID
+Het kanaal heeft %s ontvangen voor het bericht
+; The channel received %s for the post
+MSG_SV_POST_GONE
+Het bericht is te vroeg verwijderd en de prijs is terugbetaald
+; The post was deleted early and its price refunded
+MSG_SV_OFFER
+%s heeft je %s geboden voor %s
+; %s offered you %s for %s
+MSG_SV_OFFER_YOU
+Je hebt %s geboden voor %s
+; You offered %s for %s
+MSG_SV_OFFER_NO
+Het bod van %s voor %s is afgewezen
+; The offer of %s for %s was rejected
+MSG_SV_OFFER_OVER
+Het bod van %s voor %s is niet meer geldig
+; The offer of %s for %s is no longer valid
+MSG_SV_NOFWD_ON
+Doorsturen en opslaan staan nu uit in deze chat
+; Forwarding and saving are now off in this chat
+MSG_SV_NOFWD_OFF
+Doorsturen en opslaan zijn weer toegestaan in deze chat
+; Forwarding and saving are allowed again in this chat
+MSG_SV_NOFWD_ASK
+Verzoek om doorsturen en opslaan weer toe te staan
+; A request to allow forwarding and saving again
+MSG_SV_POLL_ADDED
+%s heeft \"%s\" aan de peiling toegevoegd
+; %s added \"%s\" to the poll
+MSG_SV_POLL_ADDED_YOU
+Je hebt \"%s\" aan de peiling toegevoegd
+; You added \"%s\" to the poll
+MSG_SV_POLL_CUT
+%s heeft \"%s\" uit de peiling verwijderd
+; %s removed \"%s\" from the poll
+MSG_SV_POLL_CUT_YOU
+Je hebt \"%s\" uit de peiling verwijderd
+; You removed \"%s\" from the poll
+MSG_SV_BOT_MADE
+Er is een bot aangemaakt
+; A bot was created
+MSG_SV_WALLET_ASK
+Verzoek om een wallet te koppelen
+; A request to connect a wallet

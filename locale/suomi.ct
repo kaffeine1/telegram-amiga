@@ -6930,3 +6930,93 @@ MSG_S_LBL_VIDEO_STREAM
 MSG_SET_SCRIPT_OFFLINE
 Skripti yhteyden katketessa...
 ; Script when offline...
+MSG_SV_STAR_1
+1 Tähti
+; 1 Star
+MSG_SV_STARS
+%lu Tähteä
+; %lu Stars
+MSG_SV_NEAR
+%s on nyt alle %s päässä: %s
+; %s is now within %s from %s
+MSG_SV_NEAR_YOU
+Olet nyt alle %s päässä: %s
+; You are now within %s from %s
+MSG_SV_NEAR_READER
+%s on nyt alle %s päässä sinusta
+; %s is now within %s from you
+MSG_SV_BOT_SHARED
+Jaoit botille: %s
+; You shared %s with the bot
+MSG_SV_REFUNDED
+%s hyvitti sinulle %s
+; %s refunded %s to you
+MSG_SV_REFUNDED_YOU
+Hyvitit %s
+; You refunded %s
+MSG_SV_PRICE
+Viestit maksavat täällä nyt %s kappale
+; Messages here now cost %s each
+MSG_SV_PRICE_FREE
+Viestit ovat täällä nyt ilmaisia
+; Messages here are now free
+MSG_SV_DIRECT_ON
+Kanava otti suoraviestit käyttöön
+; The channel enabled direct messages
+MSG_SV_DIRECT_OFF
+Kanava poisti suoraviestit käytöstä
+; The channel disabled direct messages
+MSG_SV_POST_OK
+Ehdotettu julkaisu hyväksyttiin
+; The suggested post was approved
+MSG_SV_POST_NO
+Ehdotettu julkaisu hylättiin
+; The suggested post was rejected
+MSG_SV_POST_POOR
+Ehdotettu julkaisu epäonnistui: saldo ei riitä
+; The suggested post failed: the balance is too low
+MSG_SV_POST_PAID
+Kanava sai julkaisusta %s
+; The channel received %s for the post
+MSG_SV_POST_GONE
+Julkaisu poistettiin liian aikaisin ja sen hinta palautettiin
+; The post was deleted early and its price refunded
+MSG_SV_OFFER
+%s tarjosi sinulle %s, kohde: %s
+; %s offered you %s for %s
+MSG_SV_OFFER_YOU
+Tarjosit %s, kohde: %s
+; You offered %s for %s
+MSG_SV_OFFER_NO
+Tarjous %s, kohde %s, hylättiin
+; The offer of %s for %s was rejected
+MSG_SV_OFFER_OVER
+Tarjous %s, kohde %s, ei ole enää voimassa
+; The offer of %s for %s is no longer valid
+MSG_SV_NOFWD_ON
+Välittäminen ja tallentaminen on nyt estetty tässä keskustelussa
+; Forwarding and saving are now off in this chat
+MSG_SV_NOFWD_OFF
+Välittäminen ja tallentaminen on taas sallittu tässä keskustelussa
+; Forwarding and saving are allowed again in this chat
+MSG_SV_NOFWD_ASK
+Pyyntö sallia välittäminen ja tallentaminen uudelleen
+; A request to allow forwarding and saving again
+MSG_SV_POLL_ADDED
+%s lisäsi kyselyyn vaihtoehdon \"%s\"
+; %s added \"%s\" to the poll
+MSG_SV_POLL_ADDED_YOU
+Lisäsit kyselyyn vaihtoehdon \"%s\"
+; You added \"%s\" to the poll
+MSG_SV_POLL_CUT
+%s poisti kyselystä vaihtoehdon \"%s\"
+; %s removed \"%s\" from the poll
+MSG_SV_POLL_CUT_YOU
+Poistit kyselystä vaihtoehdon \"%s\"
+; You removed \"%s\" from the poll
+MSG_SV_BOT_MADE
+Botti luotiin
+; A bot was created
+MSG_SV_WALLET_ASK
+Pyyntö yhdistää lompakko
+; A request to connect a wallet

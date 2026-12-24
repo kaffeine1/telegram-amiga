@@ -6932,3 +6932,93 @@ MSG_S_LBL_VIDEO_STREAM
 MSG_SET_SCRIPT_OFFLINE
 Skript wenn offline...
 ; Script when offline...
+MSG_SV_STAR_1
+1 Stern
+; 1 Star
+MSG_SV_STARS
+%lu Sterne
+; %lu Stars
+MSG_SV_NEAR
+%s ist jetzt weniger als %s von %s entfernt
+; %s is now within %s from %s
+MSG_SV_NEAR_YOU
+Du bist jetzt weniger als %s von %s entfernt
+; You are now within %s from %s
+MSG_SV_NEAR_READER
+%s ist jetzt weniger als %s von dir entfernt
+; %s is now within %s from you
+MSG_SV_BOT_SHARED
+Du hast %s mit dem Bot geteilt
+; You shared %s with the bot
+MSG_SV_REFUNDED
+%s hat dir %s erstattet
+; %s refunded %s to you
+MSG_SV_REFUNDED_YOU
+Du hast %s erstattet
+; You refunded %s
+MSG_SV_PRICE
+Nachrichten kosten hier jetzt je %s
+; Messages here now cost %s each
+MSG_SV_PRICE_FREE
+Nachrichten sind hier jetzt kostenlos
+; Messages here are now free
+MSG_SV_DIRECT_ON
+Der Kanal hat Direktnachrichten aktiviert
+; The channel enabled direct messages
+MSG_SV_DIRECT_OFF
+Der Kanal hat Direktnachrichten deaktiviert
+; The channel disabled direct messages
+MSG_SV_POST_OK
+Der vorgeschlagene Beitrag wurde angenommen
+; The suggested post was approved
+MSG_SV_POST_NO
+Der vorgeschlagene Beitrag wurde abgelehnt
+; The suggested post was rejected
+MSG_SV_POST_POOR
+Der vorgeschlagene Beitrag ist gescheitert: Guthaben zu niedrig
+; The suggested post failed: the balance is too low
+MSG_SV_POST_PAID
+Der Kanal hat %s für den Beitrag erhalten
+; The channel received %s for the post
+MSG_SV_POST_GONE
+Der Beitrag wurde vorzeitig gelöscht und der Preis erstattet
+; The post was deleted early and its price refunded
+MSG_SV_OFFER
+%s hat dir %s für %s geboten
+; %s offered you %s for %s
+MSG_SV_OFFER_YOU
+Du hast %s für %s geboten
+; You offered %s for %s
+MSG_SV_OFFER_NO
+Das Angebot von %s für %s wurde abgelehnt
+; The offer of %s for %s was rejected
+MSG_SV_OFFER_OVER
+Das Angebot von %s für %s gilt nicht mehr
+; The offer of %s for %s is no longer valid
+MSG_SV_NOFWD_ON
+Weiterleiten und Speichern sind in diesem Chat jetzt aus
+; Forwarding and saving are now off in this chat
+MSG_SV_NOFWD_OFF
+Weiterleiten und Speichern sind in diesem Chat wieder erlaubt
+; Forwarding and saving are allowed again in this chat
+MSG_SV_NOFWD_ASK
+Anfrage, Weiterleiten und Speichern wieder zu erlauben
+; A request to allow forwarding and saving again
+MSG_SV_POLL_ADDED
+%s hat \"%s\" zur Umfrage hinzugefügt
+; %s added \"%s\" to the poll
+MSG_SV_POLL_ADDED_YOU
+Du hast \"%s\" zur Umfrage hinzugefügt
+; You added \"%s\" to the poll
+MSG_SV_POLL_CUT
+%s hat \"%s\" aus der Umfrage entfernt
+; %s removed \"%s\" from the poll
+MSG_SV_POLL_CUT_YOU
+Du hast \"%s\" aus der Umfrage entfernt
+; You removed \"%s\" from the poll
+MSG_SV_BOT_MADE
+Ein Bot wurde erstellt
+; A bot was created
+MSG_SV_WALLET_ASK
+Anfrage, eine Wallet zu verbinden
+; A request to connect a wallet

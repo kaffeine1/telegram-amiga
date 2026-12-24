@@ -6926,3 +6926,93 @@ MSG_S_LBL_VIDEO_STREAM
 MSG_SET_SCRIPT_OFFLINE
 Script ao perder a ligação...
 ; Script when offline...
+MSG_SV_STAR_1
+1 Estrela
+; 1 Star
+MSG_SV_STARS
+%lu Estrelas
+; %lu Stars
+MSG_SV_NEAR
+%s está agora a menos de %s de %s
+; %s is now within %s from %s
+MSG_SV_NEAR_YOU
+Você está agora a menos de %s de %s
+; You are now within %s from %s
+MSG_SV_NEAR_READER
+%s está agora a menos de %s de você
+; %s is now within %s from you
+MSG_SV_BOT_SHARED
+Você compartilhou %s com o bot
+; You shared %s with the bot
+MSG_SV_REFUNDED
+%s reembolsou %s para você
+; %s refunded %s to you
+MSG_SV_REFUNDED_YOU
+Você reembolsou %s
+; You refunded %s
+MSG_SV_PRICE
+As mensagens aqui agora custam %s cada
+; Messages here now cost %s each
+MSG_SV_PRICE_FREE
+As mensagens aqui agora são grátis
+; Messages here are now free
+MSG_SV_DIRECT_ON
+O canal ativou as mensagens diretas
+; The channel enabled direct messages
+MSG_SV_DIRECT_OFF
+O canal desativou as mensagens diretas
+; The channel disabled direct messages
+MSG_SV_POST_OK
+A publicação sugerida foi aprovada
+; The suggested post was approved
+MSG_SV_POST_NO
+A publicação sugerida foi recusada
+; The suggested post was rejected
+MSG_SV_POST_POOR
+A publicação sugerida falhou: o saldo é insuficiente
+; The suggested post failed: the balance is too low
+MSG_SV_POST_PAID
+O canal recebeu %s pela publicação
+; The channel received %s for the post
+MSG_SV_POST_GONE
+A publicação foi apagada antes do tempo e o preço reembolsado
+; The post was deleted early and its price refunded
+MSG_SV_OFFER
+%s ofereceu a você %s por %s
+; %s offered you %s for %s
+MSG_SV_OFFER_YOU
+Você ofereceu %s por %s
+; You offered %s for %s
+MSG_SV_OFFER_NO
+A oferta de %s por %s foi recusada
+; The offer of %s for %s was rejected
+MSG_SV_OFFER_OVER
+A oferta de %s por %s não é mais válida
+; The offer of %s for %s is no longer valid
+MSG_SV_NOFWD_ON
+Neste chat não se pode mais encaminhar nem salvar
+; Forwarding and saving are now off in this chat
+MSG_SV_NOFWD_OFF
+Neste chat se pode de novo encaminhar e salvar
+; Forwarding and saving are allowed again in this chat
+MSG_SV_NOFWD_ASK
+Pedido para permitir de novo encaminhar e salvar
+; A request to allow forwarding and saving again
+MSG_SV_POLL_ADDED
+%s adicionou \"%s\" à enquete
+; %s added \"%s\" to the poll
+MSG_SV_POLL_ADDED_YOU
+Você adicionou \"%s\" à enquete
+; You added \"%s\" to the poll
+MSG_SV_POLL_CUT
+%s removeu \"%s\" da enquete
+; %s removed \"%s\" from the poll
+MSG_SV_POLL_CUT_YOU
+Você removeu \"%s\" da enquete
+; You removed \"%s\" from the poll
+MSG_SV_BOT_MADE
+Um bot foi criado
+; A bot was created
+MSG_SV_WALLET_ASK
+Pedido para conectar uma carteira
+; A request to connect a wallet

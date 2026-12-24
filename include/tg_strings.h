@@ -4605,8 +4605,68 @@
 #define MSG_S_LBL_VIDEO_STREAM_STR "[Live stream]"
 #define MSG_SET_SCRIPT_OFFLINE 5170
 #define MSG_SET_SCRIPT_OFFLINE_STR "Script when offline..."
+#define MSG_SV_STAR_1 5230
+#define MSG_SV_STAR_1_STR "1 Star"
+#define MSG_SV_STARS 5231
+#define MSG_SV_STARS_STR "%lu Stars"
+#define MSG_SV_NEAR 5232
+#define MSG_SV_NEAR_STR "%s is now within %s from %s"
+#define MSG_SV_NEAR_YOU 5233
+#define MSG_SV_NEAR_YOU_STR "You are now within %s from %s"
+#define MSG_SV_NEAR_READER 5234
+#define MSG_SV_NEAR_READER_STR "%s is now within %s from you"
+#define MSG_SV_BOT_SHARED 5235
+#define MSG_SV_BOT_SHARED_STR "You shared %s with the bot"
+#define MSG_SV_REFUNDED 5236
+#define MSG_SV_REFUNDED_STR "%s refunded %s to you"
+#define MSG_SV_REFUNDED_YOU 5237
+#define MSG_SV_REFUNDED_YOU_STR "You refunded %s"
+#define MSG_SV_PRICE 5238
+#define MSG_SV_PRICE_STR "Messages here now cost %s each"
+#define MSG_SV_PRICE_FREE 5239
+#define MSG_SV_PRICE_FREE_STR "Messages here are now free"
+#define MSG_SV_DIRECT_ON 5240
+#define MSG_SV_DIRECT_ON_STR "The channel enabled direct messages"
+#define MSG_SV_DIRECT_OFF 5241
+#define MSG_SV_DIRECT_OFF_STR "The channel disabled direct messages"
+#define MSG_SV_POST_OK 5242
+#define MSG_SV_POST_OK_STR "The suggested post was approved"
+#define MSG_SV_POST_NO 5243
+#define MSG_SV_POST_NO_STR "The suggested post was rejected"
+#define MSG_SV_POST_POOR 5244
+#define MSG_SV_POST_POOR_STR "The suggested post failed: the balance is too low"
+#define MSG_SV_POST_PAID 5245
+#define MSG_SV_POST_PAID_STR "The channel received %s for the post"
+#define MSG_SV_POST_GONE 5246
+#define MSG_SV_POST_GONE_STR "The post was deleted early and its price refunded"
+#define MSG_SV_OFFER 5247
+#define MSG_SV_OFFER_STR "%s offered you %s for %s"
+#define MSG_SV_OFFER_YOU 5248
+#define MSG_SV_OFFER_YOU_STR "You offered %s for %s"
+#define MSG_SV_OFFER_NO 5249
+#define MSG_SV_OFFER_NO_STR "The offer of %s for %s was rejected"
+#define MSG_SV_OFFER_OVER 5250
+#define MSG_SV_OFFER_OVER_STR "The offer of %s for %s is no longer valid"
+#define MSG_SV_NOFWD_ON 5251
+#define MSG_SV_NOFWD_ON_STR "Forwarding and saving are now off in this chat"
+#define MSG_SV_NOFWD_OFF 5252
+#define MSG_SV_NOFWD_OFF_STR "Forwarding and saving are allowed again in this chat"
+#define MSG_SV_NOFWD_ASK 5253
+#define MSG_SV_NOFWD_ASK_STR "A request to allow forwarding and saving again"
+#define MSG_SV_POLL_ADDED 5254
+#define MSG_SV_POLL_ADDED_STR "%s added \"%s\" to the poll"
+#define MSG_SV_POLL_ADDED_YOU 5255
+#define MSG_SV_POLL_ADDED_YOU_STR "You added \"%s\" to the poll"
+#define MSG_SV_POLL_CUT 5256
+#define MSG_SV_POLL_CUT_STR "%s removed \"%s\" from the poll"
+#define MSG_SV_POLL_CUT_YOU 5257
+#define MSG_SV_POLL_CUT_YOU_STR "You removed \"%s\" from the poll"
+#define MSG_SV_BOT_MADE 5258
+#define MSG_SV_BOT_MADE_STR "A bot was created"
+#define MSG_SV_WALLET_ASK 5259
+#define MSG_SV_WALLET_ASK_STR "A request to connect a wallet"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 5209
+#define TG_STRINGS_ID_MAX 5259
 
 #endif

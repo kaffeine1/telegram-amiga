@@ -6926,3 +6926,93 @@ MSG_S_LBL_VIDEO_STREAM
 MSG_SET_SCRIPT_OFFLINE
 Skript när frånkopplad...
 ; Script when offline...
+MSG_SV_STAR_1
+1 Stjärna
+; 1 Star
+MSG_SV_STARS
+%lu Stjärnor
+; %lu Stars
+MSG_SV_NEAR
+%s är nu inom %s från %s
+; %s is now within %s from %s
+MSG_SV_NEAR_YOU
+Du är nu inom %s från %s
+; You are now within %s from %s
+MSG_SV_NEAR_READER
+%s är nu inom %s från dig
+; %s is now within %s from you
+MSG_SV_BOT_SHARED
+Du delade %s med boten
+; You shared %s with the bot
+MSG_SV_REFUNDED
+%s återbetalade %s till dig
+; %s refunded %s to you
+MSG_SV_REFUNDED_YOU
+Du återbetalade %s
+; You refunded %s
+MSG_SV_PRICE
+Meddelanden här kostar nu %s styck
+; Messages here now cost %s each
+MSG_SV_PRICE_FREE
+Meddelanden här är nu gratis
+; Messages here are now free
+MSG_SV_DIRECT_ON
+Kanalen slog på direktmeddelanden
+; The channel enabled direct messages
+MSG_SV_DIRECT_OFF
+Kanalen stängde av direktmeddelanden
+; The channel disabled direct messages
+MSG_SV_POST_OK
+Det föreslagna inlägget godkändes
+; The suggested post was approved
+MSG_SV_POST_NO
+Det föreslagna inlägget avvisades
+; The suggested post was rejected
+MSG_SV_POST_POOR
+Det föreslagna inlägget misslyckades: saldot är för lågt
+; The suggested post failed: the balance is too low
+MSG_SV_POST_PAID
+Kanalen fick %s för inlägget
+; The channel received %s for the post
+MSG_SV_POST_GONE
+Inlägget togs bort i förtid och priset återbetalades
+; The post was deleted early and its price refunded
+MSG_SV_OFFER
+%s erbjöd dig %s för %s
+; %s offered you %s for %s
+MSG_SV_OFFER_YOU
+Du erbjöd %s för %s
+; You offered %s for %s
+MSG_SV_OFFER_NO
+Erbjudandet på %s för %s avvisades
+; The offer of %s for %s was rejected
+MSG_SV_OFFER_OVER
+Erbjudandet på %s för %s gäller inte längre
+; The offer of %s for %s is no longer valid
+MSG_SV_NOFWD_ON
+Vidarebefordran och sparande är nu avstängt i den här chatten
+; Forwarding and saving are now off in this chat
+MSG_SV_NOFWD_OFF
+Vidarebefordran och sparande är tillåtet igen i den här chatten
+; Forwarding and saving are allowed again in this chat
+MSG_SV_NOFWD_ASK
+Begäran om att åter tillåta vidarebefordran och sparande
+; A request to allow forwarding and saving again
+MSG_SV_POLL_ADDED
+%s lade till \"%s\" i omröstningen
+; %s added \"%s\" to the poll
+MSG_SV_POLL_ADDED_YOU
+Du lade till \"%s\" i omröstningen
+; You added \"%s\" to the poll
+MSG_SV_POLL_CUT
+%s tog bort \"%s\" från omröstningen
+; %s removed \"%s\" from the poll
+MSG_SV_POLL_CUT_YOU
+Du tog bort \"%s\" från omröstningen
+; You removed \"%s\" from the poll
+MSG_SV_BOT_MADE
+En bot skapades
+; A bot was created
+MSG_SV_WALLET_ASK
+Begäran om att ansluta en plånbok
+; A request to connect a wallet

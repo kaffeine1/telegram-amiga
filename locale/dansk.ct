@@ -6926,3 +6926,93 @@ MSG_S_LBL_VIDEO_STREAM
 MSG_SET_SCRIPT_OFFLINE
 Script når forbindelsen tabes...
 ; Script when offline...
+MSG_SV_STAR_1
+1 Stjerne
+; 1 Star
+MSG_SV_STARS
+%lu Stjerner
+; %lu Stars
+MSG_SV_NEAR
+%s er nu inden for %s fra %s
+; %s is now within %s from %s
+MSG_SV_NEAR_YOU
+Du er nu inden for %s fra %s
+; You are now within %s from %s
+MSG_SV_NEAR_READER
+%s er nu inden for %s fra dig
+; %s is now within %s from you
+MSG_SV_BOT_SHARED
+Du delte %s med botten
+; You shared %s with the bot
+MSG_SV_REFUNDED
+%s refunderede %s til dig
+; %s refunded %s to you
+MSG_SV_REFUNDED_YOU
+Du refunderede %s
+; You refunded %s
+MSG_SV_PRICE
+Beskeder her koster nu %s hver
+; Messages here now cost %s each
+MSG_SV_PRICE_FREE
+Beskeder her er nu gratis
+; Messages here are now free
+MSG_SV_DIRECT_ON
+Kanalen slog direkte beskeder til
+; The channel enabled direct messages
+MSG_SV_DIRECT_OFF
+Kanalen slog direkte beskeder fra
+; The channel disabled direct messages
+MSG_SV_POST_OK
+Det foreslåede opslag blev godkendt
+; The suggested post was approved
+MSG_SV_POST_NO
+Det foreslåede opslag blev afvist
+; The suggested post was rejected
+MSG_SV_POST_POOR
+Det foreslåede opslag mislykkedes: saldoen er for lav
+; The suggested post failed: the balance is too low
+MSG_SV_POST_PAID
+Kanalen modtog %s for opslaget
+; The channel received %s for the post
+MSG_SV_POST_GONE
+Opslaget blev slettet før tid, og prisen blev refunderet
+; The post was deleted early and its price refunded
+MSG_SV_OFFER
+%s tilbød dig %s for %s
+; %s offered you %s for %s
+MSG_SV_OFFER_YOU
+Du tilbød %s for %s
+; You offered %s for %s
+MSG_SV_OFFER_NO
+Tilbuddet på %s for %s blev afvist
+; The offer of %s for %s was rejected
+MSG_SV_OFFER_OVER
+Tilbuddet på %s for %s gælder ikke længere
+; The offer of %s for %s is no longer valid
+MSG_SV_NOFWD_ON
+Videresendelse og gemning er nu slået fra i denne chat
+; Forwarding and saving are now off in this chat
+MSG_SV_NOFWD_OFF
+Videresendelse og gemning er igen tilladt i denne chat
+; Forwarding and saving are allowed again in this chat
+MSG_SV_NOFWD_ASK
+Anmodning om igen at tillade videresendelse og gemning
+; A request to allow forwarding and saving again
+MSG_SV_POLL_ADDED
+%s tilføjede \"%s\" til afstemningen
+; %s added \"%s\" to the poll
+MSG_SV_POLL_ADDED_YOU
+Du tilføjede \"%s\" til afstemningen
+; You added \"%s\" to the poll
+MSG_SV_POLL_CUT
+%s fjernede \"%s\" fra afstemningen
+; %s removed \"%s\" from the poll
+MSG_SV_POLL_CUT_YOU
+Du fjernede \"%s\" fra afstemningen
+; You removed \"%s\" from the poll
+MSG_SV_BOT_MADE
+En bot blev oprettet
+; A bot was created
+MSG_SV_WALLET_ASK
+Anmodning om at forbinde en wallet
+; A request to connect a wallet

@@ -4804,3 +4804,63 @@ MSG_S_LBL_VIDEO_STREAM (5209//)
 [Live stream]
 MSG_SET_SCRIPT_OFFLINE (5170//)
 Script when offline...
+MSG_SV_STAR_1 (5230//)
+1 Star
+MSG_SV_STARS (5231//)
+%lu Stars
+MSG_SV_NEAR (5232//)
+%s is now within %s from %s
+MSG_SV_NEAR_YOU (5233//)
+You are now within %s from %s
+MSG_SV_NEAR_READER (5234//)
+%s is now within %s from you
+MSG_SV_BOT_SHARED (5235//)
+You shared %s with the bot
+MSG_SV_REFUNDED (5236//)
+%s refunded %s to you
+MSG_SV_REFUNDED_YOU (5237//)
+You refunded %s
+MSG_SV_PRICE (5238//)
+Messages here now cost %s each
+MSG_SV_PRICE_FREE (5239//)
+Messages here are now free
+MSG_SV_DIRECT_ON (5240//)
+The channel enabled direct messages
+MSG_SV_DIRECT_OFF (5241//)
+The channel disabled direct messages
+MSG_SV_POST_OK (5242//)
+The suggested post was approved
+MSG_SV_POST_NO (5243//)
+The suggested post was rejected
+MSG_SV_POST_POOR (5244//)
+The suggested post failed: the balance is too low
+MSG_SV_POST_PAID (5245//)
+The channel received %s for the post
+MSG_SV_POST_GONE (5246//)
+The post was deleted early and its price refunded
+MSG_SV_OFFER (5247//)
+%s offered you %s for %s
+MSG_SV_OFFER_YOU (5248//)
+You offered %s for %s
+MSG_SV_OFFER_NO (5249//)
+The offer of %s for %s was rejected
+MSG_SV_OFFER_OVER (5250//)
+The offer of %s for %s is no longer valid
+MSG_SV_NOFWD_ON (5251//)
+Forwarding and saving are now off in this chat
+MSG_SV_NOFWD_OFF (5252//)
+Forwarding and saving are allowed again in this chat
+MSG_SV_NOFWD_ASK (5253//)
+A request to allow forwarding and saving again
+MSG_SV_POLL_ADDED (5254//)
+%s added \"%s\" to the poll
+MSG_SV_POLL_ADDED_YOU (5255//)
+You added \"%s\" to the poll
+MSG_SV_POLL_CUT (5256//)
+%s removed \"%s\" from the poll
+MSG_SV_POLL_CUT_YOU (5257//)
+You removed \"%s\" from the poll
+MSG_SV_BOT_MADE (5258//)
+A bot was created
+MSG_SV_WALLET_ASK (5259//)
+A request to connect a wallet
