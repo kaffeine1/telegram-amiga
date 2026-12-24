@@ -15470,6 +15470,413 @@ static int tg_skip_media_document_tail(tg_mtproto_tl_reader *reader,
             tg_skip_u32s(reader, 1UL) == TG_MTPROTO_TL_OK);
 }
 
+/* geoPoint#b2a2f663 flags long lat access_hash [accuracy_radius], or
+   geoPointEmpty: "45.46420, 9.19000" or nothing in `where` (40). 0 = it is
+   something else. */
+static int tg_read_geo_point(tg_mtproto_tl_reader *reader, char *where)
+{
+    unsigned long ctor;
+    unsigned long flags;
+    unsigned long lon_hi;
+    unsigned long lon_lo;
+    unsigned long lat_hi;
+    unsigned long lat_lo;
+
+    where[0] = '\0';
+    if (tg_mtproto_tl_read_u32(reader, &ctor) != TG_MTPROTO_TL_OK) {
+        return 0;
+    }
+    if (ctor == 0x1117dd5fUL) {
+        return 1;
+    }
+    if (ctor != 0xb2a2f663UL ||
+        tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
+        (flags & ~1UL) != 0UL ||
+        tg_mtproto_tl_read_u64(reader, &lon_hi, &lon_lo) !=
+            TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u64(reader, &lat_hi, &lat_lo) !=
+            TG_MTPROTO_TL_OK ||
+        tg_skip_u32s(reader, 2UL + (flags & 1UL)) != TG_MTPROTO_TL_OK) {
+        return 0;
+    }
+    tg_mtproto_format_coordinates(tg_mtproto_double_to_micro(lat_hi, lat_lo),
+                                  tg_mtproto_double_to_micro(lon_hi, lon_lo),
+                                  where);
+    return 1;
+}
+
+/* A line of `line` under what the message says already, cut to the room. */
+static void tg_say_line(tg_mtproto_message_text *out, const char *line)
+{
+    unsigned long at = (unsigned long)strlen(out->text);
+    unsigned long n = (unsigned long)strlen(line);
+
+    if (n == 0UL || at + n + 2UL > sizeof(out->text)) {
+        return;
+    }
+    if (at > 0UL) {
+        out->text[at++] = '\n';
+    }
+    memcpy(out->text + at, line, (size_t)n + 1U);
+    out->has_text = 1;
+}
+
+/* A sum in the smallest part of its currency: "12.50 EUR". */
+static void tg_say_amount(char *to, unsigned long amount,
+                          const char *currency)
+{
+    static const char whole[] = "XTR JPY KRW CLP PYG UGX VND ISK XAF XOF ";
+
+    if (strcmp(currency, "XTR") == 0) {
+        sprintf(to, "%lu Stars", amount);
+    } else if (strlen(currency) == 3U && strstr(whole, currency) != 0) {
+        sprintf(to, "%lu %.3s", amount, currency);
+    } else {
+        sprintf(to, "%lu.%02lu %.7s", amount / 100UL, amount % 100UL,
+                currency);
+    }
+}
+
+/* messageMediaToDo: "[Checklist: Friday]" and an item a line, "[x] bread"
+   when it is done. 1 = read whole. */
+static int tg_read_todo(tg_mtproto_tl_reader *reader,
+                        tg_mtproto_message_text *out)
+{
+    enum { ITEMS = 64 };
+    unsigned long ids[ITEMS];
+    unsigned long at[ITEMS]; /* where its box is in the text, 0 = cut */
+    static char line[260];
+    static char label[300];
+    tg_mtproto_dialog_peer who;
+    unsigned long flags;
+    unsigned long scratch;
+    unsigned long ctor;
+    unsigned long count;
+    unsigned long done;
+    unsigned long id;
+    unsigned long before;
+    unsigned long i;
+    unsigned long k;
+
+    if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u32(reader, &ctor) != TG_MTPROTO_TL_OK ||
+        ctor != 0x49b92a26UL /* todoList */ ||
+        tg_mtproto_tl_read_u32(reader, &scratch) != TG_MTPROTO_TL_OK ||
+        tg_read_text_with_entities(reader, line, sizeof(line)) !=
+            TG_MTPROTO_TL_OK ||
+        tg_read_vector_count(reader, &count) != TG_MTPROTO_TL_OK ||
+        count > ITEMS) {
+        return 0;
+    }
+    tg_locale_format(label, sizeof(label), TG_STR_U8(MSG_S_LBL_TODO_S), line);
+    tg_say_line(out, label);
+    for (i = 0UL; i < count; ++i) {
+        strcpy(line, "[ ] ");
+        if (tg_mtproto_tl_read_u32(reader, &ctor) != TG_MTPROTO_TL_OK ||
+            ctor != 0xcba9a52fUL /* todoItem */ ||
+            tg_mtproto_tl_read_u32(reader, &ids[i]) != TG_MTPROTO_TL_OK ||
+            tg_read_text_with_entities(reader, line + 4, sizeof(line) - 4U) !=
+                TG_MTPROTO_TL_OK) {
+            return 0;
+        }
+        before = (unsigned long)strlen(out->text);
+        tg_say_line(out, line);
+        at[i] = strlen(out->text) > before
+                    ? before + (before > 0UL ? 2UL : 1UL) : 0UL;
+    }
+    if ((flags & 1UL) == 0UL) {
+        return 1;
+    }
+    if (tg_read_vector_count(reader, &done) != TG_MTPROTO_TL_OK ||
+        done > ITEMS) {
+        return 0;
+    }
+    for (k = 0UL; k < done; ++k) {
+        if (tg_mtproto_tl_read_u32(reader, &ctor) != TG_MTPROTO_TL_OK ||
+            ctor != 0x221bb5e4UL /* todoCompletion */ ||
+            tg_mtproto_tl_read_u32(reader, &id) != TG_MTPROTO_TL_OK ||
+            tg_read_peer_ref(reader, &who) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(reader, &scratch) != TG_MTPROTO_TL_OK) {
+            return 0;
+        }
+        for (i = 0UL; i < count; ++i) {
+            if (ids[i] == id && at[i] != 0UL) {
+                out->text[at[i]] = 'x';
+            }
+        }
+    }
+    return 1;
+}
+
+/* messageMediaInvoice: what is sold, its price and its description. */
+static int tg_read_invoice(tg_mtproto_tl_reader *reader,
+                           tg_mtproto_message_text *out)
+{
+    static char title[128];
+    static char about[512];
+    static char label[240];
+    char currency[8];
+    char sum[40];
+    unsigned long flags;
+    unsigned long ctor;
+    unsigned long count;
+    unsigned long hi;
+    unsigned long lo;
+    unsigned long i;
+
+    if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
+        tg_read_string_copy_cut(reader, title, sizeof(title), 0) !=
+            TG_MTPROTO_TL_OK ||
+        tg_read_string_copy_cut(reader, about, sizeof(about), 0) !=
+            TG_MTPROTO_TL_OK) {
+        return 0;
+    }
+    if ((flags & 1UL) != 0UL) { /* webDocument, webDocumentNoProxy: url
+                                   [access_hash] size mime_type attributes */
+        if (tg_mtproto_tl_read_u32(reader, &ctor) != TG_MTPROTO_TL_OK ||
+            (ctor != 0x1c570ed1UL && ctor != 0xf9c8bcc6UL) ||
+            tg_skip_string(reader) != TG_MTPROTO_TL_OK ||
+            tg_skip_u32s(reader, ctor == 0x1c570ed1UL ? 3UL : 1UL) !=
+                TG_MTPROTO_TL_OK ||
+            tg_skip_string(reader) != TG_MTPROTO_TL_OK ||
+            tg_read_vector_count(reader, &count) != TG_MTPROTO_TL_OK ||
+            count > 16UL) {
+            return 0;
+        }
+        for (i = 0UL; i < count; ++i) {
+            if (tg_read_document_attribute(reader, &out->document) !=
+                TG_MTPROTO_TL_OK) {
+                memset(&out->document, 0, sizeof(out->document));
+                return 0;
+            }
+        }
+        memset(&out->document, 0, sizeof(out->document));
+    }
+    if (((flags & 4UL) != 0UL &&
+         tg_skip_u32s(reader, 1UL) != TG_MTPROTO_TL_OK) ||
+        tg_read_string_copy(reader, currency, sizeof(currency)) !=
+            TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_read_u64(reader, &hi, &lo) != TG_MTPROTO_TL_OK) {
+        return 0;
+    }
+    tg_say_amount(sum, hi != 0UL ? 0xffffffffUL : lo, currency);
+    tg_locale_format(label, sizeof(label), TG_STR_U8(MSG_S_LBL_INVOICE_S),
+                     title, sum);
+    tg_say_line(out, label);
+    tg_say_line(out, about);
+    return tg_skip_string(reader) == TG_MTPROTO_TL_OK && /* start_param */
+           (flags & 16UL) == 0UL; /* extended_media is not walked */
+}
+
+/* messageMediaGiveaway and messageMediaGiveawayResults: how many prizes, or
+   how many have won, and what the prize is. */
+static int tg_read_giveaway(tg_mtproto_tl_reader *reader,
+                            tg_mtproto_message_text *out, int over)
+{
+    static char prize[200];
+    char label[120];
+    unsigned long flags;
+    unsigned long count;
+    unsigned long many = 0UL;
+
+    prize[0] = '\0';
+    if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK) {
+        return 0;
+    }
+    if (over) { /* channel_id [peers] launch_msg_id winners unclaimed */
+        if (tg_skip_u32s(reader, (flags & 8UL) != 0UL ? 4UL : 3UL) !=
+                TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(reader, &many) != TG_MTPROTO_TL_OK ||
+            tg_skip_u32s(reader, 1UL) != TG_MTPROTO_TL_OK) {
+            return 0;
+        }
+    }
+    if (tg_read_vector_count(reader, &count) != TG_MTPROTO_TL_OK ||
+        count > 1024UL ||
+        tg_skip_u32s(reader, count * 2UL) != TG_MTPROTO_TL_OK) {
+        return 0;
+    }
+    if (!over) {
+        if ((flags & 2UL) != 0UL) { /* countries_iso2 */
+            if (tg_read_vector_count(reader, &count) != TG_MTPROTO_TL_OK ||
+                count > 300UL) {
+                return 0;
+            }
+            for (; count > 0UL; --count) {
+                if (tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
+                    return 0;
+                }
+            }
+        }
+        if (((flags & 8UL) != 0UL &&
+             tg_read_string_copy_cut(reader, prize, sizeof(prize), 0) !=
+                 TG_MTPROTO_TL_OK) ||
+            tg_mtproto_tl_read_u32(reader, &many) != TG_MTPROTO_TL_OK) {
+            return 0;
+        }
+    }
+    if (((flags & 16UL) != 0UL &&
+         tg_skip_u32s(reader, 1UL) != TG_MTPROTO_TL_OK) ||
+        ((flags & 32UL) != 0UL &&
+         tg_skip_u32s(reader, 2UL) != TG_MTPROTO_TL_OK) ||
+        (over && (flags & 2UL) != 0UL &&
+         tg_read_string_copy_cut(reader, prize, sizeof(prize), 0) !=
+             TG_MTPROTO_TL_OK) ||
+        tg_skip_u32s(reader, 1UL) != TG_MTPROTO_TL_OK) { /* until_date */
+        return 0;
+    }
+    tg_locale_format(label, sizeof(label),
+                     over ? TG_STR_U8(MSG_S_LBL_GIVEAWAY_OVER)
+                          : TG_STR_U8(MSG_S_LBL_GIVEAWAY), many);
+    tg_say_line(out, label);
+    tg_say_line(out, prize);
+    return 1;
+}
+
+/* What a media paid with Stars has in it, seen before it is paid. */
+static int tg_skip_paid_previews(tg_mtproto_tl_reader *reader)
+{
+    unsigned long count;
+    unsigned long ctor;
+    unsigned long flags;
+
+    if (tg_read_vector_count(reader, &count) != TG_MTPROTO_TL_OK ||
+        count > 16UL) {
+        return 0;
+    }
+    for (; count > 0UL; --count) {
+        if (tg_mtproto_tl_read_u32(reader, &ctor) != TG_MTPROTO_TL_OK ||
+            ctor != 0xad628cc8UL || /* messageExtendedMediaPreview */
+            tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
+            ((flags & 1UL) != 0UL &&
+             tg_skip_u32s(reader, 2UL) != TG_MTPROTO_TL_OK) ||
+            ((flags & 2UL) != 0UL &&
+             tg_skip_photo_size(reader) != TG_MTPROTO_TL_OK) ||
+            ((flags & 4UL) != 0UL &&
+             tg_skip_u32s(reader, 1UL) != TG_MTPROTO_TL_OK)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* The media that have no picture, file, link or poll of their own: said in
+   words, as "[Media]" told nothing. 1 = read to the last byte, so that what
+   stands behind it can be read; else the reader is where it was, and the
+   words found before that stay. */
+static int tg_read_odd_media(tg_mtproto_tl_reader *reader,
+                             unsigned long ctor,
+                             tg_mtproto_message_text *out)
+{
+    static char title[160];
+    static char about[320];
+    static char label[200];
+    unsigned long start = reader->offset;
+    unsigned long flags;
+    unsigned long hi;
+    unsigned long lo;
+    char where[40];
+    int whole = 0;
+
+    switch (ctor) {
+    case 0x2ec0533fUL: /* messageMediaVenue geo title address provider
+                          venue_id venue_type */
+        if (tg_read_geo_point(reader, where) &&
+            tg_read_string_copy_cut(reader, title, sizeof(title), 0) ==
+                TG_MTPROTO_TL_OK &&
+            tg_read_string_copy_cut(reader, about, sizeof(about), 0) ==
+                TG_MTPROTO_TL_OK) {
+            tg_locale_format(label, sizeof(label),
+                             TG_STR_U8(MSG_S_LBL_LOCATION_AT), where);
+            tg_say_line(out, where[0] != '\0'
+                                 ? label : TG_STR_U8(MSG_S_LBL_LOCATION));
+            tg_say_line(out, title);
+            tg_say_line(out, about);
+            whole = tg_skip_string(reader) == TG_MTPROTO_TL_OK &&
+                    tg_skip_string(reader) == TG_MTPROTO_TL_OK &&
+                    tg_skip_string(reader) == TG_MTPROTO_TL_OK;
+        }
+        break;
+    case 0xb940c666UL: /* messageMediaGeoLive flags geo [heading] period
+                          [proximity_notification_radius] */
+        if (tg_mtproto_tl_read_u32(reader, &flags) == TG_MTPROTO_TL_OK &&
+            tg_read_geo_point(reader, where)) {
+            tg_locale_format(label, sizeof(label),
+                             TG_STR_U8(MSG_S_LBL_LIVE_LOCATION_S), where);
+            tg_say_line(out, label);
+            whole = tg_skip_u32s(reader, 1UL + (flags & 1UL) +
+                                             ((flags >> 1) & 1UL)) ==
+                    TG_MTPROTO_TL_OK;
+        }
+        break;
+    case 0xfdb19008UL: /* messageMediaGame: game#bdf9653b flags id
+                          access_hash short_name title description photo
+                          [document] */
+        if (tg_mtproto_tl_read_u32(reader, &lo) == TG_MTPROTO_TL_OK &&
+            lo == 0xbdf9653bUL &&
+            tg_mtproto_tl_read_u32(reader, &flags) == TG_MTPROTO_TL_OK &&
+            tg_skip_u32s(reader, 4UL) == TG_MTPROTO_TL_OK &&
+            tg_skip_string(reader) == TG_MTPROTO_TL_OK &&
+            tg_read_string_copy_cut(reader, title, sizeof(title), 0) ==
+                TG_MTPROTO_TL_OK &&
+            tg_read_string_copy_cut(reader, about, sizeof(about), 0) ==
+                TG_MTPROTO_TL_OK) {
+            tg_locale_format(label, sizeof(label),
+                             TG_STR_U8(MSG_S_LBL_GAME_S), title);
+            tg_say_line(out, label);
+            tg_say_line(out, about);
+            whole = tg_mtproto_read_photo(reader, &out->photo) ==
+                    TG_MTPROTO_TL_OK;
+            if (whole && (flags & 1UL) != 0UL) {
+                whole = tg_mtproto_read_document(reader, &out->document,
+                                                 0) == TG_MTPROTO_TL_OK;
+                memset(&out->document, 0, sizeof(out->document));
+            }
+        }
+        break;
+    case 0xf6a548d3UL:
+        whole = tg_read_invoice(reader, out);
+        break;
+    case 0x68cb6283UL: /* messageMediaStory flags peer id [story] */
+        tg_say_line(out, TG_STR_U8(MSG_S_LBL_STORY));
+        if (tg_mtproto_tl_read_u32(reader, &flags) == TG_MTPROTO_TL_OK) {
+            tg_mtproto_dialog_peer whose;
+
+            whole = (flags & 1UL) == 0UL &&
+                    tg_read_peer_ref(reader, &whose) == TG_MTPROTO_TL_OK &&
+                    tg_skip_u32s(reader, 1UL) == TG_MTPROTO_TL_OK;
+        }
+        break;
+    case 0xaa073bebUL:
+    case 0xceaa3ea1UL:
+        whole = tg_read_giveaway(reader, out, ctor == 0xceaa3ea1UL);
+        break;
+    case 0xa8852491UL: /* messageMediaPaidMedia stars_amount
+                          extended_media; it can have a caption */
+        if (tg_mtproto_tl_read_u64(reader, &hi, &lo) == TG_MTPROTO_TL_OK) {
+            tg_locale_format(label, sizeof(label),
+                             TG_STR_U8(MSG_S_LBL_PAID_MEDIA), lo);
+            tg_say_line(out, label);
+            whole = tg_skip_paid_previews(reader);
+        }
+        break;
+    case 0x8a53b014UL:
+        whole = tg_read_todo(reader, out);
+        break;
+    case 0xca5cab89UL: /* messageMediaVideoStream flags call */
+        tg_say_line(out, TG_STR_U8(MSG_S_LBL_VIDEO_STREAM));
+        whole = tg_skip_u32s(reader, 1UL) == TG_MTPROTO_TL_OK &&
+                tg_skip_input_group_call(reader) == TG_MTPROTO_TL_OK;
+        break;
+    default:
+        break;
+    }
+    if (!whole) {
+        reader->offset = start;
+    }
+    return whole;
+}
+
 static tg_mtproto_tl_status tg_read_common_message_text(
     tg_mtproto_tl_reader *reader,
     tg_mtproto_message_text *out,
@@ -15753,42 +16160,14 @@ static tg_mtproto_tl_status tg_read_common_message_text(
                         media_whole = 1;
                     }
                 } else if (media_ctor == 0x56e0d474UL) {
-                    /* messageMediaGeo: geoPoint#b2a2f663 flags long lat
-                       access_hash [accuracy_radius], or geoPointEmpty.
-                       "[Location 45.46420, 9.19000]" in place of the bare
-                       label; anything else leaves the reader where it was. */
+                    /* messageMediaGeo: "[Location 45.46420, 9.19000]" in
+                       place of the bare label; anything but a point leaves
+                       the reader where it was. */
                     unsigned long at = reader->offset;
-                    unsigned long gctor;
-                    unsigned long gflags;
-                    unsigned long lon_hi;
-                    unsigned long lon_lo;
-                    unsigned long lat_hi;
-                    unsigned long lat_lo;
-                    unsigned long ah_hi;
-                    unsigned long ah_lo;
-                    unsigned long radius;
+                    char where[40];
 
-                    if (tg_mtproto_tl_read_u32(reader, &gctor) ==
-                            TG_MTPROTO_TL_OK &&
-                        gctor == 0xb2a2f663UL &&
-                        tg_mtproto_tl_read_u32(reader, &gflags) ==
-                            TG_MTPROTO_TL_OK &&
-                        (gflags & ~1UL) == 0UL &&
-                        tg_mtproto_tl_read_u64(reader, &lon_hi, &lon_lo) ==
-                            TG_MTPROTO_TL_OK &&
-                        tg_mtproto_tl_read_u64(reader, &lat_hi, &lat_lo) ==
-                            TG_MTPROTO_TL_OK &&
-                        tg_mtproto_tl_read_u64(reader, &ah_hi, &ah_lo) ==
-                            TG_MTPROTO_TL_OK &&
-                        ((gflags & 1UL) == 0UL ||
-                         tg_mtproto_tl_read_u32(reader, &radius) ==
-                             TG_MTPROTO_TL_OK)) {
-                        char where[40];
-
-                        tg_mtproto_format_coordinates(
-                            tg_mtproto_double_to_micro(lat_hi, lat_lo),
-                            tg_mtproto_double_to_micro(lon_hi, lon_lo),
-                            where);
+                    if (tg_read_geo_point(reader, where) &&
+                        where[0] != '\0') {
                         if (!out->has_text) {
                             tg_locale_format(out->text, sizeof(out->text),
                                              TG_STR_U8(MSG_S_LBL_LOCATION_AT),
@@ -15835,6 +16214,8 @@ static tg_mtproto_tl_status tg_read_common_message_text(
                             out->has_text = out->text[0] != '\0';
                         }
                     }
+                } else {
+                    media_whole = tg_read_odd_media(reader, media_ctor, out);
                 }
                 if (!out->has_text) { /* non-document media, or no caption */
                     const char *label = tg_mtproto_media_label(media_ctor);
@@ -24762,6 +25143,137 @@ static int tg_bot_commands_self_test(void)
     return 0;
 }
 
+/* What has no picture and no file, in words, and what stands behind it
+   still read: "[Media]" was all that was said of them. */
+static void tg_odd_test_geo(tg_mtproto_tl_writer *w)
+{
+    (void)tg_mtproto_tl_write_u32(w, 0xb2a2f663UL);
+    (void)tg_mtproto_tl_write_u32(w, 0UL);
+    (void)tg_mtproto_tl_write_u64(w, 0x40220000UL, 0UL); /* 9 */
+    (void)tg_mtproto_tl_write_u64(w, 0x4046c000UL, 0UL); /* 45.5 */
+    (void)tg_mtproto_tl_write_u64(w, 0UL, 5UL);
+}
+
+static void tg_odd_test_words(tg_mtproto_tl_writer *w, const char *text)
+{
+    (void)tg_mtproto_tl_write_u32(w, TG_TEXT_WITH_ENTITIES_CONSTRUCTOR);
+    (void)tg_write_string(w, text);
+    (void)tg_mtproto_tl_write_u32(w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(w, 0UL);
+}
+
+static int tg_odd_media_self_test(void)
+{
+    static const char *const want[] = {
+        "[Location 45.50000, 9.00000]\nBar Roma\nVia Po 1",
+        "[Live location 45.50000, 9.00000]",
+        "[Checklist: Friday]\n[ ] bread\n[x] milk",
+        "[Invoice: Book, 12.05 EUR]\nOn paper",
+        "[Story]", "[Giveaway, prizes: 3]\nA hat",
+        "[Giveaway over, winners: 1]", "look\n[Paid media, Stars: 50]",
+        "[Live stream]", "after"};
+    static unsigned char rpc[1536];
+    static tg_mtproto_message_text_list list;
+    tg_mtproto_tl_writer w;
+    unsigned long flags = 512UL | (1UL << 17); /* media, an album's id */
+    unsigned long k;
+
+    tg_mtproto_tl_writer_init(&w, rpc, sizeof(rpc));
+#define ODD32(v) (void)tg_mtproto_tl_write_u32(&w, (v))
+#define ODDSTR(v) (void)tg_write_string(&w, (v))
+#define ODDMSG(id, body, ctor) \
+    tg_late_test_message(&w, (id), flags, (body), 0UL, 0, 0UL, 0UL, 0UL); \
+    ODD32(ctor)
+#define ODDALBUM(n) (void)tg_mtproto_tl_write_u64(&w, 0UL, (n))
+    ODD32(TG_VECTOR_CONSTRUCTOR);
+    ODD32(10UL);
+    ODDMSG(1010UL, "", 0x2ec0533fUL);
+    tg_odd_test_geo(&w);
+    ODDSTR("Bar Roma"); ODDSTR("Via Po 1"); ODDSTR("foursquare");
+    ODDSTR("x"); ODDSTR("y");
+    ODDALBUM(100UL);
+    ODDMSG(1009UL, "", 0xb940c666UL);
+    ODD32(1UL);
+    tg_odd_test_geo(&w);
+    ODD32(90UL); ODD32(3600UL);
+    ODDALBUM(101UL);
+    ODDMSG(1008UL, "", 0x8a53b014UL);
+    ODD32(1UL); ODD32(0x49b92a26UL); ODD32(0UL);
+    tg_odd_test_words(&w, "Friday");
+    ODD32(TG_VECTOR_CONSTRUCTOR); ODD32(2UL);
+    ODD32(0xcba9a52fUL); ODD32(4UL);
+    tg_odd_test_words(&w, "bread");
+    ODD32(0xcba9a52fUL); ODD32(7UL);
+    tg_odd_test_words(&w, "milk");
+    ODD32(TG_VECTOR_CONSTRUCTOR); ODD32(1UL);
+    ODD32(0x221bb5e4UL); ODD32(7UL); ODD32(TG_PEER_USER_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 9UL);
+    ODD32(1700000000UL);
+    ODDALBUM(102UL);
+    ODDMSG(1007UL, "", 0xf6a548d3UL);
+    ODD32(1UL); ODDSTR("Book"); ODDSTR("On paper");
+    ODD32(0xf9c8bcc6UL); ODDSTR("https://example.org/a.jpg"); ODD32(9UL);
+    ODDSTR("image/jpeg"); ODD32(TG_VECTOR_CONSTRUCTOR); ODD32(1UL);
+    ODD32(0x6c37c15cUL); ODD32(10UL); ODD32(10UL);
+    ODDSTR("EUR"); (void)tg_mtproto_tl_write_u64(&w, 0UL, 1205UL);
+    ODDSTR("");
+    ODDALBUM(103UL);
+    ODDMSG(1006UL, "", 0x68cb6283UL);
+    ODD32(0UL); ODD32(TG_PEER_USER_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 9UL);
+    ODD32(12UL);
+    ODDALBUM(104UL);
+    ODDMSG(1005UL, "", 0xaa073bebUL);
+    ODD32(2UL | 8UL | 16UL);
+    ODD32(TG_VECTOR_CONSTRUCTOR); ODD32(1UL);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 9UL);
+    ODD32(TG_VECTOR_CONSTRUCTOR); ODD32(1UL); ODDSTR("IT");
+    ODDSTR("A hat"); ODD32(3UL); ODD32(6UL); ODD32(1700000000UL);
+    ODDALBUM(105UL);
+    ODDMSG(1004UL, "", 0xceaa3ea1UL);
+    ODD32(32UL); (void)tg_mtproto_tl_write_u64(&w, 0UL, 9UL);
+    ODD32(44UL); ODD32(1UL); ODD32(0UL);
+    ODD32(TG_VECTOR_CONSTRUCTOR); ODD32(1UL);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 9UL);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 500UL);
+    ODD32(1700000000UL);
+    ODDALBUM(106UL);
+    ODDMSG(1003UL, "look", 0xa8852491UL);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 50UL);
+    ODD32(TG_VECTOR_CONSTRUCTOR); ODD32(1UL);
+    ODD32(0xad628cc8UL); ODD32(1UL); ODD32(640UL); ODD32(480UL);
+    ODDALBUM(107UL);
+    ODDMSG(1002UL, "", 0xca5cab89UL);
+    ODD32(0UL); ODD32(TG_INPUT_GROUP_CALL);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 9UL);
+    (void)tg_mtproto_tl_write_u64(&w, 0UL, 9UL);
+    ODDALBUM(108UL);
+    tg_late_test_message(&w, 1001UL, 0UL, "after", 0UL, 0, 0UL, 0UL, 0UL);
+    ODD32(TG_VECTOR_CONSTRUCTOR); ODD32(0UL);
+    ODD32(TG_VECTOR_CONSTRUCTOR); ODD32(0UL);
+#undef ODD32
+#undef ODDSTR
+#undef ODDMSG
+#undef ODDALBUM
+    if (tg_mtproto_parse_message_text_list(TG_MESSAGES_MESSAGES_CONSTRUCTOR,
+                                           rpc, w.length, &list) !=
+            TG_MTPROTO_TL_OK ||
+        list.count != 10UL) {
+        printf("login self-test: messages with odd media do not parse "
+               "(%lu)\n", list.count);
+        return 2;
+    }
+    for (k = 0UL; k < 10UL; ++k) {
+        if (strcmp(list.messages[k].text, want[k]) != 0 ||
+            (k < 9UL && list.messages[k].grouped_id_lo != 100UL + k)) {
+            printf("login self-test: odd media %lu reads \"%s\"\n", k,
+                   list.messages[k].text);
+            return 2;
+        }
+    }
+    return 0;
+}
+
 static int tg_dice_contact_self_test(void)
 {
     static unsigned char rpc[512];
@@ -26077,6 +26589,7 @@ static int tg_entity_marker_self_test(void)
     if (tg_message_cut_self_test() != 0 ||
         tg_late_entities_self_test() != 0 || tg_album_id_self_test() != 0 ||
         tg_dice_contact_self_test() != 0 ||
+        tg_odd_media_self_test() != 0 ||
         tg_saved_origin_self_test() != 0 ||
         tg_bot_commands_self_test() != 0 ||
         tg_channel_difference_self_test() != 0) {
@@ -29836,7 +30349,7 @@ static int tg_layer236_media_self_test(void)
                  strcmp(list->messages[0].text,
                         TG_STR_U8(MSG_S_LBL_MEDIA)) == 0 &&
                  strcmp(list->messages[1].text,
-                        TG_STR_U8(MSG_S_LBL_MEDIA)) == 0 &&
+                        TG_STR_U8(MSG_S_LBL_VIDEO_STREAM)) == 0 &&
                  strcmp(list->messages[2].text, "after") == 0;
             if (!ok) {
                 puts("login self-test: layer 236 new media misread");

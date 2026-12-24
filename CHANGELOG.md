@@ -36,6 +36,11 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   name.
 
 ### Fixed
+- Places with a name, live locations, checklists, invoices, games,
+  stories, giveaways, paid media and live streams say what they are
+  instead of "[Media]": the place's name and address, the items of a
+  list and which are done, what is sold and for how much. Reactions,
+  views and buttons of those messages are shown too.
 - A picture sent as a file has its small picture in the chat, as from
   the other clients: Telegram was not told what it was.
 - The .lha archives open cleanly in UnArc on AmigaOS 3.9 and the systems

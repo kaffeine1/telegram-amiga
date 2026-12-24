@@ -6896,3 +6896,30 @@ Det skriptet blir kjørt
 MSG_ST_NO_SCRIPT_WILL_RUN
 Ingen skript blir kjørt
 ; No script will run
+MSG_S_LBL_LIVE_LOCATION_S
+[Direkte posisjon %s]
+; [Live location %s]
+MSG_S_LBL_TODO_S
+[Sjekkliste: %s]
+; [Checklist: %s]
+MSG_S_LBL_INVOICE_S
+[Faktura: %s, %s]
+; [Invoice: %s, %s]
+MSG_S_LBL_GAME_S
+[Spill: %s]
+; [Game: %s]
+MSG_S_LBL_STORY
+[Historie]
+; [Story]
+MSG_S_LBL_GIVEAWAY
+[Konkurranse, premier: %lu]
+; [Giveaway, prizes: %lu]
+MSG_S_LBL_GIVEAWAY_OVER
+[Konkurranse over, vinnere: %lu]
+; [Giveaway over, winners: %lu]
+MSG_S_LBL_PAID_MEDIA
+[Betalt innhold, Stjerner: %lu]
+; [Paid media, Stars: %lu]
+MSG_S_LBL_VIDEO_STREAM
+[Direktesending]
+; [Live stream]

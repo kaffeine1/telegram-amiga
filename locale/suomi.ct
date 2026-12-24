@@ -6900,3 +6900,30 @@ Se skripti ajetaan
 MSG_ST_NO_SCRIPT_WILL_RUN
 Mitään skriptiä ei ajeta
 ; No script will run
+MSG_S_LBL_LIVE_LOCATION_S
+[Live-sijainti %s]
+; [Live location %s]
+MSG_S_LBL_TODO_S
+[Tarkistuslista: %s]
+; [Checklist: %s]
+MSG_S_LBL_INVOICE_S
+[Lasku: %s, %s]
+; [Invoice: %s, %s]
+MSG_S_LBL_GAME_S
+[Peli: %s]
+; [Game: %s]
+MSG_S_LBL_STORY
+[Tarina]
+; [Story]
+MSG_S_LBL_GIVEAWAY
+[Arvonta, palkintoja: %lu]
+; [Giveaway, prizes: %lu]
+MSG_S_LBL_GIVEAWAY_OVER
+[Arvonta päättynyt, voittajia: %lu]
+; [Giveaway over, winners: %lu]
+MSG_S_LBL_PAID_MEDIA
+[Maksullinen sisältö, Tähdet: %lu]
+; [Paid media, Stars: %lu]
+MSG_S_LBL_VIDEO_STREAM
+[Suora lähetys]
+; [Live stream]

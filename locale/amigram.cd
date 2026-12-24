@@ -4784,3 +4784,21 @@ MSG_ST_THAT_SCRIPT_WILL_RUN (5105//)
 That script will run
 MSG_ST_NO_SCRIPT_WILL_RUN (5106//)
 No script will run
+MSG_S_LBL_LIVE_LOCATION_S (5201//)
+[Live location %s]
+MSG_S_LBL_TODO_S (5202//)
+[Checklist: %s]
+MSG_S_LBL_INVOICE_S (5203//)
+[Invoice: %s, %s]
+MSG_S_LBL_GAME_S (5204//)
+[Game: %s]
+MSG_S_LBL_STORY (5205//)
+[Story]
+MSG_S_LBL_GIVEAWAY (5206//)
+[Giveaway, prizes: %lu]
+MSG_S_LBL_GIVEAWAY_OVER (5207//)
+[Giveaway over, winners: %lu]
+MSG_S_LBL_PAID_MEDIA (5208//)
+[Paid media, Stars: %lu]
+MSG_S_LBL_VIDEO_STREAM (5209//)
+[Live stream]

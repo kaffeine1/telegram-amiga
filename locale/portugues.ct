@@ -6896,3 +6896,30 @@ Esse script será executado
 MSG_ST_NO_SCRIPT_WILL_RUN
 Nenhum script será executado
 ; No script will run
+MSG_S_LBL_LIVE_LOCATION_S
+[Localização em direto %s]
+; [Live location %s]
+MSG_S_LBL_TODO_S
+[Lista: %s]
+; [Checklist: %s]
+MSG_S_LBL_INVOICE_S
+[Fatura: %s, %s]
+; [Invoice: %s, %s]
+MSG_S_LBL_GAME_S
+[Jogo: %s]
+; [Game: %s]
+MSG_S_LBL_STORY
+[História]
+; [Story]
+MSG_S_LBL_GIVEAWAY
+[Sorteio, prémios: %lu]
+; [Giveaway, prizes: %lu]
+MSG_S_LBL_GIVEAWAY_OVER
+[Sorteio terminado, vencedores: %lu]
+; [Giveaway over, winners: %lu]
+MSG_S_LBL_PAID_MEDIA
+[Conteúdo pago, Estrelas: %lu]
+; [Paid media, Stars: %lu]
+MSG_S_LBL_VIDEO_STREAM
+[Direto]
+; [Live stream]

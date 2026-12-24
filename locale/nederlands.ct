@@ -6899,3 +6899,30 @@ Dat script wordt uitgevoerd
 MSG_ST_NO_SCRIPT_WILL_RUN
 Er wordt geen script uitgevoerd
 ; No script will run
+MSG_S_LBL_LIVE_LOCATION_S
+[Live locatie %s]
+; [Live location %s]
+MSG_S_LBL_TODO_S
+[Checklist: %s]
+; [Checklist: %s]
+MSG_S_LBL_INVOICE_S
+[Factuur: %s, %s]
+; [Invoice: %s, %s]
+MSG_S_LBL_GAME_S
+[Spel: %s]
+; [Game: %s]
+MSG_S_LBL_STORY
+[Verhaal]
+; [Story]
+MSG_S_LBL_GIVEAWAY
+[Winactie, prijzen: %lu]
+; [Giveaway, prizes: %lu]
+MSG_S_LBL_GIVEAWAY_OVER
+[Winactie voorbij, winnaars: %lu]
+; [Giveaway over, winners: %lu]
+MSG_S_LBL_PAID_MEDIA
+[Betaalde media, Sterren: %lu]
+; [Paid media, Stars: %lu]
+MSG_S_LBL_VIDEO_STREAM
+[Livestream]
+; [Live stream]

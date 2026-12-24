@@ -4585,8 +4585,26 @@
 #define MSG_ST_THAT_SCRIPT_WILL_RUN_STR "That script will run"
 #define MSG_ST_NO_SCRIPT_WILL_RUN 5106
 #define MSG_ST_NO_SCRIPT_WILL_RUN_STR "No script will run"
+#define MSG_S_LBL_LIVE_LOCATION_S 5201
+#define MSG_S_LBL_LIVE_LOCATION_S_STR "[Live location %s]"
+#define MSG_S_LBL_TODO_S 5202
+#define MSG_S_LBL_TODO_S_STR "[Checklist: %s]"
+#define MSG_S_LBL_INVOICE_S 5203
+#define MSG_S_LBL_INVOICE_S_STR "[Invoice: %s, %s]"
+#define MSG_S_LBL_GAME_S 5204
+#define MSG_S_LBL_GAME_S_STR "[Game: %s]"
+#define MSG_S_LBL_STORY 5205
+#define MSG_S_LBL_STORY_STR "[Story]"
+#define MSG_S_LBL_GIVEAWAY 5206
+#define MSG_S_LBL_GIVEAWAY_STR "[Giveaway, prizes: %lu]"
+#define MSG_S_LBL_GIVEAWAY_OVER 5207
+#define MSG_S_LBL_GIVEAWAY_OVER_STR "[Giveaway over, winners: %lu]"
+#define MSG_S_LBL_PAID_MEDIA 5208
+#define MSG_S_LBL_PAID_MEDIA_STR "[Paid media, Stars: %lu]"
+#define MSG_S_LBL_VIDEO_STREAM 5209
+#define MSG_S_LBL_VIDEO_STREAM_STR "[Live stream]"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 5106
+#define TG_STRINGS_ID_MAX 5209
 
 #endif

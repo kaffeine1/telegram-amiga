@@ -6896,3 +6896,30 @@ Det script vil blive kørt
 MSG_ST_NO_SCRIPT_WILL_RUN
 Intet script vil blive kørt
 ; No script will run
+MSG_S_LBL_LIVE_LOCATION_S
+[Live placering %s]
+; [Live location %s]
+MSG_S_LBL_TODO_S
+[Tjekliste: %s]
+; [Checklist: %s]
+MSG_S_LBL_INVOICE_S
+[Faktura: %s, %s]
+; [Invoice: %s, %s]
+MSG_S_LBL_GAME_S
+[Spil: %s]
+; [Game: %s]
+MSG_S_LBL_STORY
+[Historie]
+; [Story]
+MSG_S_LBL_GIVEAWAY
+[Konkurrence, præmier: %lu]
+; [Giveaway, prizes: %lu]
+MSG_S_LBL_GIVEAWAY_OVER
+[Konkurrence slut, vindere: %lu]
+; [Giveaway over, winners: %lu]
+MSG_S_LBL_PAID_MEDIA
+[Betalt indhold, Stjerner: %lu]
+; [Paid media, Stars: %lu]
+MSG_S_LBL_VIDEO_STREAM
+[Livestream]
+; [Live stream]
