@@ -46058,6 +46058,28 @@ int tg_gui_session_search_open(const char *query, FILE *stream)
 }
 
 #if !defined(TG_NO_GUI) /* a link clicked in the window */
+/* The chat of that public name in `cache` (capitals make no difference),
+   -1 = none. */
+static long tg_gui_username_at(const tg_mtproto_peer_cache *cache,
+                               const char *username)
+{
+    unsigned long i;
+
+    for (i = 0UL; i < cache->count; ++i) {
+        const char *a = cache->entries[i].username;
+        const char *b = username;
+
+        while (*a != '\0' && *b != '\0' && (*a | 0x20) == (*b | 0x20)) {
+            ++a;
+            ++b;
+        }
+        if (*a == '\0' && *b == '\0') {
+            return (long)i;
+        }
+    }
+    return -1L;
+}
+
 /* Public: a public chat opened by its name. */
 int tg_gui_session_open_username(const char *username,
                                  unsigned long message_id, FILE *stream)
@@ -46069,7 +46091,7 @@ int tg_gui_session_open_username(const char *username,
     tg_mtproto_rpc_result result;
     tg_mtproto_tl_writer writer;
     unsigned long prev_timeout;
-    unsigned long i;
+    long at;
     int have = 0;
     int rc;
     FILE *quiet;
@@ -46077,6 +46099,23 @@ int tg_gui_session_open_username(const char *username,
     if (!tg_gui_session_state.open || stream == 0 || username == 0 ||
         username[0] == '\0' || strlen(username) > 64UL) {
         return 2;
+    }
+    /* A chat that is known already is not asked for: Telegram lets an
+       account look up only so many names. */
+    if (tg_mtproto_load_peer_cache_file(tg_gui_session_state.peer_cache_file,
+                                        &tg_peer_work_a) == 0 &&
+        (at = tg_gui_username_at(&tg_peer_work_a, username)) >= 0L &&
+        tg_peer_work_a.entries[at].has_access_hash) {
+        found = tg_peer_work_a.entries[at];
+        if (tg_gui_search_open_entry(&found, stream) != 0) {
+            tg_gui_log("link: the chat could not be opened");
+            return 2;
+        }
+        if (message_id != 0UL) {
+            (void)tg_gui_session_jump_to_message(message_id, stream);
+        }
+        tg_gui_log("link: a known chat opened by its name");
+        return 0;
     }
     quiet = tg_mtproto_open_quiet_stream(stream);
     prev_timeout = tg_net_connect_timeout_seconds();
@@ -46090,7 +46129,8 @@ int tg_gui_session_open_username(const char *username,
              ? tg_gui_session_peer_request(query, writer.length, &result,
                                            label, why, sizeof(why), quiet)
              : 2;
-    if (rc == 1 && strstr(why, "USERNAME") == 0) {
+    if (rc == 1 && strstr(why, "USERNAME") == 0 &&
+        strstr(why, "FLOOD") == 0) {
         tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
         rc = tg_mtproto_build_contacts_resolve_username(&writer, username) ==
                      TG_MTPROTO_TL_OK
@@ -46107,21 +46147,11 @@ int tg_gui_session_open_username(const char *username,
             result.result_constructor, result.result_body,
             result.result_body_length, &tg_peer_work_a) == TG_MTPROTO_TL_OK) {
         /* the chat of that name, among what the answer lists */
-        for (i = 0UL; i < tg_peer_work_a.count && !have; ++i) {
-            const char *a = tg_peer_work_a.entries[i].username;
-            const char *b = username;
-
-            while (*a != '\0' && *b != '\0' &&
-                   (*a | 0x20) == (*b | 0x20)) {
-                ++a;
-                ++b;
-            }
-            if (*a == '\0' && *b == '\0') {
-                found = tg_peer_work_a.entries[i];
-                have = 1;
-            }
-        }
-        if (!have && tg_peer_work_a.count > 0UL) {
+        at = tg_gui_username_at(&tg_peer_work_a, username);
+        if (at >= 0L) {
+            found = tg_peer_work_a.entries[at];
+            have = 1;
+        } else if (tg_peer_work_a.count > 0UL) {
             found = tg_peer_work_a.entries[0];
             have = 1;
         }
