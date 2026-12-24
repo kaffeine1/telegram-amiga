@@ -1514,6 +1514,7 @@ static int tg_tz_from_environment(tg_tz *tz)
 static long tg_mtproto_display_delta(long server_delta, long skew)
 {
     long delta = server_delta - skew;
+    long zone;
 
     if (delta > TG_MTPROTO_CLOCK_OFF_SECONDS ||
         delta < -TG_MTPROTO_CLOCK_OFF_SECONDS) {
@@ -1532,7 +1533,12 @@ static long tg_mtproto_display_delta(long server_delta, long skew)
         }
         return -skew;
     }
-    return delta;
+    /* A clock a little slow or fast made the times a minute off: every zone
+       is a whole number of quarters of an hour from UTC, so what is left
+       over is the clock's own error. A clock further off than three minutes
+       is followed: past that the next quarter could be the wrong one. */
+    zone = (delta < 0L ? delta - 450L : delta + 450L) / 900L * 900L;
+    return delta - zone >= -180L && delta - zone <= 180L ? zone : delta;
 }
 
 /*
@@ -27650,6 +27656,17 @@ int tg_mtproto_probe_self_test(void)
         tg_mtproto_display_delta(54000L, 0L) != 54000L) {
         tg_tz_override = 0;
         puts("probe self-test: an unset clock still anchors message times");
+        return 2;
+    }
+    /* A clock 41 seconds slow, or two minutes fast, half-hour zones too;
+       one ten minutes slow is followed. */
+    if (tg_mtproto_display_delta(-3559L, 0L) != -3600L ||
+        tg_mtproto_display_delta(41L, 0L) != 0L ||
+        tg_mtproto_display_delta(-19920L, 0L) != -19800L ||
+        tg_mtproto_display_delta(17880L, 0L) != 18000L ||
+        tg_mtproto_display_delta(-3000L, 0L) != -3000L) {
+        tg_tz_override = 0;
+        puts("probe self-test: a clock a little off moves message times");
         return 2;
     }
     /* The zone from the environment: read, with its summer time, and used
