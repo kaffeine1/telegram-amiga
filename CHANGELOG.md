@@ -24,6 +24,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   quits, when the connection is lost and when it comes back, as one
   already could for new messages. They are chosen in the settings, under
   ARexx.
+- The rich messages some bots write, with headings, lists, tables, quotes
+  and pictures among the words, are read and shown as text with styles.
+  They used to come out empty, or not at all.
 
 ### Changed
 - For developers: the window is now one front end among those possible.
