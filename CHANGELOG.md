@@ -37,6 +37,10 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   name.
 
 ### Fixed
+- The time of a message written in the other half of the year was an hour
+  off, because the clock had changed since. It is right where the time
+  zone is known: a TZ or TZONE variable with the rule of the summer time,
+  or a European city, as MorphOS keeps it.
 - An open group kept its messages only for a few attempts when the
   connection was lost, and then stood empty until it came back. They stay.
 - Offers for gifts, prices of messages, answers added to a poll, suggested

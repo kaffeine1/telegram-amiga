@@ -1508,6 +1508,66 @@ static int tg_tz_from_environment(tg_tz *tz)
     return text != 0 && text[0] != '\0' && tg_tz_parse(text, tz);
 }
 
+/* When the clock changes, for the dates of the past: the zone set in the
+   environment, or for a city's name ("Europe/Rome", as MorphOS keeps it)
+   the European rule, whose hours say nothing of the zone itself. */
+static int tg_tz_for_dates(tg_tz *tz)
+{
+    static const char *const still[] = {
+        "Istanbul", "Kaliningrad", "Kirov", "Minsk", "Moscow", "Samara",
+        "Saratov", "Simferopol", "Ulyanovsk", "Volgograd", "Astrakhan"};
+    const char *text = tg_tz_override;
+    unsigned int i;
+
+    if (tg_tz_from_environment(tz)) {
+        return tz->has_dst;
+    }
+    text = text != 0 ? text : getenv("TZ");
+    if (text == 0 || strncmp(text, "Europe/", 7U) != 0) {
+        return 0;
+    }
+    for (i = 0U; i < sizeof(still) / sizeof(still[0]); ++i) {
+        if (strncmp(text + 7, still[i], strlen(still[i])) == 0) {
+            return 0;
+        }
+    }
+    return tg_tz_parse("WET0WEST,M3.5.0/1,M10.5.0/2", tz);
+}
+
+/* What to add to a date shown with today's distance from UTC: an hour for
+   one of the summer seen in winter, an hour less the other way round. The
+   zone is read once: ENV: is a disk's drawer on some machines. */
+static long tg_tz_season(unsigned long date, int again)
+{
+    static tg_tz tz;
+    static int known = 0; /* -1 = the clock never changes, or not told */
+    unsigned long now = (unsigned long)time(0);
+
+    if (known == 0 || again) {
+        known = tg_tz_for_dates(&tz) ? 1 : -1;
+    }
+    if (known < 0) {
+        return 0L;
+    }
+    if (now < date) { /* no battery clock */
+        now = date;
+    }
+    return tg_tz_offset_east(&tz, date) - tg_tz_offset_east(&tz, now);
+}
+
+/* From the time shown back to Telegram's. */
+static unsigned long tg_tz_to_server(unsigned long local, long delta)
+{
+    delta -= tg_tz_season(delta < 0L
+                              ? local - (unsigned long)(0L - delta)
+                              : local + (unsigned long)delta, 0);
+    if (delta < 0L) {
+        return local > (unsigned long)(0L - delta)
+                   ? local - (unsigned long)(0L - delta) : 0UL;
+    }
+    return local + (unsigned long)delta;
+}
+
 /*
  * The delta the display subtracts from a server date: server UTC minus the
  * wall clock. A machine without a battery clock (a stock A1200 or A600)
@@ -13180,6 +13240,10 @@ int tg_mtproto_chat_list_self_test(void)
     int saved_charset;
     int saved_theme;
 
+    /* the dates of these are not the zone's of who runs them */
+    tg_tz_override = "";
+    (void)tg_tz_season(0UL, 1);
+
     file = tg_file_fopen_replace(path, "w");
     if (file == 0) {
         puts("chat list self-test: cannot write temp cache");
@@ -15161,11 +15225,7 @@ static void tg_later_when_text(unsigned long local, char *out)
 
 static unsigned long tg_later_to_server(unsigned long local, long delta)
 {
-    if (delta < 0L) {
-        return local > (unsigned long)(0L - delta)
-                   ? local - (unsigned long)(0L - delta) : 0UL;
-    }
-    return local + (unsigned long)delta;
+    return tg_tz_to_server(local, delta);
 }
 
 /* The scheduled messages of the chat at this cache index, into tg_later,
@@ -18002,6 +18062,10 @@ int tg_mtproto_chat_render_self_test(void)
     int saved_charset;
     int saved_theme;
 
+    /* the dates of these are not the zone's of who runs them */
+    tg_tz_override = "";
+    (void)tg_tz_season(0UL, 1);
+
     saved_color = tg_console_ui_color_mode();
     saved_charset = tg_console_ui_charset();
     saved_theme = tg_console_ui_theme();
@@ -20014,6 +20078,7 @@ static void tg_mtproto_chat_print_system_line(FILE *stream, const char *text)
 static unsigned long tg_mtproto_chat_local_epoch(unsigned long message_date,
                                                  long server_delta)
 {
+    server_delta -= tg_tz_season(message_date, 0);
     if (server_delta > 0L && (unsigned long)server_delta < message_date) {
         return message_date - (unsigned long)server_delta;
     }
@@ -27642,6 +27707,9 @@ int tg_mtproto_probe_self_test(void)
     FILE *quiet;
     tg_mtproto_tl_writer writer;
 
+    /* the dates of these are not the zone's of who runs them */
+    tg_tz_override = "";
+    (void)tg_tz_season(0UL, 1);
     if (tg_chat_line_part_self_test() != 0 ||
         tg_mtproto_reactions_parse_self_test() != 0 ||
         tg_mtproto_reactions_request_self_test() != 0 ||
@@ -27682,6 +27750,7 @@ int tg_mtproto_probe_self_test(void)
        before the Locale zone when the clock is not the time of day. */
     {
         tg_tz tz;
+        unsigned int i;
         int ok_tz = 1;
 
         /* Central Europe: +1, +2 from the last Sunday of March 01:00 UTC to
@@ -27726,6 +27795,31 @@ int tg_mtproto_probe_self_test(void)
         tg_tz_override = "Europe/Rome";
         ok_tz = ok_tz &&
                 tg_mtproto_display_delta(1539240700L, 3600L) == -3600L;
+        /* An hour more for a date of the other half of the year, both ways,
+           by a rule or by a city's name; nothing where the clock stays. */
+        for (i = 0U; i < 3U; ++i) {
+            static const char *const zone[3] = {
+                "CET-1CEST,M3.5.0,M10.5.0/3", "Europe/Rome",
+                "Europe/Moscow"};
+            long season;
+
+            tg_tz_override = zone[i];
+            season = tg_tz_season(1783000000UL, 1) -
+                     tg_tz_season(1767225600UL, 0);
+            ok_tz = ok_tz && season == (i < 2U ? 3600L : 0L) &&
+                    tg_mtproto_chat_local_epoch(1783000000UL, -3600L) -
+                            tg_mtproto_chat_local_epoch(1767225600UL,
+                                                        -3600L) ==
+                        15774400UL + (unsigned long)season &&
+                    tg_tz_to_server(
+                        tg_mtproto_chat_local_epoch(1783000000UL, -3600L),
+                        -3600L) == 1783000000UL &&
+                    tg_tz_to_server(
+                        tg_mtproto_chat_local_epoch(1767225600UL, -3600L),
+                        -3600L) == 1767225600UL;
+        }
+        tg_tz_override = "";
+        (void)tg_tz_season(0UL, 1);
         tg_tz_override = 0;
         if (!ok_tz) {
             puts("probe self-test: time zone from the environment wrong");
@@ -35267,11 +35361,7 @@ static unsigned long tg_gui_day_start(int year, int month, int day,
     unsigned long doe = yoe * 365UL + yoe / 4UL - yoe / 100UL + doy;
     unsigned long local = (era * 146097UL + doe - 719468UL) * 86400UL;
 
-    if (delta < 0L) {
-        return local > (unsigned long)(0L - delta)
-                   ? local - (unsigned long)(0L - delta) : 0UL;
-    }
-    return local + (unsigned long)delta;
+    return tg_tz_to_server(local, delta);
 }
 
 /* Public: the open chat shown from a day on. */
