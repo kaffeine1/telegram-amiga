@@ -725,8 +725,30 @@ void tg_gui_driver_append_own(tg_gui_chat_driver *gui, const char *text,
         tg_gui_driver_copy(message->reply_text, sizeof(message->reply_text),
                            reply_snippet);
     }
-    /* No server timestamp on the optimistic echo (memset left time empty). */
+    /* No time yet (memset left it empty): the send's answer has it, see
+       tg_gui_driver_set_sent_time, else the next poll. */
     state->message_count += 1;
+}
+
+void tg_gui_driver_set_sent_time(tg_gui_chat_driver *gui,
+                                 unsigned long sent_id,
+                                 unsigned long local_epoch)
+{
+    tg_chat_message_row row;
+    int at;
+
+    if (gui == 0 || gui->state == 0 || sent_id == 0UL) {
+        return;
+    }
+    at = tg_gui_driver_index_of(gui, sent_id);
+    if (at < 0) {
+        return;
+    }
+    memset(&row, 0, sizeof(row));
+    row.has_time = 1;
+    row.local_epoch = local_epoch;
+    tg_gui_driver_set_time(&gui->state->messages[at], &row);
+    gui->state->msg_gen++;
 }
 
 int tg_gui_driver_set_read_outbox_max(tg_gui_chat_driver *gui,
@@ -3886,6 +3908,17 @@ int tg_gui_driver_self_test(void)
             puts("gui driver self-test: the re-fetch must give the echo its time");
             return 2;
         }
+        /* the send's own answer gives it at once, before any poll */
+        tg_gui_driver_append_own(&dg, "subito", "Io", 0, 501UL);
+        tg_gui_driver_set_sent_time(&dg, 501UL, 1700000000UL);
+        tg_gui_driver_set_sent_time(&dg, 0UL, 1700003600UL);
+        if (ds->message_count != 2 ||
+            strcmp(ds->messages[1].time, "22:13") != 0 ||
+            ds->messages[1].day != ds->messages[0].day) {
+            puts("gui driver self-test: the time of a message just sent");
+            return 2;
+        }
+        ds->message_count = 1;
         /* A message sent from ANOTHER session (unknown id) -> appended. */
         row.id = 600UL;
         row.text = "da altro device";

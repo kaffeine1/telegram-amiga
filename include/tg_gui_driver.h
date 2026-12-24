@@ -116,6 +116,12 @@ void tg_gui_driver_append_own(tg_gui_chat_driver *gui, const char *text,
                               const char *own_label, const char *reply_snippet,
                               unsigned long sent_id);
 
+/* The time of that message, as the server's answer to the send has it,
+   already in the machine's own time (as a row's local_epoch). */
+void tg_gui_driver_set_sent_time(tg_gui_chat_driver *gui,
+                                 unsigned long sent_id,
+                                 unsigned long local_epoch);
+
 /* The peer has read our outgoing messages up to read_outbox_max: advance the
    open-chat read cursor (monotonic) and promote shown own messages at or below
    it from "sent" to "seen". Returns 1 if any mark changed (repaint needed).

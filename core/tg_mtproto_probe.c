@@ -63,6 +63,7 @@
 #define tg_gui_search_driver_bind(gui, state, chat_driver) ((void)0)
 #define tg_gui_driver_index_of(gui, message_id) ((void)(gui), (void)(message_id), -1)
 #define tg_gui_driver_append_own(gui, text, own, snippet, sent_id) ((void)0)
+#define tg_gui_driver_set_sent_time(gui, sent_id, epoch) ((void)0)
 #define tg_gui_driver_set_read_outbox_max(gui, read_max) (0)
 #define tg_gui_driver_reset_read_outbox(gui) ((void)0)
 #define tg_gui_driver_has_unseen_own(gui) (0)
@@ -885,6 +886,8 @@ typedef struct tg_chat_webpage_entry {
 static tg_chat_webpage_entry tg_chat_webpages[TG_CHAT_WEBPAGE_QUEUE_MAX];
 static unsigned long tg_chat_webpage_count = 0UL;
 static tg_mtproto_web_page tg_chat_sent_webpage;
+/* When Telegram took the message just sent (its own clock), 0 = not said. */
+static unsigned long tg_chat_sent_date = 0UL;
 /* Only displayed summaries are queued. Coalesce repeated updates by peer/id
    during an RPC; an older chat's queue never changes the open transcript. */
 /* Room for one periodic poll's answer (tg_gui_session_poll_reactions asks
@@ -14502,6 +14505,7 @@ static int tg_mtproto_auth_send_peer_on_context(
 
     tg_chat_send_refusal[0] = '\0';
     memset(&tg_chat_sent_webpage, 0, sizeof(tg_chat_sent_webpage));
+    tg_chat_sent_date = 0UL;
     if (sent_message_id != 0) {
         *sent_message_id = 0UL;
     }
@@ -14576,6 +14580,7 @@ static int tg_mtproto_auth_send_peer_on_context(
         *sent_message_id = updates.id;
     }
     tg_chat_sent_webpage = updates.webpage;
+    tg_chat_sent_date = updates.date;
     /* Whether the message came back with a mention by name in it
        (messageEntityMentionName#dc7b1140): what the log of a send that
        carried one says. */
@@ -46973,6 +46978,16 @@ int tg_gui_session_send(const char *text, unsigned long reply_to_msg_id,
                                            ->reply_snippet
                                      : 0,
                                  sent_id);
+        if (tg_chat_sent_date != 0UL) {
+            /* turned to the machine's time as the history's are */
+            tg_gui_driver_set_sent_time(
+                &tg_gui_session_state.gui_driver, sent_id,
+                tg_mtproto_chat_local_epoch(
+                    tg_chat_sent_date,
+                    tg_mtproto_display_delta(
+                        tg_gui_session_state.context.server_time_delta_seconds,
+                        tg_mtproto_local_clock_skew())));
+        }
         tg_gui_driver_set_pending_webpage(&tg_gui_session_state.gui_driver,
                                           sent_id, tg_chat_sent_webpage.id_hi,
                                           tg_chat_sent_webpage.id_lo);
