@@ -15420,6 +15420,38 @@ static void tg_read_late_entities(const tg_mtproto_tl_reader *reader,
     memmove(text + n, text + dst, (size_t)(tail + 1UL));
 }
 
+/* What a messageMediaDocument has behind its document, walked and let go:
+   alt_documents:flags.5?Vector<Document> (a video's other qualities),
+   video_cover:flags.9?Photo, video_timestamp:flags.10?int and
+   ttl_seconds:flags.2?int. 1 = read to the media's last byte. */
+static int tg_skip_media_document_tail(tg_mtproto_tl_reader *reader,
+                                       unsigned long mflags)
+{
+    static tg_mtproto_document_meta doc; /* off the stack */
+    static tg_mtproto_photo_meta cover;
+    unsigned long count;
+    unsigned long i;
+
+    if ((mflags & 32UL) != 0UL) {
+        if (tg_read_vector_count(reader, &count) != TG_MTPROTO_TL_OK ||
+            count > 64UL) {
+            return 0;
+        }
+        for (i = 0UL; i < count; ++i) {
+            if (tg_mtproto_read_document(reader, &doc, 0) !=
+                TG_MTPROTO_TL_OK) {
+                return 0;
+            }
+        }
+    }
+    return ((mflags & 512UL) == 0UL ||
+            tg_mtproto_read_photo(reader, &cover) == TG_MTPROTO_TL_OK) &&
+           ((mflags & 1024UL) == 0UL ||
+            tg_skip_u32s(reader, 1UL) == TG_MTPROTO_TL_OK) &&
+           ((mflags & 4UL) == 0UL ||
+            tg_skip_u32s(reader, 1UL) == TG_MTPROTO_TL_OK);
+}
+
 static tg_mtproto_tl_status tg_read_common_message_text(
     tg_mtproto_tl_reader *reader,
     tg_mtproto_message_text *out,
@@ -15598,20 +15630,8 @@ static tg_mtproto_tl_status tg_read_common_message_text(
                             !had_caption && out->photo.has_photo &&
                             out->document.kind ==
                                 (unsigned char)TG_MTPROTO_DOC_KIND_STICKER;
-                        /* alt_documents:flags.5 and video_cover:flags.9
-                           are not walked; video_timestamp:flags.10?int
-                           and ttl_seconds:flags.2?int are */
-                        if ((mflags & (32UL | 512UL)) == 0UL) {
-                            unsigned long skipped;
-
-                            media_whole =
-                                ((mflags & 1024UL) == 0UL ||
-                                 tg_mtproto_tl_read_u32(reader, &skipped) ==
-                                     TG_MTPROTO_TL_OK) &&
-                                ((mflags & 4UL) == 0UL ||
-                                 tg_mtproto_tl_read_u32(reader, &skipped) ==
-                                     TG_MTPROTO_TL_OK);
-                        }
+                        media_whole =
+                            tg_skip_media_document_tail(reader, mflags);
                     }
                 } else if (TG_IS_MEDIA_PHOTO_CTOR(media_ctor)) {
                     unsigned long mflags;
@@ -24857,6 +24877,24 @@ static int tg_late_entities_self_test(void)
     return 0;
 }
 
+/* document#8fd4c4d8: a file "a.lha" of 1024 bytes, no thumbs */
+static void tg_album_test_document(tg_mtproto_tl_writer *w)
+{
+    (void)tg_mtproto_tl_write_u32(w, 0x8fd4c4d8UL);
+    (void)tg_mtproto_tl_write_u32(w, 0UL);
+    (void)tg_mtproto_tl_write_u64(w, 0UL, 0x4444UL);
+    (void)tg_mtproto_tl_write_u64(w, 0UL, 0x5555UL);
+    (void)tg_mtproto_tl_write_bytes(w, (const unsigned char *)"ref", 3UL);
+    (void)tg_mtproto_tl_write_u32(w, 2225UL);
+    (void)tg_write_string(w, "application/x-lha");
+    (void)tg_mtproto_tl_write_u64(w, 0UL, 1024UL);
+    (void)tg_mtproto_tl_write_u32(w, 4UL); /* dc_id */
+    (void)tg_mtproto_tl_write_u32(w, TG_VECTOR_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u32(w, 1UL);
+    (void)tg_mtproto_tl_write_u32(w, 0x15590068UL); /* the file's name */
+    (void)tg_write_string(w, "a.lha");
+}
+
 /* A message of an album as the wire has it: a photo's media with nothing
    in it (flags 0) or with ttl_seconds (flags 4), then what the message's
    flags announce, down to the album's id. */
@@ -24877,20 +24915,25 @@ static void tg_album_test_message(tg_mtproto_tl_writer *w, unsigned long id,
     (void)tg_mtproto_tl_write_u32(w, media_ctor);
     (void)tg_mtproto_tl_write_u32(w, media_flags);
     if (media_ctor == 0x52d8ccd9UL) {
-        /* document#8fd4c4d8: a file "a.lha" of 1024 bytes, no thumbs */
-        (void)tg_mtproto_tl_write_u32(w, 0x8fd4c4d8UL);
-        (void)tg_mtproto_tl_write_u32(w, 0UL);
-        (void)tg_mtproto_tl_write_u64(w, 0UL, 0x4444UL);
-        (void)tg_mtproto_tl_write_u64(w, 0UL, 0x5555UL);
-        (void)tg_mtproto_tl_write_bytes(w, (const unsigned char *)"ref", 3UL);
-        (void)tg_mtproto_tl_write_u32(w, 2225UL);
-        (void)tg_write_string(w, "application/x-lha");
-        (void)tg_mtproto_tl_write_u64(w, 0UL, 1024UL);
-        (void)tg_mtproto_tl_write_u32(w, 4UL); /* dc_id */
-        (void)tg_mtproto_tl_write_u32(w, TG_VECTOR_CONSTRUCTOR);
-        (void)tg_mtproto_tl_write_u32(w, 1UL);
-        (void)tg_mtproto_tl_write_u32(w, 0x15590068UL); /* the file's name */
-        (void)tg_write_string(w, "a.lha");
+        tg_album_test_document(w);
+        if ((media_flags & 32UL) != 0UL) { /* alt_documents: two of them */
+            (void)tg_mtproto_tl_write_u32(w, TG_VECTOR_CONSTRUCTOR);
+            (void)tg_mtproto_tl_write_u32(w, 2UL);
+            tg_album_test_document(w);
+            tg_album_test_document(w);
+        }
+        if ((media_flags & 512UL) != 0UL) { /* video_cover, no sizes */
+            (void)tg_mtproto_tl_write_u32(w, 0xfb197a65UL);
+            (void)tg_mtproto_tl_write_u32(w, 0UL);
+            (void)tg_mtproto_tl_write_u64(w, 0UL, 0x6666UL);
+            (void)tg_mtproto_tl_write_u64(w, 0UL, 0x7777UL);
+            (void)tg_mtproto_tl_write_bytes(w, (const unsigned char *)"cov",
+                                            3UL);
+            (void)tg_mtproto_tl_write_u32(w, 2225UL);
+            (void)tg_mtproto_tl_write_u32(w, TG_VECTOR_CONSTRUCTOR);
+            (void)tg_mtproto_tl_write_u32(w, 0UL);
+            (void)tg_mtproto_tl_write_u32(w, 4UL);
+        }
         if ((media_flags & 1024UL) != 0UL) {
             (void)tg_mtproto_tl_write_u32(w, 7UL); /* video_timestamp */
         }
@@ -24946,7 +24989,7 @@ static void tg_album_test_message(tg_mtproto_tl_writer *w, unsigned long id,
    one that announces none. */
 static int tg_album_id_self_test(void)
 {
-    static unsigned char rpc[1536];
+    static unsigned char rpc[2048];
     static tg_mtproto_message_text_list list;
     tg_mtproto_tl_writer w;
     const unsigned long all = 512UL | 128UL | (1UL << 10) | (1UL << 23) |
@@ -24972,9 +25015,10 @@ static int tg_album_id_self_test(void)
     /* a photo that announces no album */
     tg_album_test_message(&w, 2002UL, 512UL | (1UL << 10), 0x695150d7UL, 0UL,
                           0x76UL);
-    /* a file with other versions of itself: not walked, so no id */
-    tg_album_test_message(&w, 2001UL, 512UL | (1UL << 17), 0x52d8ccd9UL,
-                          1UL | 32UL, 0x77UL);
+    /* a video with its other qualities, a cover, a timestamp and a ttl,
+       then everything that can stand before the id */
+    tg_album_test_message(&w, 2001UL, all, 0x52d8ccd9UL,
+                          1UL | 4UL | 32UL | 512UL | 1024UL, 0x77UL);
     (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
     (void)tg_mtproto_tl_write_u32(&w, 0UL);
     (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
@@ -25022,11 +25066,24 @@ static int tg_album_id_self_test(void)
     }
     if (list.messages[4].grouped_id_lo != 0UL ||
         list.messages[5].grouped_id_lo != 0UL ||
-        list.messages[5].grouped_id_hi != 0UL ||
-        list.messages[6].grouped_id_lo != 0UL) {
+        list.messages[5].grouped_id_hi != 0UL) {
         puts("login self-test: an album was read where none can be told");
         return 2;
     }
+    if (list.messages[6].grouped_id_hi != 0xabcdUL ||
+        list.messages[6].grouped_id_lo != 0x77UL ||
+        strcmp(list.messages[6].document.file_name, "a.lha") != 0) {
+        puts("login self-test: the album behind a video's other qualities");
+        return 2;
+    }
+#if !defined(TG_NO_GUI)
+    if (list.messages[6].has_views != 1U || list.messages[6].views != 30UL ||
+        list.messages[6].has_comments != 1U ||
+        list.messages[6].comments != 5UL) {
+        puts("login self-test: the views behind a video's other qualities");
+        return 2;
+    }
+#endif
     return 0;
 }
 
