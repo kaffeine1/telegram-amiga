@@ -3250,6 +3250,14 @@ MSG_SV_BIRTHDAY_SUGGESTED (1856//)
 %s suggested a birthday
 MSG_SV_BIRTHDAY_SUGGESTED_YOU (1857//)
 You suggested a birthday
+MSG_SV_COMMUNITY_IN (1858//)
+%s added this chat to a community
+MSG_SV_COMMUNITY_IN_YOU (1859//)
+You added this chat to a community
+MSG_SV_COMMUNITY_OUT (1860//)
+%s removed this chat from its community
+MSG_SV_COMMUNITY_OUT_YOU (1861//)
+You removed this chat from its community
 ; --- the text client (2000-3999) -------------------------------------------
 MSG_T_CODE_IN_TELEGRAM (2000//)
 Check your other Telegram apps (mobile/desktop/web) for the code.

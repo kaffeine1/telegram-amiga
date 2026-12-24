@@ -3089,6 +3089,14 @@
 #define MSG_SV_BIRTHDAY_SUGGESTED_STR "%s suggested a birthday"
 #define MSG_SV_BIRTHDAY_SUGGESTED_YOU 1857
 #define MSG_SV_BIRTHDAY_SUGGESTED_YOU_STR "You suggested a birthday"
+#define MSG_SV_COMMUNITY_IN 1858
+#define MSG_SV_COMMUNITY_IN_STR "%s added this chat to a community"
+#define MSG_SV_COMMUNITY_IN_YOU 1859
+#define MSG_SV_COMMUNITY_IN_YOU_STR "You added this chat to a community"
+#define MSG_SV_COMMUNITY_OUT 1860
+#define MSG_SV_COMMUNITY_OUT_STR "%s removed this chat from its community"
+#define MSG_SV_COMMUNITY_OUT_YOU 1861
+#define MSG_SV_COMMUNITY_OUT_YOU_STR "You removed this chat from its community"
 #define MSG_T_CODE_IN_TELEGRAM 2000
 #define MSG_T_CODE_IN_TELEGRAM_STR "Check your other Telegram apps (mobile/desktop/web) for the code."
 #define MSG_T_CODE_BY_SMS 2001

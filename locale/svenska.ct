@@ -4733,6 +4733,18 @@ MSG_SV_BIRTHDAY_SUGGESTED
 MSG_SV_BIRTHDAY_SUGGESTED_YOU
 Du föreslog en födelsedag
 ; You suggested a birthday
+MSG_SV_COMMUNITY_IN
+%s lade till den här chatten i en gemenskap
+; %s added this chat to a community
+MSG_SV_COMMUNITY_IN_YOU
+Du lade till den här chatten i en gemenskap
+; You added this chat to a community
+MSG_SV_COMMUNITY_OUT
+%s tog bort den här chatten ur gemenskapen
+; %s removed this chat from its community
+MSG_SV_COMMUNITY_OUT_YOU
+Du tog bort den här chatten ur gemenskapen
+; You removed this chat from its community
 MSG_T_CODE_IN_TELEGRAM
 Leta efter koden i dina andra Telegram-appar (mobil/dator/webb).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.

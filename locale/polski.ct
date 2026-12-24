@@ -4734,6 +4734,18 @@ MSG_SV_BIRTHDAY_SUGGESTED
 MSG_SV_BIRTHDAY_SUGGESTED_YOU
 Zaproponowałeś(-aś) datę urodzin
 ; You suggested a birthday
+MSG_SV_COMMUNITY_IN
+%s dodał(a) ten czat do społeczności
+; %s added this chat to a community
+MSG_SV_COMMUNITY_IN_YOU
+Dodałeś(-aś) ten czat do społeczności
+; You added this chat to a community
+MSG_SV_COMMUNITY_OUT
+%s usunął(-ęła) ten czat ze społeczności
+; %s removed this chat from its community
+MSG_SV_COMMUNITY_OUT_YOU
+Usunąłeś(-ęłaś) ten czat ze społeczności
+; You removed this chat from its community
 MSG_T_CODE_IN_TELEGRAM
 Sprawdź kod w innych aplikacjach Telegram (telefon/komputer/web).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.

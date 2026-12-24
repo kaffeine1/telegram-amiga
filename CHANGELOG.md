@@ -34,6 +34,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 - Saved Messages shows in the folders that hold it.
 - A start that finds no connection keeps the small avatars of the last
   run; it emptied their file.
+- A chat put into a community or taken out of it says so in its
+  messages, where they only said "Service message".
 
 ## [1.0] - 2026-12-22
 

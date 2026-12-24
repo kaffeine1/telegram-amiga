@@ -4736,6 +4736,18 @@ MSG_SV_BIRTHDAY_SUGGESTED
 MSG_SV_BIRTHDAY_SUGGESTED_YOU
 Je hebt een verjaardag voorgesteld
 ; You suggested a birthday
+MSG_SV_COMMUNITY_IN
+%s heeft deze chat aan een community toegevoegd
+; %s added this chat to a community
+MSG_SV_COMMUNITY_IN_YOU
+Je hebt deze chat aan een community toegevoegd
+; You added this chat to a community
+MSG_SV_COMMUNITY_OUT
+%s heeft deze chat uit de community gehaald
+; %s removed this chat from its community
+MSG_SV_COMMUNITY_OUT_YOU
+Je hebt deze chat uit de community gehaald
+; You removed this chat from its community
 MSG_T_CODE_IN_TELEGRAM
 Kijk in je andere Telegram-apps (mobiel/desktop/web) voor de code.
 ; Check your other Telegram apps (mobile/desktop/web) for the code.

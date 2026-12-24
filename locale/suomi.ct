@@ -4734,6 +4734,18 @@ MSG_SV_BIRTHDAY_SUGGESTED
 MSG_SV_BIRTHDAY_SUGGESTED_YOU
 Ehdotit syntymäpäivää
 ; You suggested a birthday
+MSG_SV_COMMUNITY_IN
+%s lisäsi tämän keskustelun yhteisöön
+; %s added this chat to a community
+MSG_SV_COMMUNITY_IN_YOU
+Lisäsit tämän keskustelun yhteisöön
+; You added this chat to a community
+MSG_SV_COMMUNITY_OUT
+%s poisti tämän keskustelun yhteisöstä
+; %s removed this chat from its community
+MSG_SV_COMMUNITY_OUT_YOU
+Poistit tämän keskustelun yhteisöstä
+; You removed this chat from its community
 MSG_T_CODE_IN_TELEGRAM
 Katso koodi muista Telegram-sovelluksistasi (puhelin/työpöytä/verkko).
 ; Check your other Telegram apps (mobile/desktop/web) for the code.

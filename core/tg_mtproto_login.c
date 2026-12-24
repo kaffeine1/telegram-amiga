@@ -382,6 +382,7 @@
 #define TG_ACTION_NEW_CREATOR_PENDING 0xb07ed085UL
 #define TG_ACTION_BOT_INVITE 0xe509b17bUL
 #define TG_ACTION_JOINED_VIA_COMMUNITY 0x4a8bfe80UL
+#define TG_ACTION_CHANGE_COMMUNITY 0x5d20bae8UL
 #define TG_ACTION_SUGGEST_BIRTHDAY 0x2c8f2a25UL
 #define TG_BIRTHDAY_CONSTRUCTOR 0x6c8e1e06UL
 #define TG_INPUT_GROUP_CALL 0xd8aa840fUL
@@ -12612,6 +12613,13 @@ static tg_mtproto_tl_status tg_read_message_action(
     case TG_ACTION_BOOST_APPLY:
         status = tg_mtproto_tl_read_u32(reader, &out->service_value);
         break;
+    case TG_ACTION_CHANGE_COMMUNITY:
+        /* flags:# community_id:flags.0?long: none = in no community now */
+        status = tg_mtproto_tl_read_u32(reader, &out->service_flags);
+        if (status == TG_MTPROTO_TL_OK && (out->service_flags & 1UL) != 0UL) {
+            status = tg_mtproto_tl_read_u64(reader, &hi, &lo);
+        }
+        break;
     case TG_ACTION_WEB_VIEW_DATA_SENT:
         status = tg_skip_string(reader);
         break;
@@ -21852,6 +21860,13 @@ void tg_mtproto_service_text(const tg_mtproto_message_text *message,
             TG_SV(MSG_SV_TOPIC_EDITED);
         }
         break;
+    case TG_ACTION_CHANGE_COMMUNITY:
+        if ((message->service_flags & 1UL) != 0UL) {
+            TG_SV(MSG_SV_COMMUNITY_IN);
+        } else {
+            TG_SV(MSG_SV_COMMUNITY_OUT);
+        }
+        break;
     case TG_ACTION_SUGGEST_PROFILE_PHOTO:
         TG_SV(MSG_SV_PROFILE_PHOTO);
         break;
@@ -23256,6 +23271,30 @@ static int tg_service_message_self_test(void)
             puts("login self-test: a reopened topic's line");
             return 2;
         }
+        tg_mtproto_tl_writer_init(&aw, act, sizeof(act));
+        (void)tg_mtproto_tl_write_u32(&aw, TG_ACTION_CHANGE_COMMUNITY);
+        (void)tg_mtproto_tl_write_u32(&aw, 1UL);
+        (void)tg_mtproto_tl_write_u64(&aw, 0UL, 77UL);
+        tg_mtproto_tl_reader_init(&ar, act, aw.length);
+        if (tg_read_message_action(&ar, &m, &complete) != TG_MTPROTO_TL_OK ||
+            ar.offset != aw.length ||
+            !tg_service_line_case(&m, "Anna", 0, 0,
+                                  "Anna added this chat to a community")) {
+            puts("login self-test: a chat put in a community");
+            return 2;
+        }
+        tg_mtproto_tl_writer_init(&aw, act, sizeof(act));
+        (void)tg_mtproto_tl_write_u32(&aw, TG_ACTION_CHANGE_COMMUNITY);
+        (void)tg_mtproto_tl_write_u32(&aw, 0UL);
+        tg_mtproto_tl_reader_init(&ar, act, aw.length);
+        if (tg_read_message_action(&ar, &m, &complete) != TG_MTPROTO_TL_OK ||
+            ar.offset != aw.length ||
+            !tg_service_line_case(
+                &m, "Anna", 0, 0,
+                "Anna removed this chat from its community")) {
+            puts("login self-test: a chat out of its community");
+            return 2;
+        }
     }
     memset(&m, 0, sizeof(m));
     m.from_constructor = TG_PEER_USER_CONSTRUCTOR;
@@ -23389,6 +23428,7 @@ int tg_mtproto_session_texts_self_test(void)
         TG_ACTION_GIFT_CODE_236, TG_ACTION_CHANGE_CREATOR,
         TG_ACTION_NEW_CREATOR_PENDING, TG_ACTION_BOT_INVITE,
         TG_ACTION_JOINED_VIA_COMMUNITY, TG_ACTION_SUGGEST_BIRTHDAY,
+        TG_ACTION_CHANGE_COMMUNITY,
         0x12345678UL
     };
     static tg_mtproto_message_text m;
