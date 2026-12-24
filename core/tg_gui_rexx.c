@@ -336,8 +336,9 @@ static long tg_gui_rexx_sendfile(const tg_gui_state *state,
 }
 
 /* The commands that need no window: the ones that answer with a text,
-   SEND, SENDFILE and MARKREAD. 1 = this was one of them and it is answered (*sent says a message
-   went out, so the window shows it); 0 = it is for the caller. */
+   SEND, SENDFILE and MARKREAD. 1 = this was one of them and it is
+   answered (*sent says a message went out, so the window shows it); 0 =
+   it is for the caller. */
 int tg_gui_rexx_common(tg_gui_state *state, struct Message *m,
                               int code, char *arg, int *sent)
 {
