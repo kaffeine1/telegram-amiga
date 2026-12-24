@@ -5365,6 +5365,52 @@ static void tg_trim_utf8_tail(char *text)
     }
 }
 
+/* The [title][performer] of an audio attribute as one line, "Artist -
+   Title". No title, no line: a performer alone does not name a song. */
+static tg_mtproto_tl_status tg_read_song(tg_mtproto_tl_reader *reader,
+                                         unsigned long flags, char *song,
+                                         unsigned long size)
+{
+    char title[TG_MTPROTO_DOC_SONG_MAX];
+    char who[TG_MTPROTO_DOC_SONG_MAX];
+    unsigned long n;
+    unsigned long k;
+
+    title[0] = '\0';
+    who[0] = '\0';
+    song[0] = '\0';
+    if (((flags & 1UL) != 0UL &&
+         tg_read_string_copy(reader, title, sizeof(title)) !=
+             TG_MTPROTO_TL_OK) ||
+        ((flags & 2UL) != 0UL &&
+         tg_read_string_copy(reader, who, sizeof(who)) !=
+             TG_MTPROTO_TL_OK)) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (title[0] == '\0') {
+        return TG_MTPROTO_TL_OK;
+    }
+    n = (unsigned long)strlen(who);
+    if (n != 0UL && n + 4UL < size) {
+        memcpy(song, who, (size_t)n);
+        memcpy(song + n, " - ", 3U);
+        n += 3UL;
+    } else {
+        n = 0UL;
+    }
+    for (k = 0UL; title[k] != '\0' && n + 1UL < size; ++k) {
+        song[n++] = title[k];
+    }
+    song[n] = '\0';
+    tg_trim_utf8_tail(song);
+    for (k = 0UL; song[k] != '\0'; ++k) {
+        if ((unsigned char)song[k] < 0x20U) {
+            song[k] = ' '; /* it goes on one line of a label */
+        }
+    }
+    return TG_MTPROTO_TL_OK;
+}
+
 static tg_mtproto_tl_status tg_read_document_attribute(
     tg_mtproto_tl_reader *reader,
     tg_mtproto_document_meta *out)
@@ -5441,12 +5487,8 @@ static tg_mtproto_tl_status tg_read_document_attribute(
         out->attr_seen |= ((flags & 1024UL) != 0UL) /* voice:flags.10 */
                               ? TG_MTPROTO_DOC_ATTR_VOICE
                               : TG_MTPROTO_DOC_ATTR_AUDIO;
-        if ((flags & 1UL) != 0UL &&
-            tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
-            return TG_MTPROTO_TL_INVALID_DATA;
-        }
-        if ((flags & 2UL) != 0UL &&
-            tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
+        if (tg_read_song(reader, flags, out->song, sizeof(out->song)) !=
+            TG_MTPROTO_TL_OK) {
             return TG_MTPROTO_TL_INVALID_DATA;
         }
         if ((flags & 4UL) != 0UL &&
@@ -14831,8 +14873,10 @@ static void tg_mtproto_format_document_label(
         tg_label_append(text, text_size, &n, ")]");
         return;
     case TG_MTPROTO_DOC_KIND_AUDIO:
-        /* Music keeps its filename: it is how you know which track it is. */
-        name = (doc->file_name[0] != '\0') ? doc->file_name
+        /* Music says who plays what, when the file told Telegram; its
+           filename otherwise: it is how you know which track it is. */
+        name = doc->song[0] != '\0'        ? doc->song
+               : doc->file_name[0] != '\0' ? doc->file_name
                                            : TG_STR_U8(MSG_S_W_AUDIO);
         tg_label_append(text, text_size, &n, "[");
         tg_label_append(text, text_size, &n, TG_STR_U8(MSG_S_W_AUDIO));
@@ -31471,6 +31515,56 @@ int tg_mtproto_login_self_test(void)
             puts("0.0.92 self-test: audio label mismatch");
             return 2;
         }
+#if !defined(TG_LOWMEM)
+        {
+            /* performer and title, a title alone, a performer alone, and
+               a title too long that ends in the middle of a letter */
+            static const struct {
+                unsigned long flags;
+                const char *want;
+            } songs[] = {{3UL, "[Audio: Trio - Due (live) 3:45 (5 MB)]"},
+                         {1UL, "[Audio: Due (live) 3:45 (5 MB)]"},
+                         {2UL, "[Audio: song.mp3 3:45 (5 MB)]"}};
+            tg_mtproto_tl_writer sw;
+            tg_mtproto_tl_reader sr;
+            unsigned char sb[300];
+            char longer[202];
+            unsigned long k;
+
+            for (k = 0UL; k < 4UL; ++k) {
+                unsigned long f = k < 3UL ? songs[k].flags : 1UL;
+
+                memset(longer, 'a', 200U);
+                longer[200] = '\0';
+                memcpy(longer + 94, "\xc3\xa8", 2U);
+                tg_mtproto_tl_writer_init(&sw, sb, sizeof(sb));
+                (void)tg_mtproto_tl_write_u32(&sw, 0x9852f9c6UL);
+                (void)tg_mtproto_tl_write_u32(&sw, f);
+                (void)tg_mtproto_tl_write_u32(&sw, 225UL);
+                if ((f & 1UL) != 0UL) {
+                    (void)tg_write_string(&sw,
+                                          k < 3UL ? "Due\t(live)" : longer);
+                }
+                if ((f & 2UL) != 0UL) {
+                    (void)tg_write_string(&sw, "Trio");
+                }
+                tg_mtproto_tl_reader_init(&sr, sb, sw.length);
+                if (tg_read_document_attribute(&sr, &d) !=
+                        TG_MTPROTO_TL_OK ||
+                    sr.offset != sw.length) {
+                    puts("1.0 self-test: audio attribute mismatch");
+                    return 2;
+                }
+                tg_mtproto_format_document_label(&d, lbl, sizeof(lbl));
+                if (k < 3UL ? strcmp(lbl, songs[k].want) != 0
+                            : strlen(d.song) != 94U) {
+                    puts("1.0 self-test: song label mismatch");
+                    return 2;
+                }
+            }
+            d.song[0] = '\0';
+        }
+#endif
 
         /* A GIF arrives as video AND animated, a voice note as audio with the
            voice flag: the kind is a priority, not the attribute seen last. */

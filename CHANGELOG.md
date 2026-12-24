@@ -22,6 +22,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   GUI_FRONTEND_SRC, so that a client on another toolkit can use the
   same Telegram code. docs/FRONTENDS.md explains how, and examples/ has
   the smallest one. Nothing changes in use.
+- A song in a chat shows who plays it and its title, as the other clients
+  do, instead of the name of the file; a file that does not say keeps its
+  name.
 
 ### Fixed
 - A picture sent as a file has its small picture in the chat, as from

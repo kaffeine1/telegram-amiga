@@ -119,6 +119,13 @@ typedef struct tg_mtproto_password_summary {
    a joined sequence (family, flag, skin tone) runs longer and gets trimmed
    back to a whole codepoint rather than kept as a broken one. */
 #define TG_MTPROTO_DOC_ALT_MAX 20U
+/* Room for who plays a song and what it is called, "Artist - Title". The
+   68000 build shows the name of the file. */
+#if defined(TG_LOWMEM)
+#define TG_MTPROTO_DOC_SONG_MAX 1U
+#else
+#define TG_MTPROTO_DOC_SONG_MAX 96U
+#endif
 
 /* A video file's length in seconds, picture size and whether its index
    comes first (MP4/QuickTime boxes); the file is put back at its start.
@@ -158,6 +165,7 @@ typedef struct tg_mtproto_document_meta {
     unsigned char kind;               /* TG_MTPROTO_DOC_KIND_* */
     unsigned long attr_seen;          /* parser scratch: TG_MTPROTO_DOC_ATTR_* */
     char alt[TG_MTPROTO_DOC_ALT_MAX]; /* sticker emoji, "" when none */
+    char song[TG_MTPROTO_DOC_SONG_MAX]; /* "Artist - Title", or "" */
     unsigned long duration;           /* seconds, 0 = absent or unknown */
     unsigned long width;              /* pixels, 0 = absent */
     unsigned long height;
