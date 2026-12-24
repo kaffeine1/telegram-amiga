@@ -252,6 +252,10 @@ int tg_gui_session_transfer_start_batch_doc(const char *path, FILE *stream);
 int tg_gui_session_transfer_start_batch_file(const char *path,
                                              const char *caption,
                                              FILE *stream);
+/* The same, but a picture Telegram takes as a photo goes as one. */
+int tg_gui_session_transfer_start_batch_sole(const char *path,
+                                             const char *caption,
+                                             FILE *stream);
 int tg_gui_session_batch_photos(void);
 int tg_gui_session_batch_send_album(const char *caption, FILE *stream);
 void tg_gui_session_batch_end(void);

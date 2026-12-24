@@ -1692,6 +1692,11 @@ int tg_gui_rexx_command(char *text, const char **arg);
 /* SEND's argument in its two parts: the chat, one word or a name between
    quotes, and the text after it. 1 = both are there. rest is cut. */
 int tg_gui_rexx_split_send(char *rest, const char **chat, const char **text);
+/* What follows the chat in SENDFILE: the file, between quotes or not, then
+   DOCUMENT and CAPTION <text> (the rest) if they are there. 1 = there is a
+   file; *caption is "" without one. rest is cut. */
+int tg_gui_rexx_split_file(char *rest, const char **path, int *document,
+                           const char **caption);
 /* The row of the chat with exactly this name (letters in either case),
    -1 when there is none: a message is never sent on a near match. */
 int tg_gui_chat_named(const tg_gui_state *state, const char *name);

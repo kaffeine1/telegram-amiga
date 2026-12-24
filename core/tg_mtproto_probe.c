@@ -51391,16 +51391,18 @@ static int tg_mtproto_upload_begin(const tg_mtproto_file_ctx *fc,
 
     TG_XFER_RESET();
 
-    /* 5 = one's own profile picture: no chat */
+    /* 0 and 1 go to the open chat; a batch has its own, and one's own
+       profile picture (5) has none */
     if (fc == 0 || stream == 0 || path == 0 || path[0] == '\0' ||
         fc->peer_index == 0 ||
-        (fc->peer_index[0] == '\0' && as_photo != 5) || tg_gui_ul.active) {
+        (fc->peer_index[0] == '\0' && as_photo < 2) || tg_gui_ul.active) {
         return 1;
     }
 #if !defined(TG_NO_GUI)
     /* 2 = a photo for the batch's album, 3 = a file of the batch sent
-       alone, 4 = a file for the batch's album of files */
-    if (as_photo >= 2 && as_photo <= 4 &&
+       alone, 4 = a file for the batch's album of files, 6 = a photo of the
+       batch sent alone */
+    if (as_photo >= 2 && as_photo != 5 &&
         (!tg_gui_batch.open ||
          ((as_photo == 2 || as_photo == 4) &&
           tg_gui_batch.count >= TG_MTPROTO_ALBUM_MAX))) {
@@ -51409,10 +51411,10 @@ static int tg_mtproto_upload_begin(const tg_mtproto_file_ctx *fc,
 #endif
     memset(&tg_gui_ul, 0, sizeof(tg_gui_ul));
     tg_gui_ul.requested_photo = as_photo == 1 || as_photo == 2 ||
-                                as_photo == 5;
+                                as_photo == 5 || as_photo == 6;
     tg_gui_ul.album = as_photo == 2 || as_photo == 4;
     tg_gui_ul.doc_album = as_photo == 4;
-    tg_gui_ul.batch = as_photo >= 2 && as_photo <= 4;
+    tg_gui_ul.batch = as_photo >= 2 && as_photo != 5;
     tg_gui_ul.profile_photo = as_photo == 5;
     tg_gui_ul.fc = *fc;
     for (n = 0UL; fc->peer_index[n] != '\0' &&
@@ -54631,6 +54633,17 @@ int tg_gui_session_transfer_start_batch_file(const char *path,
     return tg_gui_session_transfer_start_batch(path, caption, stream, 3);
 }
 
+int tg_gui_session_transfer_start_batch_sole(const char *path,
+                                             const char *caption,
+                                             FILE *stream)
+{
+    int rc = tg_gui_session_transfer_start_batch(path, caption, stream, 6);
+
+    return rc == 7 ? tg_gui_session_transfer_start_batch(path, caption,
+                                                         stream, 3)
+                   : rc;
+}
+
 int tg_gui_session_transfer_start_batch_doc(const char *path, FILE *stream)
 {
     return tg_gui_session_transfer_start_batch(path, 0, stream, 4);
@@ -54778,6 +54791,15 @@ static int tg_gui_batch_self_test(void)
          tg_gui_ul.as_photo && tg_gui_ul.pl == 22UL;
     tg_mtproto_upload_cancel();
     ok = ok && tg_mtproto_upload_end() == 6;
+    /* a photo sent alone to the batch's chat, with no chat open */
+    fc.peer_index = "";
+    ok = ok && tg_mtproto_upload_begin(&fc, "c", path, stdout, 6) == 0 &&
+         tg_gui_ul.active && tg_gui_ul.batch && !tg_gui_ul.album &&
+         tg_gui_ul.as_photo && tg_gui_ul.pl == 22UL;
+    tg_mtproto_upload_cancel();
+    ok = ok && tg_mtproto_upload_end() == 6;
+    ok = ok && tg_mtproto_upload_begin(&fc, 0, path, stdout, 1) == 1;
+    fc.peer_index = "3";
     /* a file for an album of files: kept, whatever it holds, no photo */
     ok = ok && tg_mtproto_upload_begin(&fc, 0, path, stdout, 4) == 0 &&
          tg_gui_ul.active && tg_gui_ul.batch && tg_gui_ul.album &&

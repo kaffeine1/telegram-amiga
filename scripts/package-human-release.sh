@@ -1411,8 +1411,11 @@ ARexx
   It is switched off until you allow it: any program on your machine
   could otherwise write as you.
 - SENDFILE <chat> <file> sends a file, under the same switch and with
-  the chat's name as for SEND: SENDFILE "Mario Rossi" RAM:log.txt. The
-  script goes on when the file has gone up, or could not.
+  the chat's name as for SEND: SENDFILE "Mario Rossi" RAM:log.txt. A
+  JPEG or PNG picture goes as a photo; with DOCUMENT after its name it
+  goes as a file. CAPTION and a text, last, write that text under it:
+  SENDFILE "Mario Rossi" RAM:pic.jpg CAPTION My Amiga. The script goes
+  on when the file has gone up, or could not.
 - MARKREAD <chat> marks a chat as read without opening it, its whole
   name as for SEND. MESSAGES answers with the ten newest messages of the
   open chat, the oldest first, each as LAST has it; MESSAGES 30 with
@@ -2004,7 +2007,10 @@ ARexx
   se ha spazi. E' spento finche' non lo permetti tu: altrimenti
   qualunque programma sulla macchina potrebbe scrivere a tuo nome.
 - SENDFILE <chat> <file> manda un file, con lo stesso interruttore e il
-  nome della chat come per SEND: SENDFILE "Mario Rossi" RAM:log.txt. Lo
+  nome della chat come per SEND: SENDFILE "Mario Rossi" RAM:log.txt.
+  Un'immagine JPEG o PNG parte come foto; con DOCUMENT dopo il nome
+  parte come file. CAPTION e un testo, per ultimi, scrivono quel testo
+  sotto: SENDFILE "Mario Rossi" RAM:foto.jpg CAPTION Il mio Amiga. Lo
   script prosegue quando il file e' salito, o non ha potuto.
 - MARKREAD <chat> segna una chat come letta senza aprirla, col nome
   intero come per SEND. MESSAGES risponde con i dieci messaggi piu'

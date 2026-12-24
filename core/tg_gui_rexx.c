@@ -297,26 +297,25 @@ static int tg_gui_rexx_row(const tg_gui_state *state, const char *name)
     return tg_gui_chat_named(state, name);
 }
 
-/* SENDFILE <chat> <file>: 0 = it goes up, and is answered when it ends. */
+/* SENDFILE <chat> <file> [DOCUMENT] [CAPTION <text>]: 0 = it goes up, and is
+   answered when it ends. */
 static long tg_gui_rexx_sendfile(const tg_gui_state *state,
                                  struct Message *m, char *arg)
 {
     const char *chat = 0;
     const char *path = 0;
-    unsigned long n;
+    const char *caption = 0;
+    int document = 0;
     int row;
 
     if (!state->arexx_send) {
         tg_gui_log("arexx: sendfile asked, but it is switched off");
         return 10L;
     }
-    if (!tg_gui_rexx_split_send(arg, &chat, &path)) {
+    if (!tg_gui_rexx_split_send(arg, &chat, &path) ||
+        !tg_gui_rexx_split_file(arg + (path - arg), &path, &document,
+                                &caption)) {
         return 10L;
-    }
-    n = (unsigned long)strlen(path);
-    if (n > 1UL && path[0] == '"' && path[n - 1UL] == '"') {
-        arg[(path - arg) + n - 1UL] = '\0';
-        ++path;
     }
     row = tg_gui_rexx_row(state, chat);
     if (row < 0 || tg_gui_session_transfer_busy()) {
@@ -325,7 +324,10 @@ static long tg_gui_rexx_sendfile(const tg_gui_state *state,
     if (tg_gui_session_batch_begin_to(state->chats[row].index, stdout) != 0) {
         return 20L;
     }
-    if (tg_gui_session_transfer_start_batch_file(path, "", stdout) != 0) {
+    if ((document ? tg_gui_session_transfer_start_batch_file(path, caption,
+                                                             stdout)
+                  : tg_gui_session_transfer_start_batch_sole(
+                        path, caption, stdout)) != 0) {
         tg_gui_session_batch_end();
         return 20L;
     }

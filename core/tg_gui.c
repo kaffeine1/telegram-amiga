@@ -10028,6 +10028,81 @@ int tg_gui_rexx_command(char *text, const char **arg)
     return TG_GUI_REXX_UNKNOWN;
 }
 
+/* The word `word`, in either case, at s: past it and its spaces, else 0. */
+static char *tg_gui_rexx_word(char *s, const char *word)
+{
+    while (*word != '\0') {
+        int c = *s >= 'a' && *s <= 'z' ? *s - 32 : *s;
+
+        if (c != *word) {
+            return 0;
+        }
+        ++s;
+        ++word;
+    }
+    if (*s != '\0' && *s != ' ') {
+        return 0;
+    }
+    while (*s == ' ') {
+        ++s;
+    }
+    return s;
+}
+
+int tg_gui_rexx_split_file(char *rest, const char **path, int *document,
+                           const char **caption)
+{
+    static char none[1];
+    char *s = rest;
+    char *end;
+    char *next;
+
+    *document = 0;
+    *caption = none;
+    while (*s == ' ') {
+        ++s;
+    }
+    if (*s == '"') {
+        end = strchr(s + 1, '"');
+        if (end == 0) {
+            return 0;
+        }
+        *path = ++s;
+        *end++ = '\0';
+    } else { /* a name with spaces ends where an option begins */
+        *path = s;
+        for (end = s; *end != '\0'; ++end) {
+            if (*end == ' ' && (tg_gui_rexx_word(end + 1, "DOCUMENT") != 0 ||
+                                tg_gui_rexx_word(end + 1, "CAPTION") != 0)) {
+                break;
+            }
+        }
+        if (*end != '\0') {
+            *end++ = '\0';
+        }
+    }
+    if (**path == '\0') {
+        return 0;
+    }
+    for (;;) {
+        while (*end == ' ') {
+            ++end;
+        }
+        if (*end == '\0') {
+            return 1;
+        }
+        if ((next = tg_gui_rexx_word(end, "DOCUMENT")) != 0) {
+            *document = 1;
+            end = next;
+        } else if ((next = tg_gui_rexx_word(end, "CAPTION")) != 0) {
+            *caption = next;
+            return 1;
+        } else {
+            return 0;
+        }
+    }
+}
+
 int tg_gui_rexx_split_send(char *rest, const char **chat, const char **text)
 {
     char *s = rest;
@@ -17997,6 +18072,36 @@ int tg_gui_self_test(void)
             ok_rx = ok_rx && !tg_gui_rexx_split_send(send, &chat, &text);
             strcpy(send, "\"Mario Rossi\"   ");
             ok_rx = ok_rx && !tg_gui_rexx_split_send(send, &chat, &text);
+            /* SENDFILE's file, plain or quoted, and what may follow it */
+            {
+                int doc = 9;
+
+                strcpy(send, "RAM:my file.txt");
+                ok_rx = ok_rx &&
+                        tg_gui_rexx_split_file(send, &chat, &doc, &text) &&
+                        strcmp(chat, "RAM:my file.txt") == 0 && doc == 0 &&
+                        text[0] == '\0';
+                strcpy(send, "\"RAM:a b.jpg\" document caption Il mio Amiga");
+                ok_rx = ok_rx &&
+                        tg_gui_rexx_split_file(send, &chat, &doc, &text) &&
+                        strcmp(chat, "RAM:a b.jpg") == 0 && doc == 1 &&
+                        strcmp(text, "Il mio Amiga") == 0;
+                strcpy(send, "RAM:c d.jpg CAPTION a DOCUMENT");
+                ok_rx = ok_rx &&
+                        tg_gui_rexx_split_file(send, &chat, &doc, &text) &&
+                        strcmp(chat, "RAM:c d.jpg") == 0 && doc == 0 &&
+                        strcmp(text, "a DOCUMENT") == 0;
+                strcpy(send, "RAM:documents.txt");
+                ok_rx = ok_rx &&
+                        tg_gui_rexx_split_file(send, &chat, &doc, &text) &&
+                        strcmp(chat, "RAM:documents.txt") == 0 && doc == 0;
+                strcpy(send, "\"RAM:open.txt");
+                ok_rx = ok_rx &&
+                        !tg_gui_rexx_split_file(send, &chat, &doc, &text);
+                strcpy(send, "\"RAM:x.txt\" oops");
+                ok_rx = ok_rx &&
+                        !tg_gui_rexx_split_file(send, &chat, &doc, &text);
+            }
         }
 
         memcpy(saved, state.chats, sizeof(saved));
