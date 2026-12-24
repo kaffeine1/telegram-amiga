@@ -62,6 +62,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   emoji are passed over.
 - Edit is no longer offered on a poll or a sticker, which cannot be
   edited.
+- The pinned bar, the last message in the chat list and the line of a
+  reply no longer show the numbers and the addresses of a message's
+  links, which are for the message itself.
 
 ## [1.0] - 2026-12-22
 

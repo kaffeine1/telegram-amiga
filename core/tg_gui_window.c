@@ -22894,7 +22894,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         /* A selection dragged in THIS message: the reply
                            quotes it, and the bar shows the part quoted. */
                         (void)tg_gui_reply_quote_take(state, mi);
-                        tg_gui_strip_markers(state->reply_snippet,
+                        tg_gui_strip_to_line(state->reply_snippet,
                                            sizeof(state->reply_snippet),
                                            state->reply_quote_id != 0UL
                                                ? state->reply_quote
@@ -23310,7 +23310,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                             state->reply_sender,
                                             sizeof(state->reply_sender),
                                             m->sender);
-                                        tg_gui_strip_markers(
+                                        tg_gui_strip_to_line(
                                             state->reply_snippet,
                                             sizeof(state->reply_snippet),
                                             m->text);

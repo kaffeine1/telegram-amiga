@@ -328,7 +328,7 @@ static void tg_gui_driver_reply_from(tg_gui_message *reply,
     unsigned long n;
     unsigned long i;
 
-    tg_gui_strip_markers(body, sizeof(body), target->text + target->fwd_len);
+    tg_gui_strip_to_line(body, sizeof(body), target->text + target->fwd_len);
     for (i = 0UL; body[i] != '\0'; ++i) {
         if (body[i] == '\n' || body[i] == '\r' || body[i] == '\t') {
             body[i] = ' ';
@@ -612,7 +612,7 @@ static void tg_gui_driver_on_message(void *ctx, const tg_chat_message_row *row)
     if (row->reply_quote != 0 && row->reply_quote[0] != '\0') {
         tg_gui_driver_copy_latin1(message->reply_text,
                                   sizeof(message->reply_text), row->reply_quote);
-        tg_gui_strip_markers(message->reply_text, sizeof(message->reply_text),
+        tg_gui_strip_to_line(message->reply_text, sizeof(message->reply_text),
                              message->reply_text);
     }
     message->id = row->id;
@@ -1222,9 +1222,9 @@ static void tg_gui_driver_row_preview(const tg_gui_state *state,
             joined[i++] = line[j];
         }
         joined[i] = '\0';
-        tg_gui_strip_markers(row->preview, sizeof(row->preview), joined);
+        tg_gui_strip_to_line(row->preview, sizeof(row->preview), joined);
     } else {
-        tg_gui_strip_markers(row->preview, sizeof(row->preview), line);
+        tg_gui_strip_to_line(row->preview, sizeof(row->preview), line);
     }
     for (i = 0UL; row->preview[i] != '\0'; ++i) {
         if (row->preview[i] == '\n' || row->preview[i] == '\r' ||
@@ -1687,7 +1687,7 @@ static void tg_gui_search_driver_on_message(void *ctx,
     tg_gui_driver_copy_latin1(hit->name, sizeof(hit->name), who);
     tg_gui_strip_markers(hit->name, sizeof(hit->name), hit->name);
     tg_gui_driver_copy_latin1(line, sizeof(line), row->text);
-    tg_gui_strip_markers(hit->preview, sizeof(hit->preview), line);
+    tg_gui_strip_to_line(hit->preview, sizeof(hit->preview), line);
     for (i = 0UL; hit->preview[i] != '\0'; ++i) {
         if (hit->preview[i] == '\n' || hit->preview[i] == '\r' ||
             hit->preview[i] == '\t') {

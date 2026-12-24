@@ -1717,6 +1717,44 @@ unsigned long tg_gui_message_parts(const char *text, unsigned long limit)
     return count;
 }
 
+void tg_gui_strip_to_line(char *dest, unsigned long size, const char *src)
+{
+    unsigned long len = src != 0 ? (unsigned long)strlen(src) : 0UL;
+    unsigned long i = 0UL;
+    unsigned long o = 0UL;
+    int in_link = 0;
+
+    if (dest == 0 || size == 0UL) {
+        return;
+    }
+    while (i < len && o + 1UL < size) {
+        unsigned long n = tg_gui_text_unit_len(src, len, i);
+
+        if (src[i] == '\n' && src[i + 1UL] == TG_TEXT_MARKER_NOTE) {
+            break; /* from here on, the addresses */
+        }
+        if (TG_TEXT_IS_MARKER(src[i])) {
+            if (src[i] == TG_TEXT_MARKER_LINK) {
+                in_link = !in_link;
+                if (!in_link && len - i > 3UL && src[i + 1UL] == '[' &&
+                    src[i + 2UL] >= '1' && src[i + 2UL] <= '9' &&
+                    src[i + 3UL] == ']') {
+                    i += 3UL;
+                }
+            }
+            ++i;
+            continue;
+        }
+        if (o + n >= size) {
+            break;
+        }
+        memmove(dest + o, src + i, (size_t)n);
+        o += n;
+        i += n;
+    }
+    dest[o] = '\0';
+}
+
 void tg_gui_strip_markers(char *dest, unsigned long size, const char *src)
 {
     unsigned long len;
@@ -12857,6 +12895,12 @@ static int tg_gui_plain_text_self_test(void)
     tg_gui_strip_markers(got, sizeof(got), got);
     if (strcmp(got, plain) != 0) {
         puts("gui self-test: in-place plain GUI copy retained a marker");
+        return 2;
+    }
+    strcpy(got, "\030qui\030[1] e \034la\034 [2]\n\031[1] https://a.b");
+    tg_gui_strip_to_line(got, sizeof(got), got);
+    if (strcmp(got, "qui e la [2]") != 0) {
+        puts("gui self-test: a line kept the number of a link");
         return 2;
     }
     tg_gui_strip_markers(got, 2UL, "\034\x80!");

@@ -234,6 +234,9 @@ unsigned long tg_gui_text_unit_len(const char *text, unsigned long len,
 /* Plain GUI text and the composer keep emoji pairs but drop style markers.
    dest may equal src. */
 void tg_gui_strip_markers(char *dest, unsigned long size, const char *src);
+/* The same for a place with one line, where the numbers and the addresses
+   of links with a text of their own only take room: without them. */
+void tg_gui_strip_to_line(char *dest, unsigned long size, const char *src);
 /* Width of the pinned chat's pin mark for this line height. */
 int tg_gui_pin_mark_width(int lh);
 /* Only our own painter draws a pair as a glyph: any font shows its prefix

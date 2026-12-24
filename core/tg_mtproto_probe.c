@@ -31442,7 +31442,7 @@ static void tg_gui_draft_reply_into(tg_gui_state *gst, unsigned long id)
             strncpy(gst->reply_sender, m->sender,
                     sizeof(gst->reply_sender) - 1U);
             gst->reply_sender[sizeof(gst->reply_sender) - 1U] = '\0';
-            tg_gui_strip_markers(gst->reply_snippet,
+            tg_gui_strip_to_line(gst->reply_snippet,
                                  sizeof(gst->reply_snippet), m->text);
             break;
         }
@@ -31900,7 +31900,7 @@ static void tg_gui_pinned_line_shown(char *dest, unsigned long size,
     if (dest == 0 || size == 0UL) {
         return;
     }
-    tg_gui_strip_markers(dest, size, shown != 0 ? shown : "");
+    tg_gui_strip_to_line(dest, size, shown != 0 ? shown : "");
     for (i = 0UL; dest[i] != '\0'; ++i) {
         if (dest[i] == '\n' || dest[i] == '\r' || dest[i] == '\t') {
             dest[i] = ' ';
