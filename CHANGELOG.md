@@ -118,6 +118,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   that alphabet lacks is shown without its accent instead of as "?".
 - The program's drawer is let go of when a program started from its icon
   ends: it stayed "in use" and could not be deleted until a restart.
+- In a channel you run, a post has the channel's name, as in the other
+  clients, and not the name of who wrote it, unless the channel signs its
+  posts with their profile.
 
 ## [1.0] - 2026-12-22
 

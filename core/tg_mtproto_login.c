@@ -11702,6 +11702,29 @@ int tg_mtproto_topic_all_unread(const tg_mtproto_forum_topic *topic,
            topic->top_message != 0UL && topic->date >= joined;
 }
 
+/* channel#fe685355 and channel#7ad15240: flags:# flags2:# id:long, with
+   min:flags.12 and signature_profiles:flags2.12. */
+int tg_mtproto_channel_shows_authors(const unsigned char *body,
+                                     unsigned long body_length,
+                                     unsigned long id_hi,
+                                     unsigned long id_lo)
+{
+    unsigned long at;
+
+    if (body == 0) {
+        return 0;
+    }
+    for (at = 0UL; at + 20UL <= body_length; at += 4UL) {
+        if (TG_IS_CHANNEL_CTOR(tg_read_u32_le(body + at)) &&
+            tg_read_u32_le(body + at + 12UL) == id_lo &&
+            tg_read_u32_le(body + at + 16UL) == id_hi &&
+            (tg_read_u32_le(body + at + 4UL) & (1UL << 12)) == 0UL) {
+            return (tg_read_u32_le(body + at + 8UL) & (1UL << 12)) != 0UL;
+        }
+    }
+    return 0;
+}
+
 /* channel#fe685355 (channel#7ad15240 of layer 236 alike here) flags:#
    ... left:flags.2 ... flags2:# id:long access_hash:flags.13?long
    title:string username:flags.6?string photo:ChatPhoto date:int ...,
@@ -28157,6 +28180,17 @@ static int tg_forum_self_test(void)
                                             &date, &left) ||
             date != 900UL || left != 1) {
             printf("login self-test: a left channel (%lu, %d)\n", date, left);
+            return 2;
+        }
+        /* who wrote its posts is a third channel's to show */
+        (void)tg_mtproto_tl_write_u32(&w, TG_CHANNEL_CONSTRUCTOR);
+        (void)tg_mtproto_tl_write_u32(&w, 1UL << 11);
+        (void)tg_mtproto_tl_write_u32(&w, 1UL << 12);
+        (void)tg_mtproto_tl_write_u64(&w, 0UL, 0x7e5bUL);
+        if (tg_mtproto_channel_shows_authors(rpc, w.length, 0UL, 0x7e57UL) ||
+            tg_mtproto_channel_shows_authors(rpc, w.length, 0UL, 0x7e59UL) ||
+            !tg_mtproto_channel_shows_authors(rpc, w.length, 0UL, 0x7e5bUL)) {
+            puts("login self-test: whose name a channel's post has");
             return 2;
         }
         if (tg_mtproto_find_channel_joined(rpc, w.length, 0UL, 0x7e59UL,

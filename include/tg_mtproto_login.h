@@ -2048,6 +2048,13 @@ tg_mtproto_tl_status tg_mtproto_parse_forum_topics(
     unsigned long body_length,
     tg_mtproto_forum_topic_list *out);
 
+/* 1 = the channel `id` among the chats of a reply shows who wrote each of
+   its posts (signatures with the profile): any other is its posts' name. */
+int tg_mtproto_channel_shows_authors(const unsigned char *body,
+                                     unsigned long body_length,
+                                     unsigned long id_hi,
+                                     unsigned long id_lo);
+
 /* The channel `id` among the chats of a reply (channel#fe685355): since
    when this account is in it (date: for a channel it is not in, the
    channel's own creation) and whether it is out of it (left:flags.2).

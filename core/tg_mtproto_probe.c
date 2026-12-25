@@ -19721,6 +19721,7 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
            album say where they come from once. */
         unsigned long fwd_album_hi;
         unsigned long fwd_album_lo;
+        int posts_by_channel;
 
         /* The history renderer hands each resolved row to a driver: the console
            one (wrapping this stream + the day-separator cursor) by default, or
@@ -19752,6 +19753,14 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
         }
         fwd_album_hi = 0UL;
         fwd_album_lo = 0UL;
+        /* The window names a post after its channel, also for those who
+           run it: Telegram tells them alone who wrote it. */
+        posts_by_channel =
+            tg_chat_message_driver_override != 0 &&
+            peer_constructor == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
+            !tg_mtproto_channel_shows_authors(result.result_body,
+                                              result.result_body_length,
+                                              peer_id_hi, peer_id_lo);
         while (i > 0UL) {
             --i;
             if (texts.messages[i].id > max_seen_message_id) {
@@ -19874,6 +19883,9 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
                 row.peer_label = peer_label;
                 row.own_label = own_label;
                 row.sender = sender;
+                if (row.is_post && !row.is_service && posts_by_channel) {
+                    row.own_label = row.sender = peer_label;
+                }
                 /* Show the server's inline quote when the reply carries one (no
                    extra round-trip); else no reference line. */
                 row.reply_quote =
