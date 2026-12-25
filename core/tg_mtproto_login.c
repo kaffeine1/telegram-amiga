@@ -13330,8 +13330,8 @@ static tg_mtproto_tl_status tg_skip_common_message(
      solution_entities, then solution_media:flags.5?MessageMedia
    pollAnswerVoters#3645230a flags:# chosen correct option
      voters:flags.2?int recent_voters:flags.2?Vector<Peer>
-   No MessageMedia inside a poll is walked: an answer with one makes the
-   poll unreadable; the attached media and a quiz's solution media stand
+   An answer's media is walked past and not shown: the poll can be read and
+   voted without it. The attached media and a quiz's solution media stand
    after all that is read, and the reader is left before them. */
 #define TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR 0x4bd6e798UL
 #define TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR_236 0x773f4e66UL
@@ -13403,6 +13403,22 @@ static tg_mtproto_tl_status tg_read_text_with_entities(
     return TG_MTPROTO_TL_OK;
 }
 
+/* The MessageMedia of a poll's answer: past it. 1 = done. */
+static int tg_poll_skip_media(tg_mtproto_tl_reader *reader)
+{
+    tg_mtproto_message_text *scratch = /* large, and seldom wanted */
+        (tg_mtproto_message_text *)malloc(sizeof(*scratch));
+    int ok;
+
+    if (scratch == 0) {
+        return 0;
+    }
+    memset(scratch, 0, sizeof(*scratch));
+    ok = tg_read_tl_field(reader, scratch, 'O', 1U);
+    free(scratch);
+    return ok;
+}
+
 /* A Poll, constructor included. Answers past the ones kept are walked
    and left out; an option longer than the buffer cannot be voted and
    makes the poll unreadable rather than half right. */
@@ -13458,8 +13474,7 @@ static tg_mtproto_tl_status tg_read_poll(tg_mtproto_tl_reader *reader,
                 TG_MTPROTO_TL_OK ||
             tg_read_bytes_copy(reader, option, sizeof(option),
                                &option_len) != TG_MTPROTO_TL_OK ||
-            /* an answer's media is not walked */
-            (aflags & 1UL) != 0UL ||
+            ((aflags & 1UL) != 0UL && !tg_poll_skip_media(reader)) ||
             /* added_by:flags.1?Peer date:flags.1?int */
             ((aflags & 2UL) != 0UL &&
              (tg_read_peer_ref(reader, &added_by) != TG_MTPROTO_TL_OK ||
@@ -31483,7 +31498,7 @@ static int tg_l236_write_dice(tg_mtproto_tl_writer *w, int l236)
 
 /* A quiz with two answers "0" and "1", closing in a minute. 236 adds new
    true-flags, an answer added by a user, the countries and the hash;
-   `media` puts a media on the first answer, which is not walked. */
+   `media` puts a photo on the first answer, which is walked past. */
 static int tg_l236_write_poll(tg_mtproto_tl_writer *w, int l236,
                               unsigned long id_lo, int media)
 {
@@ -31509,7 +31524,7 @@ static int tg_l236_write_poll(tg_mtproto_tl_writer *w, int l236,
         W32(TG_VECTOR_CONSTRUCTOR); W32(0UL);
         WBYTES(k == 0 ? "0" : "1", 1UL);
         if ((af & 1UL) != 0UL) {
-            W32(TG_MESSAGE_MEDIA_PHOTO_CONSTRUCTOR); W32(0UL);
+            ok = ok && tg_l236_write_photo_media(w, l236);
         }
         if ((af & 2UL) != 0UL) {
             W32(TG_PEER_USER_CONSTRUCTOR); W64(0UL, 9UL); /* added_by */
@@ -31843,8 +31858,8 @@ static int tg_layer236_media_self_test(void)
                  (!l236 || strcmp(poll_text[0], poll_text[1]) == 0);
         }
         if (l236) {
-            /* an answer with a media: that poll is not read, the message
-               after it is */
+            /* an answer with a photo: the poll is read as if it had none,
+               and so is the message after it */
             tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
             W32(TG_VECTOR_CONSTRUCTOR); W32(2UL);
             ok = ok && tg_l236_write_head(w, l236, 56UL, 512UL, "");
@@ -31858,11 +31873,12 @@ static int tg_layer236_media_self_test(void)
                            TG_MESSAGES_MESSAGES_CONSTRUCTOR, buf, w->length,
                            list) == TG_MTPROTO_TL_OK &&
                  list->count == 2UL &&
-                 strcmp(list->messages[0].text,
-                        tg_mtproto_media_label(
-                            TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR_236)) == 0 &&
-                 list->messages[0].poll_id_lo == 0UL &&
-                 tg_mtproto_poll_find(0UL, 0x82UL) == 0 &&
+                 list->messages[0].poll_id_lo == 0x82UL &&
+                 (p = tg_mtproto_poll_find(0UL, 0x82UL)) != 0 &&
+                 p->answer_count == 2U &&
+                 strcmp(p->answers[0].text, "Pizza") == 0 &&
+                 strcmp(p->answers[1].text, "Pasta") == 0 &&
+                 p->answers[0].voters == 3UL &&
                  strcmp(list->messages[1].text, "after") == 0;
             /* an answer whose count is not told (flags.2 clear): none */
             tg_mtproto_tl_writer_init(w, buf, sizeof(buf));
