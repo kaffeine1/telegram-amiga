@@ -10984,14 +10984,21 @@ static tg_mtproto_tl_status tg_skip_rich_text(tg_mtproto_tl_reader *reader,
     }
 }
 
+static const char *tg_mtproto_media_label(unsigned long constructor);
+static tg_mtproto_tl_status tg_skip_message_fwd_header(
+    tg_mtproto_tl_reader *reader);
+static int tg_skip_reply_media(tg_mtproto_tl_reader *reader,
+                               unsigned long *constructor);
+
 /* messageReplyHeader#6917560b (layer 214). Field order on the wire:
    reply_to_msg_id(flags.4), reply_to_peer_id(flags.0), reply_from(flags.5),
    reply_media(flags.8), reply_to_top_id(flags.1), quote_text(flags.6),
    quote_entities(flags.7), quote_offset(flags.10). When out_reply_to_msg_id /
    out_quote are non-NULL the reply target and the inline quote are captured;
-   passing NULL just skips the header (consuming its bytes). reply_from /
-   reply_media (flags 5/8) are still rejected -- this small reader cannot walk
-   a nested fwd-header / media there.
+   passing NULL just skips the header (consuming its bytes). A reply to a
+   message of another chat has reply_to_peer_id, reply_from and mostly
+   reply_media: its id is one of that chat and is not given here; without a
+   quote the kind of media stands for it.
    In a forum (forum_topic, flags.3) the header names the message's topic:
    reply_to_top_id when the message also replies to one in it, else
    reply_to_msg_id, which is then the topic itself and no reply (TDLib
@@ -11009,6 +11016,7 @@ static tg_mtproto_tl_status tg_read_message_reply_header(
     unsigned long scratch;
     unsigned long reply_to = 0UL;
     unsigned long top_id = 0UL;
+    unsigned long media = 0UL;
     unsigned long n;
     unsigned long i;
     tg_mtproto_dialog_peer peer;
@@ -11036,7 +11044,10 @@ static tg_mtproto_tl_status tg_read_message_reply_header(
         tg_read_peer_ref(reader, &peer) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
-    if ((flags & (1UL << 5)) != 0UL || (flags & (1UL << 8)) != 0UL) {
+    if (((flags & (1UL << 5)) != 0UL &&
+         tg_skip_message_fwd_header(reader) != TG_MTPROTO_TL_OK) ||
+        ((flags & (1UL << 8)) != 0UL &&
+         !tg_skip_reply_media(reader, &media))) {
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     if ((flags & 2UL) != 0UL &&
@@ -11057,7 +11068,7 @@ static tg_mtproto_tl_status tg_read_message_reply_header(
         }
     }
     if (out_reply_to_msg_id != 0) {
-        *out_reply_to_msg_id = reply_to;
+        *out_reply_to_msg_id = (flags & 1UL) != 0UL ? 0UL : reply_to;
     }
     if ((flags & (1UL << 6)) != 0UL) {
         if (out_quote != 0 && quote_size > 0UL) {
@@ -11068,6 +11079,12 @@ static tg_mtproto_tl_status tg_read_message_reply_header(
         } else if (tg_skip_string(reader) != TG_MTPROTO_TL_OK) {
             return TG_MTPROTO_TL_INVALID_DATA;
         }
+    }
+    if (media != 0UL && out_quote != 0 && quote_size > 0UL &&
+        out_quote[0] == '\0') {
+        strncpy(out_quote, tg_mtproto_media_label(media),
+                (size_t)(quote_size - 1UL));
+        out_quote[quote_size - 1UL] = '\0';
     }
     if ((flags & (1UL << 7)) != 0UL &&
         tg_skip_message_entity_vector(reader) != TG_MTPROTO_TL_OK) {
@@ -12700,11 +12717,12 @@ static tg_mtproto_tl_status tg_read_action_user(tg_mtproto_tl_reader *reader,
    the order of telegram_api.tl, layer 236. # is the flags; I an int or an
    enumeration (a constructor and nothing else), L a long, S a string or
    bytes, P a Peer, T a TextWithEntities, D a Document, F a Photo, O one of
-   the constructors here, V a vector of what follows. A small letter is the
-   flag that the field after it hangs on, a = 0. Kept for the sentence: N a
-   string and W a TextWithEntities (the text), U a gift's number (behind its
-   title), Q a Peer (the one named), C an int (service_value), K a long and
-   A a StarsAmount (the sum: service_value, its high half service_reason). */
+   the constructors here, G a Page, E a vector of MessageEntity, V a vector of
+   what follows. A small letter is the flag that the field after it hangs on,
+   a = 0. Kept for the sentence: N a string and W a TextWithEntities (the
+   text), U a gift's number (behind its title), Q a Peer (the one named), C an
+   int (service_value), K a long and A a StarsAmount (the sum: service_value,
+   its high half service_reason). */
 static const struct {
     unsigned long constructor;
     const char *fields;
@@ -12771,7 +12789,29 @@ static const struct {
     {0x4b7d786aUL, "#WSaObPbI"}, /* pollAnswer */
     {0xe216eb63UL, "#aFcIeD"}, /* messageMediaPhoto */
     {0x52d8ccd9UL, "#aDfVDjFkIcI"}, /* messageMediaDocument */
+    {0x695150d7UL, "#aFcI"}, /* messageMediaPhoto, layer 214 */
     {0x56e0d474UL, "O"}, /* messageMediaGeo */
+    {0x3ded6320UL, ""}, /* messageMediaEmpty */
+    {0x9f84f49eUL, ""}, /* messageMediaUnsupported */
+    {0x70322949UL, "SSSSL"}, /* messageMediaContact */
+    {0x3f7ee58bUL, "IS"}, /* messageMediaDice, layer 214 */
+    {0x08cbec07UL, "#ISaO"}, /* messageMediaDice */
+    {0xda2ad647UL, "SLL"}, /* messages.emojiGameOutcome */
+    {0xddf10c3bUL, "#O"}, /* messageMediaWebPage */
+    {0x211a1788UL, "#LaS"}, /* webPageEmpty */
+    {0xb0d13e47UL, "#LaSI"}, /* webPagePending */
+    {0xe89c45b2UL, "#LSSIaSbScSdSeFfSfSgIgIhIiSjDkGmVO"}, /* webPage */
+    {0x54b56617UL, "#aVDbO"}, /* webPageAttributeTheme */
+    {0x50cc03d3UL, "#VD"}, /* webPageAttributeStickerSet */
+    {0xcf6f6db8UL, "O"}, /* webPageAttributeUniqueStarGift */
+    {0x31cad303UL, "VD"}, /* webPageAttributeStarGiftCollection */
+    {0x01c641c2UL, "OI"}, /* webPageAttributeStarGiftAuction */
+    {0x7781fe18UL, "L"}, /* webPageAttributeAiComposeTone */
+    {0x2e94c3e7UL, "#PIaO"}, /* webPageAttributeStory */
+    {0x7adf2420UL, "#bVOcIdVPeSeE"}, /* pollResults, layer 214 */
+    {0xba7bb15eUL, "#bVOcIdVPeSeEfO"}, /* pollResults */
+    {0x3b6ddad2UL, "#SI"}, /* pollAnswerVoters, layer 214 */
+    {0x3645230aUL, "#ScIcVP"}, /* pollAnswerVoters */
     {0x2ec0533fUL, "OSSSSS"}, /* messageMediaVenue */
     {0xb2a2f663UL, "#LLLaI"}, /* geoPoint */
     {0x1117dd5fUL, ""}, /* geoPointEmpty */
@@ -12809,6 +12849,7 @@ static tg_mtproto_tl_status tg_read_text_with_entities(
 static int tg_read_tl_fields(tg_mtproto_tl_reader *reader,
                              tg_mtproto_message_text *out,
                              const char *fields, unsigned int depth);
+static int tg_skip_page(tg_mtproto_tl_reader *reader);
 
 /* One field that is there. 1 = read. */
 static int tg_read_tl_field(tg_mtproto_tl_reader *reader,
@@ -12899,6 +12940,10 @@ static int tg_read_tl_field(tg_mtproto_tl_reader *reader,
                      ? tg_tl_fields_of(ctor) : 0;
         return inside != 0 &&
                tg_read_tl_fields(reader, out, inside, depth + 1U);
+    case 'G':
+        return tg_skip_page(reader);
+    case 'E':
+        return tg_skip_message_entity_vector(reader) == TG_MTPROTO_TL_OK;
     default:
         return 0;
     }
@@ -13555,7 +13600,8 @@ static tg_mtproto_tl_status tg_read_text_with_entities(
     return TG_MTPROTO_TL_OK;
 }
 
-/* The MessageMedia of a poll's answer: past it. 1 = done. */
+/* The MessageMedia of a poll's answer, or another thing of the constructors
+   told above: past it. 1 = done. */
 static int tg_poll_skip_media(tg_mtproto_tl_reader *reader)
 {
     tg_mtproto_message_text *scratch = /* large, and seldom wanted */
@@ -17186,6 +17232,89 @@ static int tg_rich_block(tg_rich *r, tg_mtproto_tl_reader *reader, int depth)
     }
 }
 
+/* The blocks, the photos and the documents of a richMessage or a page. */
+static int tg_rich_body(tg_rich *r, tg_mtproto_tl_reader *reader,
+                        tg_mtproto_message_text *out)
+{
+    static tg_mtproto_photo_meta photo;
+    static tg_mtproto_document_meta document;
+    unsigned long n;
+    unsigned long i;
+    int ok = tg_rich_blocks(r, reader, 0) &&
+             tg_read_vector_count(reader, &n) == TG_MTPROTO_TL_OK;
+
+    for (i = 0UL; ok && i < n; ++i) {
+        ok = tg_mtproto_read_photo(reader, &photo) == TG_MTPROTO_TL_OK;
+        if (ok && i == 0UL && out != 0 && !out->photo.has_photo) {
+            out->photo = photo;
+        }
+    }
+    ok = ok && tg_read_vector_count(reader, &n) == TG_MTPROTO_TL_OK;
+    for (i = 0UL; ok && i < n; ++i) {
+        ok = tg_mtproto_read_document(reader, &document, 0) ==
+             TG_MTPROTO_TL_OK;
+    }
+    return ok;
+}
+
+/* page#98657f0d flags:# url:string blocks:Vector<PageBlock>
+   photos:Vector<Photo> documents:Vector<Document> views:flags.3?int, what
+   a link's preview carries for the instant view: past it. */
+static int tg_skip_page(tg_mtproto_tl_reader *reader)
+{
+    unsigned long constructor;
+    unsigned long flags;
+    tg_rich r;
+
+    memset(&r, 0, sizeof(r));
+    r.mute = 1;
+    return tg_mtproto_tl_read_u32(reader, &constructor) ==
+               TG_MTPROTO_TL_OK &&
+           constructor == 0x98657f0dUL &&
+           tg_mtproto_tl_read_u32(reader, &flags) == TG_MTPROTO_TL_OK &&
+           tg_skip_string(reader) == TG_MTPROTO_TL_OK &&
+           tg_rich_body(&r, reader, 0) &&
+           tg_skip_u32s(reader, (flags >> 3) & 1UL) == TG_MTPROTO_TL_OK;
+}
+
+/* The MessageMedia of the message of another chat that is answered: past
+   it, whatever it is. 1 = done. */
+static int tg_skip_reply_media(tg_mtproto_tl_reader *reader,
+                               unsigned long *constructor)
+{
+    static tg_mtproto_poll poll;
+    tg_mtproto_message_text *scratch;
+    unsigned long start = reader->offset;
+    unsigned long flags;
+    int ok;
+
+    if (tg_mtproto_tl_read_u32(reader, constructor) != TG_MTPROTO_TL_OK) {
+        return 0;
+    }
+    if (TG_IS_MEDIA_POLL_CTOR(*constructor)) {
+        flags = 0UL;
+        return (*constructor != TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR_236 ||
+                tg_mtproto_tl_read_u32(reader, &flags) ==
+                    TG_MTPROTO_TL_OK) &&
+               tg_read_poll(reader, &poll) == TG_MTPROTO_TL_OK &&
+               tg_poll_skip_media(reader) && /* the results */
+               ((flags & 1UL) == 0UL || tg_poll_skip_media(reader));
+    }
+    reader->offset = start;
+    if (tg_poll_skip_media(reader)) {
+        return 1;
+    }
+    scratch = (tg_mtproto_message_text *)malloc(sizeof(*scratch));
+    if (scratch == 0) {
+        return 0;
+    }
+    memset(scratch, 0, sizeof(*scratch));
+    reader->offset = start + 4UL;
+    ok = tg_read_odd_media(reader, *constructor, scratch);
+    free(scratch);
+    return ok;
+}
+
 /* The whole of it, the reader behind it when that could be done (1). With
    `out` its text takes the place of the one the message has, which is for
    programs that do not know this kind; *put says that it did. */
@@ -17193,12 +17322,8 @@ static int tg_read_rich_message(tg_mtproto_tl_reader *reader,
                                 tg_mtproto_message_text *out, int *put)
 {
     static tg_msg_entity ents[TG_MSG_ENTITY_MAX];
-    static tg_mtproto_photo_meta photo;
-    static tg_mtproto_document_meta document;
     unsigned long constructor;
     unsigned long flags;
-    unsigned long n;
-    unsigned long i;
     tg_rich r;
     int ok;
 
@@ -17214,21 +17339,7 @@ static int tg_read_rich_message(tg_mtproto_tl_reader *reader,
         r.text = out->text;
         r.size = sizeof(out->text);
     }
-    ok = tg_rich_blocks(&r, reader, 0);
-    if (ok) {
-        ok = tg_read_vector_count(reader, &n) == TG_MTPROTO_TL_OK;
-        for (i = 0UL; ok && i < n; ++i) {
-            ok = tg_mtproto_read_photo(reader, &photo) == TG_MTPROTO_TL_OK;
-            if (ok && i == 0UL && out != 0 && !out->photo.has_photo) {
-                out->photo = photo;
-            }
-        }
-        ok = ok && tg_read_vector_count(reader, &n) == TG_MTPROTO_TL_OK;
-        for (i = 0UL; ok && i < n; ++i) {
-            ok = tg_mtproto_read_document(reader, &document, 0) ==
-                 TG_MTPROTO_TL_OK;
-        }
-    }
+    ok = tg_rich_body(&r, reader, out);
     if (out == 0) {
         return ok;
     }
@@ -27397,6 +27508,129 @@ static void tg_topic_test_topic(tg_mtproto_tl_writer *w, unsigned long id,
 
 /* Topics of a forum: the requests on the wire, the topic list, which topic
    a message is in, and which channels are forums. */
+/* A message that answers one of another chat: the header has who wrote that
+   one and what it carried, and what comes after them is read all the same.
+   kind: 0 = a link with an instant view, 1 = a place, 2 = a contact, 3 = a
+   poll, 4 = one of a kind not known. */
+static int tg_reply_there_self_test(void)
+{
+    static unsigned char body[640];
+    static tg_mtproto_message_text text;
+    tg_mtproto_tl_writer w;
+    tg_mtproto_tl_reader reader;
+    int kind;
+    int quote;
+
+    for (kind = 0; kind < 10; ++kind) {
+        tg_mtproto_tl_status status;
+
+        quote = kind >= 5;
+        tg_mtproto_tl_writer_init(&w, body, sizeof(body));
+        (void)tg_mtproto_tl_write_u32(&w, TG_MESSAGE_CONSTRUCTOR);
+        (void)tg_mtproto_tl_write_u32(&w, 8UL);
+        (void)tg_mtproto_tl_write_u32(&w, 0UL);
+        (void)tg_mtproto_tl_write_u32(&w, 50UL);
+        (void)tg_mtproto_tl_write_u32(&w, TG_PEER_CHANNEL_CONSTRUCTOR);
+        (void)tg_mtproto_tl_write_u64(&w, 0UL, 0x1234UL);
+        (void)tg_mtproto_tl_write_u32(&w,
+                                      TG_MESSAGE_REPLY_HEADER_CONSTRUCTOR);
+        (void)tg_mtproto_tl_write_u32(&w, 1UL | 16UL | 32UL | 256UL |
+                                              (quote ? 64UL : 0UL));
+        (void)tg_mtproto_tl_write_u32(&w, 7UL);
+        (void)tg_mtproto_tl_write_u32(&w, TG_PEER_CHANNEL_CONSTRUCTOR);
+        (void)tg_mtproto_tl_write_u64(&w, 0UL, 0x9999UL);
+        (void)tg_mtproto_tl_write_u32(&w, TG_MESSAGE_FWD_HEADER_CONSTRUCTOR);
+        (void)tg_mtproto_tl_write_u32(&w, 32UL);
+        (void)tg_write_string(&w, "Ada");
+        (void)tg_mtproto_tl_write_u32(&w, 2000UL);
+        switch (kind % 5) {
+        case 0:
+            (void)tg_mtproto_tl_write_u32(&w, 0xddf10c3bUL);
+            (void)tg_mtproto_tl_write_u32(&w, 0UL);
+            (void)tg_mtproto_tl_write_u32(&w, 0xe89c45b2UL);
+            (void)tg_mtproto_tl_write_u32(&w, 4UL | 1024UL);
+            (void)tg_mtproto_tl_write_u64(&w, 0UL, 5UL);
+            (void)tg_write_string(&w, "https://a.b/c");
+            (void)tg_write_string(&w, "a.b/c");
+            (void)tg_mtproto_tl_write_u32(&w, 0UL);
+            (void)tg_write_string(&w, "A page");
+            (void)tg_mtproto_tl_write_u32(&w, 0x98657f0dUL);
+            (void)tg_mtproto_tl_write_u32(&w, 8UL);
+            (void)tg_write_string(&w, "https://a.b/c");
+            (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+            (void)tg_mtproto_tl_write_u32(&w, 1UL);
+            (void)tg_mtproto_tl_write_u32(&w, 0x467a0766UL);
+            (void)tg_mtproto_tl_write_u32(&w, 0x744694e0UL); /* textPlain */
+            (void)tg_write_string(&w, "words");
+            (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+            (void)tg_mtproto_tl_write_u32(&w, 0UL);
+            (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+            (void)tg_mtproto_tl_write_u32(&w, 0UL);
+            (void)tg_mtproto_tl_write_u32(&w, 77UL); /* views */
+            break;
+        case 1:
+            (void)tg_mtproto_tl_write_u32(&w, 0x56e0d474UL);
+            (void)tg_mtproto_tl_write_u32(&w, 0xb2a2f663UL);
+            (void)tg_mtproto_tl_write_u32(&w, 0UL);
+            (void)tg_mtproto_tl_write_u64(&w, 0x40220000UL, 0UL);
+            (void)tg_mtproto_tl_write_u64(&w, 0x40468000UL, 0UL);
+            (void)tg_mtproto_tl_write_u64(&w, 0UL, 1UL);
+            break;
+        case 2:
+            (void)tg_mtproto_tl_write_u32(&w, 0x70322949UL);
+            (void)tg_write_string(&w, "1");
+            (void)tg_write_string(&w, "Ada");
+            (void)tg_write_string(&w, "");
+            (void)tg_write_string(&w, "");
+            (void)tg_mtproto_tl_write_u64(&w, 0UL, 1UL);
+            break;
+        case 3:
+            (void)tg_mtproto_tl_write_u32(
+                &w, TG_MESSAGE_MEDIA_POLL_CONSTRUCTOR_236);
+            (void)tg_mtproto_tl_write_u32(&w, 0UL);
+            (void)tg_mtproto_tl_write_u32(&w, TG_POLL_CONSTRUCTOR_236);
+            (void)tg_mtproto_tl_write_u64(&w, 0UL, 1UL);
+            (void)tg_mtproto_tl_write_u32(&w, 0UL);
+            (void)tg_mtproto_tl_write_u32(&w,
+                                          TG_TEXT_WITH_ENTITIES_CONSTRUCTOR);
+            (void)tg_write_string(&w, "Which?");
+            (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+            (void)tg_mtproto_tl_write_u32(&w, 0UL);
+            (void)tg_mtproto_tl_write_u32(&w, TG_VECTOR_CONSTRUCTOR);
+            (void)tg_mtproto_tl_write_u32(&w, 0UL);
+            (void)tg_mtproto_tl_write_u64(&w, 0UL, 9UL); /* its hash */
+            (void)tg_mtproto_tl_write_u32(&w, TG_POLL_RESULTS_CONSTRUCTOR);
+            (void)tg_mtproto_tl_write_u32(&w, 0UL);
+            break;
+        default:
+            (void)tg_mtproto_tl_write_u32(&w, 0x12345678UL);
+            break;
+        }
+        if (quote) {
+            (void)tg_write_string(&w, "their words");
+        }
+        (void)tg_mtproto_tl_write_u32(&w, 2225UL);
+        (void)tg_write_string(&w, "hi");
+        tg_mtproto_tl_reader_init(&reader, body, w.length);
+        memset(&text, 0, sizeof(text));
+        status = tg_read_common_message_text(&reader, &text, 0, 0);
+        if (kind % 5 == 4 ? status == TG_MTPROTO_TL_OK
+                          : status != TG_MTPROTO_TL_OK ||
+                                text.date != 2225UL ||
+                                strcmp(text.text, "hi") != 0 ||
+                                !text.has_reply ||
+                                text.reply_to_msg_id != 0UL ||
+                                text.reply_quote[0] == '\0' ||
+                                (quote && strcmp(text.reply_quote,
+                                                 "their words") != 0)) {
+            printf("login self-test: an answer to another chat (%d: %s)\n",
+                   kind, text.reply_quote);
+            return 2;
+        }
+    }
+    return 0;
+}
+
 /* The Archive's own entry among the dialogs is read whole, to its last
    byte: its flags, the folder (with a photo or without), its peer and the
    five numbers, of which the unread chats, muted and not, are kept. */
@@ -27728,7 +27962,7 @@ static int tg_forum_self_test(void)
         return 2;
     }
     if (list.messages[0].topic_id != 0UL ||
-        list.messages[0].reply_to_msg_id != 77UL ||
+        list.messages[0].reply_to_msg_id != 0UL || /* 77 is not of here */
         !list.messages[0].has_reply) {
         puts("login self-test: a reply to another chat read as a topic");
         return 2;
@@ -34053,6 +34287,7 @@ int tg_mtproto_login_self_test(void)
     if (tg_peer_notify_self_test() != 0 ||
         tg_entity_marker_self_test() != 0 || tg_poll_self_test() != 0 ||
         tg_forum_self_test() != 0 || tg_dialog_folder_self_test() != 0 ||
+        tg_reply_there_self_test() != 0 ||
         tg_media_send_self_test() != 0 ||
 #if !defined(TG_NO_GUI)
         tg_sticker_panel_self_test() != 0 ||
