@@ -7547,8 +7547,13 @@ int tg_mtproto_auth_sign_in(const char *host,
 
     tg_mtproto_login_phase(stream, "auth.signIn build");
     tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
-    if (tg_mtproto_build_auth_sign_in(&writer, phone_number, code_hash,
-                                      phone_code) != TG_MTPROTO_TL_OK) {
+    /* Telegram takes a code that it mailed only as an email's */
+    if ((tg_mtproto_sent_code_type == 0xf450f59bUL
+             ? tg_mtproto_build_auth_sign_in_email(&writer, phone_number,
+                                                   code_hash, phone_code)
+             : tg_mtproto_build_auth_sign_in(&writer, phone_number, code_hash,
+                                             phone_code)) !=
+        TG_MTPROTO_TL_OK) {
         tg_mtproto_close_auth_context(&context);
         fprintf(stream, "%s: query-build-failed\n", label);
         return 2;

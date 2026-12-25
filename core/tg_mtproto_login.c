@@ -993,6 +993,41 @@ tg_mtproto_tl_status tg_mtproto_build_auth_sign_in(
     return status;
 }
 
+/* The same with a code that came by email (auth.sentCodeTypeEmailCode):
+   phone_code stays out and email_verification:flags.1 is
+   emailVerificationCode#922e55a9 code:string (layer 236). */
+tg_mtproto_tl_status tg_mtproto_build_auth_sign_in_email(
+    tg_mtproto_tl_writer *writer,
+    const char *phone_number,
+    const char *phone_code_hash,
+    const char *email_code)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || phone_number == 0 || phone_code_hash == 0 ||
+        email_code == 0 || phone_number[0] == '\0' ||
+        phone_code_hash[0] == '\0' || email_code[0] == '\0') {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(writer, TG_AUTH_SIGN_IN_CONSTRUCTOR);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 2UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_string(writer, phone_number);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_string(writer, phone_code_hash);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(writer, 0x922e55a9UL);
+    }
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_write_string(writer, email_code);
+    }
+    return status;
+}
+
 tg_mtproto_tl_status tg_mtproto_build_auth_sign_up(
     tg_mtproto_tl_writer *writer,
     const char *phone_number,
@@ -35020,6 +35055,22 @@ int tg_mtproto_login_self_test(void)
             TG_MTPROTO_TL_OK ||
         writer.length != sizeof(expected_sign_in) ||
         memcmp(query, expected_sign_in, sizeof(expected_sign_in)) != 0) {
+        return 2;
+    }
+    /* the same request but for the flags and, before the code, the name of
+       what holds it */
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_auth_sign_in_email(&writer, "+1", "hash", "12345") !=
+            TG_MTPROTO_TL_OK ||
+        writer.length != sizeof(expected_sign_in) + 4UL ||
+        memcmp(query, expected_sign_in, 4) != 0 || query[4] != 2U ||
+        memcmp(query + 5, expected_sign_in + 5,
+               sizeof(expected_sign_in) - 13U) != 0 ||
+        query[sizeof(expected_sign_in) - 8U] != 0xa9U ||
+        query[sizeof(expected_sign_in) - 5U] != 0x92U ||
+        memcmp(query + sizeof(expected_sign_in) - 4U,
+               expected_sign_in + sizeof(expected_sign_in) - 8U, 8) != 0) {
+        puts("login self-test: signIn with an emailed code built wrong");
         return 2;
     }
 

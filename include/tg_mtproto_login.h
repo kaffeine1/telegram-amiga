@@ -1065,6 +1065,12 @@ tg_mtproto_tl_status tg_mtproto_build_auth_sign_in(
     const char *phone_number,
     const char *phone_code_hash,
     const char *phone_code);
+/* with the code that came by email (auth.sentCodeTypeEmailCode) */
+tg_mtproto_tl_status tg_mtproto_build_auth_sign_in_email(
+    tg_mtproto_tl_writer *writer,
+    const char *phone_number,
+    const char *phone_code_hash,
+    const char *email_code);
 
 /* auth.resendCode: ask Telegram to send the pending code by the route it
    named as next_type in the previous auth.sentCode (usually SMS). */
