@@ -113,6 +113,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   topic was taken for a chat's, and could reach another chat.
 - With the Polish texts on a system set to a Western alphabet, a letter
   that alphabet lacks is shown without its accent instead of as "?".
+- The program's drawer is let go of when a program started from its icon
+  ends: it stayed "in use" and could not be deleted until a restart.
 
 ## [1.0] - 2026-12-22
 

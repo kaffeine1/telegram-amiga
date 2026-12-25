@@ -224,14 +224,33 @@ int tg_platform_wb_tui_mode(char **argv)
     return tg_platform_wb_tooltype(argv, "TUI_MODE");
 }
 
+#if defined(__AROS__)
+/* The drawer a Workbench start had, while the program is in PROGDIR:. */
+static BPTR tg_platform_wb_before;
+static int tg_platform_wb_moved;
+
+/* Nobody else frees the lock: left there, the program's drawer stayed "in
+   use" after the program had ended, and could not be deleted. */
+static void tg_platform_workbench_back(void)
+{
+    if (tg_platform_wb_moved) {
+        tg_platform_wb_moved = 0;
+        UnLock(CurrentDir(tg_platform_wb_before));
+    }
+}
+#endif
+
 void tg_platform_workbench_init(void)
 {
 #if defined(__AROS__)
     /* Workbench start: anchor the CWD to the binary's drawer so the relative
-       data files resolve. The lock is process-lifetime (freed at exit). */
-    BPTR progdir = Lock((CONST_STRPTR)"PROGDIR:", SHARED_LOCK);
+       data files resolve. The old one comes back in tg_platform_shutdown(). */
+    BPTR progdir = tg_platform_wb_moved
+                       ? 0
+                       : Lock((CONST_STRPTR)"PROGDIR:", SHARED_LOCK);
     if (progdir != 0) {
-        CurrentDir(progdir);
+        tg_platform_wb_before = CurrentDir(progdir);
+        tg_platform_wb_moved = 1;
     }
 #endif
 }
@@ -261,6 +280,7 @@ void tg_platform_shutdown(void)
     if (out != 0 && IsInteractive(out)) {
         (void)SetVBuf(out, NULL, BUF_LINE, -1);
     }
+    tg_platform_workbench_back();
 #endif
 }
 

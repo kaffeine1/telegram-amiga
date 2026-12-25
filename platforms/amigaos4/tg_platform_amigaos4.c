@@ -223,16 +223,35 @@ int tg_platform_wb_tui_mode(char **argv)
     return tg_platform_wb_tooltype(argv, "TUI_MODE");
 }
 
+#if defined(__amigaos4__)
+/* The drawer a Workbench start had, while the program is in PROGDIR:. */
+static BPTR tg_platform_wb_before;
+static int tg_platform_wb_moved;
+
+/* Nobody else frees the lock: left there, the program's drawer stayed "in
+   use" after the program had ended, and could not be deleted. */
+static void tg_platform_workbench_back(void)
+{
+    if (tg_platform_wb_moved) {
+        tg_platform_wb_moved = 0;
+        UnLock(SetCurrentDir(tg_platform_wb_before));
+    }
+}
+#endif
+
 void tg_platform_workbench_init(void)
 {
 #if defined(__amigaos4__)
     /* Workbench start: anchor the CWD to the binary's drawer so the relative
-       data files resolve. The lock is process-lifetime (freed at exit). */
-    BPTR progdir = Lock((CONST_STRPTR)"PROGDIR:", SHARED_LOCK);
+       data files resolve. The old one comes back in tg_platform_shutdown(). */
+    BPTR progdir = tg_platform_wb_moved
+                       ? 0
+                       : Lock((CONST_STRPTR)"PROGDIR:", SHARED_LOCK);
     if (progdir != 0) {
         /* AmigaOS 4.x renamed dos.library's CurrentDir() to SetCurrentDir();
            the classic name is not in the OS4 inline set (Lock() kept its name). */
-        SetCurrentDir(progdir);
+        tg_platform_wb_before = SetCurrentDir(progdir);
+        tg_platform_wb_moved = 1;
     }
 #endif
 }
@@ -498,6 +517,9 @@ void tg_platform_shutdown(void)
 {
     tg_os4_timebase_close();
     tg_os4_socket_shutdown();
+#if defined(__amigaos4__)
+    tg_platform_workbench_back();
+#endif
 }
 
 static unsigned long tg_os4_timebase(void)
