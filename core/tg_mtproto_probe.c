@@ -1471,6 +1471,11 @@ static long tg_tz_offset_east(const tg_tz *tz, unsigned long utc)
     if (!tz->has_dst) {
         return tz->std_east;
     }
+    /* Past 2037 a 32-bit long overflows below and the year is never found:
+       Telegram's own account is "online" until 2147483647. */
+    if (utc > 2145830400UL) {
+        now = 2145830400L; /* 31 December 2037 */
+    }
     /* The year of the standard-time date: a change never sits so close to
        the new year that the zone's offset moves it into another year. */
     year = 1970L + (now + tz->std_east) / 31556952L;
@@ -27770,7 +27775,9 @@ int tg_mtproto_probe_self_test(void)
                 tg_tz_offset_east(&tz, 1792889999UL) == 7200L &&
                 tg_tz_offset_east(&tz, 1792890000UL) == 3600L &&
                 tg_tz_offset_east(&tz, 1767225600UL) == 3600L && /* 1 Jan */
-                tg_tz_offset_east(&tz, 1783000000UL) == 7200L;   /* July */
+                tg_tz_offset_east(&tz, 1783000000UL) == 7200L && /* July */
+                tg_tz_offset_east(&tz, 2147483647UL) == 3600L && /* 2038 */
+                tg_tz_offset_east(&tz, 4294967295UL) == 3600L;
         /* New York: -5, -4 from the second Sunday of March to the first of
            November (2026: 8 March 07:00 UTC, 1 November 06:00 UTC). */
         ok_tz = ok_tz && tg_tz_parse("EST5EDT,M3.2.0,M11.1.0", &tz) &&
