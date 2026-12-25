@@ -49,8 +49,9 @@ unsigned long tg_charset_to_unicode_in(int id, unsigned char byte);
 int tg_charset_from_unicode(unsigned long cp);
 /* The same in the set `id`, whichever is current. */
 int tg_charset_from_unicode_in(int id, unsigned long cp);
-/* A Latin-1 letter (0xC0-0xFF) without its accent, for a set that does
-   not have it ('a' for a grave a); 0 for the rest. */
+/* A letter of Latin-1 (0xC0-0xFF) or of Latin Extended-A (0x100-0x17F)
+   without its accent, for a set that does not have it ('a' for a grave
+   a, 'l' for the Polish one); 0 for the rest, ligatures too. */
 int tg_charset_plain_latin1(unsigned long cp);
 
 /* A code point in lower case: ASCII, Latin-1, Latin Extended-A, Greek,

@@ -323,6 +323,15 @@ int tg_charset_plain_latin1(unsigned long cp)
     static const char plain[] = "AAAAAAACEEEEIIIIDNOOOOO\0OUUUUYTs"
                                 "aaaaaaaceeeeiiiidnooooo\0ouuuuyty";
 
+    /* Latin Extended-A, 0x100-0x17F, the same way: 0 for the ligatures */
+    static const char more[] = "AaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIi"
+                               "IiIiIiIi\0\0JjKkkLlLlLlLlLlNnNnNn\0NnOoOoOo"
+                               "\0\0RrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZz"
+                               "Zzs";
+
+    if (cp >= 0x100UL && cp <= 0x17FUL) {
+        return (unsigned char)more[cp - 0x100UL];
+    }
     if (cp < 0xC0UL || cp > 0xFFUL) {
         return 0;
     }
@@ -506,6 +515,12 @@ int tg_charset_self_test(void)
          tg_charset_from_unicode(0x85UL) == 0x85 &&
          tg_charset_plain_latin1(0xE0UL) == 'a' &&
          tg_charset_plain_latin1(0xD7UL) == 0 &&
+         tg_charset_plain_latin1(0x107UL) == 'c' && /* c acute */
+         tg_charset_plain_latin1(0x142UL) == 'l' && /* l stroke */
+         tg_charset_plain_latin1(0x153UL) == 0 &&   /* oe */
+         tg_charset_plain_latin1(0x15BUL) == 's' && /* s acute */
+         tg_charset_plain_latin1(0x179UL) == 'Z' && /* Z acute */
+         tg_charset_plain_latin1(0x17FUL) == 's' &&
          tg_charset_from_name(" Latin_2 ") == TG_CHARSET_LATIN2 &&
          tg_charset_from_name("cp1251") == TG_CHARSET_WINDOWS1251 &&
          tg_charset_from_name("utf-8") == -1 &&

@@ -111,6 +111,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 - With a forum's topics in the list, the ARexx commands SEND, SENDFILE
   and MARKREAD answer that there is no such chat (code 5): the name of a
   topic was taken for a chat's, and could reach another chat.
+- With the Polish texts on a system set to a Western alphabet, a letter
+  that alphabet lacks is shown without its accent instead of as "?".
 
 ## [1.0] - 2026-12-22
 
