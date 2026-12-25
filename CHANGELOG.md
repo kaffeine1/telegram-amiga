@@ -43,6 +43,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
 - A message that answers one of another chat was missing from the
   conversation. It is there now, with the words it answers or, without
   any, the kind of thing they were on: a photo, a file, a link.
+- A chat that another client set to "no sound" stays silent here too: it
+  used to ring as the others.
 - A long message can be edited: with more than about 450 characters the
   new text was refused.
 - The chats follow what the account does with all private chats, all

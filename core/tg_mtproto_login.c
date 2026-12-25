@@ -7018,6 +7018,7 @@ static tg_mtproto_tl_status tg_read_peer_notify_settings(
     unsigned long flags;
     unsigned long silent;
     unsigned long bit;
+    tg_mtproto_tl_reader sound;
     tg_mtproto_tl_status status;
 
     memset(out, 0, sizeof(*out));
@@ -7048,9 +7049,19 @@ static tg_mtproto_tl_status tg_read_peer_notify_settings(
         return TG_MTPROTO_TL_INVALID_DATA;
     }
     for (bit = 8UL; bit <= 32UL; bit <<= 1) {
+        sound = *reader;
         if ((flags & bit) != 0UL &&
             tg_skip_notification_sound(reader) != TG_MTPROTO_TL_OK) {
             return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        /* other_sound:flags.5, the one for computers: with "no sound" the
+           chat is as silent as with the flag above */
+        if ((flags & bit) != 0UL && bit == 32UL &&
+            tg_mtproto_tl_read_u32(&sound, &silent) == TG_MTPROTO_TL_OK) {
+            out->own |= 2U;
+            if (silent == TG_NOTIFICATION_SOUND_NONE_CONSTRUCTOR) {
+                out->silent = 1;
+            }
         }
     }
     if ((flags & 64UL) != 0UL && tg_skip_bool(reader) != TG_MTPROTO_TL_OK) {
@@ -28551,6 +28562,29 @@ static int tg_peer_notify_self_test(void)
         settings.mute_until != 1900000000UL || reader.offset != length) {
         puts("login self-test: notify settings fields or tail misread");
         return 2;
+    }
+    {
+        /* no silent flag, the sound of a computer: none, then one */
+        static const unsigned long none[] = {
+            TG_PEER_NOTIFY_SETTINGS_CONSTRUCTOR, 2UL | 32UL, 0xbc799737UL,
+            TG_NOTIFICATION_SOUND_NONE_CONSTRUCTOR};
+        unsigned char small[16];
+
+        for (pass = 0; pass < 2; ++pass) {
+            tg_mtproto_tl_writer_init(&writer, small, sizeof(small));
+            for (i = 0UL; i < 4UL; ++i) {
+                TG_NOTIFY_W32(i == 3UL && pass == 1
+                                  ? TG_NOTIFICATION_SOUND_DEFAULT_CONSTRUCTOR
+                                  : none[i]);
+            }
+            tg_mtproto_tl_reader_init(&reader, small, sizeof(small));
+            if (!ok || tg_read_peer_notify_settings(&reader, &settings) !=
+                    TG_MTPROTO_TL_OK || settings.silent != (pass == 0) ||
+                settings.own != 2U) {
+                puts("login self-test: a chat without a sound misread");
+                return 2;
+            }
+        }
     }
     for (i = 0UL; i < length; ++i) {
         tg_mtproto_tl_reader_init(&reader, body, i);
