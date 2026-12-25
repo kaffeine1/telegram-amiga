@@ -25,6 +25,13 @@ cd /tmp/b
     --enable-altivec --disable-vsx --disable-power8 --disable-ppc4xx \
     --extra-cflags="-noixemul -w -Wno-error=incompatible-pointer-types -Dstatic_assert=_Static_assert" \
     --extra-ldflags="-noixemul"
+# configure asks for AltiVec in every file, and the compiler then uses it
+# where nobody looks for one first: only those of ppc/, which are called when
+# the processor has it, are compiled so. The rest runs on any PowerPC.
+sed -i "/^CFLAGS=/s/ -maltivec//g" ffbuild/config.mak
+! grep -q "^CFLAGS=.*-maltivec" ffbuild/config.mak
+echo "libavcodec/ppc/%.o libavutil/ppc/%.o: CFLAGS += -maltivec" \
+    >> ffbuild/config.mak
 make -j4 > /work/build/ffm/make.log 2>&1
 rm -rf "$OUT"
 mkdir -p "$OUT/include/libavcodec" "$OUT/include/libavutil"

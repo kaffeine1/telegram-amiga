@@ -19,6 +19,7 @@ file "$BIN" | grep -q 'ELF 32-bit MSB.*PowerPC' || {
     echo "$BIN is no MorphOS program" >&2
     exit 1
 }
+sh scripts/mui-altivec-check.sh "$BIN"
 rm -rf "$OUT"
 mkdir -p "$D/Licences"
 cp "$BIN" "$D/$NAME"
