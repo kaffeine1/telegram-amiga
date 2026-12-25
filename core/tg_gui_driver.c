@@ -1475,7 +1475,9 @@ static void tg_gui_driver_notify_tell(tg_gui_state *state,
                                entry->peer_id_lo, &settings);
     tg_gui_notify_override_get(state->notify_override_path,
                                entry->peer_id_hi, entry->peer_id_lo, &value);
-    if (settings.mute_until > server_now ||
+    if ((settings.mute_until > server_now &&
+         /* asked to ring here: only a mute of its own silences it */
+         (value.choice != TG_GUI_NOTIFY_RING || (settings.own & 1U) != 0U)) ||
         value.choice == TG_GUI_NOTIFY_MUTE) {
         return;
     }

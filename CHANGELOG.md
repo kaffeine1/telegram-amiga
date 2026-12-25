@@ -40,6 +40,10 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   name.
 
 ### Fixed
+- The chats follow what the account does with all private chats, all
+  groups or all channels, as set in another client: with all groups
+  silenced there, they popped up here. A chat with a setting of its own
+  keeps it, and so does one asked to ring here.
 - A poll with a picture in one of its answers can be read and voted. It
   used to say "[Media]" and nothing else.
 - A login code that Telegram sends to the account's email address is

@@ -519,7 +519,23 @@ typedef struct tg_mtproto_peer_notify_settings {
     unsigned long mute_until;
     unsigned char silent;
     unsigned char valid;
+    unsigned char own; /* 1 the mute, 2 the silence is the chat's own; else
+                          what all chats of its kind do is told */
 } tg_mtproto_peer_notify_settings;
+
+/* The account's settings for all private chats (which 0), all groups (1),
+   all channels (2), which a chat without its own follows: asked for, kept,
+   and whether they are known; and a channel that is one, not a group. */
+tg_mtproto_tl_status tg_mtproto_build_get_notify_default(
+    tg_mtproto_tl_writer *writer, int which);
+tg_mtproto_tl_status tg_mtproto_notify_default_keep(
+    int which, const unsigned char *settings, unsigned long length);
+int tg_mtproto_notify_default_known(int which);
+void tg_mtproto_notify_note_broadcast(unsigned long id_hi,
+                                      unsigned long id_lo);
+void tg_mtproto_peer_notify_set_unasked(unsigned long peer_constructor,
+                                        unsigned long id_hi,
+                                        unsigned long id_lo);
 
 void tg_mtproto_peer_notify_get(unsigned long peer_constructor,
                                  unsigned long id_hi, unsigned long id_lo,

@@ -669,6 +669,15 @@ int tg_gui_notify_ring_take_sound(tg_gui_state *state, unsigned long server_now,
                                     slot->peer_lo, &settings);
         tg_gui_notify_override_get(state->notify_override_path, slot->peer_hi,
                                     slot->peer_lo, &value);
+        if (value.choice == TG_GUI_NOTIFY_RING) {
+            /* asked to ring here: only a word of its own silences it */
+            if ((settings.own & 1U) == 0U) {
+                settings.mute_until = 0UL;
+            }
+            if (settings.valid && (settings.own & 2U) == 0U) {
+                settings.silent = 0;
+            }
+        }
         if (state->notify_beep && state->notify_mode != TG_GUI_NOTIFY_OFF &&
             tg_gui_notify_should_ring(slot->peer_constructor,
                                        settings.mute_until, settings.silent,

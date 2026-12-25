@@ -41415,10 +41415,60 @@ static void tg_gui_session_learn_peer_notify(unsigned long pc,
         tg_net_set_connect_timeout_seconds(prev_timeout);
     }
     if (!kept) {
-        tg_mtproto_peer_notify_set_mute(pc, ph, pl, 0UL);
+        tg_mtproto_peer_notify_set_unasked(pc, ph, pl);
     }
     tg_gui_mute_ask_failed = !kept;
     tg_gui_log(kept ? "mute: asked Telegram" : "mute: could not ask Telegram");
+}
+
+/* What Telegram does with all private chats, all groups and all channels,
+   asked once a run: a chat with no setting of its own does the same, and
+   somebody who silenced all groups on the phone had them pop up here. */
+static void tg_gui_session_learn_notify_defaults(FILE *quiet)
+{
+    static int asked = 0;
+    unsigned char query[16];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    unsigned long k;
+    int which;
+
+    if (asked || !tg_gui_session_state.open) {
+        return;
+    }
+    asked = 1;
+    if (tg_mtproto_load_peer_cache_file(tg_gui_session_state.peer_cache_file,
+                                        &tg_gui_probe_cache) == 0) {
+        for (k = 0UL; k < tg_gui_probe_cache.count; ++k) {
+            if (tg_gui_probe_cache.entries[k].kind ==
+                TG_MTPROTO_PEER_KIND_BROADCAST) {
+                tg_mtproto_notify_note_broadcast(
+                    tg_gui_probe_cache.entries[k].id_hi,
+                    tg_gui_probe_cache.entries[k].id_lo);
+            }
+        }
+    }
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    for (which = 0; which < 3; ++which) {
+        if (tg_mtproto_notify_default_known(which)) {
+            continue; /* it changed on another device meanwhile */
+        }
+        tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+        if (tg_mtproto_build_get_notify_default(&writer, which) !=
+                TG_MTPROTO_TL_OK ||
+            tg_gui_session_peer_request(query, writer.length, &result,
+                                        "mtproto notify defaults", 0, 0UL,
+                                        quiet) != 0 ||
+            tg_mtproto_notify_default_keep(which, result.result_body - 4U,
+                                           result.result_body_length + 4U) !=
+                TG_MTPROTO_TL_OK) {
+            tg_gui_log("mute: could not ask what all chats do");
+            break;
+        }
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
 }
 
 /* Before the queued notifications reach the window: the notify settings of
@@ -41439,6 +41489,10 @@ static void tg_gui_session_learn_notify_peers(FILE *stream)
     if (gst->notify_mode < TG_GUI_NOTIFY_POPUP && !gst->notify_beep) {
         return;
     }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    tg_gui_session_learn_notify_defaults(quiet);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    quiet = 0;
     for (i = 0UL; i < tg_gui_session_state.engine.notify.count; ++i) {
         /* A copy: asking Telegram can queue more notifications. */
         unsigned long pc =
@@ -60173,6 +60227,12 @@ int tg_gui_session_mutes_step(FILE *stream)
         return 0;
     }
     last = now;
+    {
+        FILE *quiet = tg_mtproto_open_quiet_stream(stream);
+
+        tg_gui_session_learn_notify_defaults(quiet);
+        tg_mtproto_close_quiet_stream(quiet, stream);
+    }
     row = tg_gui_mutes_next(gst);
     if (row < 0) {
         return 0; /* all known: looked at again in a few seconds */

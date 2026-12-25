@@ -2593,6 +2593,27 @@ tg_mtproto_tl_status tg_mtproto_build_account_get_notify_settings(
     return status;
 }
 
+/* The same request for all private chats (0), all groups (1) or all
+   channels (2): inputNotifyUsers#193b4417, inputNotifyChats#4a95e84e,
+   inputNotifyBroadcasts#b1db7c7e. */
+tg_mtproto_tl_status tg_mtproto_build_get_notify_default(
+    tg_mtproto_tl_writer *writer, int which)
+{
+    tg_mtproto_tl_status status;
+
+    if (writer == 0 || which < 0 || which > 2) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    status = tg_mtproto_tl_write_u32(
+        writer, TG_ACCOUNT_GET_NOTIFY_SETTINGS_CONSTRUCTOR);
+    if (status == TG_MTPROTO_TL_OK) {
+        status = tg_mtproto_tl_write_u32(
+            writer, which == 0   ? 0x193b4417UL
+                    : which == 1 ? 0x4a95e84eUL : 0xb1db7c7eUL);
+    }
+    return status;
+}
+
 /* The InputReplyTo of a draft: the message it answers into *reply_to (the
    rest skipped), for what a plain reply, one in a topic or one with an
    unformatted quote carries. Anything else fails, and the draft with it. */
@@ -6824,7 +6845,22 @@ typedef struct tg_peer_notify_slot {
     unsigned long mute_until;
     unsigned char kind;
     unsigned char silent;
+    unsigned char own; /* 1 its mute_until, 2 its silent were given */
 } tg_peer_notify_slot;
+
+/* What a chat with no word of its own follows: the account's settings for
+   all private chats, all groups, all channels (this order everywhere). A
+   channel of the TL kind is one of the last two: which of them do as the
+   channels do is told by tg_mtproto_notify_note_broadcast. */
+static tg_mtproto_peer_notify_settings tg_notify_default[3];
+#if defined(__m68k__)
+#define TG_NOTIFY_BROADCASTS 32
+#else
+#define TG_NOTIFY_BROADCASTS 256
+#endif
+static unsigned long tg_notify_broadcast[TG_NOTIFY_BROADCASTS][2];
+static int tg_notify_broadcast_count;
+static int tg_notify_broadcast_next;
 
 static tg_peer_notify_slot tg_peer_notify_slots[TG_MTPROTO_PEER_CACHE_MAX];
 static int tg_peer_notify_full;
@@ -6845,10 +6881,61 @@ static unsigned char tg_peer_notify_kind(unsigned long constructor)
            constructor == TG_PEER_CHANNEL_CONSTRUCTOR ? 3U : 0U;
 }
 
+void tg_mtproto_notify_note_broadcast(unsigned long id_hi,
+                                      unsigned long id_lo)
+{
+    int i;
+
+    for (i = 0; i < tg_notify_broadcast_count; ++i) {
+        if (tg_notify_broadcast[i][0] == id_hi &&
+            tg_notify_broadcast[i][1] == id_lo) {
+            return;
+        }
+    }
+    i = tg_notify_broadcast_next;
+    tg_notify_broadcast[i][0] = id_hi;
+    tg_notify_broadcast[i][1] = id_lo;
+    tg_notify_broadcast_next = (i + 1) % TG_NOTIFY_BROADCASTS;
+    if (tg_notify_broadcast_count < TG_NOTIFY_BROADCASTS) {
+        ++tg_notify_broadcast_count;
+    }
+}
+
+int tg_mtproto_notify_default_known(int which)
+{
+    return which >= 0 && which < 3 && tg_notify_default[which].valid;
+}
+
+static const tg_mtproto_peer_notify_settings *tg_notify_default_of(
+    unsigned char kind, unsigned long id_hi, unsigned long id_lo)
+{
+    int i;
+
+    if (kind == 3U) {
+        for (i = 0; i < tg_notify_broadcast_count; ++i) {
+            if (tg_notify_broadcast[i][0] == id_hi &&
+                tg_notify_broadcast[i][1] == id_lo) {
+                return &tg_notify_default[2];
+            }
+        }
+    }
+    return &tg_notify_default[kind == 1U ? 0 : 1];
+}
+
+static void tg_notify_default_store(
+    int which, const tg_mtproto_peer_notify_settings *value)
+{
+    if (tg_notify_default[which].mute_until != value->mute_until) {
+        ++tg_peer_notify_mute_changes;
+    }
+    tg_notify_default[which] = *value;
+}
+
 void tg_mtproto_peer_notify_get(unsigned long peer_constructor,
                                  unsigned long id_hi, unsigned long id_lo,
                                  tg_mtproto_peer_notify_settings *out)
 {
+    const tg_mtproto_peer_notify_settings *all;
     unsigned long i;
     unsigned char kind;
 
@@ -6863,7 +6950,15 @@ void tg_mtproto_peer_notify_get(unsigned long peer_constructor,
             tg_peer_notify_slots[i].id_lo == id_lo) {
             out->mute_until = tg_peer_notify_slots[i].mute_until;
             out->silent = tg_peer_notify_slots[i].silent;
+            out->own = tg_peer_notify_slots[i].own;
             out->valid = 1;
+            all = tg_notify_default_of(kind, id_hi, id_lo);
+            if ((out->own & 1U) == 0U) {
+                out->mute_until = all->mute_until;
+            }
+            if ((out->own & 2U) == 0U) {
+                out->silent = all->silent;
+            }
             return;
         }
     }
@@ -6910,6 +7005,7 @@ static void tg_peer_notify_store(const tg_mtproto_dialog_peer *peer,
     slot->id_lo = peer->id_lo;
     slot->mute_until = value->mute_until;
     slot->silent = value->silent;
+    slot->own = value->own;
 }
 
 /* peerNotifySettings#99622c0c, official TL schema: silent is an optional
@@ -6946,6 +7042,7 @@ static tg_mtproto_tl_status tg_read_peer_notify_settings(
         }
         out->silent = silent == 0x997275b5UL;
     }
+    out->own = (unsigned char)(((flags >> 2) & 1UL) | (flags & 2UL));
     if ((flags & 4UL) != 0UL &&
         tg_mtproto_tl_read_u32(reader, &out->mute_until) != TG_MTPROTO_TL_OK) {
         return TG_MTPROTO_TL_INVALID_DATA;
@@ -6987,6 +7084,7 @@ void tg_mtproto_peer_notify_set_mute(unsigned long peer_constructor,
     if (!value.valid) {
         value.silent = 0; /* get() says silent for a chat it does not know */
     }
+    value.own |= 1U;
     value.mute_until = mute_until;
     value.valid = 1;
     memset(&peer, 0, sizeof(peer));
@@ -6994,6 +7092,44 @@ void tg_mtproto_peer_notify_set_mute(unsigned long peer_constructor,
     peer.id_hi = id_hi;
     peer.id_lo = id_lo;
     tg_peer_notify_store(&peer, &value);
+}
+
+/* Public: Telegram could not be asked about this chat: known from now on,
+   and doing as all of its kind do. */
+void tg_mtproto_peer_notify_set_unasked(unsigned long peer_constructor,
+                                        unsigned long id_hi,
+                                        unsigned long id_lo)
+{
+    tg_mtproto_dialog_peer peer;
+    tg_mtproto_peer_notify_settings value;
+
+    memset(&value, 0, sizeof(value));
+    value.valid = 1;
+    memset(&peer, 0, sizeof(peer));
+    peer.peer_constructor = peer_constructor;
+    peer.id_hi = id_hi;
+    peer.id_lo = id_lo;
+    tg_peer_notify_store(&peer, &value);
+}
+
+/* Public: the PeerNotifySettings Telegram answered for all private chats
+   (which 0), all groups (1) or all channels (2), its constructor first. */
+tg_mtproto_tl_status tg_mtproto_notify_default_keep(
+    int which, const unsigned char *settings, unsigned long length)
+{
+    tg_mtproto_tl_reader reader;
+    tg_mtproto_peer_notify_settings value;
+
+    if (settings == 0 || which < 0 || which > 2) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    tg_mtproto_tl_reader_init(&reader, settings, length);
+    if (tg_read_peer_notify_settings(&reader, &value) != TG_MTPROTO_TL_OK ||
+        !value.valid) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    tg_notify_default_store(which, &value);
+    return TG_MTPROTO_TL_OK;
 }
 
 /* Public: the PeerNotifySettings Telegram answered for this chat (the
@@ -7024,9 +7160,9 @@ tg_mtproto_tl_status tg_mtproto_peer_notify_keep(
 
 /* updateNotifySettings#bec268ef peer:NotifyPeer
    notify_settings:PeerNotifySettings, the reader just past the constructor:
-   a chat muted or unmuted on another device. Only one chat's settings
-   (notifyPeer#9fd40bd8 peer:Peer) are kept: the account-wide ones (all
-   users, all groups...) have no chat to go to. OK = kept. */
+   a chat muted or unmuted on another device (notifyPeer#9fd40bd8
+   peer:Peer), or all of a kind (notifyUsers#b4c83b4c, notifyChats#c007cec3,
+   notifyBroadcasts#d612e8ef). A topic's have no chat to go to. OK = kept. */
 tg_mtproto_tl_status tg_mtproto_read_update_notify_settings(
     tg_mtproto_tl_reader *reader)
 {
@@ -7038,8 +7174,21 @@ tg_mtproto_tl_status tg_mtproto_read_update_notify_settings(
         return TG_MTPROTO_TL_INVALID_ARGUMENT;
     }
     memset(&peer, 0, sizeof(peer));
-    if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK ||
-        constructor != TG_NOTIFY_PEER_CONSTRUCTOR ||
+    if (tg_mtproto_tl_read_u32(reader, &constructor) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_DATA;
+    }
+    if (constructor == 0xb4c83b4cUL || constructor == 0xc007cec3UL ||
+        constructor == 0xd612e8efUL) {
+        if (tg_read_peer_notify_settings(reader, &value) !=
+                TG_MTPROTO_TL_OK || !value.valid) {
+            return TG_MTPROTO_TL_INVALID_DATA;
+        }
+        tg_notify_default_store(constructor == 0xb4c83b4cUL   ? 0
+                                : constructor == 0xc007cec3UL ? 1 : 2,
+                                &value);
+        return TG_MTPROTO_TL_OK;
+    }
+    if (constructor != TG_NOTIFY_PEER_CONSTRUCTOR ||
         tg_read_peer_ref(reader, &peer) != TG_MTPROTO_TL_OK ||
         tg_read_peer_notify_settings(reader, &value) != TG_MTPROTO_TL_OK ||
         !value.valid) {
@@ -8795,6 +8944,9 @@ static tg_mtproto_tl_status tg_read_chat_leading_from_reader(
                 entry->kind = (flags & (1UL << 5)) != 0UL
                                   ? TG_MTPROTO_PEER_KIND_BROADCAST
                                   : TG_MTPROTO_PEER_KIND_GROUP;
+            }
+            if ((flags & (1UL << 5)) != 0UL) {
+                tg_mtproto_notify_note_broadcast(id_hi, id_lo);
             }
         }
         if (tg_chat_photo_capture(reader, cache, TG_PEER_CHANNEL_CONSTRUCTOR,
@@ -28344,14 +28496,56 @@ static int tg_peer_notify_self_test(void)
         tg_mtproto_peer_notify_get(TG_PEER_USER_CONSTRUCTOR, 0UL, 901UL,
                                    &settings);
         ok = ok && settings.valid && settings.mute_until == 1800000000UL;
-        /* notifyUsers#b4c83b4c (every private chat): no chat to keep it for. */
-        body[0] = 0x4cU;
-        body[1] = 0x3bU;
-        body[2] = 0xc8U;
-        body[3] = 0xb4U;
-        tg_mtproto_tl_reader_init(&reader, body, writer.length);
-        ok = ok && tg_mtproto_read_update_notify_settings(&reader) !=
-                       TG_MTPROTO_TL_OK;
+    }
+    if (ok) {
+        /* All of a kind: a chat with a mute of its own keeps it, one without
+           follows the groups, or the channels when it is one of them. */
+        static const unsigned long all[2] = { 0xc007cec3UL, 0xd612e8efUL };
+
+        for (i = 0UL; i < 2UL && ok; ++i) {
+            tg_mtproto_tl_writer_init(&writer, body, sizeof(body));
+            (void)tg_mtproto_tl_write_u32(&writer, all[i]);
+            (void)tg_mtproto_tl_write_u32(
+                &writer, TG_PEER_NOTIFY_SETTINGS_CONSTRUCTOR);
+            (void)tg_mtproto_tl_write_u32(&writer, 4UL);
+            (void)tg_mtproto_tl_write_u32(&writer, 1750000000UL + i);
+            tg_mtproto_tl_reader_init(&reader, body, writer.length);
+            ok = tg_mtproto_read_update_notify_settings(&reader) ==
+                     TG_MTPROTO_TL_OK &&
+                 tg_mtproto_notify_default_known((int)i + 1);
+        }
+        tg_mtproto_peer_notify_set_unasked(TG_PEER_CHANNEL_CONSTRUCTOR, 0UL,
+                                           910UL);
+        tg_mtproto_peer_notify_set_unasked(TG_PEER_CHANNEL_CONSTRUCTOR, 0UL,
+                                           911UL);
+        tg_mtproto_peer_notify_set_unasked(TG_PEER_USER_CONSTRUCTOR, 0UL,
+                                           912UL);
+        tg_mtproto_notify_note_broadcast(0UL, 911UL);
+        tg_mtproto_peer_notify_get(TG_PEER_CHANNEL_CONSTRUCTOR, 0UL, 910UL,
+                                   &settings);
+        ok = ok && settings.valid && settings.own == 0U &&
+             settings.mute_until == 1750000000UL;
+        tg_mtproto_peer_notify_get(TG_PEER_CHANNEL_CONSTRUCTOR, 0UL, 911UL,
+                                   &settings);
+        ok = ok && settings.mute_until == 1750000001UL;
+        tg_mtproto_peer_notify_get(TG_PEER_USER_CONSTRUCTOR, 0UL, 912UL,
+                                   &settings);
+        ok = ok && settings.valid && settings.mute_until == 0UL;
+        /* 900 was unmuted by hand above, 902 muted till a day of its own */
+        tg_mtproto_peer_notify_get(TG_PEER_CHANNEL_CONSTRUCTOR, 0UL, 900UL,
+                                   &settings);
+        ok = ok && settings.own == 1U && settings.mute_until == 0UL;
+        tg_mtproto_peer_notify_get(TG_PEER_CHAT_CONSTRUCTOR, 0UL, 902UL,
+                                   &settings);
+        ok = ok && settings.mute_until == 1850000000UL;
+        tg_mtproto_tl_writer_init(&writer, body, sizeof(body));
+        ok = ok && tg_mtproto_build_get_notify_default(&writer, 2) ==
+                       TG_MTPROTO_TL_OK &&
+             writer.length == 8UL && body[0] == 0x31U && body[4] == 0x7eU &&
+             body[7] == 0xb1U;
+        memset(tg_notify_default, 0, sizeof(tg_notify_default));
+        tg_notify_broadcast_count = 0;
+        tg_notify_broadcast_next = 0;
     }
     memset(tg_peer_notify_slots, 0, sizeof(tg_peer_notify_slots));
     tg_peer_notify_full = 0;
