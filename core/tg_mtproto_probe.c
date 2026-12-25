@@ -16138,7 +16138,10 @@ static int tg_mtproto_auth_edit_peer_on_context(
     const char *peer_index_text, unsigned long message_id, const char *message,
     FILE *stream)
 {
-    unsigned char query[512];
+    /* As large as the one of a new message (above): an edit of more than
+       some 450 bytes did not fit and was refused. Static, off the stack. */
+    static unsigned char query[TG_MTPROTO_SEND_UTF8_MAX + 128 +
+                               (TG_MTPROTO_SEND_MENTIONS_MAX * 32) + 8];
     unsigned long peer_constructor;
     unsigned long peer_id_hi;
     unsigned long peer_id_lo;

@@ -40,6 +40,8 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   name.
 
 ### Fixed
+- A long message can be edited: with more than about 450 characters the
+  new text was refused.
 - The chats follow what the account does with all private chats, all
   groups or all channels, as set in another client: with all groups
   silenced there, they popped up here. A chat with a setting of its own
