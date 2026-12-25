@@ -138,6 +138,10 @@ int tg_mtproto_mp4_probe(FILE *f, unsigned long *duration,
 void tg_mtproto_upload_video_set(unsigned long duration, unsigned long width,
                                  unsigned long height, int streaming);
 void tg_mtproto_upload_video_clear(void);
+#if defined(TG_GUI_DEVICES_APART)
+/* ...and its small picture, a JPEG gone up as one part under this id. */
+void tg_mtproto_upload_thumb_set(unsigned long id_hi, unsigned long id_lo);
+#endif
 /* 1.0: a sound file's length in seconds and its mime type (MP3 under a
    .mp3 name, FLAC, Ogg Vorbis, Ogg Opus); the file is put back at its
    start. 1 = it is one. The next document sent with an audio/ mime type
@@ -145,6 +149,15 @@ void tg_mtproto_upload_video_clear(void);
 int tg_mtproto_audio_probe(FILE *f, const char *name, unsigned long *duration,
                            const char **mime);
 void tg_mtproto_upload_audio_set(unsigned long duration);
+/* The same sound file is a voice message, with this sound wave (steps of
+   five bits, a hundred at the most; len 0 = none). Forgotten with the rest. */
+#define TG_MTPROTO_WAVE_MAX 63U
+void tg_mtproto_upload_voice_set(const unsigned char *wave,
+                                 unsigned long len);
+#if defined(TG_GUI_DEVICES_APART)
+/* That voice message can be heard once (ttl_seconds:flags.1). */
+void tg_mtproto_upload_voice_once(int on);
+#endif
 
 typedef struct tg_mtproto_document_meta {
     int has_document; /* 0 = documentEmpty or absent */
@@ -169,6 +182,15 @@ typedef struct tg_mtproto_document_meta {
     unsigned long duration;           /* seconds, 0 = absent or unknown */
     unsigned long width;              /* pixels, 0 = absent */
     unsigned long height;
+#if defined(TG_GUI_DEVICES_APART)
+    unsigned char inked; /* a custom emoji in the colour of the text */
+    unsigned char round; /* a video message: round_message:flags.0?true */
+    char codec[8]; /* a video's, "h264" or another, "" = not said */
+    unsigned long set[4]; /* a sticker's: id and access hash, 0 = none */
+    unsigned long over; /* the bytes of the drawing that plays over the chat
+                           with a sticker, its video thumb "f"; 0 = none */
+    char part[4]; /* what of it is asked for: a thumb's type, "" = all */
+#endif
 } tg_mtproto_document_meta;
 
 /* Message photo (layer 214 Photo + selected PhotoSize). The parser keeps one
@@ -212,11 +234,34 @@ typedef struct tg_mtproto_photo_meta {
        queue, the cache, the decoder and the pacing, is unchanged: a thumb is
        a JPEG like any other. */
     int from_document;
+#if defined(TG_GUI_DEVICES_APART)
+    unsigned long moving; /* a sticker, whole: the bytes of its document */
+    unsigned long set[4]; /* and the set it is of, as its document says */
+#endif
 } tg_mtproto_photo_meta;
+
+#if defined(TG_GUI_DEVICES_APART)
+/* 1 = a sticker of this kind moves. */
+int tg_mtproto_moves(const char *mime);
+/* 1 = it is no photo but the map around a place a message has: its
+   file_reference holds where. */
+#define TG_MAP_TYPE "map"
+#define TG_MAP_ZOOM 15UL
+#define TG_PHOTO_IS_MAP 2 /* photo_is_link of a message that has one */
+int tg_mtproto_photo_is_map(const tg_mtproto_photo_meta *photo);
+#endif
+
+/* The front end can show a progressive JPEG: a photo is then chosen by its
+   size alone. Off, one the built-in decoder reads comes first. */
+extern int tg_mtproto_photo_progressive;
 
 /* The bounded part of a WebPage that both clients can display. The parser
    stops after its photo; embed/document/instant-view tails are not consumed. */
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_MTPROTO_WEBPAGE_TEXT_MAX 540U
+#else
 #define TG_MTPROTO_WEBPAGE_TEXT_MAX 280U
+#endif
 #define TG_MTPROTO_WEBPAGE_URL_MAX 256U
 typedef struct tg_mtproto_web_page {
     unsigned long id_hi;
@@ -231,7 +276,40 @@ typedef struct tg_mtproto_web_page {
        click on it opens the address; 0 when the page is the picture itself
        (type "photo") or has no address to open. */
     int opens_link;
+#if defined(TG_GUI_DEVICES_APART)
+    int instant; /* it has an Instant View (cached_page) */
+    int film;    /* its document is 1 = a video, 2 = a GIF */
+    unsigned long film_secs;
+#endif
 } tg_mtproto_web_page;
+#if defined(TG_GUI_DEVICES_APART)
+/* An article as Telegram keeps it, messages.getWebPage#8d9692a3: told piece
+   by piece, in the order they are read. `when` is the date beside the
+   author, 0 = none; a picture's own photo comes after all the pieces. */
+#define TG_MTPROTO_ARTICLE_TEXT 0
+#define TG_MTPROTO_ARTICLE_TITLE 1
+#define TG_MTPROTO_ARTICLE_HEAD 2
+#define TG_MTPROTO_ARTICLE_AUTHOR 3
+#define TG_MTPROTO_ARTICLE_QUOTE 4
+#define TG_MTPROTO_ARTICLE_CODE 5
+#define TG_MTPROTO_ARTICLE_CAPTION 6
+#define TG_MTPROTO_ARTICLE_LINE 7 /* no text: between two parts */
+typedef struct tg_mtproto_article_sink {
+    void *data;
+    void (*piece)(void *data, int kind, const char *utf8,
+                  unsigned long when);
+    /* film: a video, by one of its pictures */
+    void (*picture)(void *data, unsigned long id_hi, unsigned long id_lo,
+                    int film);
+    void (*photo)(void *data, const tg_mtproto_photo_meta *photo);
+} tg_mtproto_article_sink;
+tg_mtproto_tl_status tg_mtproto_build_get_web_page(
+    tg_mtproto_tl_writer *writer, const char *url);
+/* 1 = read, all or up to something not known; 0 = there is no article. */
+int tg_mtproto_parse_article(unsigned long constructor,
+                             const unsigned char *body, unsigned long length,
+                             const tg_mtproto_article_sink *sink);
+#endif
 
 /* What goes under a message's own text for this preview: the label lines,
    then the page's address on a line of its own when the message does not
@@ -255,6 +333,15 @@ tg_mtproto_tl_status tg_mtproto_read_web_page(tg_mtproto_tl_reader *reader,
    it is offered to the photo pipeline only after the window has said
    that the system can read it (a WEBP datatype). Off at start. */
 void tg_mtproto_set_sticker_stills(int on);
+int tg_mtproto_sticker_stills(void);
+
+/* Told the sound wave of each voice message that is read, by its document's
+   number: about a hundred steps of five bits. 0 = nobody wants them. */
+typedef void (*tg_mtproto_wave_keeper)(unsigned long id_hi,
+                                       unsigned long id_lo,
+                                       const unsigned char *bits,
+                                       unsigned long len);
+void tg_mtproto_set_wave_keeper(tg_mtproto_wave_keeper keeper);
 
 /* Parses one bare Document (document#8fd4c4d8 / documentEmpty#36f8c871),
    reader positioned ON the constructor; leaves the reader right after the
@@ -458,6 +545,18 @@ void tg_mtproto_avatar_offer(unsigned long id_hi, unsigned long id_lo,
                              const unsigned char *thumb, unsigned long len,
                              unsigned long photo_id_hi,
                              unsigned long photo_id_lo, unsigned long dc_id);
+#if defined(TG_GUI_DEVICES_APART)
+/* How Telegram wants the owner of a picture in the store named, to send the
+   picture itself. A "min" person's hash serves for this and nothing else, and
+   never takes the place of a whole one. 1 = known. */
+void tg_mtproto_avatar_who_offer(unsigned long constructor,
+                                 unsigned long id_hi, unsigned long id_lo,
+                                 unsigned long hash_hi, unsigned long hash_lo,
+                                 int has_hash, int is_min);
+int tg_mtproto_avatar_who(unsigned long id_hi, unsigned long id_lo,
+                          unsigned long *constructor, unsigned long *hash_hi,
+                          unsigned long *hash_lo, int *has_hash);
+#endif
 /* The chats whose thumbs the store keeps when it is full (the main list's,
    up to half the store): cleared, then named one by one. */
 void tg_mtproto_avatar_keep_clear(void);
@@ -550,6 +649,19 @@ void tg_mtproto_peer_notify_set_mute(unsigned long peer_constructor,
                                      unsigned long id_hi, unsigned long id_lo,
                                      unsigned long mute_until);
 
+#if defined(TG_GUI_DEVICES_APART)
+/* The same for its sound: heard, or nothing. */
+void tg_mtproto_peer_notify_set_silent(unsigned long peer_constructor,
+                                       unsigned long id_hi,
+                                       unsigned long id_lo, int silent);
+/* account.updateNotifySettings with the sound alone: the usual one, or
+   none; as the one that mutes. */
+tg_mtproto_tl_status tg_mtproto_build_notify_sound(
+    tg_mtproto_tl_writer *writer, int none, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo);
+#endif
+
 typedef struct tg_mtproto_dialog_peer {
     unsigned long peer_constructor;
     unsigned long id_hi;
@@ -560,6 +672,10 @@ typedef struct tg_mtproto_dialog_peer {
     unsigned long unread_mentions_count; /* unread messages that mention us */
     int pinned;                       /* dialog flags.2: pinned to the top */
     unsigned long folder_id;          /* dialog flags.4: 1 = in the Archive */
+#if defined(TG_GUI_DEVICES_APART)
+    unsigned long unread_reactions_count; /* ours, with reactions not seen */
+    unsigned long unread_votes_count; /* our polls, with votes not seen */
+#endif
 } tg_mtproto_dialog_peer;
 
 typedef struct tg_mtproto_dialog_peer_list {
@@ -687,6 +803,7 @@ typedef struct tg_mtproto_messages_summary {
 #endif
 /* A reply's quoted-snippet preview: one short line, capped well below the body
    so the 8-message list stays cheap on the 8MB OS3 budget. */
+#define TG_MTPROTO_MORE_MAX 16 /* words of a card or a service line */
 #define TG_MTPROTO_MESSAGE_REPLY_QUOTE_MAX 96U
 
 #define TG_MTPROTO_FWD_NAME_MAX 40
@@ -714,6 +831,53 @@ typedef struct tg_mtproto_message_text {
        synthetic "[Photo]" fallback from a real caption. */
     tg_mtproto_photo_meta photo;
     int photo_only;
+    int photo_hidden; /* sent covered: shown when it is clicked */
+#if defined(TG_GUI_DEVICES_APART)
+    unsigned char photo_timed; /* it goes some seconds after it is seen */
+    unsigned long story_id; /* a story sent on, 0 = it holds none */
+    unsigned long story_peer; /* and whose it is */
+    unsigned long story_hi;
+    unsigned long story_lo;
+    unsigned long added; /* bytes at the end of `text` the sender did not
+                            write: a file's label, a preview, buttons */
+    unsigned long effect_hi; /* effect:flags2.2?long, 0 = none */
+    unsigned long effect_lo;
+    int instant; /* its link has an Instant View */
+    unsigned long via_hi; /* via_bot_id:flags.11?long, 0 = none */
+    unsigned long via_lo;
+    char author[TG_MTPROTO_FWD_NAME_MAX];     /* post_author: who signed */
+    char fwd_author[TG_MTPROTO_FWD_NAME_MAX]; /* and the one sent on */
+    /* who wrote what it answers when that is in another chat: a peer
+       (PEER_*), or only a name; neither for one of this chat */
+    unsigned long reply_who;
+    unsigned long reply_who_hi;
+    unsigned long reply_who_lo;
+    char reply_who_name[TG_MTPROTO_FWD_NAME_MAX];
+    unsigned char has_forwards; /* forwards:flags.10?int */
+    unsigned long forwards;
+    unsigned char unheard; /* media_unread:flags.5?true */
+    unsigned char fact;    /* it has a fact check:flags2.3 */
+    unsigned char summary; /* summary_from_language:flags2.11 */
+    unsigned char above;   /* the words over the picture, or the preview over
+                              the words: invert_media:flags.27 */
+    unsigned char page_film; /* what its link leads to is 1 = a video, 2 =
+                                a GIF: `document` is that one, though
+                                has_document is 0 */
+    unsigned long ttl;     /* seconds it lasts once seen, 0 = it stays,
+                              0x7fffffff = seen once */
+    unsigned char gone;    /* it was seen, and is there no more: 1 a photo,
+                              2 a video, 3 a voice, 4 a round video */
+    unsigned long chat_hi; /* the chat it is in */
+    unsigned long chat_lo;
+    /* What a service line or a card tells besides: the tasks ticked, then
+       the ones cleared, or the channels of a giveaway, two words each. */
+    unsigned long more[TG_MTPROTO_MORE_MAX];
+    unsigned char more_n;    /* how many there are, kept or not */
+    unsigned char more_done; /* how many of the tasks were ticked */
+    unsigned long until;     /* when a giveaway's winners are chosen */
+    char sum[40];            /* "12.50 EUR" */
+    char slug[48];           /* a gift's code */
+#endif
     int photo_is_link; /* the photo is a link preview's: a click opens the link */
     unsigned long pending_webpage_hi;
     unsigned long pending_webpage_lo;
@@ -812,6 +976,14 @@ typedef struct tg_mtproto_poll {
     unsigned char results_min; /* ...but not which ones this account chose */
     unsigned char voted;       /* this account chose at least one */
     unsigned char answer_count;
+#if defined(TG_GUI_DEVICES_APART)
+    unsigned char adds;    /* whoever votes may add an answer */
+    unsigned char final;   /* the vote cannot be taken back */
+    unsigned char shuffle; /* each one sees the answers in another order */
+    unsigned char hides;   /* the results only once it is closed */
+    unsigned char mine;    /* this account made it */
+    unsigned long until;   /* when it closes, 0 = nobody said */
+#endif
     unsigned long total_voters;
     char question[TG_MTPROTO_POLL_QUESTION_MAX];
     /* What a quiz says once it is answered: why the right answer is the
@@ -915,6 +1087,26 @@ int tg_mtproto_reactors_text(const unsigned char *body,
                              char *out, unsigned long size,
                              unsigned long *total);
 #define TG_MTPROTO_REACTORS_LIST_CONSTRUCTOR 0x31bd492dUL
+#if defined(TG_GUI_DEVICES_APART)
+/* Those the last text of the two above names, one by one and in its order,
+   and how many Telegram counts. Who chose two answers is there twice. */
+#define TG_MTPROTO_TOLD_MAX 160
+typedef struct tg_mtproto_told {
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long hash_hi; /* of a person who can be written to */
+    unsigned long hash_lo;
+    int has_hash;
+    int is_user;
+    int group;          /* which answer, from 0 */
+    unsigned long cp;   /* which reaction, 0 = one without a picture here */
+    unsigned long date; /* as Telegram gives it */
+    char name[64];      /* UTF-8 */
+} tg_mtproto_told;
+extern tg_mtproto_told tg_mtproto_tolds[TG_MTPROTO_TOLD_MAX];
+extern int tg_mtproto_told_n;
+extern unsigned long tg_mtproto_told_all;
+#endif
 
 /* A poll made here: messages.sendMedia#0330e77f with
    inputMediaPoll#883a4108 and a new poll#966e2dbf. `kind` says what it
@@ -927,6 +1119,24 @@ int tg_mtproto_reactors_text(const unsigned char *body,
 #define TG_MTPROTO_POLL_NEW_MULTIPLE 1U
 #define TG_MTPROTO_POLL_NEW_PUBLIC 2U
 #define TG_MTPROTO_POLL_NEW_QUIZ 4U
+#if defined(TG_GUI_DEVICES_APART)
+/* Whoever votes may add an answer (with public votes, and no quiz); the
+   vote stays as it is; the answers in another order for each one; and it
+   closes after so many seconds, the results only then with _HIDE. */
+#define TG_MTPROTO_POLL_NEW_ADD 8U
+#define TG_MTPROTO_POLL_NEW_FINAL 16U
+#define TG_MTPROTO_POLL_NEW_SHUFFLE 32U
+#define TG_MTPROTO_POLL_NEW_HIDE 64U
+#define TG_MTPROTO_POLL_NEW_ENDS(seconds) ((unsigned int)(seconds) << 8)
+/* messages.addPollAnswer#19bc4b6d peer:InputPeer msg_id:int
+   answer:PollAnswer: one more answer, in UTF-8; `peer` is its constructor,
+   its id and its access hash, two words each. */
+tg_mtproto_tl_status tg_mtproto_build_poll_add(tg_mtproto_tl_writer *writer,
+                                               const unsigned long *peer,
+                                               int has_access_hash,
+                                               unsigned long message_id,
+                                               const char *answer);
+#endif
 tg_mtproto_tl_status tg_mtproto_build_messages_send_media_poll(
     tg_mtproto_tl_writer *writer,
     unsigned long peer_constructor,
@@ -943,6 +1153,35 @@ tg_mtproto_tl_status tg_mtproto_build_messages_send_media_poll(
     const char *solution,
     unsigned long random_id_hi,
     unsigned long random_id_lo);
+
+#if defined(TG_GUI_DEVICES_APART)
+/* A checklist sent (title and items in UTF-8), one item of a message's
+   marked done or not, and the items' numbers in the list read last. */
+#define TG_MTPROTO_TODO_ITEMS 30
+extern unsigned long tg_mtproto_todo_ids[TG_MTPROTO_TODO_ITEMS];
+extern int tg_mtproto_todo_n;
+extern int tg_mtproto_todo_adds; /* others may add to that list */
+tg_mtproto_tl_status tg_mtproto_build_send_todo(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long peer_id_hi, unsigned long peer_id_lo,
+    unsigned long access_hash_hi, unsigned long access_hash_lo,
+    int has_access_hash, const char *title, const char *const *items,
+    int count, int others_add, int others_mark, unsigned long random_id_hi,
+    unsigned long random_id_lo);
+tg_mtproto_tl_status tg_mtproto_build_todo_mark(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long peer_id_hi, unsigned long peer_id_lo,
+    unsigned long access_hash_hi, unsigned long access_hash_lo,
+    int has_access_hash, unsigned long message_id, unsigned long item,
+    int done);
+/* More items for a message's list, numbered from `first`. */
+tg_mtproto_tl_status tg_mtproto_build_todo_add(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long peer_id_hi, unsigned long peer_id_lo,
+    unsigned long access_hash_hi, unsigned long access_hash_lo,
+    int has_access_hash, unsigned long message_id, const char *const *items,
+    int count, unsigned long first);
+#endif
 
 /* Stopping a poll: messages.editMessage#b106e66c with nothing but the
    media, the message's poll with its closed flag set. The question and
@@ -982,6 +1221,32 @@ tg_mtproto_tl_status tg_mtproto_build_messages_send_reaction(
     unsigned long peer_id_hi, unsigned long peer_id_lo,
     unsigned long hash_hi, unsigned long hash_lo, int has_hash,
     unsigned long message_id, unsigned long reaction_cp);
+#if defined(TG_GUI_DEVICES_APART)
+/* The same with several at once, custom ones too. */
+tg_mtproto_tl_status tg_mtproto_build_messages_send_reactions(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long peer_id_hi, unsigned long peer_id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, int has_hash,
+    unsigned long message_id, const tg_reaction *list, int n);
+
+/* The tags of Saved Messages: the reactions given there, each with how many
+   messages have it and maybe a name (UTF-8). parse returns how many it put
+   in out, -1 when the answer does not read. */
+tg_mtproto_tl_status tg_mtproto_build_messages_get_saved_tags(
+    tg_mtproto_tl_writer *writer);
+int tg_mtproto_parse_saved_tags(unsigned long constructor,
+                                const unsigned char *body,
+                                unsigned long body_length,
+                                tg_mtproto_saved_tag *out, int max);
+tg_mtproto_tl_status tg_mtproto_build_messages_update_saved_tag(
+    tg_mtproto_tl_writer *writer, const tg_reaction *what, const char *title);
+tg_mtproto_tl_status tg_mtproto_build_messages_search_tag(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long peer_id_hi, unsigned long peer_id_lo,
+    unsigned long access_hash_hi, unsigned long access_hash_lo,
+    int has_access_hash, const tg_reaction *what, const char *query_utf8,
+    unsigned long offset_id, unsigned long limit);
+#endif
 tg_mtproto_tl_status tg_mtproto_build_get_full_chat(
     tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
     unsigned long id_hi, unsigned long id_lo,
@@ -1235,6 +1500,7 @@ int tg_mtproto_parse_user_full_person(unsigned long constructor,
 #define TG_MTPROTO_MEMBERS_RESTRICTED 3 /* allowed less: q */
 #define TG_MTPROTO_MEMBERS_SEARCH 4     /* by name: q, not empty */
 #define TG_MTPROTO_MEMBERS_REQUESTS 5   /* who asks to come in */
+#define TG_MTPROTO_MEMBERS_JOINED 6     /* with an invite link: q */
 /* ...and what a member is there */
 #define TG_MTPROTO_ROLE_MEMBER 0
 #define TG_MTPROTO_ROLE_ADMIN 1
@@ -1340,6 +1606,52 @@ tg_mtproto_tl_status tg_mtproto_parse_participant(
     unsigned long constructor, const unsigned char *body,
     unsigned long body_length, int *role, unsigned long *rights,
     int *broadcast, char *rank, unsigned long rank_size);
+#if defined(TG_GUI_DEVICES_APART)
+/* A member's tag, the few words beside their name in one group: up to 16
+   characters, none of them an emoji. Kept as the messages and the lists of
+   members bring them. role: TG_MTPROTO_ROLE_*, -1 = as it was, or not
+   known. */
+#define TG_MTPROTO_RANK_SIZE 68 /* in UTF-8 */
+#define TG_MTPROTO_ADMIN_POST_STORIES 0x04000UL
+#define TG_MTPROTO_ADMIN_EDIT_STORIES 0x08000UL
+#define TG_MTPROTO_ADMIN_DELETE_STORIES 0x10000UL
+#define TG_MTPROTO_ADMIN_MANAGE_DIRECT 0x20000UL /* a channel's messages */
+#define TG_MTPROTO_ADMIN_MANAGE_RANKS 0x40000UL /* others' tags */
+#define TG_MTPROTO_ADMIN_MANAGE_WELCOME 0x100000UL
+#define TG_MTPROTO_BAN_EDIT_RANK 0x4000000UL    /* one's own */
+typedef struct tg_mtproto_rank {
+    unsigned long chat_hi, chat_lo;
+    unsigned long id_hi, id_lo;
+    unsigned long message; /* the last one that said it, 0 = a list did */
+    int role;
+    char text[TG_MTPROTO_RANK_SIZE]; /* "" = none */
+} tg_mtproto_rank;
+/* `message`: the id of the one it came with, 0 = it is so now. */
+void tg_mtproto_rank_note(unsigned long chat_hi, unsigned long chat_lo,
+                          unsigned long id_hi, unsigned long id_lo, int role,
+                          const char *text, unsigned long message);
+const tg_mtproto_rank *tg_mtproto_rank_of(unsigned long chat_hi,
+                                          unsigned long chat_lo,
+                                          unsigned long id_hi,
+                                          unsigned long id_lo);
+unsigned long tg_mtproto_ranks_gen(void); /* another when one changed */
+/* The group whose members tg_mtproto_parse_members reads next, 0, 0 = no
+   tag is kept. */
+void tg_mtproto_ranks_for(unsigned long chat_hi, unsigned long chat_lo);
+/* How many members of a basic group, which comes whole, it leaves out from
+   the first: those read before. */
+void tg_mtproto_members_past(unsigned long n);
+/* UTF-8 without the emoji, cut at 16 characters. */
+void tg_mtproto_rank_clean(char *out, unsigned long size, const char *text);
+/* messages.editChatParticipantRank: a person's tag ("" takes it away),
+   user id 0 = this account. */
+tg_mtproto_tl_status tg_mtproto_build_participant_rank(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, unsigned long user_hi, unsigned long user_lo,
+    unsigned long user_hash_hi, unsigned long user_hash_lo,
+    const char *rank);
+#endif
 /* 0.9: a group's or channel's name (channels.editTitle /
    messages.editChatTitle), description (messages.editChatAbout) and
    picture (channels.editPhoto / messages.editChatPhoto: the parts
@@ -1436,8 +1748,39 @@ typedef struct tg_mtproto_chat_settings {
     tg_reactions_allowed reactions;
     char username[40];
     tg_mtproto_chat_look look; /* 1.0 step 6 */
+#if defined(TG_GUI_DEVICES_APART)
+    int stats; /* this account may see its statistics... */
+    unsigned long stats_dc; /* ...at this data centre, 0 = its own */
+    int creator;            /* it is this account's */
+    unsigned long my_rights; /* TG_MTPROTO_ADMIN_*, 0 = no admin */
+    int closed;          /* nothing may be saved or forwarded */
+    int join_to_send;    /* only members write */
+    int join_request;    /* who comes in is approved first */
+    int gigagroup;       /* only its admins write */
+    int has_location;
+    int hidden_history;  /* what was before stays hidden to who joins */
+    int hidden_members;
+    int lists_members;   /* the list may be asked for */
+    int antispam;
+    unsigned long members; /* 0 = not said */
+    unsigned long send_as[3]; /* whose name the messages take: a peer and
+                                 its id, 0 = not said */
+#endif
 } tg_mtproto_chat_settings;
 
+#if defined(TG_GUI_DEVICES_APART)
+/* The custom emoji met so far. In a text one is the character
+   TG_MTPROTO_OWN_EMOJI_CP + its slot. _slot finds or makes it, alt (UTF-8,
+   alt_len bytes, 0 = not known) the plain emoji it stands for; -1 = there is
+   no room for more. The other gives that emoji and the document's number, 0
+   for no such slot. */
+#define TG_MTPROTO_OWN_EMOJI_CP 0xF0000UL
+#define TG_MTPROTO_OWN_EMOJI_MAX 480
+int tg_mtproto_own_emoji_slot(unsigned long id_hi, unsigned long id_lo,
+                              const char *alt, unsigned long alt_len);
+const char *tg_mtproto_own_emoji(int slot, unsigned long *id_hi,
+                                 unsigned long *id_lo);
+#endif
 /* 1.0 step 6: a supergroup's or channel's look changed. color: the name's
    (profile 0) or the profile's colour, has_color 0 = the default again,
    with a pattern of custom emoji or not; status: a custom emoji, or none;
@@ -1530,6 +1873,49 @@ tg_mtproto_tl_status tg_mtproto_build_join_answer(
     unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
     unsigned long hash_lo, unsigned long user_hi, unsigned long user_lo,
     unsigned long user_hash_hi, unsigned long user_hash_lo, int approved);
+#if defined(TG_GUI_DEVICES_APART)
+/* What an admin does to who wrote a message of the supergroup or channel
+   peer (id and hash), named by that message: no hash of theirs is needed,
+   but the message has to be there still. */
+#define TG_MTPROTO_MODERATE_SPAM 0 /* the message reported */
+#define TG_MTPROTO_MODERATE_BAN 1  /* out, for ever */
+#define TG_MTPROTO_MODERATE_ALL 2  /* all they wrote deleted, in parts */
+tg_mtproto_tl_status tg_mtproto_build_moderate(
+    tg_mtproto_tl_writer *writer, int what, const unsigned long peer[4],
+    unsigned long message_id, unsigned long user_hi, unsigned long user_lo);
+/* What is asked of the links of an admin: id and hash (4 of them), 0/0 =
+   this account. LIST, REVOKED and DELETE_ALL are of an admin, DELETE and
+   JOINED of a link, ADMINS of none. */
+#define TG_MTPROTO_LINKS_LIST 0
+#define TG_MTPROTO_LINKS_REVOKED 1
+#define TG_MTPROTO_LINKS_DELETE_ALL 2 /* those revoked */
+#define TG_MTPROTO_LINKS_DELETE 3     /* one of them */
+#define TG_MTPROTO_LINKS_JOINED 4     /* who came in with it */
+#define TG_MTPROTO_LINKS_ADMINS 5     /* who has any */
+tg_mtproto_tl_status tg_mtproto_build_links(
+    tg_mtproto_tl_writer *writer, int what, unsigned long peer_constructor,
+    const unsigned long peer[4], const unsigned long admin[4],
+    const char *link, unsigned long limit);
+/* The link changed, or with `link` 0 a new one: its name (0 = left as it
+   is, and with `name_only` nothing else is said), until when it works (0 =
+   for ever), for how many (0 = all), and whether they ask first. */
+tg_mtproto_tl_status tg_mtproto_build_link_save(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    const unsigned long peer[4], const char *link, const char *name_utf8,
+    int name_only, unsigned long expire_date, unsigned long usage_limit,
+    int request_needed);
+typedef struct tg_mtproto_link_admin {
+    unsigned long id[4]; /* and the access hash */
+    unsigned long links;
+    unsigned long revoked;
+    int is_self;
+    char name[64]; /* UTF-8 */
+} tg_mtproto_link_admin;
+int tg_mtproto_parse_link_admins(unsigned long constructor,
+                                 const unsigned char *body,
+                                 unsigned long body_length,
+                                 tg_mtproto_link_admin *out, int max);
+#endif
 int tg_mtproto_parse_chat_invites(unsigned long constructor,
                                   const unsigned char *body,
                                   unsigned long body_length,
@@ -1563,6 +1949,10 @@ typedef struct tg_mtproto_community {
     int min;        /* a min object: its flags say little */
     int collapsed;  /* the chat list shows it as one row */
     int can_manage; /* the owner, or an admin with manage_linked_peers */
+#if defined(TG_GUI_DEVICES_APART)
+    int can_change; /* the owner, or an admin with change_info */
+    int adds_closed; /* a member's chat waits for an admin */
+#endif
     char title[TG_MTPROTO_COMMUNITY_TITLE_MAX];
     /* from communityFull: */
     int full_known;
@@ -1574,6 +1964,7 @@ typedef struct tg_mtproto_community {
 } tg_mtproto_community;
 /* Every community object in a body (messages.chats, Updates, a full
    chat), once each, the members' and the others': how many, at most max. */
+#define TG_MTPROTO_BAN_LINKED_PEERS (1UL << 28) /* manage_linked_peers */
 int tg_mtproto_parse_communities(const unsigned char *body,
                                  unsigned long body_length,
                                  tg_mtproto_community *out, int max);
@@ -1740,6 +2131,261 @@ int tg_mtproto_parse_privacy(unsigned long constructor,
                              unsigned long body_length, tg_mtproto_privacy *p);
 tg_mtproto_tl_status tg_mtproto_build_account_ttl(tg_mtproto_tl_writer *writer,
                                                   unsigned long days);
+#if defined(TG_GUI_DEVICES_APART)
+/* What the account has besides: auto-delete of new chats (set 0 asks), the
+   people Telegram suggests, what it keeps for payments, and the channels a
+   profile may show. */
+tg_mtproto_tl_status tg_mtproto_build_default_history_ttl(
+    tg_mtproto_tl_writer *writer, int set, unsigned long period);
+long tg_mtproto_parse_default_history_ttl(unsigned long constructor,
+                                          const unsigned char *body,
+                                          unsigned long body_length);
+tg_mtproto_tl_status tg_mtproto_build_get_top_peers(
+    tg_mtproto_tl_writer *writer);
+int tg_mtproto_top_peers_on(unsigned long constructor);
+#if defined(TG_GUI_DEVICES_APART)
+/* A style a text can be rewritten in: one of Telegram's (`tone`) or one that
+   was made or saved (`id`, `hash`). */
+#define TG_MTPROTO_TONES 24
+
+typedef struct tg_mtproto_tone {
+    char tone[32]; /* "" = it has an id */
+    unsigned long id[2];
+    unsigned long hash[2];
+    char title[64]; /* UTF-8 */
+} tg_mtproto_tone;
+
+tg_mtproto_tl_status tg_mtproto_build_get_tones(tg_mtproto_tl_writer *writer);
+int tg_mtproto_parse_tones(unsigned long constructor,
+                           const unsigned char *body, unsigned long length,
+                           tg_mtproto_tone *out, int max);
+/* messages.composeMessageWithAI for a text and the styles set for it: its
+   mistakes corrected, with emoji, or in a style (0 = none). Its answer is
+   given to got() as the window's text, styles and all. */
+tg_mtproto_tl_status tg_mtproto_build_rewrite(tg_mtproto_tl_writer *writer,
+                                              const char *text, int fix,
+                                              int emoji,
+                                              const tg_mtproto_tone *tone);
+int tg_mtproto_parse_rewrite(unsigned long constructor,
+                             const unsigned char *body,
+                             unsigned long length,
+                             void (*got)(int k, const char *utf8));
+/* A long message in few words, in the language `to_lang`. */
+tg_mtproto_tl_status tg_mtproto_build_summary(tg_mtproto_tl_writer *writer,
+                                              const unsigned long peer[5],
+                                              int has_access_hash,
+                                              unsigned long message_id,
+                                              const char *to_lang);
+int tg_mtproto_parse_summary(unsigned long constructor,
+                             const unsigned char *body, unsigned long length,
+                             char *out, unsigned long size);
+/* In whose name this account may write in a supergroup: its own, the
+   group's, one of its channels' (premium = not without it). _parse: how
+   many, the names found in the answer (UTF-8, cut); -1 = another answer.
+   save: as whom it writes there from now on. */
+#define TG_MTPROTO_SENDERS 16
+typedef struct tg_mtproto_sender {
+    unsigned long peer[5]; /* its constructor, id and access hash */
+    int premium;
+    char title[128];
+} tg_mtproto_sender;
+
+tg_mtproto_tl_status tg_mtproto_build_get_senders(
+    tg_mtproto_tl_writer *writer, const unsigned long peer[5]);
+tg_mtproto_tl_status tg_mtproto_build_save_sender(
+    tg_mtproto_tl_writer *writer, const unsigned long peer[5],
+    const unsigned long as[5]);
+int tg_mtproto_parse_senders(unsigned long constructor,
+                             const unsigned char *body, unsigned long length,
+                             tg_mtproto_sender *out, int max,
+                             tg_mtproto_peer_cache *known);
+/* A gift of Telegram Premium behind a link, and that link used (Updates).
+   from and to: a peer and its id, 0 = not said. */
+typedef struct tg_mtproto_gift_code {
+    unsigned long from[3];
+    unsigned long to[3];
+    unsigned long date;
+    unsigned long days;
+    unsigned long used; /* when, 0 = not yet */
+} tg_mtproto_gift_code;
+
+/* How far the boosts have brought a channel or a supergroup. */
+typedef struct tg_mtproto_boosts {
+    unsigned long level;
+    unsigned long count;
+    unsigned long next; /* boosts the next level takes, 0 = there is none */
+    int own;            /* this account's */
+    char url[96];       /* the link to boost it */
+} tg_mtproto_boosts;
+/* One of the boosts this account may give. */
+typedef struct tg_mtproto_boost_slot {
+    unsigned long slot;
+    unsigned long peer[3]; /* who has it, 0 = no one */
+    unsigned long locked;  /* until then it stays there, 0 = it does not */
+} tg_mtproto_boost_slot;
+#define TG_MTPROTO_BOOST_SLOTS_MAX 32
+tg_mtproto_tl_status tg_mtproto_build_boosts(tg_mtproto_tl_writer *writer,
+                                             const unsigned long peer[5]);
+int tg_mtproto_parse_boosts(unsigned long constructor,
+                            const unsigned char *body, unsigned long length,
+                            tg_mtproto_boosts *out);
+tg_mtproto_tl_status tg_mtproto_build_my_boosts(tg_mtproto_tl_writer *writer);
+/* How many, the first `max` of them in out; -1 = another answer. */
+int tg_mtproto_parse_my_boosts(unsigned long constructor,
+                               const unsigned char *body,
+                               unsigned long length,
+                               tg_mtproto_boost_slot *out, int max);
+/* That one goes to the peer, wherever it was: it answers as my_boosts. */
+tg_mtproto_tl_status tg_mtproto_build_boost(tg_mtproto_tl_writer *writer,
+                                            const unsigned long peer[5],
+                                            unsigned long slot);
+tg_mtproto_tl_status tg_mtproto_build_gift_code(tg_mtproto_tl_writer *writer,
+                                                const char *slug, int use);
+int tg_mtproto_parse_gift_code(unsigned long constructor,
+                               const unsigned char *body,
+                               unsigned long length,
+                               tg_mtproto_gift_code *out);
+/* All the pinned messages of a chat (its constructor, id and access hash),
+   or of a topic of it, are no more. */
+tg_mtproto_tl_status tg_mtproto_build_unpin_all(tg_mtproto_tl_writer *writer,
+                                                const unsigned long peer[5],
+                                                int has_access_hash,
+                                                unsigned long topic_id);
+/* The people written to most, the first `most` of them: the request, and
+   their ids out of the answer; how many, -1 = it is no such answer. */
+tg_mtproto_tl_status tg_mtproto_build_often(tg_mtproto_tl_writer *writer,
+                                            unsigned long most);
+int tg_mtproto_parse_often(unsigned long constructor,
+                           const unsigned char *body,
+                           unsigned long body_length,
+                           unsigned long (*ids)[2], int most);
+#endif
+tg_mtproto_tl_status tg_mtproto_build_toggle_top_peers(
+    tg_mtproto_tl_writer *writer, int on);
+/* Who may write, what stays in the archive, when what was read is told. */
+#define TG_MTPROTO_GLOBAL_ARCHIVE 1UL     /* new chats go there, muted */
+#define TG_MTPROTO_GLOBAL_KEEP_UNMUTED 2UL
+#define TG_MTPROTO_GLOBAL_KEEP_FOLDERS 4UL
+#define TG_MTPROTO_GLOBAL_HIDE_READ 8UL
+#define TG_MTPROTO_GLOBAL_PREMIUM 16UL    /* contacts and Premium write */
+#define TG_MTPROTO_GLOBAL_STARS 32UL      /* the others pay */
+#define TG_MTPROTO_GLOBAL_GIFTS 64UL
+typedef struct tg_mtproto_global_privacy {
+    unsigned long flags; /* all there are, those not used here too */
+    unsigned long stars_hi;
+    unsigned long stars_lo;
+    unsigned long gifts; /* disallowedGiftsSettings' own */
+} tg_mtproto_global_privacy;
+/* set 0 asks; a change is answered with all of them. 1 = read, -1 = not. */
+tg_mtproto_tl_status tg_mtproto_build_global_privacy(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_global_privacy *set);
+int tg_mtproto_parse_global_privacy(unsigned long constructor,
+                                    const unsigned char *body,
+                                    unsigned long body_length,
+                                    tg_mtproto_global_privacy *out);
+/* Three it keeps apart from those. */
+#define TG_MTPROTO_SETTING_JOINED 0   /* a contact is new here: told, 1 */
+#define TG_MTPROTO_SETTING_ADULT 1    /* + 1 shown, + 2 it may be changed */
+#define TG_MTPROTO_SETTING_SESSIONS 2 /* days a session lives unused */
+/* `value` under 0 asks; the days come with the sessions, not by
+   themselves. */
+tg_mtproto_tl_status tg_mtproto_build_account_setting(
+    tg_mtproto_tl_writer *writer, int what, long value);
+long tg_mtproto_parse_account_setting(int what, unsigned long constructor,
+                                      const unsigned char *body,
+                                      unsigned long body_length);
+/* The account's own photo: the newest one asked for, its head read (1; 0 =
+   there is none, -1 = not that), and it deleted. */
+typedef struct tg_mtproto_own_photo {
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long hash_hi;
+    unsigned long hash_lo;
+    unsigned long reference_len;
+    unsigned char reference[TG_MTPROTO_FILE_REF_MAX];
+} tg_mtproto_own_photo;
+tg_mtproto_tl_status tg_mtproto_build_own_photo(tg_mtproto_tl_writer *writer);
+int tg_mtproto_parse_own_photo(unsigned long constructor,
+                               const unsigned char *body,
+                               unsigned long body_length,
+                               tg_mtproto_own_photo *out);
+tg_mtproto_tl_status tg_mtproto_build_photo_delete(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_own_photo *photo);
+/* The emoji beside the account's own name, has_doc 0 = none; until 0 = it
+   stays. */
+tg_mtproto_tl_status tg_mtproto_build_own_status(
+    tg_mtproto_tl_writer *writer, int has_doc, unsigned long doc_hi,
+    unsigned long doc_lo, unsigned long until);
+/* What Telegram allows its clients: 1 = `key` is there and true, 0 = not,
+   -1 = it cannot be read. */
+tg_mtproto_tl_status tg_mtproto_build_app_config(
+    tg_mtproto_tl_writer *writer);
+int tg_mtproto_app_config_on(unsigned long constructor,
+                             const unsigned char *body,
+                             unsigned long body_length, const char *key);
+tg_mtproto_tl_status tg_mtproto_build_clear_saved_info(
+    tg_mtproto_tl_writer *writer, int credentials, int info);
+tg_mtproto_tl_status tg_mtproto_build_personal_channels(
+    tg_mtproto_tl_writer *writer);
+/* The public posts with a hashtag, its word alone; peer 0 for the first
+   page. */
+tg_mtproto_tl_status tg_mtproto_build_channels_search_posts(
+    tg_mtproto_tl_writer *writer, const char *tag_utf8, unsigned long limit,
+    unsigned long offset_rate, const tg_mtproto_peer_cache_entry *peer,
+    unsigned long offset_id);
+/* The chats of a kind (1 people, 2 groups, 3 channels) with notice settings
+   of their own; how many there are, those that fit in out. And one of them
+   made to follow the general settings again. */
+typedef struct tg_mtproto_notify_exception {
+    unsigned long peer_constructor;
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long mute_until; /* 0 = not muted */
+} tg_mtproto_notify_exception;
+tg_mtproto_tl_status tg_mtproto_build_get_notify_exceptions(
+    tg_mtproto_tl_writer *writer, int kind);
+int tg_mtproto_parse_notify_exceptions(unsigned long constructor,
+                                       const unsigned char *body,
+                                       unsigned long body_length,
+                                       tg_mtproto_notify_exception *out,
+                                       int max);
+tg_mtproto_tl_status tg_mtproto_build_notify_follow(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, int has_hash);
+/* A group or channel given to another; a 0: only asks whether it could. */
+tg_mtproto_tl_status tg_mtproto_build_edit_chat_creator(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_peer_cache_entry *peer,
+    const tg_mtproto_peer_cache_entry *user, unsigned long srp_id_hi,
+    unsigned long srp_id_lo, const unsigned char *a, unsigned long a_length,
+    const unsigned char *m1);
+/* A report to the moderators, and what Telegram answers: reasons to choose
+   from, a comment to add (to item[0]), or that it is done. */
+#define TG_MTPROTO_REPORT_OPTIONS 16
+#define TG_MTPROTO_REPORT_CHOOSE 1
+#define TG_MTPROTO_REPORT_COMMENT 2
+#define TG_MTPROTO_REPORT_DONE 3
+typedef struct tg_mtproto_report_option {
+    char text[96]; /* UTF-8 */
+    unsigned char option[64];
+    unsigned long length;
+} tg_mtproto_report_option;
+typedef struct tg_mtproto_report_result {
+    int kind;
+    int optional; /* the comment */
+    int count;
+    char title[96];
+    tg_mtproto_report_option item[TG_MTPROTO_REPORT_OPTIONS];
+} tg_mtproto_report_result;
+tg_mtproto_tl_status tg_mtproto_build_report(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_peer_cache_entry *peer,
+    unsigned long id, const unsigned char *option, unsigned long option_length,
+    const char *comment_utf8);
+int tg_mtproto_parse_report_result(unsigned long constructor,
+                                   const unsigned char *body,
+                                   unsigned long body_length,
+                                   tg_mtproto_report_result *out);
+#endif
 tg_mtproto_tl_status tg_mtproto_build_get_blocked(tg_mtproto_tl_writer *writer,
                                                   unsigned long offset,
                                                   unsigned long limit);
@@ -1766,6 +2412,7 @@ typedef struct tg_mtproto_password_more {
     unsigned long pending_reset_date;
     char hint[96];
     char email_pattern[64];       /* a recovery email waiting for its code */
+    char login_email[64];         /* where the sign-in codes are mailed */
     unsigned long new_g;
     unsigned char new_salt1[TG_MTPROTO_PASSWORD_BYTES_MAX];
     unsigned long new_salt1_length;
@@ -1808,16 +2455,121 @@ typedef struct tg_mtproto_profile_more {
     int channel_known;
     unsigned long channel_hi, channel_lo; /* 0: none */
     unsigned long channel_message;
+#if defined(TG_GUI_DEVICES_APART)
+    unsigned long id_hi, id_lo; /* one's own, for the picture */
+#endif
 } tg_mtproto_profile_more;
 /* 1 = read (birthday_known says how far), -1 = not a userFull. */
 /* 0.9 step 12: a bot's commands, from its full user (its bot_info): the
    number read, 0 none, -1 not read. Names without the "/", UTF-8. */
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_MTPROTO_BOT_COMMANDS_MAX 100 /* all a bot may have */
+#else
 #define TG_MTPROTO_BOT_COMMANDS_MAX 16
+#endif
 typedef struct tg_mtproto_bot_commands {
     int count;
     char command[TG_MTPROTO_BOT_COMMANDS_MAX][33];
     char about[TG_MTPROTO_BOT_COMMANDS_MAX][96];
+#if defined(TG_GUI_DEVICES_APART)
+    /* what its button beside the composer opens: 0 = as Telegram pleases,
+       1 = its commands, 2 = the web app at `url`, the button saying `text`
+       (UTF-8) */
+    int menu;
+    char text[64];
+    char url[512];
+#endif
 } tg_mtproto_bot_commands;
+#if defined(TG_GUI_DEVICES_APART)
+/* bots.getBotRecommendations: the bots like this one; and its answer,
+   users.Users, 0 = it is none. */
+tg_mtproto_tl_status tg_mtproto_build_bots_like(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo);
+/* The channels like one, answered as messages.Chats. */
+tg_mtproto_tl_status tg_mtproto_build_channels_like(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo);
+int tg_mtproto_parse_users(unsigned long constructor,
+                           const unsigned char *body, unsigned long length,
+                           tg_mtproto_peer_cache *out);
+/* A picture a person or a chat has or has had, and since when. */
+typedef struct tg_mtproto_portrait {
+    unsigned long date;
+    tg_mtproto_photo_meta photo;
+} tg_mtproto_portrait;
+/* photos.getUserPhotos: theirs from number `offset` on, the newest first;
+   the answer into out[], how many, -1 = it is none; *total is how many
+   there are in all. */
+tg_mtproto_tl_status tg_mtproto_build_user_photos(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, unsigned long offset,
+    unsigned long limit);
+int tg_mtproto_parse_user_photos(unsigned long constructor,
+                                 const unsigned char *body,
+                                 unsigned long length,
+                                 tg_mtproto_portrait *out, int max,
+                                 unsigned long *total);
+/* photos.uploadContactProfilePhoto: the parts of a file (0 = none: back to
+   their own picture) as the one only this account sees of a person, or
+   suggested to them. photos.updateProfilePhoto: a photo as one's own. */
+tg_mtproto_tl_status tg_mtproto_build_contact_photo(
+    tg_mtproto_tl_writer *writer, const unsigned long user[4], int suggest,
+    const unsigned long file_id[2], unsigned long file_parts,
+    const char *file_name);
+tg_mtproto_tl_status tg_mtproto_build_take_photo(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_photo_meta *photo);
+/* The same of a chat, from tg_mtproto_build_chat_photo_history's answer. */
+int tg_mtproto_parse_chat_photos(const unsigned char *body,
+                                 unsigned long length,
+                                 tg_mtproto_portrait *out, int max);
+/* What Telegram tells of a chat with somebody not known (peerSettings): the
+   buttons to offer, and when the account was made (month 0 = not told), the
+   country of its number ("IT", "" = not told), when its name and its picture
+   last changed (0 = not told). */
+#define TG_MTPROTO_ASK_REPORT 1UL
+#define TG_MTPROTO_ASK_ADD 2UL
+#define TG_MTPROTO_ASK_BLOCK 4UL
+#define TG_MTPROTO_ASK_SHARE 8UL
+#define TG_MTPROTO_ASK_ARCHIVED 0x80UL  /* Telegram put it in the archive */
+#define TG_MTPROTO_ASK_SPAM 0x200000UL /* and holds it for spam */
+#define TG_MTPROTO_ASKS (TG_MTPROTO_ASK_REPORT | TG_MTPROTO_ASK_ADD | \
+                         TG_MTPROTO_ASK_BLOCK | TG_MTPROTO_ASK_SHARE | \
+                         TG_MTPROTO_ASK_ARCHIVED | TG_MTPROTO_ASK_SPAM)
+typedef struct tg_mtproto_peer_settings {
+    unsigned long ask;
+    int month;
+    int year;
+    char country[4];
+    unsigned long name_date;
+    unsigned long photo_date;
+} tg_mtproto_peer_settings;
+int tg_mtproto_parse_peer_settings(unsigned long constructor,
+                                   const unsigned char *body,
+                                   unsigned long length,
+                                   tg_mtproto_peer_settings *out);
+/* The requests that say only which chat: its settings, the strip with the
+   buttons taken away, spam, no spam; and (a person) one's number shown. */
+#define TG_MTPROTO_CALL_SETTINGS 0
+#define TG_MTPROTO_CALL_HIDE 1
+#define TG_MTPROTO_CALL_SPAM 2
+#define TG_MTPROTO_CALL_NOT_SPAM 3
+#define TG_MTPROTO_CALL_SHARE 4
+tg_mtproto_tl_status tg_mtproto_build_peer_call(
+    tg_mtproto_tl_writer *writer, int call, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo);
+/* contacts.importContacts of one number (UTF-8 names); and its answer: 1 =
+   whose it is, in id[2] and alone in *out, 0 = nobody's on Telegram, 2 =
+   to be asked again later, -1 = no such answer. */
+tg_mtproto_tl_status tg_mtproto_build_import_contact(
+    tg_mtproto_tl_writer *writer, const char *phone, const char *first,
+    const char *last);
+int tg_mtproto_parse_imported_contact(unsigned long constructor,
+                                      const unsigned char *body,
+                                      unsigned long length, unsigned long *id,
+                                      tg_mtproto_peer_cache *out);
+#endif
 int tg_mtproto_parse_user_full_bot_commands(unsigned long constructor,
                                             const unsigned char *body,
                                             unsigned long length,
@@ -1825,6 +2577,134 @@ int tg_mtproto_parse_user_full_bot_commands(unsigned long constructor,
 int tg_mtproto_parse_own_more(unsigned long constructor,
                               const unsigned char *body, unsigned long length,
                               tg_mtproto_profile_more *out);
+/* What a person's or a chat's own page says of them, from users.userFull
+   or messages.chatFull (`constructor`, `body` after it): UTF-8 texts, ""
+   when there is none. 1 = read, 0 = neither of the two. */
+#if defined(TG_GUI_DEVICES_APART)
+struct tg_mtproto_wallpaper;
+#define TG_MTPROTO_THEME_MAX 32
+#endif
+typedef struct tg_mtproto_page {
+    int person;              /* contact and blocked are theirs */
+    int contact;
+    int blocked;
+    int common_known;        /* the walk came that far */
+    unsigned long common;    /* the groups in common */
+    int broadcast;           /* a channel only its admins write in */
+    int members_known;       /* a group or a channel */
+    unsigned long members;
+    unsigned long online;    /* 0: not told */
+    int members_listed;      /* this account may ask who they are */
+#if defined(TG_GUI_DEVICES_APART)
+    int stories;             /* some were left on the page */
+    tg_mtproto_portrait photo; /* the picture shown, has_photo 0 = none */
+    int given;               /* and this account has given it to them */
+    int more_known;          /* a person: the walk came to the note */
+    unsigned long ttl;       /* new messages go after so long, 0 = stay */
+    int day;                 /* the birthday, 0 = not told */
+    int month;
+    int year;                /* 0 = not told */
+    unsigned long channel_hi; /* the personal channel, 0, 0 = none */
+    unsigned long channel_lo;
+    int open_now;            /* of the hours below */
+    int hours;               /* how many times it opens in a week */
+    unsigned short open[28][2]; /* from and to, minutes from Monday */
+    char zone[40];           /* whose clock they are of */
+    char place[256];
+    int point;               /* where that is, in millionths of a degree */
+    long lat;
+    long lon;
+    char note[520];
+    char also[128];          /* the other user names, "@one, @two" */
+    unsigned long gifts;     /* those a person shows; of a channel it is */
+    int gifts_may;           /* only told that there may be some */
+    char song[TG_MTPROTO_DOC_SONG_MAX]; /* the first of the music on it, or
+                                its file's name; "" = none */
+    int look_known;          /* a person: the walk came to the wallpaper, */
+    int paper_theirs;        /* which they have set for both */
+    char theme[TG_MTPROTO_THEME_MAX]; /* the chat's, its emoji; "" = none */
+#endif
+    char phone[32];
+    char username[40];
+    char about[1024];
+} tg_mtproto_page;
+#if defined(TG_GUI_DEVICES_APART)
+/* The wallpaper of the page read last, `is` 0 = none. */
+const struct tg_mtproto_wallpaper *tg_mtproto_page_paper(void);
+#endif
+int tg_mtproto_parse_page(unsigned long constructor,
+                          const unsigned char *body, unsigned long length,
+                          tg_mtproto_page *out);
+#if defined(TG_GUI_DEVICES_APART)
+/* A gift somebody shows: starGift, or starGiftUnique (`unique`), which has a
+   title, a number and colours of its own. Texts are UTF-8. */
+typedef struct tg_mtproto_gift {
+    int unique;
+    int pinned;
+    unsigned long date;
+    unsigned long stars;     /* what it costs, 0xffffffff also when more */
+    unsigned long number;    /* a unique one's */
+    unsigned long total;     /* how many of them there are, 0 = no limit */
+    unsigned long from[3];   /* whose: a peer and its id, 0 = hidden */
+    unsigned long center;    /* a unique one's ground, 0xRRGGBB, */
+    unsigned long edge;
+    tg_mtproto_photo_meta still; /* its sticker, has_photo 0 = none */
+    char title[64];
+    char model[40];
+    char symbol[40];
+    char backdrop[40];
+    char name[96];           /* whose: the session's to fill in */
+    char words[256];         /* what was written with it */
+} tg_mtproto_gift;
+/* The pinned ones come besides as many as were asked for. */
+#define TG_MTPROTO_GIFTS_PINNED 8
+typedef struct tg_mtproto_gifts_head {
+    unsigned long count;     /* all there are */
+    char next[512];          /* the offset of those after these, "" = none:
+                                252 characters have been seen */
+} tg_mtproto_gifts_head;
+/* payments.getSavedStarGifts: those that peer (constructor, id, access
+   hash) shows, from `offset` on; the answer into out[]: how many, -1 = it
+   is none. */
+tg_mtproto_tl_status tg_mtproto_build_gifts(tg_mtproto_tl_writer *writer,
+                                            const unsigned long peer[5],
+                                            const char *offset,
+                                            unsigned long limit);
+int tg_mtproto_parse_gifts(unsigned long constructor,
+                           const unsigned char *body, unsigned long length,
+                           tg_mtproto_gift *out, int max,
+                           tg_mtproto_gifts_head *head);
+/* users.getSavedMusic: the music on a person's page, from number `offset`
+   on, as above; *total is how many there are. */
+typedef struct tg_mtproto_song {
+    tg_mtproto_document_meta file;
+    tg_mtproto_photo_meta cover;
+} tg_mtproto_song;
+tg_mtproto_tl_status tg_mtproto_build_music(tg_mtproto_tl_writer *writer,
+                                            const unsigned long user[4],
+                                            unsigned long offset,
+                                            unsigned long limit);
+int tg_mtproto_parse_music(unsigned long constructor,
+                           const unsigned char *body, unsigned long length,
+                           tg_mtproto_song *out, int max,
+                           unsigned long *total);
+/* contacts.updateContactNote: what is written of a contact for oneself
+   (UTF-8, "" = nothing any more). */
+tg_mtproto_tl_status tg_mtproto_build_contact_note(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, const char *note);
+#endif
+/* How many messages of each kind a chat has: the kinds of
+   tg_mtproto_build_messages_search_kind, asked at once. counts[kind] for 1 to 8; 1 = read. */
+#define TG_MTPROTO_KINDS 9
+tg_mtproto_tl_status tg_mtproto_build_search_counters(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, int has_hash);
+int tg_mtproto_parse_search_counters(unsigned long constructor,
+                                     const unsigned char *body,
+                                     unsigned long length,
+                                     unsigned long *counts);
 tg_mtproto_tl_status tg_mtproto_build_update_username(
     tg_mtproto_tl_writer *writer, const char *username);
 /* day 0 takes the birthday away; year 0 leaves the year out */
@@ -1863,7 +2743,8 @@ tg_mtproto_tl_status tg_mtproto_build_chat_history_ttl(
     unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
     unsigned long hash_lo, unsigned long period);
 /* messages.setChatAvailableReactions: all (with the custom emoji when
-   allow_custom), none or the ones listed */
+   allow_custom), none or the ones listed; with TG_GUI_DEVICES_APART also
+   reactions->most and ->paid */
 tg_mtproto_tl_status tg_mtproto_build_chat_reactions(
     tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
     unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
@@ -1880,6 +2761,43 @@ tg_mtproto_tl_status tg_mtproto_build_channel_signatures(
     tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
     unsigned long hash_hi, unsigned long hash_lo, int sign, int profiles);
 /* channels.getGroupsForDiscussion: the groups a channel may link to */
+#if defined(TG_GUI_DEVICES_APART)
+/* The switches of a group or channel, each a request of its own. */
+#define TG_MTPROTO_SWITCH_HISTORY 0 /* hidden from who joins later */
+#define TG_MTPROTO_SWITCH_CLOSED 1  /* nothing is saved or forwarded */
+#define TG_MTPROTO_SWITCH_JOIN_TO_SEND 2
+#define TG_MTPROTO_SWITCH_JOIN_REQUEST 3
+#define TG_MTPROTO_SWITCH_MEMBERS 4 /* hidden */
+#define TG_MTPROTO_SWITCH_ANTISPAM 5
+#define TG_MTPROTO_SWITCH_AS_MESSAGES 6 /* a forum without its topics */
+/* `links`: JOIN_REQUEST for the invite links there are too. A basic group
+   has CLOSED only. */
+tg_mtproto_tl_status tg_mtproto_build_chat_switch(
+    tg_mtproto_tl_writer *writer, int what, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, int on, int links);
+tg_mtproto_tl_status tg_mtproto_build_channel_forum(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, int on);
+tg_mtproto_tl_status tg_mtproto_build_delete_topic(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, unsigned long topic_id);
+/* A topic of the supergroup peer[4] (its id and its access hash, the high
+   halves first): pinned or not (a), muted until a (0 = not muted), or with
+   the custom emoji a, b beside its name (0, 0 = none). */
+#define TG_MTPROTO_TOPIC_PIN 0
+#define TG_MTPROTO_TOPIC_MUTE 1
+#define TG_MTPROTO_TOPIC_ICON 2
+tg_mtproto_tl_status tg_mtproto_build_topic_change(
+    tg_mtproto_tl_writer *writer, int what, const unsigned long *peer,
+    unsigned long topic_id, unsigned long a, unsigned long b);
+/* A basic group made a supergroup, by its owner. */
+tg_mtproto_tl_status tg_mtproto_build_migrate_chat(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo);
+/* The custom emoji any account may put on a topic. */
+tg_mtproto_tl_status tg_mtproto_build_topic_icons(
+    tg_mtproto_tl_writer *writer);
+#endif
 tg_mtproto_tl_status tg_mtproto_build_groups_for_discussion(
     tg_mtproto_tl_writer *writer);
 /* channels.setDiscussionGroup: the channel's discussion group, or none
@@ -1981,6 +2899,8 @@ typedef struct tg_mtproto_forum_topic {
     unsigned long id;            /* the first message's id; 1 = General */
     unsigned long date;
     unsigned long icon_color;    /* 0xRRGGBB, what stands for its emoji */
+    unsigned long icon_hi;       /* that custom emoji, 0 = it has none */
+    unsigned long icon_lo;
     unsigned long top_message;   /* its newest message */
     unsigned long read_inbox_max_id;
     unsigned long unread_count;
@@ -1989,6 +2909,10 @@ typedef struct tg_mtproto_forum_topic {
     int closed;                  /* only admins may write in it */
     int hidden;                  /* General folded away by the admins */
     int mine;                    /* this account opened it (my:flags.1) */
+#if defined(TG_GUI_DEVICES_APART)
+    int mute_own;                /* mute_until is its own, not the chat's */
+    unsigned long mute_until;
+#endif
     char title[TG_MTPROTO_TOPIC_TITLE_MAX]; /* UTF-8, as Telegram sends it */
 } tg_mtproto_forum_topic;
 
@@ -2110,6 +3034,20 @@ tg_mtproto_tl_status tg_mtproto_build_messages_read_discussion(
    until it is set again: the client sets it when a topic opens and takes
    it away when another chat does. */
 void tg_mtproto_send_set_topic(unsigned long topic_id);
+/* The message that the media messages built from now on answer, 0 = none. */
+void tg_mtproto_send_media_reply(unsigned long msg_id);
+#if defined(TG_GUI_DEVICES_APART)
+/* reply_to_peer_id:flags.1 of what answers message msg_id: that message is
+   in another chat than the one written to. 0 = none; until changed. */
+typedef struct tg_mtproto_reply_there {
+    unsigned long msg_id; /* 0 = none */
+    unsigned long constructor;
+    unsigned long id[2];
+    unsigned long hash[2];
+    int has_hash;
+} tg_mtproto_reply_there;
+void tg_mtproto_send_set_reply_there(const tg_mtproto_reply_there *there);
+#endif
 unsigned long tg_mtproto_send_topic(void);
 
 /* Which channels are forums, as the chats Telegram sent this run said
@@ -2118,6 +3056,110 @@ unsigned long tg_mtproto_send_topic(void);
 int tg_mtproto_channel_is_forum(unsigned long id_hi, unsigned long id_lo);
 void tg_mtproto_channel_note_forum(unsigned long id_hi, unsigned long id_lo,
                                    int forum);
+#if defined(TG_GUI_DEVICES_APART)
+/* A forum this account reads as one chat (dialog#fc89f7f3
+   view_forum_as_messages:flags.6): channel_is_forum says no of it, and
+   channel_has_topics still yes. In memory only, as the forums. */
+int tg_mtproto_channel_has_topics(unsigned long id_hi, unsigned long id_lo);
+int tg_mtproto_channel_as_messages(unsigned long id_hi, unsigned long id_lo);
+void tg_mtproto_channel_note_as_messages(unsigned long id_hi,
+                                         unsigned long id_lo, int on);
+/* The mute a topic has of its own, as its forum's list said it: 1 = it has
+   one, and *until is it. note: own 0 = none any more. */
+int tg_mtproto_topic_mute(unsigned long id_hi, unsigned long id_lo,
+                          unsigned long topic_id, unsigned long *until);
+void tg_mtproto_topic_mute_note(unsigned long id_hi, unsigned long id_lo,
+                                unsigned long topic_id, int own,
+                                unsigned long until);
+#endif
+
+/* What this account is in a channel or supergroup, as the same chats said:
+   TG_MTPROTO_CHANNEL_* bits, 0 = not met this run. In memory only. */
+#define TG_MTPROTO_CHANNEL_KNOWN 1
+#define TG_MTPROTO_CHANNEL_LEFT 2      /* not a member */
+#define TG_MTPROTO_CHANNEL_BROADCAST 4 /* a channel, not a supergroup */
+#define TG_MTPROTO_CHANNEL_STAFF 8     /* its owner or an admin */
+int tg_mtproto_channel_bits(unsigned long id_hi, unsigned long id_lo);
+#if defined(TG_GUI_DEVICES_APART)
+/* For the marks of a chat list's rows, learnt this run from what comes by:
+   how far the other side read this account's messages (0 = not known), and
+   whether Telegram verified the user or the channel. */
+void tg_mtproto_outbox_read_note(int is_user, unsigned long id_hi,
+                                 unsigned long id_lo, unsigned long max_id);
+unsigned long tg_mtproto_outbox_read(int is_user, unsigned long id_hi,
+                                     unsigned long id_lo);
+void tg_mtproto_verified_note(int is_user, unsigned long id_hi,
+                              unsigned long id_lo, int verified);
+int tg_mtproto_verified(int is_user, unsigned long id_hi,
+                        unsigned long id_lo);
+/* What goes with the name of a person, a channel or a group, as the last
+   answer that brought them has it: Premium, the colour (one of its own, or a
+   gift's: color = TG_MTPROTO_COLOR_GIFT, and it is gift[0], on a dark
+   background gift[1]) and the emoji status, 0, 0 = none, that ends at
+   `until`, 0 = never. */
+typedef struct tg_mtproto_name_look {
+    int premium;
+    int has_color;
+    unsigned long color;
+    unsigned long gift[2];
+    unsigned long status_hi, status_lo;
+    unsigned long until;
+} tg_mtproto_name_look;
+void tg_mtproto_name_look_note(int is_user, unsigned long id_hi,
+                               unsigned long id_lo,
+                               const tg_mtproto_name_look *look);
+/* 0 = nothing goes with it, or it did not come by. */
+const tg_mtproto_name_look *tg_mtproto_name_look_of(int is_user,
+                                                    unsigned long id_hi,
+                                                    unsigned long id_lo);
+unsigned long tg_mtproto_name_looks_gen(void); /* another when one changed */
+/* updateUserEmojiStatus, the reader just past its constructor. */
+void tg_mtproto_name_status_update(tg_mtproto_tl_reader *reader);
+/* A name's colours, at most three, in rgb: how many. 0 = *basic is one of
+   the seven every client has, 0 to 6, or -1: the one its id gives. The
+   others are Telegram's to tell: _wanted says that one was looked for before
+   they came, _take reads the answer of help.getPeerColors (how many, -1 = it
+   is none). */
+#define TG_MTPROTO_NAME_BASIC 7UL
+int tg_mtproto_name_colors(int is_user, unsigned long id_hi,
+                           unsigned long id_lo, int dark,
+                           unsigned long *rgb, int *basic);
+int tg_mtproto_name_colors_wanted(void);
+int tg_mtproto_name_colors_take(const unsigned char *body,
+                                unsigned long body_length);
+/* This account's own id. 1 = known. */
+int tg_mtproto_self_id(unsigned long *id_hi, unsigned long *id_lo);
+/* How many unread messages name this account in a chat: `count` of them,
+   or that many more. */
+void tg_mtproto_mentions_note(int is_user, unsigned long id_hi,
+                              unsigned long id_lo, unsigned long count,
+                              int more);
+unsigned long tg_mtproto_mentions(int is_user, unsigned long id_hi,
+                                  unsigned long id_lo);
+/* When the people that came by were last here: TG_MTPROTO_USER_STATUS_*,
+   and the end of it (online) or the time (offline). 1 = known. */
+void tg_mtproto_seen_note(unsigned long id_hi, unsigned long id_lo, int kind,
+                          unsigned long when, int is_bot);
+int tg_mtproto_seen(unsigned long id_hi, unsigned long id_lo, int *kind,
+                    unsigned long *when, int *is_bot);
+/* A number that is another one when someone else is online. */
+unsigned long tg_mtproto_seen_online(unsigned long now);
+/* The first name of the user tg_mtproto_find_user_name found last. */
+const char *tg_mtproto_found_first_name(void);
+#endif
+void tg_mtproto_channel_note_bits(unsigned long id_hi, unsigned long id_lo,
+                                  int bits);
+
+/* channels.joinChannel#416cb50c flags:# for_news:flags.0?true
+   channel:InputChannel = messages.ChatInviteJoinResult (layer 236): either
+   messages.chatInviteJoinResultOk#445663a7 updates:Updates, or
+   messages.chatInviteJoinResultWebView#61ca29d3, a bot that wants to be
+   answered in a web page first (not joined then). */
+#define TG_MTPROTO_JOIN_RESULT_OK 0x445663a7UL
+#define TG_MTPROTO_JOIN_RESULT_WEB_VIEW 0x61ca29d3UL
+tg_mtproto_tl_status tg_mtproto_build_join_channel(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long access_hash_hi, unsigned long access_hash_lo);
 
 /* messages.getPinnedDialogs#d6b94df2 folder_id:int -> messages.peerDialogs
    with the pinned dialogs of that folder (0 = the main list), in order. */
@@ -2208,6 +3250,32 @@ typedef struct tg_mtproto_read_participant {
     unsigned long id_lo;
     unsigned long date;
 } tg_mtproto_read_participant;
+#if defined(TG_GUI_DEVICES_APART)
+/* messages.getOutboxReadDate#8c4bfe5d peer:InputPeer msg_id:int: when the
+   other person read a message of a private chat. Its answer is a
+   TG_MTPROTO_OUTBOX_READ_DATE date:int. */
+#define TG_MTPROTO_OUTBOX_READ_DATE 0x3bb842acUL
+tg_mtproto_tl_status tg_mtproto_build_messages_get_outbox_read_date(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long peer_id_hi, unsigned long peer_id_lo,
+    unsigned long access_hash_hi, unsigned long access_hash_lo,
+    int has_access_hash, unsigned long message_id);
+#endif
+#if defined(TG_GUI_DEVICES_APART)
+/* messages.getFactCheck#b9cdc5ee peer:InputPeer msg_id:Vector<int> =
+   Vector<FactCheck>, for one message; `peer` is its constructor, its id and
+   its access hash, two words each. */
+tg_mtproto_tl_status tg_mtproto_build_get_fact_check(
+    tg_mtproto_tl_writer *writer, const unsigned long *peer,
+    int has_access_hash, unsigned long message_id);
+/* factCheck#b89bfccf flags:# need_check:flags.0?true country:flags.1?string
+   text:flags.1?TextWithEntities hash:long: 1 = the first says something. */
+int tg_mtproto_parse_fact_check(unsigned long constructor,
+                                const unsigned char *body,
+                                unsigned long length, char *country,
+                                unsigned long country_size, char *text,
+                                unsigned long size);
+#endif
 tg_mtproto_tl_status tg_mtproto_build_messages_get_read_participants(
     tg_mtproto_tl_writer *writer,
     unsigned long peer_constructor,
@@ -2244,6 +3312,39 @@ tg_mtproto_tl_status tg_mtproto_build_messages_scheduled_act(
     unsigned long access_hash_lo,
     int has_access_hash,
     unsigned long message_id);
+/* For a front end of its own (TG_GUI_DEVICES_APART). Is the account a
+   Premium one: 1, 0, -1 = not known yet. */
+int tg_mtproto_self_premium(void);
+/* messages.transcribeAudio#269e9a49 and messages.transcribedAudio#cfb9d957:
+   1 = read; *pending = the words are not all there yet. */
+tg_mtproto_tl_status tg_mtproto_build_messages_transcribe(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long peer_id_hi, unsigned long peer_id_lo,
+    unsigned long access_hash_hi, unsigned long access_hash_lo,
+    int has_access_hash, unsigned long message_id);
+int tg_mtproto_parse_transcribed(unsigned long constructor,
+                                 const unsigned char *body,
+                                 unsigned long body_length, int *pending,
+                                 char *utf8, unsigned long size);
+
+/* messages.translateText for several messages of a chat, and its answer
+   (messages.translateResult), one text after the other with its styles as
+   the window's markers: how many, -1 = it cannot be read. */
+tg_mtproto_tl_status tg_mtproto_build_messages_translate_many(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long peer_id_hi, unsigned long peer_id_lo,
+    unsigned long access_hash_hi, unsigned long access_hash_lo,
+    int has_access_hash, const unsigned long *ids, int count,
+    const char *to_lang);
+/* The same of a text of no chat, in UTF-8, with the styles set by
+   tg_mtproto_send_set_styles. */
+tg_mtproto_tl_status tg_mtproto_build_messages_translate_text(
+    tg_mtproto_tl_writer *writer, const char *text, const char *to_lang);
+int tg_mtproto_parse_translate_many(unsigned long constructor,
+                                    const unsigned char *body,
+                                    unsigned long body_length,
+                                    void (*got)(int k, const char *utf8));
+
 /* One message of a chat translated by Telegram into a language, named
    by its two-letter code (messages.translateText), and the answer read:
    the translated text, cut to the buffer on a whole character. 1 when
@@ -2276,6 +3377,9 @@ typedef struct tg_mtproto_device {
     char device[40];
     char system[32];           /* "AmigaOS 3.2" */
     char country[32];
+#if defined(TG_GUI_DEVICES_APART)
+    char ip[40];
+#endif
 } tg_mtproto_device;
 tg_mtproto_tl_status tg_mtproto_build_account_get_authorizations(
     tg_mtproto_tl_writer *writer);
@@ -2314,6 +3418,14 @@ tg_mtproto_tl_status tg_mtproto_build_messages_get_discussion_message(
 #define TG_MTPROTO_KEY_URL 2      /* data: the link, with its NUL */
 #define TG_MTPROTO_KEY_TEXT 3     /* its label is sent as a message */
 #define TG_MTPROTO_KEY_COPY 4     /* data: a text to copy, with its NUL */
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_MTPROTO_KEY_APP 5  /* data: the page of a bot's program, NUL too */
+#define TG_MTPROTO_KEY_PAGE 6 /* the same, of the bot's own keyboard */
+#define TG_MTPROTO_KEY_GAME 7 /* a game, whose page the bot is asked for */
+#define TG_MTPROTO_KEY_INLINE 8 /* data: what the bot is asked in the text of
+                                   another chat, or (needs_password) of this */
+#define TG_MTPROTO_KEY_PERSON 9 /* data: the two halves of an id, in words */
+#endif
 typedef struct tg_mtproto_key {
     unsigned char kind;
     unsigned char row;            /* the keyboard's row it stands on */
@@ -2353,6 +3465,25 @@ tg_mtproto_tl_status tg_mtproto_build_messages_get_bot_callback_answer(
     unsigned long message_id,
     const unsigned char *data,
     unsigned long data_length);
+#if defined(TG_GUI_DEVICES_APART)
+tg_mtproto_tl_status tg_mtproto_build_get_bot_game(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long peer_id_hi, unsigned long peer_id_lo,
+    unsigned long access_hash_hi, unsigned long access_hash_lo,
+    int has_access_hash, unsigned long message_id);
+/* The page of a bot's program asked for, as it is to be opened: `how` is
+   TG_MTPROTO_KEY_APP (a button of a message), TG_MTPROTO_KEY_PAGE (of its
+   keyboard) or 0 (the button beside the text field). */
+tg_mtproto_tl_status tg_mtproto_build_bot_page(
+    tg_mtproto_tl_writer *writer, int how, unsigned long bot_hi,
+    unsigned long bot_lo, unsigned long hash_hi, unsigned long hash_lo,
+    const char *url);
+/* Its answer's address: 1 = there and whole in `url`. */
+int tg_mtproto_parse_bot_page(unsigned long constructor,
+                              const unsigned char *body,
+                              unsigned long body_length, char *url,
+                              unsigned long url_size);
+#endif
 int tg_mtproto_parse_bot_callback_answer(unsigned long constructor,
                                          const unsigned char *body,
                                          unsigned long body_length,
@@ -2447,6 +3578,10 @@ typedef struct tg_mtproto_folder {
     unsigned long flags;
     int is_default;  /* "All chats" stands here */
     int is_chatlist; /* a shared folder */
+#if defined(TG_GUI_DEVICES_APART)
+    int is_mine;     /* one this account shares */
+    int color;       /* its tag's on the chats, 0 to 6; -1 = no tag */
+#endif
     int truncated;   /* its peers did not all fit in the pool */
     char title[TG_MTPROTO_FOLDER_TITLE_MAX];
     unsigned long first; /* its peers in the pool: pinned, included, excluded */
@@ -2457,6 +3592,9 @@ typedef struct tg_mtproto_folder {
 typedef struct tg_mtproto_folder_list {
     unsigned long count;
     int truncated; /* more folders than TG_MTPROTO_FOLDERS_MAX */
+#if defined(TG_GUI_DEVICES_APART)
+    int tags; /* the chats show the folders they are in */
+#endif
     tg_mtproto_folder folders[TG_MTPROTO_FOLDERS_MAX];
     unsigned long peer_count;
     tg_mtproto_folder_peer peers[TG_MTPROTO_FOLDER_PEERS_MAX];
@@ -2470,6 +3608,139 @@ tg_mtproto_tl_status tg_mtproto_parse_dialog_filters(
     const unsigned char *body,
     unsigned long body_length,
     tg_mtproto_folder_list *out);
+
+#if defined(TG_GUI_DEVICES_APART)
+/* A folder being changed. Telegram takes the whole of it each time, so what
+   is not changed goes back as it came, byte for byte: the title's styles,
+   the icon and every chat, those not known here too. */
+#define TG_MTPROTO_FOLDER_DRAFT_PEERS 320
+#define TG_MTPROTO_FOLDER_DRAFT_RAW 16384
+#define TG_MTPROTO_FOLDER_PINNED 0
+#define TG_MTPROTO_FOLDER_IN 1
+#define TG_MTPROTO_FOLDER_OUT 2
+typedef struct tg_mtproto_folder_draft_peer {
+    tg_mtproto_folder_peer peer;
+    int where;
+    unsigned long at; /* its InputPeer in raw; length 0 = a new one */
+    unsigned long length;
+    unsigned long hash_hi;
+    unsigned long hash_lo;
+} tg_mtproto_folder_draft_peer;
+typedef struct tg_mtproto_folder_draft {
+    unsigned long id;
+    unsigned long flags;
+    int is_chatlist;
+    char title[TG_MTPROTO_FOLDER_TITLE_MAX]; /* UTF-8 */
+    unsigned long title_at; /* length 0 = title[] is written */
+    unsigned long title_length;
+    unsigned long look_at; /* the icon */
+    unsigned long look_length;
+    unsigned long color; /* with bit 27 of flags */
+    int count;
+    tg_mtproto_folder_draft_peer peers[TG_MTPROTO_FOLDER_DRAFT_PEERS];
+    unsigned long raw_length;
+    unsigned char raw[TG_MTPROTO_FOLDER_DRAFT_RAW];
+} tg_mtproto_folder_draft;
+/* The folder `id` out of the reply; INVALID_DATA when it is not there or
+   does not fit: it cannot be changed here then. */
+tg_mtproto_tl_status tg_mtproto_folder_draft_read(
+    unsigned long constructor,
+    const unsigned char *body,
+    unsigned long body_length,
+    unsigned long id,
+    tg_mtproto_folder_draft *out);
+/* messages.toggleDialogFilterTags#fd2dda49 enabled:Bool = Bool (Premium) */
+tg_mtproto_tl_status tg_mtproto_build_messages_toggle_folder_tags(
+    tg_mtproto_tl_writer *writer, int on);
+/* messages.updateDialogFilter#1ad4a04a; draft 0 = the folder goes away. */
+tg_mtproto_tl_status tg_mtproto_build_messages_update_dialog_filter(
+    tg_mtproto_tl_writer *writer,
+    unsigned long id,
+    const tg_mtproto_folder_draft *draft);
+/* messages.updateDialogFiltersOrder#c563c1e4; 0 = All chats. */
+tg_mtproto_tl_status tg_mtproto_build_messages_update_dialog_filters_order(
+    tg_mtproto_tl_writer *writer,
+    const unsigned long *ids,
+    unsigned long count);
+
+/* Links to folders (chatlists.*). A link is to a folder of chats alone; who
+   opens it gets the folder, and joins those of its chats they choose. */
+#define TG_MTPROTO_SHARED_LINKS_MAX 32
+#define TG_MTPROTO_SHARED_CHATS_MAX 100
+typedef struct tg_mtproto_shared_link {
+    char title[64]; /* UTF-8, often none */
+    char url[96];
+    int chats;
+} tg_mtproto_shared_link;
+typedef struct tg_mtproto_shared_chat {
+    tg_mtproto_folder_peer peer;
+    unsigned long hash_hi;
+    unsigned long hash_lo;
+    int has_hash;
+    char title[64]; /* UTF-8 */
+} tg_mtproto_shared_chat;
+typedef struct tg_mtproto_shared_folder {
+    int here;                /* the account has it already: */
+    unsigned long folder_id; /* as this one, and chat[] is what it lacks */
+    char title[TG_MTPROTO_FOLDER_TITLE_MAX]; /* UTF-8; not when `here` */
+    int count;
+    tg_mtproto_shared_chat chat[TG_MTPROTO_SHARED_CHATS_MAX];
+} tg_mtproto_shared_folder;
+tg_mtproto_tl_status tg_mtproto_build_chatlists_get_invites(
+    tg_mtproto_tl_writer *writer, unsigned long id);
+/* on[i]: the draft's i-th chat is in it. */
+tg_mtproto_tl_status tg_mtproto_build_chatlists_export(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_folder_draft *draft,
+    const unsigned char *on);
+tg_mtproto_tl_status tg_mtproto_build_chatlists_delete_invite(
+    tg_mtproto_tl_writer *writer, unsigned long id, const char *slug);
+tg_mtproto_tl_status tg_mtproto_build_chatlists_check(
+    tg_mtproto_tl_writer *writer, const char *slug);
+tg_mtproto_tl_status tg_mtproto_build_chatlists_join(
+    tg_mtproto_tl_writer *writer, const char *slug,
+    const tg_mtproto_shared_folder *folder, const unsigned char *on);
+/* A folder got from a link goes away; its chats stay. */
+tg_mtproto_tl_status tg_mtproto_build_chatlists_leave(
+    tg_mtproto_tl_writer *writer, unsigned long id);
+/* How many links there are, at most max kept; -1 = no such answer. */
+int tg_mtproto_parse_chatlists_invites(unsigned long constructor,
+                                       const unsigned char *body,
+                                       unsigned long body_length,
+                                       tg_mtproto_shared_link *out, int max);
+/* scratch: a cache to read the answer's chats into. */
+tg_mtproto_tl_status tg_mtproto_parse_chatlists_invite(
+    unsigned long constructor, const unsigned char *body,
+    unsigned long body_length, tg_mtproto_peer_cache *scratch,
+    tg_mtproto_shared_folder *out);
+
+/* A private link to a chat (t.me/+hash). */
+typedef struct tg_mtproto_chat_invite {
+    int known;     /* the chat came whole: chats[0] of the scratch cache */
+    int already;   /* ...because the account is in it */
+    int broadcast; /* a channel, not a group */
+    int request;   /* the admins let in who asks */
+    int paid;      /* only for a subscription in Stars */
+    int verified;
+    int scam;      /* or fake */
+    unsigned long members;
+    char title[128]; /* UTF-8, both */
+    char about[512];
+    unsigned char stripped[TG_MTPROTO_STRIPPED_MAX];
+    unsigned long stripped_len;
+} tg_mtproto_chat_invite;
+tg_mtproto_tl_status tg_mtproto_build_messages_check_invite(
+    tg_mtproto_tl_writer *writer, const char *hash);
+tg_mtproto_tl_status tg_mtproto_build_messages_import_invite(
+    tg_mtproto_tl_writer *writer, const char *hash);
+tg_mtproto_tl_status tg_mtproto_parse_chat_invite(
+    unsigned long constructor, const unsigned char *body,
+    unsigned long body_length, tg_mtproto_peer_cache *scratch,
+    tg_mtproto_chat_invite *out);
+/* The chats an Updates brought, into `out`: how many. */
+unsigned long tg_mtproto_chats_of_updates(const unsigned char *body,
+                                          unsigned long body_length,
+                                          tg_mtproto_peer_cache *out);
+#endif
 
 /* Stickers, GIFs and a location to send (0.8). The lists Telegram keeps
    for the account: recent stickers (messages.getRecentStickers#9da9403b),
@@ -2513,6 +3784,8 @@ tg_mtproto_tl_status tg_mtproto_parse_document_list(
 #ifndef TG_MTPROTO_STICKER_PAGE_MAX
 #if defined(__m68k__)
 #define TG_MTPROTO_STICKER_PAGE_MAX 60U
+#elif defined(TG_GUI_DEVICES_APART)
+#define TG_MTPROTO_STICKER_PAGE_MAX 200U /* a whole pack of emoji */
 #else
 #define TG_MTPROTO_STICKER_PAGE_MAX 120U
 #endif
@@ -2544,14 +3817,241 @@ typedef struct tg_mtproto_sticker_page {
     tg_mtproto_document_meta docs[TG_MTPROTO_STICKER_PAGE_MAX];
     tg_mtproto_sticker_thumb thumbs[TG_MTPROTO_STICKER_PAGE_MAX];
 } tg_mtproto_sticker_page;
+#if defined(TG_GUI_DEVICES_APART)
+/* A wallpaper: a picture, up to four colours, or a pattern drawn over
+   them. */
+typedef struct tg_mtproto_wallpaper {
+    int is; /* 0 = there is none */
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long hash_hi; /* 0, 0 when it has no file */
+    unsigned long hash_lo;
+    int pattern;  /* its file is one, */
+    int strength; /* so strong, 0 to 100; below 0 it is drawn in the
+                     colours on black */
+    int dark;
+    int blur;
+    int colors;
+    unsigned long color[4];
+    int turn;     /* two colours melt in this direction, in degrees */
+    char emoji[TG_MTPROTO_THEME_MAX]; /* it goes with that theme */
+    tg_mtproto_document_meta file; /* has_document 0 = colours alone */
+    tg_mtproto_sticker_thumb still;
+} tg_mtproto_wallpaper;
+tg_mtproto_tl_status tg_mtproto_build_wallpapers(
+    tg_mtproto_tl_writer *writer);
+/* account.wallPapers into out: how many of them, those that came whole;
+   -1 = another answer. */
+int tg_mtproto_parse_wallpapers(unsigned long constructor,
+                                const unsigned char *body,
+                                unsigned long body_length,
+                                tg_mtproto_wallpaper *out, int max);
+/* How a chat may look, by its emoji: in a light window and in a dark
+   one. */
+#define TG_MTPROTO_THEME_LIGHT 0
+#define TG_MTPROTO_THEME_DARK 1
+typedef struct tg_mtproto_theme_look {
+    int is;
+    unsigned long accent; /* 0xrrggbb: links, names, what is to press */
+    unsigned long own;    /* the same in this account's messages, */
+    int colors;           /* which have these behind them, melting */
+    unsigned long color[4];
+    tg_mtproto_wallpaper paper;
+} tg_mtproto_theme_look;
+typedef struct tg_mtproto_chat_theme {
+    char emoji[TG_MTPROTO_THEME_MAX];
+    tg_mtproto_theme_look look[2];
+} tg_mtproto_chat_theme;
+tg_mtproto_tl_status tg_mtproto_build_chat_themes(
+    tg_mtproto_tl_writer *writer);
+/* account.themes into out: how many have an emoji and one look at least;
+   -1 = another answer. */
+int tg_mtproto_parse_chat_themes(unsigned long constructor,
+                                 const unsigned char *body,
+                                 unsigned long body_length,
+                                 tg_mtproto_chat_theme *out, int max);
+/* messages.setChatTheme, "" = none any more. */
+tg_mtproto_tl_status tg_mtproto_build_chat_theme(
+    tg_mtproto_tl_writer *writer, const unsigned long *peer,
+    const char *emoji);
+/* messages.setChatWallPaper: that one (blurred or not) for this account, or
+   for `both`; 0 = the chat has none any more, or (revert) the one that the
+   other has set for both goes. */
+tg_mtproto_tl_status tg_mtproto_build_chat_paper(
+    tg_mtproto_tl_writer *writer, const unsigned long *peer,
+    const tg_mtproto_wallpaper *paper, int blur, int both, int revert);
+/* The documents of messages.getCustomEmojiDocuments into page, as a page of
+   stickers. */
+tg_mtproto_tl_status tg_mtproto_parse_own_emoji_page(
+    unsigned long constructor, const unsigned char *body,
+    unsigned long body_length, tg_mtproto_sticker_page *page);
+/* The set the last messages.stickerSet read was of. */
+const tg_mtproto_sticker_set_ref *tg_mtproto_sticker_set_read(void);
+/* A set among the account's or no more; a sticker among its favourites, or
+   (gif) a GIF among those it keeps, or no more. */
+tg_mtproto_tl_status tg_mtproto_build_sticker_set_keep(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_sticker_set_ref *set,
+    int on);
+tg_mtproto_tl_status tg_mtproto_build_document_keep(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_document_meta *doc,
+    int gif, int on);
+/* Each document of a messages.stickerSet, however many they are, given to
+   `take`. Returns how many. */
+int tg_mtproto_each_of_sticker_set(
+    unsigned long constructor, const unsigned char *body,
+    unsigned long body_length,
+    void (*take)(const tg_mtproto_document_meta *doc));
+
+/* What an inline bot finds ("@gif cats"). Its answers are read one after
+   the other into a page: each result knows the answer it came with. */
+#define TG_MTPROTO_INLINE_MAX 200U
+#define TG_MTPROTO_INLINE_ID_MAX 128U
+typedef struct tg_mtproto_inline_result {
+    unsigned long query_hi;
+    unsigned long query_lo;
+    char id[TG_MTPROTO_INLINE_ID_MAX];
+    char type[16];   /* "gif", "photo", "article"... */
+    char title[96];  /* UTF-8, cut whole */
+    char line[160];  /* what it says under it, the same */
+    /* its picture as Telegram holds it; still[0] 0 = it has none */
+    unsigned char of_document;
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long hash_hi;
+    unsigned long hash_lo;
+    unsigned long dc_id;
+    unsigned long ref_len;
+    unsigned char ref[TG_MTPROTO_FILE_REF_MAX];
+    char still[TG_MTPROTO_PHOTO_TYPE_MAX];
+    unsigned long width;
+    unsigned long height;
+    unsigned long size;
+    unsigned long film; /* a GIF's own bytes, what is above then says how to
+                           ask for them, with or without a still; or 0 */
+} tg_mtproto_inline_result;
+typedef struct tg_mtproto_inline_page {
+    unsigned long count;
+    int gallery;     /* pictures side by side, not lines */
+    char next[128];  /* where the next ones begin, "" = there are none */
+    char button[96]; /* over the results: opens the bot, "" = there is none */
+    char start[72];  /* and what it is told then */
+    tg_mtproto_inline_result results[TG_MTPROTO_INLINE_MAX];
+} tg_mtproto_inline_page;
+/* The bot's results for some words from `offset` ("" = the first ones),
+   asked in the chat peer (0 = in none). */
+tg_mtproto_tl_status tg_mtproto_build_inline_results(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_peer_cache_entry *bot,
+    const tg_mtproto_peer_cache_entry *peer, const char *words,
+    const char *offset);
+/* A messages.botResults after what page holds (count is not reset); one cut
+   short keeps what was read before. */
+tg_mtproto_tl_status tg_mtproto_parse_inline_results(
+    unsigned long constructor, const unsigned char *body,
+    unsigned long body_length, tg_mtproto_inline_page *page);
+/* One of them to a chat; bare: it does not say by way of which bot, which
+   Telegram allows its own bots only. The topic, the message it answers and
+   the rest are those of a messages.sendMedia. */
+tg_mtproto_tl_status tg_mtproto_build_inline_send(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_peer_cache_entry *peer,
+    const tg_mtproto_inline_result *result, int bare,
+    unsigned long random_id_hi, unsigned long random_id_lo);
+/* The user a contacts.resolvedPeer is about: 1 = a bot that finds things,
+   what to write to it in `say`; 0 = someone or something else; -1 = the
+   answer could not be read. */
+int tg_mtproto_parse_inline_bot(unsigned long constructor,
+                                const unsigned char *body,
+                                unsigned long body_length,
+                                tg_mtproto_peer_cache_entry *bot, char *say,
+                                unsigned long say_size);
+/* The name of the bot that finds GIFs, out of a help.getConfig's answer:
+   1 = it has one; the datacenter that has the maps, 0 = not said; and the
+   account's quick reaction, all zeros = not said. */
+int tg_mtproto_parse_gif_bot(unsigned long constructor,
+                             const unsigned char *body,
+                             unsigned long body_length, char *name,
+                             unsigned long size, unsigned long *map_dc,
+                             tg_reaction *quick);
+/* The reaction a double click gives, on every device. */
+tg_mtproto_tl_status tg_mtproto_build_default_reaction(
+    tg_mtproto_tl_writer *writer, const tg_reaction *what);
+#endif
+#if defined(TG_GUI_DEVICES_APART)
+/* The sets of stickers Telegram finds for some words, each with its first
+   sticker (thumb type "" = none to show). An answer cut short keeps the sets
+   read before the cut. */
+#define TG_MTPROTO_FOUND_SETS_MAX 24U
+typedef struct tg_mtproto_found_sets {
+    unsigned long count;
+    tg_mtproto_sticker_set_ref sets[TG_MTPROTO_FOUND_SETS_MAX];
+    tg_mtproto_document_meta cover[TG_MTPROTO_FOUND_SETS_MAX];
+    tg_mtproto_sticker_thumb thumb[TG_MTPROTO_FOUND_SETS_MAX];
+} tg_mtproto_found_sets;
+tg_mtproto_tl_status tg_mtproto_build_find_sets(tg_mtproto_tl_writer *writer,
+                                                const char *words);
+tg_mtproto_tl_status tg_mtproto_parse_found_sets(
+    unsigned long constructor, const unsigned char *body,
+    unsigned long body_length, tg_mtproto_found_sets *out);
+/* The account's sets that are archived, those after one of them (0 = from
+   the newest), and the ones Telegram recommends; the sets in the answer to
+   either without the first `skip`, and how many there are in all; the
+   account's sets in another order. `emoji`: sets of custom emoji. */
+tg_mtproto_tl_status tg_mtproto_build_archived_sets(
+    tg_mtproto_tl_writer *writer, int emoji, unsigned long after_hi,
+    unsigned long after_lo);
+tg_mtproto_tl_status tg_mtproto_build_featured_sets(
+    tg_mtproto_tl_writer *writer, int emoji);
+tg_mtproto_tl_status tg_mtproto_parse_shelf_sets(
+    unsigned long constructor, const unsigned char *body,
+    unsigned long body_length, unsigned long skip, unsigned long *all,
+    tg_mtproto_found_sets *out);
+tg_mtproto_tl_status tg_mtproto_build_sets_order(
+    tg_mtproto_tl_writer *writer, int emoji,
+    const tg_mtproto_sticker_sets *sets);
+/* The stickers for an emoji, into page (count reset). */
+tg_mtproto_tl_status tg_mtproto_build_stickers_for(
+    tg_mtproto_tl_writer *writer, const char *emoji);
+tg_mtproto_tl_status tg_mtproto_parse_stickers_for(
+    unsigned long constructor, const unsigned char *body,
+    unsigned long body_length, tg_mtproto_sticker_page *page);
+/* The words Telegram has for the emoji in a language. The answer is kept as
+   it came (1 = it is one) and looked through each time: the emoji whose
+   words are `words` (whole = 1) or only begin with it go to `take` in UTF-8,
+   which gives 0 when it wants no more. Letters match in either case. */
+tg_mtproto_tl_status tg_mtproto_build_emoji_words(
+    tg_mtproto_tl_writer *writer, const char *language);
+int tg_mtproto_is_emoji_words(unsigned long constructor);
+void tg_mtproto_find_emoji_words(const unsigned char *body,
+                                 unsigned long body_length,
+                                 const char *words, int whole,
+                                 int (*take)(void *to, const char *emoji),
+                                 void *to);
+/* The custom emoji for an emoji: their ids, high and low, `most` of them at
+   the most; how many, -1 = no such answer. */
+tg_mtproto_tl_status tg_mtproto_build_own_emoji_for(
+    tg_mtproto_tl_writer *writer, const char *emoji);
+int tg_mtproto_parse_own_emoji_ids(unsigned long constructor,
+                                   const unsigned char *body,
+                                   unsigned long body_length,
+                                   unsigned long *ids, int most);
+#endif
 tg_mtproto_tl_status tg_mtproto_build_messages_get_all_stickers(
     tg_mtproto_tl_writer *writer, unsigned long hash_hi,
     unsigned long hash_lo);
+#if defined(TG_GUI_DEVICES_APART)
+/* The same for the packs of emoji: messages.getEmojiStickers#fbfca18f. */
+tg_mtproto_tl_status tg_mtproto_build_messages_get_emoji_stickers(
+    tg_mtproto_tl_writer *writer, unsigned long hash_hi,
+    unsigned long hash_lo);
+#endif
 /* 1 read (out replaced), 0 not modified (out untouched), -1 broken */
 int tg_mtproto_parse_all_stickers(unsigned long constructor,
                                   const unsigned char *body,
                                   unsigned long body_length,
                                   tg_mtproto_sticker_sets *out);
+#if defined(TG_GUI_DEVICES_APART)
+tg_mtproto_tl_status tg_mtproto_build_messages_get_sticker_set_named(
+    tg_mtproto_tl_writer *writer, const char *name);
+#endif
 tg_mtproto_tl_status tg_mtproto_build_messages_get_sticker_set(
     tg_mtproto_tl_writer *writer, const tg_mtproto_sticker_set_ref *set);
 /* messages.stickerSet into page (count reset); a cut answer (a box too
@@ -2582,6 +4082,17 @@ tg_mtproto_tl_status tg_mtproto_build_messages_send_media_input_document(
     const tg_mtproto_document_meta *doc,
     unsigned long random_id_hi,
     unsigned long random_id_lo);
+#if defined(TG_GUI_DEVICES_APART)
+/* The same with inputMediaVenue#c13d1c11: a place with its name and its
+   address, UTF-8. */
+tg_mtproto_tl_status tg_mtproto_build_messages_send_media_venue(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long peer_id_hi, unsigned long peer_id_lo,
+    unsigned long access_hash_hi, unsigned long access_hash_lo,
+    int has_access_hash, long lat_micro, long long_micro, const char *title,
+    const char *address, unsigned long random_id_hi,
+    unsigned long random_id_lo);
+#endif
 /* messages.sendMedia with inputMediaGeoPoint#f9c44144 of
    inputGeoPoint#48222faf: latitude and longitude in millionths of a
    degree (no floating point on these lanes). */
@@ -2640,6 +4151,64 @@ void tg_mtproto_format_coordinates(long lat_micro, long long_micro,
 /* messages.forwardMessages with drop_author (flags.11): the next forwards
    go as copies, without "Forwarded from". 0 sets it back. */
 void tg_mtproto_forward_set_copy(int on);
+#if defined(TG_GUI_DEVICES_APART)
+/* How the next forwards go, read together with what was set for the next
+   text (silent, at a time): hide 1 without who wrote them, 2 without their
+   captions either; topic = to the topic of tg_mtproto_send_set_topic. hide
+   -1 sets it all back. */
+void tg_mtproto_forward_set_how(int hide, int topic);
+/* The next texts go without a preview of their links. 0 sets it back. */
+void tg_mtproto_send_no_webpage(int on);
+/* The next edits are of a message that waits, to go at `when` (0 = of one
+   sent); such a message at another time; photos and videos covered. */
+void tg_mtproto_edit_set_later(unsigned long when);
+tg_mtproto_tl_status tg_mtproto_build_later_move(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long peer_id_hi, unsigned long peer_id_lo,
+    unsigned long access_hash_hi, unsigned long access_hash_lo,
+    int has_access_hash, unsigned long message_id, unsigned long when);
+void tg_mtproto_send_set_spoiler(int on);
+/* invert_media of what is sent or changed next: a caption goes over its
+   picture, the preview of a link over the words. */
+void tg_mtproto_send_set_above(int on);
+/* The next photo or video goes away `seconds` after it was opened, or as
+   soon as it is closed (TG_MTPROTO_SEEN_ONCE); 0 = it stays. Another kind
+   of file is refused then. */
+#define TG_MTPROTO_SEEN_ONCE 0x7fffffffUL
+void tg_mtproto_send_set_ttl(unsigned long seconds);
+/* The next searches of a chat find only what one user wrote: a message of
+   theirs in that chat (0 = the user is known by the hash), the id and the
+   access hash, two words each. 0 = of everybody again. */
+void tg_mtproto_search_set_from(const unsigned long *from);
+/* "10 seconds", "3 days": a length of time as Telegram names them. UTF-8. */
+void tg_mtproto_period_text(char *out, unsigned long size,
+                            unsigned long seconds);
+/* The next searches of all chats look in: 0 all, 1 those with people, 2
+   groups, 3 channels. */
+void tg_mtproto_search_global_kind(int kind);
+/* All the messages of a chat, which stays: `everyone` = for the others as
+   well (of a channel or its group; of a chat with a person). The answer of
+   one that is no channel says how many are left, as of deleteHistory. */
+tg_mtproto_tl_status tg_mtproto_build_clear_history(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, int has_hash, int everyone);
+/* The link of a message of a channel or a supergroup; thread = with its
+   topic or its post in it. */
+tg_mtproto_tl_status tg_mtproto_build_export_message_link(
+    tg_mtproto_tl_writer *writer, unsigned long id_hi, unsigned long id_lo,
+    unsigned long hash_hi, unsigned long hash_lo, unsigned long message_id,
+    int thread);
+tg_mtproto_tl_status tg_mtproto_parse_message_link(
+    unsigned long constructor, const unsigned char *body,
+    unsigned long body_length, char *out, unsigned long size);
+/* What Telegram would show under a text (UTF-8) for its first link. */
+tg_mtproto_tl_status tg_mtproto_build_web_page_preview(
+    tg_mtproto_tl_writer *writer, const char *text);
+tg_mtproto_tl_status tg_mtproto_parse_web_page_preview(
+    unsigned long constructor, const unsigned char *body,
+    unsigned long body_length, tg_mtproto_web_page *out);
+#endif
 
 /* messages.getDialogUnreadMarks and its Vector<DialogPeer> reply. */
 tg_mtproto_tl_status tg_mtproto_build_messages_get_dialog_unread_marks(
@@ -2727,6 +4296,50 @@ void tg_mtproto_send_set_silent(int on);
    that follow wait on Telegram until `when` (Unix time) before they go;
    0 = they go at once. Set for the sends that follow, until cleared. */
 void tg_mtproto_send_set_schedule(unsigned long when);
+#if defined(TG_GUI_DEVICES_APART)
+/* The effect the texts and files sent from now on come with, 0 = none:
+   effect:flags.18 of messages.sendMessage, sendMedia and sendMultiMedia. */
+void tg_mtproto_send_set_effect(unsigned long id_hi, unsigned long id_lo);
+
+/* An effect a message can come with: its emoji (0 = one there is no drawing
+   of), and what plays over the chat, a document of its own (`film`) or the
+   video thumb of its sticker. */
+typedef struct tg_mtproto_effect {
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long face;
+    unsigned long sticker_hi;
+    unsigned long sticker_lo;
+    unsigned long film_hi; /* 0 = none */
+    unsigned long film_lo;
+    int premium;
+} tg_mtproto_effect;
+tg_mtproto_tl_status tg_mtproto_build_messages_get_available_effects(
+    tg_mtproto_tl_writer *writer, unsigned long hash);
+/* Its answer: each effect given to `effect`, then each document to `doc`.
+   Returns how many effects, 0 = the same as when `*hash` was read, -1 = it
+   does not read. */
+int tg_mtproto_parse_available_effects(
+    unsigned long constructor, const unsigned char *body,
+    unsigned long body_length, unsigned long *hash,
+    void (*effect)(const tg_mtproto_effect *what),
+    void (*doc)(const tg_mtproto_document_meta *what));
+/* The days with a photo or a film in a chat, newest first; 0 and 0 to begin
+   with, then the min_id and min_date of the answer before. */
+tg_mtproto_tl_status tg_mtproto_build_search_calendar(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long id_hi, unsigned long id_lo, unsigned long hash_hi,
+    unsigned long hash_lo, int has_hash, unsigned long offset_id,
+    unsigned long offset_date);
+/* Its answer: how many days it has, with *messages where the messages that
+   stand for them begin, or -1 = it does not read. */
+int tg_mtproto_parse_search_calendar(unsigned long constructor,
+                                     const unsigned char *body,
+                                     unsigned long body_length,
+                                     unsigned long *min_id,
+                                     unsigned long *min_date,
+                                     unsigned long *messages);
+#endif
 #if !defined(TG_NO_GUI)
 /* The part of the answered message a reply quotes (UTF-8, quote_text of
    inputReplyToMessage), for the sends that follow; 0 or "" = none. One
@@ -2767,7 +4380,11 @@ int tg_mtproto_mention_names(const tg_mtproto_mention_name **list);
    None (0, 0) takes it away again. A block (PRE) may name its language
    and a link (LINK) carries its address: `arg`, `arg_len` bytes that must
    stay where they are until the message is built. */
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_MTPROTO_SEND_STYLES_MAX 100 /* custom emoji are among them */
+#else
 #define TG_MTPROTO_SEND_STYLES_MAX 16
+#endif
 #define TG_MTPROTO_STYLE_BOLD 1UL    /* messageEntityBold#bd610bc9 */
 #define TG_MTPROTO_STYLE_ITALIC 2UL  /* messageEntityItalic#826f8b60 */
 #define TG_MTPROTO_STYLE_CODE 3UL    /* messageEntityCode#28a20571 */
@@ -2776,6 +4393,9 @@ int tg_mtproto_mention_names(const tg_mtproto_mention_name **list);
 #define TG_MTPROTO_STYLE_SPOILER 6UL /* messageEntitySpoiler#32ca960f */
 #define TG_MTPROTO_STYLE_LINK 7UL    /* messageEntityTextUrl#76a6d327 */
 #define TG_MTPROTO_STYLE_UNDERLINE 8UL /* messageEntityUnderline#9c4e7e8b */
+#define TG_MTPROTO_STYLE_QUOTE 10UL  /* messageEntityBlockquote#f1ccaaac */
+#define TG_MTPROTO_STYLE_OWN_EMOJI 9UL /* messageEntityCustomEmoji#c8cf05f8,
+                                          its slot in arg_len, no arg */
 typedef struct tg_mtproto_send_style {
     unsigned long kind; /* TG_MTPROTO_STYLE_* */
     unsigned long offset;
@@ -2864,6 +4484,18 @@ tg_mtproto_tl_status tg_mtproto_build_messages_search_documents(
    desktop client asks them); and one message's mention marked as read
    (messages.readMessageContents, or channels.readMessageContents in a
    channel or supergroup). */
+#if defined(TG_GUI_DEVICES_APART)
+/* The oldest message of the account's own with reactions (or, votes, its
+   oldest poll with votes) not seen yet; and all the mentions (what 0), the
+   reactions (1) or the votes (2) of a chat read. `peer` is its constructor,
+   its id and its access hash, two words each. */
+tg_mtproto_tl_status tg_mtproto_build_next_unread_reaction(
+    tg_mtproto_tl_writer *writer, const unsigned long *peer,
+    int has_access_hash, int votes);
+tg_mtproto_tl_status tg_mtproto_build_read_marks(
+    tg_mtproto_tl_writer *writer, const unsigned long *peer,
+    int has_access_hash, int what);
+#endif
 tg_mtproto_tl_status tg_mtproto_build_messages_get_unread_mentions(
     tg_mtproto_tl_writer *writer,
     unsigned long peer_constructor,
@@ -3140,6 +4772,21 @@ tg_mtproto_tl_status tg_mtproto_build_messages_edit_message(
     int has_access_hash,
     unsigned long message_id,
     const char *message);
+
+#if defined(TG_GUI_DEVICES_APART)
+/* The same message with another file in it, gone up in parts, and its
+   caption: messages.editMessage#b106e66c flags:# ... peer:InputPeer id:int
+   message:flags.11?string media:flags.14?InputMedia ...
+   entities:flags.3?Vector<MessageEntity> ... = Updates. A photo has no
+   mime_type (0). */
+tg_mtproto_tl_status tg_mtproto_build_messages_edit_media(
+    tg_mtproto_tl_writer *writer, unsigned long peer_constructor,
+    unsigned long peer_id_hi, unsigned long peer_id_lo,
+    unsigned long access_hash_hi, unsigned long access_hash_lo,
+    int has_access_hash, unsigned long message_id, unsigned long file_id_hi,
+    unsigned long file_id_lo, unsigned long file_parts, const char *file_name,
+    const char *mime_type, int big_file, const char *caption);
+#endif
 
 /* messages.deleteMessages#e58e95d2: delete one message (revoke = for everyone).
    For channels/supergroups use the channels.* form below. */
@@ -3475,6 +5122,10 @@ int tg_mtproto_parse_password_recovery(unsigned long constructor,
                                        unsigned long size);
 tg_mtproto_tl_status tg_mtproto_build_auth_recover_password(
     tg_mtproto_tl_writer *writer, const char *code);
+/* Another address for the sign-in codes: account.sendVerifyEmailCode, then
+   (code not 0) account.verifyEmail. */
+tg_mtproto_tl_status tg_mtproto_build_login_email(
+    tg_mtproto_tl_writer *writer, const char *email, const char *code);
 
 /* QR login (auth.exportLoginToken / auth.importLoginToken). A token at most
    144 bytes long keeps the link inside a version 10 QR code. */
@@ -3510,6 +5161,171 @@ tg_mtproto_tl_status tg_mtproto_parse_login_token(
 int tg_mtproto_login_token_url(const unsigned char *token,
                                unsigned long token_length, char *out,
                                unsigned long out_size);
+
+#if defined(TG_GUI_DEVICES_APART)
+/* Stories, for a front end that shows them (layer 236). */
+typedef struct tg_mtproto_story_peer { /* whose, as the requests name them */
+    unsigned long constructor; /* TG_MTPROTO_PEER_* */
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long hash_hi;
+    unsigned long hash_lo;
+    int has_hash;
+} tg_mtproto_story_peer;
+
+#define TG_MTPROTO_STORY_BARE 0  /* its number and dates only came */
+#define TG_MTPROTO_STORY_PHOTO 1
+#define TG_MTPROTO_STORY_VIDEO 2
+#define TG_MTPROTO_STORY_OTHER 3 /* nothing that can be shown here */
+#define TG_MTPROTO_STORY_LIVE 4  /* a broadcast going on now */
+#define TG_MTPROTO_STORY_GONE 5
+#define TG_MTPROTO_STORY_CAPTION 1024U
+#define TG_MTPROTO_STORIES_STATE 256U
+typedef struct tg_mtproto_story {
+    int what; /* TG_MTPROTO_STORY_* */
+    unsigned long id;
+    unsigned long date;
+    unsigned long expires;
+    int close_friends;
+    int noforwards;
+    int pinned;
+    int own;
+    unsigned long seconds; /* a video's */
+    unsigned long width;
+    unsigned long height;
+    unsigned long sent; /* the reaction this account sent, 0 = none... */
+    unsigned long sent_hi; /* ...or a custom emoji's document */
+    unsigned long sent_lo;
+    unsigned long views; /* how many saw it, and reacted, if Telegram says */
+    unsigned long loved;
+    char caption[TG_MTPROTO_STORY_CAPTION]; /* UTF-8, cut to that */
+    tg_mtproto_photo_meta photo;   /* the photo, or a video's still */
+    tg_mtproto_document_meta film; /* the copy this program plays best */
+} tg_mtproto_story;
+
+/* Who is given what an answer holds: each person, then their stories. An
+   answer about one person's stories by their numbers names nobody. */
+typedef struct tg_mtproto_story_sink {
+    void *data;
+    void (*person)(void *data, unsigned long constructor,
+                   unsigned long id_hi, unsigned long id_lo,
+                   unsigned long read_id);
+    void (*story)(void *data, const tg_mtproto_story *story);
+} tg_mtproto_story_sink;
+
+typedef struct tg_mtproto_stories_head {
+    int has_more;
+    int lost; /* stories that could not be read */
+    unsigned long total;
+    char state[TG_MTPROTO_STORIES_STATE]; /* for the next question */
+} tg_mtproto_stories_head;
+
+/* `state`: of the answer before, 0 or "" = none; `next`: what follows it,
+   else what has changed since. */
+tg_mtproto_tl_status tg_mtproto_build_stories_get_all(
+    tg_mtproto_tl_writer *writer, int next, const char *state);
+tg_mtproto_tl_status tg_mtproto_build_stories_get_peer(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_story_peer *who);
+tg_mtproto_tl_status tg_mtproto_build_stories_get_pinned(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_story_peer *who,
+    unsigned long offset_id, unsigned long limit);
+tg_mtproto_tl_status tg_mtproto_build_stories_get_by_id(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_story_peer *who,
+    const unsigned long *ids, int count);
+tg_mtproto_tl_status tg_mtproto_build_stories_read(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_story_peer *who,
+    unsigned long max_id);
+tg_mtproto_tl_status tg_mtproto_build_stories_viewed(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_story_peer *who,
+    const unsigned long *ids, int count);
+/* `cp`: the emoji, 0 = the reaction goes away. */
+tg_mtproto_tl_status tg_mtproto_build_stories_react(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_story_peer *who,
+    unsigned long id, unsigned long cp);
+/* Who saw a story of this account, the reactions first; the answer goes into
+   tg_mtproto_tolds: how many it names, -1 = another answer. */
+tg_mtproto_tl_status tg_mtproto_build_stories_viewers(
+    tg_mtproto_tl_writer *writer, unsigned long id, unsigned long limit);
+int tg_mtproto_parse_stories_viewers(unsigned long constructor,
+                                     const unsigned char *body,
+                                     unsigned long body_length);
+/* The address of a story, and the answer: 1 = `out` has it. */
+tg_mtproto_tl_status tg_mtproto_build_stories_link(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_story_peer *who,
+    unsigned long id);
+int tg_mtproto_parse_stories_link(unsigned long constructor,
+                                  const unsigned char *body,
+                                  unsigned long body_length, char *out,
+                                  unsigned long size);
+/* A message to a person that answers their story. */
+tg_mtproto_tl_status tg_mtproto_build_stories_reply(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_story_peer *who,
+    unsigned long id, const char *text, unsigned long random_hi,
+    unsigned long random_lo);
+/* A photo, uploaded under file_id, as this account's story for a day.
+   `contacts`: they alone see it; `keep`: it stays on the page after. */
+tg_mtproto_tl_status tg_mtproto_build_stories_send(
+    tg_mtproto_tl_writer *writer, const unsigned long file_id[2],
+    unsigned long parts, const char *name, const char *caption, int contacts,
+    int keep, const unsigned long random[2]);
+/* stories.allStories, stories.peerStories or stories.stories: 1 = read, 0 =
+   nothing has changed since head->state, -1 = another answer. A story with
+   something in it not known here is left out, or kept without what stands
+   behind its media, and the reading goes on at the next one: it is looked
+   for by its number and dates. */
+int tg_mtproto_parse_stories(unsigned long constructor,
+                             const unsigned char *body,
+                             unsigned long body_length,
+                             const tg_mtproto_story_sink *sink,
+                             tg_mtproto_stories_head *head);
+
+/* What may not be copied out of a chat (noforwards), as the answers read
+   this run said of it. */
+void tg_mtproto_closed_note(unsigned long peer_constructor,
+                            unsigned long id_hi, unsigned long id_lo,
+                            int closed);
+int tg_mtproto_closed(unsigned long peer_constructor, unsigned long id_hi,
+                      unsigned long id_lo);
+
+/* Statistics of a channel, a supergroup or one message (layer 236). */
+#define TG_MTPROTO_STATS_CHANNEL 0
+#define TG_MTPROTO_STATS_GROUP 1
+#define TG_MTPROTO_STATS_MESSAGE 2
+/* Which value and which graph is told by its place in the schema's line. */
+#define TG_MTPROTO_STATS_VALUES 7
+#define TG_MTPROTO_STATS_GRAPHS 12
+#define TG_MTPROTO_GRAPH_JSON 0
+#define TG_MTPROTO_GRAPH_LATER 1 /* a token to ask for it with */
+#define TG_MTPROTO_GRAPH_NONE 2  /* why there is none */
+typedef struct tg_mtproto_stats_sink {
+    void *data;
+    /* `share`: of `was`, `now` do; else now and in the period before */
+    void (*value)(void *data, int which, int share, double now, double was);
+    /* the text has no end mark: `length` bytes of the answer itself */
+    void (*graph)(void *data, int which, int what, const char *text,
+                  unsigned long length);
+} tg_mtproto_stats_sink;
+
+/* what: TG_MTPROTO_STATS_*; `msg_id` for a message's only. */
+tg_mtproto_tl_status tg_mtproto_build_stats_get(
+    tg_mtproto_tl_writer *writer, int what, unsigned long id_hi,
+    unsigned long id_lo, unsigned long hash_hi, unsigned long hash_lo,
+    unsigned long msg_id, int dark);
+tg_mtproto_tl_status tg_mtproto_build_stats_graph(
+    tg_mtproto_tl_writer *writer, const char *token);
+/* Which statistics these are, -1 = not read to the last graph. `period`:
+   from and to, 0 for a message's. */
+int tg_mtproto_parse_stats(unsigned long constructor,
+                           const unsigned char *body,
+                           unsigned long body_length,
+                           const tg_mtproto_stats_sink *sink,
+                           unsigned long period[2]);
+/* The answer to _build_stats_graph, told as graph `which`: 1 = read. */
+int tg_mtproto_parse_stats_graph(unsigned long constructor,
+                                 const unsigned char *body,
+                                 unsigned long body_length, int which,
+                                 const tg_mtproto_stats_sink *sink);
+#endif
 
 int tg_mtproto_login_self_test(void);
 /* What the session says in the catalog's language: fit and whole letters. */

@@ -191,9 +191,37 @@ struct tg_gui_backend {
 #define TG_GUI_CYR_PREFIX1 0x83U
 #define TG_GUI_CYR_BASE TG_GUI_EMOJI_MAX
 #define TG_GUI_CYR_MAX 98UL
+#if defined(TG_GUI_DEVICES_APART)
+/* A front end that knows every emoji: the ones the sheet lacks run on from
+   the Cyrillic letters, TG_GUI_MORE_BASE + the emoji's place among them all,
+   and take the C1 bytes from there up. The front end gives the two calls. */
+#define TG_GUI_MORE_BASE (TG_GUI_CYR_BASE + TG_GUI_CYR_MAX)
+#define TG_GUI_MORE_MAX 2200UL
+/* and after those the custom ones, by slot (tg_mtproto_own_emoji) */
+#define TG_GUI_OWN_BASE (TG_GUI_MORE_BASE + TG_GUI_MORE_MAX)
+#define TG_GUI_OWN_MAX 480UL
+#define TG_GUI_PAIR_LAST 0x9FU
+#define TG_GUI_WIRE_TIMES 6 /* a pair can stand for a family of four */
+#define TG_GUI_PAIR_END (TG_GUI_OWN_BASE + TG_GUI_OWN_MAX)
+/* The index of the longest emoji the text begins with, -1 = with none;
+   *used = its bytes. */
+int tg_gui_more_match(const char *utf8, unsigned long *used);
+/* The same when it has a skin tone, which the call above passes over: such
+   an emoji has a slot among the custom ones, and is sent as it is. And what
+   an index is of without its tone; itself when it has none. */
+int tg_gui_more_toned(const char *utf8, unsigned long *used);
+unsigned long tg_gui_more_plain(unsigned long index);
+/* An emoji's UTF-8, any of them: its length, 0 = no such index or no room. */
+unsigned long tg_gui_more_utf8(unsigned long index, char *out,
+                               unsigned long size);
+#else
+#define TG_GUI_PAIR_LAST TG_GUI_CYR_PREFIX1
+#define TG_GUI_WIRE_TIMES 2 /* the text on its way, in UTF-8 */
+#define TG_GUI_PAIR_END (TG_GUI_CYR_BASE + TG_GUI_CYR_MAX)
+#endif
 #define TG_GUI_PAIR_PREFIX(c) \
     ((unsigned char)(c) >= TG_GUI_EMOJI_PREFIX0 && \
-     (unsigned char)(c) <= TG_GUI_CYR_PREFIX1)
+     (unsigned char)(c) <= TG_GUI_PAIR_LAST)
 /* 1 while the window has its Cyrillic font open: received text then
    makes Cyrillic pairs; 0 keeps the Latin spelling. */
 extern int tg_gui_cyr_pairs;
@@ -383,6 +411,14 @@ typedef struct tg_gui_notify_peer {
     int count;
 } tg_gui_notify_peer;
 
+/* What this account is in a channel or a supergroup (tg_gui_state's
+   channel, tg_gui_session_open_channel). */
+#define TG_GUI_CHANNEL_KNOWN 1
+#define TG_GUI_CHANNEL_LEFT 2      /* not a member: it may join */
+#define TG_GUI_CHANNEL_BROADCAST 4 /* only its staff writes there */
+#define TG_GUI_CHANNEL_STAFF 8     /* its owner or an admin */
+#define TG_GUI_CHANNEL_COMMENTS 16 /* alone: the comments of a post */
+
 typedef struct tg_gui_chat {
     char name[TG_GUI_NAME_MAX];
     char preview[TG_GUI_TEXT_MAX];
@@ -405,10 +441,16 @@ typedef struct tg_gui_chat {
     unsigned long avatar_hi;  /* a search result's peer, for its picture */
     unsigned long avatar_lo;  /* only: no notification is matched to it */
     /* 1.0 step 5, a community's row: its newest chat (the row shows its
-       last message), as the session's list row gives it */
+       last message), as the session's list row gives it. Of a message
+       found by a search, lead_hi and lead_lo are its picture's id */
     int lead_is_user;
     unsigned long lead_hi;
     unsigned long lead_lo;
+    int is_bot;
+    int kind; /* TG_MTPROTO_PEER_KIND_*, 0 unknown */
+#if defined(TG_GUI_DEVICES_APART)
+    unsigned long day; /* of a message found, as tg_gui_message.day */
+#endif
 } tg_gui_chat;
 
 /* A poll being written in the Create poll dialog: the question and up to
@@ -458,6 +500,9 @@ int tg_gui_poll_draft_tidy(tg_gui_poll_draft *draft);
 #define TG_GUI_MD_SPOILER 6
 #define TG_GUI_MD_LINK 7 /* [words](http://address): the words are a link */
 #define TG_GUI_MD_UNDERLINE 8 /* ++words++ */
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_GUI_MD_QUOTE 9 /* lines that begin with "> " */
+#endif
 #define TG_GUI_MD_SPANS_MAX 16
 #define TG_GUI_MD_LANG_MAX 20
 #define TG_GUI_MD_URL_MAX 255
@@ -561,6 +606,7 @@ int tg_gui_mute_mark_width(int lh);
 /* Outgoing read state for the receipt mark; 0/none on incoming messages. */
 #define TG_GUI_READ_NONE 0
 #define TG_GUI_READ_SENT 1 /* delivered, not yet read by the peer */
+#define TG_GUI_READ_WAITING 3 /* on its way: Telegram has not taken it yet */
 #define TG_GUI_READ_SEEN 2 /* the peer has read it (id <= read_outbox_max) */
 
 /* What stands in a message's time row: the count of views of a channel's
@@ -586,10 +632,11 @@ typedef struct tg_gui_message {
     unsigned long day;   /* day of the shown time, + 1; 0 = no date */
     int sender_color;
     int is_own;
-    int is_system;
+    int is_system; /* 2 = with a picture that went out from here */
     char reply_text[TG_GUI_REPLY_MAX]; /* quoted reference; "" when not a reply */
     unsigned long reply_to_id;         /* replied-to message id, 0 if not a reply */
-    unsigned char reply_pending;       /* reply_text is the stand-in: target unseen */
+    unsigned char reply_pending;       /* reply_text is the stand-in: target unseen
+                                          (2 = asked for, and not to be had) */
     unsigned long id;                  /* server message id (0 = optimistic echo) */
     int read_state;                    /* TG_GUI_READ_* (own messages only) */
     unsigned long from_id_hi;          /* sender user id, to name a live typing peer */
@@ -606,6 +653,7 @@ typedef struct tg_gui_message {
                                           opusfile.library plays itself) */
     int has_photo;                     /* 0.0.9: inline photo metadata present */
     int photo_ready;                   /* cached JPEG is ready for the backend */
+    int photo_hidden;                  /* sent covered: spoiler_open shows it */
     int photo_only;                    /* hide the synthetic label once drawn */
     int photo_is_link;                 /* a link preview's picture: a click
                                           opens the link, not the viewer */
@@ -637,7 +685,51 @@ typedef struct tg_gui_message {
     /* History could not read this message's reactions (the reader stops at
        a media): the reactions poll asks for them once. */
     unsigned char reactions_unknown;
+#if defined(TG_GUI_DEVICES_APART)
+    /* who wrote what it answers, for their colour: TG_GUI_BY_*, 0 = not
+       known, and of a person or a channel the id */
+    int reply_by;
+    unsigned char reply_named; /* reply_text begins with their name and ": " */
+    unsigned long reply_by_hi;
+    unsigned long reply_by_lo;
+    /* the story it holds, 0 = none, and whose: a peer's constructor, its id */
+    unsigned long story_id;
+    unsigned long story_peer;
+    unsigned long story_hi;
+    unsigned long story_lo;
+    unsigned long effect_hi; /* the effect it came with, 0 = none */
+    unsigned long effect_lo;
+    int instant; /* its link has an Instant View */
+    char via[34];                 /* the bot it came by, "" = none */
+    char author[TG_GUI_NAME_MAX]; /* who signed a channel's post */
+    unsigned char has_forwards;   /* sent on `forwards` times */
+    unsigned long forwards;
+    unsigned char unheard; /* a voice or a round video not played yet */
+    unsigned char round;   /* a video message */
+    unsigned char fact;    /* it has a fact check */
+    unsigned char summary; /* Telegram can say it in few words */
+    unsigned char above;   /* the words over the picture, or the preview of
+                              a link over the words */
+    unsigned char page_film; /* its link's preview is 1 = a video, 2 = a
+                                GIF, that can be played */
+    unsigned long page_secs; /* and lasts so long */
+    unsigned long ttl;     /* seconds it lasts once seen, 0 = it stays,
+                              0x7fffffff = seen once */
+#endif
 } tg_gui_message;
+#if defined(TG_GUI_DEVICES_APART)
+/* What could be seen once, or for some seconds, is not there any more: only
+   a line that says so. kind: 1 = a photo, 2 = a video, 3 = a voice message,
+   4 = a video message, 0 = as the message still says. */
+void tg_gui_message_gone(tg_gui_message *m, int kind);
+#endif
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_GUI_BY_PERSON 1
+#define TG_GUI_BY_CHANNEL 2
+#define TG_GUI_BY_ME 3
+#define TG_GUI_BY_CHAT 4 /* the chat itself: the other one, or the channel */
+int tg_gui_message_by(const tg_gui_message *m);
+#endif
 
 typedef struct tg_gui_state {
     tg_gui_chat chats[TG_GUI_MAX_CHATS];
@@ -649,6 +741,12 @@ typedef struct tg_gui_state {
        says that ENTER starts the bot, and ENTER on an empty line (or a
        click on Send) sends it /start. The session sets it. */
     int bot_start;
+    /* Kept by the front end: it opens no chat by itself when it starts, and
+       the title is empty until one is chosen. */
+    int start_empty;
+    /* Kept by the front end: the chat with the newest message comes first
+       under the pinned ones, and a row moves up when one arrives. */
+    int newest_first;
     /* 0.9 step 12: the open chat is a bot's: a "/" button beside the
        paperclip lists its commands. The session sets it. */
     int bot_menu;
@@ -802,8 +900,10 @@ typedef struct tg_gui_state {
        the muted grey). A click opens the Archive, as Amiga+A does. The
        band is no row: F1-F10, clicks and drags count rows below it. */
     int archive_band;
+    int archive_away; /* the main menu alone leads to it: set by the UI */
     unsigned long archive_unread;
     int archive_unread_loud;
+    char archive_names[TG_GUI_NAME_MAX]; /* its chats known here, by name */
     /* The thin folder band above it, set likewise: there when the account
        has chat folders (Telegram's own), with the name of the one on show
        ("" = All chats). A click opens the list of folders. */
@@ -863,6 +963,10 @@ typedef struct tg_gui_state {
        mb_*: its rect as painted (mb_w == 0: not drawn this frame). */
     int unread_mentions;
     int mb_x, mb_y, mb_w, mb_h;
+#if defined(TG_GUI_DEVICES_APART)
+    int unread_reactions; /* its own with reactions not seen, likewise */
+    int unread_votes;     /* and its own polls with votes not seen */
+#endif
 
     /* Reply compose: which message the next send threads to (0 = no reply).
        Invariant: reply_to_id==0 <=> reply_sender[0]=='\0' && reply_snippet[0]=='\0'.
@@ -1131,6 +1235,9 @@ typedef struct tg_gui_state {
     int topic_view;
     unsigned long topic_open;
     char topic_title[TG_GUI_NAME_MAX];
+    int channel;    /* what this account is in the open channel, as
+                       tg_gui_session_open_channel says it: 0 = no channel.
+                       Kept by the front ends that show it. */
     int forum_open; /* the open chat is a forum: with no topic open there
                        is nothing to write into */
     int topics_stale; /* a message came in a topic that is not the open
@@ -1173,6 +1280,9 @@ void tg_gui_emoji_close(tg_gui_state *state);
 void tg_gui_emoji_move(tg_gui_state *state, int dx, int dy);
 /* Inserts the highlighted glyph; returns 1 when something went in. */
 int tg_gui_emoji_pick(tg_gui_state *state);
+/* Glyph `index` at the caret, and first among the recent ones: for a panel
+   of another shape. 1 = it went in. */
+int tg_gui_emoji_take(tg_gui_state *state, unsigned long index);
 /* Cell under (x, y) in the panel's own coordinates, or -1. */
 int tg_gui_emoji_cell_at(const tg_gui_state *state, int width, int lh,
                          int x, int y);
@@ -1261,6 +1371,11 @@ int tg_gui_hit_test(const tg_gui_state *state, int width, int height, int lh,
                     int x, int y);
 /* 0.9 step 12: the message whose share button is at x,y, or -1. */
 int tg_gui_share_hit(const tg_gui_state *state, int x, int y);
+
+/* What the line over a day's first message says: "Today", "Yesterday" or
+   the date. day is tg_gui_message.day; size 24 at least. */
+void tg_gui_day_label(const tg_gui_state *state, unsigned long day,
+                      char *out, unsigned long size);
 
 /* Persistent photo preferences. The first line is "on"/"off" after an
    explicit user toggle, or "auto" while the hardware-sensitive default has
@@ -1798,6 +1913,9 @@ int tg_gui_photo_save_allowed(int destination_exists,
    is not in the list shown. */
 const tg_gui_chat *tg_gui_open_chat_row(const tg_gui_state *state);
 
+/* Where the lines of a bot's buttons, "[Yes] [No]", begin in the message's
+   text; its length when there are none. */
+unsigned long tg_gui_buttons_at(const tg_gui_message *message);
 /* A message about to be edited, as the composer takes it: `shown` is its
    text as the transcript holds it, internal style marks included. With
    the formatting setting on, the marks become the markers that stand for
@@ -1815,6 +1933,10 @@ int tg_gui_edit_text(const tg_gui_state *state, const char *shown, char *out,
    edit is made of. */
 void tg_gui_message_words(const tg_gui_message *message, char *out,
                           unsigned long size);
+/* Where that label of a file is in the message's text: the last line, or
+   the last one before the addresses of the links. 1 = found. */
+int tg_gui_message_label(const tg_gui_message *message, unsigned long *from,
+                         unsigned long *to);
 /* New words for a message, with the label of the file it carries. */
 void tg_gui_message_labelled(const tg_gui_message *message, const char *words,
                              char *out, unsigned long size);
@@ -1909,6 +2031,11 @@ void tg_gui_note_open_chat(tg_gui_state *state);
    new or deleted messages moved it; closes the menu when that message is no
    longer loaded. Returns 1 while the menu still has its message. */
 int tg_gui_context_follow(tg_gui_state *state);
+/* What the menu that is open offers: a label and an id (TG_GUI_CTX_...) for
+   each line, in `labels` and `ids` with room for TG_GUI_CTX_ITEMS_MAX.
+   Returns how many. */
+int tg_gui_context_items(const tg_gui_state *state, const char **labels,
+                         int *ids);
 
 int tg_gui_context_menu_hit(const tg_gui_state *state, int width, int height,
                             int lh, int x, int y);

@@ -11,6 +11,7 @@
 
 #include <devices/clipboard.h>
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "tg_gui_clip.h"
@@ -74,15 +75,26 @@ static int tg_gui_clip_write_text_raw(const char *text);
 int tg_gui_clip_write_text(const char *text)
 {
     static char expanded[TG_GUI_INPUT_MAX + 512];
+    unsigned long size;
+    char *large;
+    int ok = 0;
 
     if (text == 0) {
         return 0;
     }
     tg_gui_emoji_expand_pairs(expanded, sizeof(expanded), text);
-    if (strlen(expanded) + 1UL >= sizeof(expanded)) {
-        return 0; /* it may have been cut short */
+    if (strlen(expanded) + 1UL < sizeof(expanded)) {
+        return tg_gui_clip_write_text_raw(expanded);
     }
-    return tg_gui_clip_write_text_raw(expanded);
+    /* it may have been cut short: several messages copied together */
+    size = (unsigned long)strlen(text) * 2UL + 2048UL;
+    large = (char *)malloc((size_t)size);
+    if (large != 0) {
+        tg_gui_emoji_expand_pairs(large, size, text);
+        ok = strlen(large) + 1UL < size && tg_gui_clip_write_text_raw(large);
+        free(large);
+    }
+    return ok;
 }
 
 /* The header, the text and the pad byte go as three writes, as in the ROM
@@ -137,6 +149,29 @@ static int tg_gui_clip_write_text_raw(const char *text)
     tg_gui_clip_close(io, port);
     return ok;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_clip_write_form(const unsigned char *form, unsigned long size)
+{
+    struct MsgPort *port;
+    struct IOClipReq *io = tg_gui_clip_open(&port);
+    int ok;
+
+    if (io == 0) {
+        return 0;
+    }
+    io->io_Offset = 0;
+    io->io_ClipID = 0;
+    io->io_Command = CMD_WRITE;
+    io->io_Data = (STRPTR)form;
+    io->io_Length = (LONG)size;
+    ok = DoIO((struct IORequest *)io) == 0;
+    io->io_Command = CMD_UPDATE;
+    ok = DoIO((struct IORequest *)io) == 0 && ok;
+    tg_gui_clip_close(io, port);
+    return ok;
+}
+#endif
 
 /* One positioned CMD_READ helper; the device advances io_Offset itself. */
 static long tg_gui_clip_read(struct IOClipReq *io, void *buf,

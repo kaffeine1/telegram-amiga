@@ -54,6 +54,11 @@ typedef struct tg_gui_chat_driver {
                     unsigned long peer_id_lo, tg_chat_message_row *out);
 } tg_gui_chat_driver;
 
+#if defined(TG_GUI_DEVICES_APART)
+/* The words of a message are over its picture, or under it again. */
+void tg_gui_driver_set_above(tg_gui_chat_driver *gui,
+                             unsigned long message_id, int above);
+#endif
 /* The message was edited (an update said so): its time row says "edited".
    1 = it changed. */
 int tg_gui_driver_mark_edited(tg_gui_chat_driver *gui,
@@ -80,6 +85,17 @@ void tg_gui_chat_driver_bind(tg_gui_chat_driver *gui, tg_gui_state *state,
    list (chat_count = 0) before the fetch. */
 void tg_gui_search_driver_bind(tg_gui_chat_driver *gui, tg_gui_state *state,
                                tg_chat_driver *chat_driver);
+/* Binds a driver whose rows only fill the replies of the transcript that wait
+   for them (reply_pending): the row itself is not shown. */
+void tg_gui_reply_driver_bind(tg_gui_chat_driver *gui, tg_gui_state *state,
+                              tg_chat_driver *chat_driver);
+
+#if defined(TG_GUI_DEVICES_APART)
+/* Binds a driver whose rows take the place of the messages on show with the
+   same id: one whose picture or file is another now. */
+void tg_gui_renew_driver_bind(tg_gui_chat_driver *gui, tg_gui_state *state,
+                              tg_chat_driver *chat_driver);
+#endif
 
 /* A forum's topics into the sidebar rows (0.5), in the order given, under
    a first row that goes back to the chats (index TG_GUI_TOPIC_BACK_INDEX):
@@ -107,11 +123,24 @@ int tg_gui_driver_index_of(const tg_gui_chat_driver *gui,
 /* Maps a sender name to a stable avatar tint index [0, TG_GUI_AVATAR_COLORS).
    Exposed so the chat-list projection can colour the same name identically. */
 int tg_gui_driver_color_for(const char *name);
+/* The one or two letters in the circle of a chat without a picture. */
+void tg_gui_driver_initials(char *dest, unsigned long size, const char *name);
 
 /* Appends a just-sent outgoing message to the transcript optimistically (no
    network), so it shows at once even when a confirm-poll would be slow to come
    back (notably MorphOS). `text` is already Latin-1 (typed) and copied
    verbatim; `own_label` is the sender label. */
+/* The clock of the newest message, when it has none: an own one just added.
+   And the one on its way (TG_GUI_READ_WAITING) taken out again. */
+void tg_gui_driver_stamp_own(tg_gui_chat_driver *gui,
+                             unsigned long local_epoch);
+void tg_gui_driver_drop_waiting(tg_gui_chat_driver *gui);
+#if defined(TG_GUI_DEVICES_APART)
+/* The effect one's own message `id` was sent with. */
+void tg_gui_driver_effect_own(tg_gui_chat_driver *gui, unsigned long id,
+                              unsigned long effect_hi,
+                              unsigned long effect_lo);
+#endif
 void tg_gui_driver_append_own(tg_gui_chat_driver *gui, const char *text,
                               const char *own_label, const char *reply_snippet,
                               unsigned long sent_id);

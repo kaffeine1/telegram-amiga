@@ -1,0 +1,9 @@
+libopus 1.6.1, from https://downloads.xiph.org/releases/opus/ (its SHA-512
+checked against pkgsrc's), under the three-clause BSD licence in COPYING.
+
+Only what a voice message needs, its files unchanged: float code, one stream,
+no assembler, no neural parts. scripts/opus-trim.sh makes this drawer from
+the release's source.
+
+It is compiled with OPUS_BUILD, VAR_ARRAYS and PACKAGE_VERSION defined, and
+include, celt, silk, silk/float and this drawer to look for headers in.

@@ -1262,6 +1262,126 @@ void tg_platform_tcp_close(tg_net_connection *connection)
        connections may still be using the shared base. */
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+static void tg_platform_tcp_blocking(int sock, int on)
+{
+#if defined(__AROS__)
+    long nonblock = !on;
+
+    (void)IoctlSocket(sock, FIONBIO, (char *)&nonblock);
+#else
+    int flags = fcntl(sock, F_GETFL, 0);
+
+    (void)fcntl(sock, F_SETFL,
+                on ? flags & ~O_NONBLOCK : flags | O_NONBLOCK);
+#endif
+}
+
+int tg_platform_tcp_resolve(const char *name, unsigned char address[4])
+{
+    struct hostent *entry;
+
+    if (tg_platform_parse_ipv4(name, address)) {
+        return 1;
+    }
+#if defined(__AROS__)
+    if (!tg_aros_open_socket_library()) {
+        return 0;
+    }
+#endif
+    entry = gethostbyname(name);
+    if (entry == 0 || entry->h_addr_list == 0 || entry->h_addr_list[0] == 0) {
+        return 0;
+    }
+    memcpy(address, entry->h_addr_list[0], 4);
+    return 1;
+}
+
+tg_net_status tg_platform_tcp_start(tg_net_connection *connection,
+                                    const unsigned char address[4],
+                                    unsigned int port)
+{
+    struct sockaddr_in to;
+    int sock;
+
+#if defined(__AROS__)
+    if (!tg_aros_open_socket_library()) {
+        return TG_NET_CONNECT_FAILED;
+    }
+#endif
+    memset(&to, 0, sizeof(to));
+    to.sin_family = AF_INET;
+    to.sin_port = htons((unsigned short)port);
+    memcpy(&to.sin_addr, address, 4);
+    sock = (int)socket(AF_INET, SOCK_STREAM, 0);
+    if (sock < 0) {
+        return TG_NET_CONNECT_FAILED;
+    }
+    connection->platform_handle = sock;
+    connection->is_open = 1;
+    tg_platform_tcp_blocking(sock, 0);
+    if (connect(sock, (struct sockaddr *)&to, sizeof(to)) != 0) {
+#if defined(__AROS__)
+        int error = (int)Errno();
+#else
+        int error = errno;
+#endif
+
+        if (error != EINPROGRESS && error != EWOULDBLOCK) {
+            tg_platform_tcp_close(connection);
+            return TG_NET_CONNECT_FAILED;
+        }
+    }
+    return TG_NET_OK;
+}
+
+static int tg_platform_tcp_look(int sock, int to_write,
+                                unsigned long milliseconds)
+{
+    fd_set fds;
+    struct timeval wait;
+
+    FD_ZERO(&fds);
+    FD_SET(sock, &fds);
+    wait.tv_sec = (long)(milliseconds / 1000UL);
+    wait.tv_usec = (long)(milliseconds % 1000UL) * 1000L;
+    return (int)select(sock + 1, to_write ? 0 : &fds,
+                       to_write ? &fds : 0, 0, &wait);
+}
+
+int tg_platform_tcp_wait(tg_net_connection *connection,
+                         unsigned long milliseconds)
+{
+    return connection->is_open &&
+           tg_platform_tcp_look((int)connection->platform_handle, 0,
+                                milliseconds) != 0;
+}
+
+int tg_platform_tcp_started(tg_net_connection *connection,
+                            unsigned long milliseconds)
+{
+    int sock = (int)connection->platform_handle;
+    int error = 0;
+    socklen_t size = sizeof(error);
+    int rc;
+
+    if (!connection->is_open) {
+        return -1;
+    }
+    rc = tg_platform_tcp_look(sock, 1, milliseconds);
+    if (rc == 0) {
+        return 0;
+    }
+    if (rc < 0 ||
+        getsockopt(sock, SOL_SOCKET, SO_ERROR, &error, &size) != 0 ||
+        error != 0) {
+        return -1;
+    }
+    tg_platform_tcp_blocking(sock, 1);
+    return 1;
+}
+#endif
+
 #if TG_ENABLE_TLS
 
 static void tg_platform_set_ssl_error(char *error_buffer, unsigned long error_buffer_size)

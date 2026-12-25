@@ -510,7 +510,21 @@ machines and in the VMs on all the lanes (the plain 68000 and the
 stock A1200 included), the README, the manuals and "Current Status"
 above brought up to date.
 
+## Amigram for MorphOS: the MUI program
+
+A second front end on the same Telegram code (`frontends/mui`), laid out
+as Telegram Desktop is, for MorphOS where MUI is standard. In public beta
+since 0.9.2 (2026-12-25), with versions, catalogs and packages of its own;
+the Intuition program goes on beside it on every system.
+
+Before its 1.0: what the public beta finds, on more machines than the G5
+it was made on; then what the manual lists under "What is missing", as far
+as MorphOS allows.
+
 ## Planned for 1.1: an Opus decoder of our own on MorphOS
+
+The MUI program has one since its first beta: `third_party/opus` and
+`core/tg_opus.c`. What is left is to use them in the Intuition program.
 
 The owner's choice on 2026-12-21, after trying 1.0 on the G5: voice
 messages heard in the window on MorphOS too, with a decoder inside the

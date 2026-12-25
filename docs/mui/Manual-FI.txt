@@ -1,0 +1,1123 @@
+Amigram for MorphOS
+===================
+Käyttöohje
+
+Versio: beta 0.9.2
+
+MorphOSin oma Telegram-asiakasohjelma, kirjoitettu alusta alkaen
+MTProto-protokollan päälle. Sen MUI-ikkuna on järjestetty kuten Telegram
+Desktopissa. Kirjaudut sisään tavallisella Telegram-tilillä. Ohjelma käyttää
+Telegramin APIa ja on osa Telegramin ekosysteemiä, mutta se ei ole
+Telegramin tekemä.
+
+Tämä ohjekirja avautuu ohjelmasta: "Ohje" vasemman yläkulman valikossa,
+"Ohje..." valikkorivillä, HELP-näppäin tai Amiga+H, sillä kielellä jota
+ohjelma puhuu. Se on laatikossa Manual, yksi kullekin kahdestatoista
+kielestä ja kolmessa muodossa: Manual-FI.guide (AmigaGuide, se joka
+avautuu), Manual-FI.txt (pelkkä teksti) ja Manual-FI.html (kuvat tekstin
+joukossa, selainta varten).
+
+[picture main.png: Ikkuna: kansiot, luettelo, keskustelu]
+
+Mitä tarvitaan
+--------------
+- MorphOS 3.20 tai uudempi, G4- tai G5-koneessa.
+- MorphOSin TCP/IP-pino, joka on yhteydessä Internetiin.
+- MUI, joka kuuluu MorphOSiin. Mitään muuta ei tarvitse asentaa:
+  ääniviestien, kappaleiden ja elokuvien toisto on ohjelman sisällä.
+- Telegram-tili. Varmimmin sen luo virallisella sovelluksella puhelimessa.
+- AHI, jonka yksikkö 0 on määritetty, äänten kuulemiseen, ja samalle
+  yksikölle valittu tulo ääniviestien nauhoittamiseen.
+
+Asentaminen
+-----------
+Pura paketti kiintolevylle ja avaa kuvake Amigram-MUI laatikossa
+Amigram-MUI. Älä käytä sitä RAM:-levyltä, jonka uudelleenkäynnistys
+tyhjentää, myös kirjautumisesi.
+
+Amigram osaa päivittää itsensä: katso "Päivitykset" kohdasta "Asetukset".
+Käsin päivität kopioimalla uuden ohjelman sekä laatikot Catalogs ja Manual
+vanhojen päälle. Tiliisi kuuluvat tiedot ovat muissa tiedostoissa (katso
+"Tiedostot levyllä"), ja niihin ei pidä koskea.
+
+Kun haluat poistaa ohjelman, kirjaudu ensin ulos ("Kirjaudu ulos" valikossa)
+ja poista sitten laatikko. Muualle ei kirjoiteta mitään paitsi lataamasi
+tiedostot, jotka menevät valitsemaasi laatikkoon.
+
+Ensimmäinen käynnistys
+----------------------
+Kirjautuminen QR-koodilla
+- Ikkunassa näkyy QR-koodi. Avaa puhelimessasi Telegram, valitse Asetukset >
+  Laitteet > Yhdistä työpöytälaite ja osoita puhelimella koodia:
+  kirjautuminen tapahtuu itsestään. Koodi vaihtuu silloin tällöin, ja ikkuna
+  piirtää sen uudelleen.
+
+Kirjautuminen omalla numerolla
+- Paina "Kirjaudu puhelinnumerolla" ja kirjoita numero kansainvälisessä
+  muodossa, esimerkiksi +39 333 1234567.
+- Telegram lähettää koodin: jos olet kirjautunut muualla, se tulee sinne,
+  Telegramin palvelukeskusteluun, eikä tekstiviestinä. Ikkuna kertoo, minne
+  koodi lähti, ja voi hetken odotuksen jälkeen pyytää sitä muulla tavalla.
+
+Pilvisalasana
+- Jos tilillä on kaksivaiheinen tunnistus, ikkuna kysyy sen salasanaa.
+  "Unohditko salasanan?" lähettää koodin palautussähköpostiin: sillä
+  koodilla pääset sisään ja salasana poistetaan. Aseta uusi kohdassa
+  Asetukset > Yksityisyys.
+
+Uusi tili
+- Numerolle, jolla ei ole tiliä, voi luoda sellaisen täältä: koodi,
+  Telegramin ehdot, etu- ja sukunimi. Telegram ei aina lähetä tätä koodia
+  muille kuin omille ohjelmilleen.
+
+Kirjautumisen jälkeen
+- Kirjautuminen säilyy tiedostossa telegram-auth.bin ohjelman laatikossa,
+  eikä sitä kysytä uudelleen. Tiedosto on yhtä arvokas kuin tilisi: älä anna
+  sitä kenellekään äläkä käytä sen kopiota kahdella tietokoneella. Telegram
+  sulkee lopullisesti istunnon, jonka se näkee kahdessa paikassa yhtä aikaa.
+- Jos tarvitset yhteyteen välityspalvelimen, näiden sivujen kilpi vie sen
+  asetuksiin.
+
+Ikkuna
+------
+Sen osat
+- Vasemmalla on kansioiden sarake, jossa näkyy, kuinka monessa keskustelussa
+  kussakin on lukematonta. Päävalikon kolme viivaa ovat ylimpänä.
+- Sitten keskusteluluettelo, jonka yläpuolella ovat kenttä "Etsi" ja, kun
+  jollakulla on niitä, tarinoiden rivi.
+- Keskellä avoin keskustelu: sen yläpalkki, kiinnitetty viesti, viestit ja
+  rivi, jolle kirjoitat.
+- Keskustelun nimen alta luet, mitä joku tekee siellä juuri nyt: kirjoittaa,
+  nauhoittaa ääniviestiä, lähettää kuvaa tai tiedostoa, valitsee tarraa.
+- Oikealla, kun avaat sen, kolmas sarake, jossa on se mitä keskustelusta on
+  tiedossa.
+- Luettelon ja keskustelun välistä viivaa siirretään hiirellä. Ikkuna ja
+  viiva ovat seuraavalla kerralla siinä, mihin ne jätit.
+
+Yläpalkin painikkeet
+- Suurennuslasi etsii avoimesta keskustelusta.
+- Painike, jossa on pieni kehys, avaa ja sulkee kolmannen sarakkeen.
+- Kolme pistettä avaa keskustelun valikon.
+- Kun hiiri lepää painikkeen päällä, painikkeen nimi tulee näkyviin.
+
+[picture chat-menu.png: Keskustelun valikko]
+
+Päävalikko
+- Sen avaavat kolme viivaa vasemmassa yläkulmassa: oma profiili, uusi ryhmä,
+  uusi kanava, yhteystiedot, puhelut, tallennetut viestit, lataukset,
+  arkistoidut keskustelut, asetukset, yötila, ohje, tue kehitystä, tietoja,
+  kirjaudu ulos ja lopeta.
+- "Lataukset" luettelee viimeksi tallentamasi tiedostot, jotka ovat vielä
+  levyllä. Napsautus näyttää viestin, jonka mukana tiedosto tuli; oikea
+  painike avaa myös tiedoston tai sen laatikon.
+- Nimesi vieressä oleva nuoli näyttää muut tilit ja kohdan "Lisää tili".
+
+[picture menu.png: Päävalikko]
+
+Valikkorivi
+- Hiiren oikea painike avaa sen ruudun yläreunaan, kun osoitin ei ole
+  sellaisen kohdan päällä, jolla on oma valikko.
+- Amigram for MorphOS: Ikonisoi (Amiga+I), Asetukset (Amiga+T), MUI, Ohje
+  (Amiga+H), Tue kehitystä, Tietoja, Oma profiili, Laitteet, Yksityisyys,
+  Kirjaudu ulos, Lopeta (Amiga+Q).
+- Muokkaa: Kumoa (Amiga+Z), Tee uudelleen (Amiga+Y), Leikkaa (Amiga+X),
+  Kopioi (Amiga+C), Liitä (Amiga+V), Valitse kaikki (Amiga+A), Etsi
+  keskustelusta (Amiga+F), Etsi kaikista (Amiga+G), Kiinnitetyt viestit.
+- Keskustelut: Tallennetut viestit (Amiga+0), Yhteystiedot, Arkistoidut
+  keskustelut, Seuraava kansio (Amiga+.) ja Edellinen kansio (Amiga+,), Uusi
+  ryhmä, Uusi kanava, Lähetä tiedosto (Amiga+O), Lisää emoji (Amiga+E).
+- "MUI..." avaa ohjelman MUI-asetukset.
+
+[picture menubar.png: Valikkorivi]
+
+Ikonisointi
+- "Ikonisoi" jättää näkyviin vain kuvakkeen: ohjelma pysyy yhteydessä ja
+  kertoo uusista viesteistä. Kuvakkeen kaksoisnapsautus tuo ikkunan
+  takaisin.
+
+Keskusteluluettelo
+------------------
+Mitä rivi näyttää
+- Kuvan, nimen, kellonajan ja viimeisen viestin alun, ryhmissä myös sen
+  kirjoittajan ja omiesi edessä "Sinä:".
+- Omien viestiesi merkit: yksi = lähetetty, kaksi = luettu. Kello =
+  matkalla.
+- Kuinka monta viestiä on lukematta, harmaana kun keskustelu on mykistetty,
+  ja "@" kun joku on maininnut sinut.
+- Vihreän pisteen, kun henkilö on paikalla, vahvistetun tilin sinetin,
+  emojitilan tai Premium-käyttäjän tähden.
+- "Luonnos:", kun olet jättänyt tekstin lähettämättä. Luonnokset ovat myös
+  muissa laitteissasi.
+- Ryhmissä, joissa on aiheita, viimeisimmät aiheet kuvakkeineen.
+
+Keskustelun valikko
+- Rivin päällä hiiren oikea painike avaa sen: kiinnitä tai irrota, arkistoi,
+  merkitse luetuksi tai lukemattomaksi, mykistä, lisää kansioon, estä,
+  poistu tai poista, keskustelun lajin mukaan.
+- "Mykistä..." kysyy, kuinka pitkäksi aikaa: tunniksi, kahdeksaksi tunniksi,
+  kunnes poistat mykistyksen, tai muuksi ajaksi päivinä, tunteina ja
+  minuutteina.
+- "Ääni..." valitsee, mitä siitä keskustelusta kuuluu: tavallinen ääni, ei
+  mitään tai oma äänitiedostosi. "Ei mitään" on voimassa myös muissa
+  laitteissasi.
+- Kiinnitettyjen keskustelujen järjestystä muutetaan vetämällä, myös kansion
+  sisällä; järjestys on voimassa myös muissa laitteissasi.
+
+Arkisto
+- Arkistoitu keskustelu siirtyy luettelosta kohtaan "Arkistoidut
+  keskustelut", joka on ylin rivi (tai Ctrl+9). "Takaisin keskusteluihin"
+  tai ESC palaa luetteloon.
+- Oikea painike rivin päällä merkitsee koko arkiston luetuksi tai ottaa
+  rivin pois luettelosta, jolloin arkisto jää vain päävalikkoon. Saat rivin
+  takaisin avaamalla arkiston ja käyttämällä oikeaa painiketta sen otsikon
+  päällä.
+
+Yhteystiedot ja puhelut
+- Yhteystiedot (Ctrl+J) luettelee omasi; napsautus avaa keskustelun.
+  Henkilön valikko lisää hänet yhteystietoihisi, muuttaa hänen nimensä
+  siellä tai poistaa hänet niistä.
+- Yhteystiedon keskustelun kolmen pisteen valikossa: "Aseta profiilikuva"
+  antaa hänelle kuvan, jonka vain sinä näet, "Palauta alkuperäinen kuva"
+  poistaa sen, "Ehdota profiilikuvaa" lähettää hänelle kuvan käytettäväksi.
+  Kun joku ehdottaa kuvaa sinulle, sen napsautus kysyy, otetaanko se
+  käyttöön vai katsotaanko sitä suurena.
+- "Uusi yhteystieto", päävalikossa ja yhteystietojen luettelon yläpuolella,
+  lisää henkilön puhelinnumerolla ja ilmoittaa, jos numero ei ole
+  Telegramissa.
+- "Puhelut" luettelee tilin puhelut. Amigram ei soita puheluita.
+
+Kansiot
+-------
+Niiden käyttö
+- Kansion napsautus sarakkeessa näyttää vain sen keskustelut.
+  Ctrl+Shift+Up/Down siirtyy kansiosta toiseen.
+- Lisää keskustelu kansioon vetämällä se luettelosta kansion päälle: hiiren
+  alla oleva kansio korostuu, ja merkki näyttää, missä keskustelu jo on.
+  Pudotettuna alareunan kohtaan "Uusi kansio" se aloittaa uuden, jossa
+  keskustelu on mukana. ESC tai pudottaminen muualle ei tee mitään.
+- Poistaminen kansiosta: oikea painike keskustelun päällä, "Lisää kansioon",
+  ja napsauta kansiota, jossa on merkki.
+- Muuta kansioiden järjestystä vetämällä niitä sarakkeessa.
+- Oikean painikkeen valikko: muokkaa kansiota, lisää keskusteluja, merkitse
+  luetuksi (kysyy ensin; kohdassa "Kaikki keskustelut" se koskee jokaista
+  keskustelua), mykistä kaikki tai poista niiden mykistys, jaa, siirrä,
+  poista. Kansion poistaminen ei koske sen keskusteluihin.
+
+[picture folders.png: Kansion valikko]
+
+Luominen ja muuttaminen
+- "Muokkaa" sarakkeen alareunassa tai Asetukset > Kansiot avaa luettelon.
+  "Luo uusi kansio" tekee uuden.
+- Kansiolla on nimi, siihen kuuluvat keskustelujen lajit (yhteystiedot, muut
+  henkilöt, ryhmät, kanavat, botit), yksitellen valitut keskustelut ja se,
+  mitä jätetään pois: mykistetyt, luetut tai arkistoidut taikka tietyt
+  keskustelut.
+- Telegramiin ei mene mitään ennen kuin painat "Tallenna".
+
+[picture set-folders.png: Kansiot asetuksissa]
+
+Värit ja tunnisteet
+- Telegram Premiumilla kansiolla voi olla väri, ja "Näytä kansioiden
+  tunnisteet" laittaa kunkin keskustelun alle niiden kansioiden värilliset
+  nimet, joissa se on.
+
+Jakaminen
+- Kansion, joka koostuu vain valituista keskusteluista, voi jakaa linkillä,
+  joka näkyy myös QR-koodina: linkin avaaja saa kansion ja voi liittyä sen
+  keskusteluihin. Jonkun muun linkki avautuu napsauttamalla, ja valitset,
+  mitkä keskustelut otat.
+
+Etsiminen
+---------
+Yläreunan kenttä
+- Kirjoita kenttään "Etsi" (Ctrl+K): ensin tulevat omat keskustelusi, sitten
+  Telegramin henkilöt ja julkiset kanavat, sitten kaikkien keskustelujen
+  viestit. Viestin napsautus näyttää sen paikallaan.
+- Kun mitään ei ole kirjoitettu, näet ne, joille kirjoitat eniten, ja
+  viimeksi hausta avatut keskustelut; "Tyhjennä" unohtaa jälkimmäiset, ja
+  yksityisyysasetusten "Ehdota usein käytettyjä" poistaa edelliset käytöstä.
+
+Yhdessä keskustelussa
+- Yläpalkin suurennuslasi tai Ctrl+F etsii vain avoimesta keskustelusta. "x"
+  keskustelun nimen vieressä laajentaa haun kaikkiin.
+- Ryhmässä viestin tai jäsenen valikon "Viestit: ..." luettelee, mitä se
+  henkilö on kirjoittanut; kenttään "Etsi" kirjoitettuja sanoja haetaan
+  silloin vain sieltä.
+
+[picture search.png: Haku keskustelussa]
+
+Aihetunnisteet
+- Kun napsautat #aihetunnistetta tai haku alkaa merkillä "#", tarjolla on
+  kolme paikkaa: tämä keskustelu, omat viestisi ja kanavien julkiset
+  julkaisut.
+
+Päivämäärä
+- "Siirry päivämäärään" kolmen pisteen valikossa tai viestien välissä olevan
+  päivämäärän napsautus avaa kalenterin. Päivissä, joilta on kuvia tai
+  videoita, näkyy niistä yksi. Napsautus siirtyy sen päivän ensimmäiseen
+  viestiin.
+
+[picture calendar.png: Kalenteri]
+
+Viestien lukeminen
+------------------
+Liikkuminen
+- Rulla ja vierityspalkki vierittävät. Yläreunassa vanhemmat viestit tulevat
+  itsestään. Pyöreä painike oikeassa alakulmassa siirtyy uusimpaan viestiin
+  ja kertoo, montako on tullut; se, jonka yllä on "@", siirtyy seuraavaan
+  mainintaan, sydän seuraavaan viestiisi, joka on saanut uuden reaktion, ja
+  kyselyn kuva seuraavaan kyselyysi, jossa joku on äänestänyt. Oikea painike
+  minkä tahansa näistä päällä merkitsee kaikki luetuiksi.
+- Kiinnitetty viesti on yläpalkin alla: napsautus siirtyy siihen ja seuraava
+  napsautus sitä edeltävään. Oikealla oleva nasta luettelee ne kaikki. Oikea
+  painike sen päällä irrottaa sen viestin tai ne kaikki.
+
+Kun joku tuntematon kirjoittaa
+- Yläpalkin alla olevasta palkista voit lisätä hänet yhteystietoihisi tai
+  estää hänet: ikkuna kysyy, ilmoitetaanko roskapostista ja poistetaanko
+  myös keskustelu. Roskapostilta näyttävässä ryhmässä tai kanavassa se
+  ilmoittaa siitä ja poistuu. Rasti piilottaa palkin pysyvästi.
+- Keskustelun alussa kortti kertoo, mitä Telegram hänestä sanoo: numeron
+  maan, mistä asti hän on ollut Telegramissa, yhteiset ryhmänne (napsautus
+  luettelee ne) ja milloin hän viimeksi vaihtoi nimensä tai kuvansa.
+
+Mitä viesti kertoo itsestään
+- Julkaisun kellonajan vieressä: kuinka moni on nähnyt sen (kun hiiri lepää
+  luvun päällä, näkyy myös kuinka usein se on jaettu) ja kuka sen
+  allekirjoitti.
+- "via @bot" nimen vieressä: viesti kirjoitettiin sillä botilla. Napsautus
+  laittaa botin kirjoitusriville.
+
+Viestin valikko
+- Oikea painike viestin päällä avaa sen. Ylimpänä reaktiot, sitten: vastaa,
+  muokkaa, kiinnitä, kopioi teksti, kopioi valittu teksti, käännä, välitä,
+  välitä tallennettuihin, kirjoita viestin kirjoittajalle, kuka luki, kuka
+  reagoi, lataa, avaa, näytä laatikossa, tallenna kuva, kopioi kuva, kopioi
+  tiedoston nimi, valitse, ilmoita, poista. Näkyvissä ovat vain ne rivit,
+  joissa on järkeä juuri sille viestille.
+- "Poista" kysyy yhden henkilön keskustelussa, poistetaanko viesti myös
+  häneltä. Ryhmissä muiden viestit voi vain piilottaa, ellet ole ylläpitäjä:
+  silloin voit viestin poistamisen lisäksi ilmoittaa sen roskapostiksi,
+  poistaa kaiken henkilön kirjoittaman ja estää hänet.
+
+[picture message-menu.png: Viestin valikko]
+
+Nopea vastaaminen
+- Kaksoisnapsautus viestin sanojen vieressä vastaa siihen (tai reagoi: katso
+  Asetukset > Kirjoittaminen). Ctrl+Up ja Ctrl+Down valitsevat vastattavan
+  viestin ilman hiirtä.
+- Vastauksen lainaaman kohdan napsautus siirtyy lainattuun viestiin.
+- "Vastaa toisessa chatissa": oikea painike kirjoitusrivin yläpuolisen
+  palkin päällä, sitten keskustelu. Kanavassa, johon et voi kirjoittaa, se
+  on viestin valikossa.
+
+Valitseminen
+- Valitse sanoja vetämällä niiden yli; sanan kaksoisnapsautus valitsee sen.
+  Kun osa on valittuna, "Vastaa" lainaa vain sen.
+- Vetäminen viestin reunan yli tai valikon "Valitse" valitsee kokonaisia
+  viestejä, jotka voi välittää, kopioida tai poistaa yhdessä. ESC luopuu.
+
+Reaktiot
+- Reaktion napsautus antaa sen tai ottaa sen takaisin. Valikon nuoli näyttää
+  ne kaikki. Premiumilla voit antaa jopa kolme ja käyttää omia emojeja.
+- Tallennetuissa viesteissä reaktiot ovat Premiumilla tunnisteita: napsautus
+  näyttää viestit, joissa sellainen on, oikea painike antaa sille nimen.
+
+Kääntäminen
+- "Käännä" viestin valikossa. Premiumilla yläpalkin alla oleva palkki
+  tarjoutuu kääntämään koko keskustelun, ja "Näytä alkuperäinen" palaa
+  takaisin.
+- "Tiivistä", niiden pitkien viestien valikossa, joille Telegram sitä
+  tarjoaa, kertoo viestin muutamalla sanalla.
+- Asetukset > Älä käännä: kielet, joita jo luet ja joille käännöstä ei
+  tarjota.
+
+Linkit
+- Linkki Telegramin keskusteluun, viestiin, kansioon tai välityspalvelimeen
+  avautuu Amigramissa. Muut menevät järjestelmän selaimeen.
+- Kutsulinkki näyttää, kenen se on, ennen kuin liityt; siellä missä
+  ylläpitäjät päästävät sisään pyytäjät, painike lähettää pyynnön. Linkki
+  tarra- tai emojipakettiin avaa sen paneelissa.
+- Kun kirjoitat linkkiä, rivin yläpuolinen palkki näyttää sen esikatselun.
+  Oikea painike palkin päällä siirtää sen tekstin yläpuolelle tai ottaa sen
+  pois.
+- Esikatselu, jossa on "Instant View", luetaan ohjelman sisällä keskustelun
+  paikalla, kuvineen ja linkkeineen.
+
+Ilmoittaminen
+- "Ilmoita" lähettää viestin, ryhmän tai kanavan Telegramin valvojille
+  valitsemallasi syyllä. Se kysyy ennen lähettämistä.
+
+Kirjoittaminen
+--------------
+Rivi, jolle kirjoitat
+- RETURN lähettää, Shift+RETURN aloittaa uuden rivin. Yhtä viestiä pidempi
+  teksti lähtee useana viestinä.
+- Ctrl+S siirtää syrjään sen, mitä olet kirjoittamassa, ja tyhjentää rivin;
+  Ctrl+S tyhjällä rivillä tuo sen takaisin. Jokaisella keskustelulla on
+  omansa.
+- "@" avaa mainittavien henkilöiden luettelon. "/" avaa komentojen luettelon
+  keskustelussa, jossa on botti. "#" avaa käyttämiesi aihetunnisteiden
+  luettelon: TAB tai napsautus lisää sellaisen, vieressä oleva x unohtaa
+  sen.
+
+Tyylit
+- Valitse tekstiä ja käytä oikeaa painiketta, tai: Ctrl+B lihavointi, Ctrl+I
+  kursivointi, Ctrl+U alleviivaus, Ctrl+Shift+X yliviivaus, Ctrl+Shift+M
+  koodi, Ctrl+Shift+P spoileri, Ctrl+K linkki, Ctrl+Shift+. lainaus,
+  Ctrl+Shift+N poista muotoilu.
+- Kun "Markdown-muotoilu" on päällä, voit kirjoittaa ne: **lihavointi**,
+  __kursivointi__, ++alleviivaus++, ~~yliviivaus~~, `koodi`, ||spoileri||,
+  linkin sanat muodossa [sanat](https://address) ja kolme gravisaksenttia
+  ennen koodilohkoa ja sen jälkeen. Rivi, joka alkaa merkeillä "> ", on
+  lainaus: se menee omaan kehykseensä.
+
+Kirjoittaminen omana kanavanasi
+- Ryhmissä, jotka sallivat sen, pyöreä kuva ennen paperiliitintä kertoo,
+  kenenä kirjoitat siellä. Paina sitä ja valitse: sinä itse, ryhmä
+  (nimettömänä pysyvä ylläpitäjä) tai jokin kanavistasi, mikä vaatii
+  Premiumin. Telegram muistaa sen ryhmäkohtaisesti myös muissa laitteissasi.
+
+Lähetä-painike
+- Oikea painike Lähetä-painikkeen päällä tarjoaa: ilman ääntä, myöhemmin
+  (valitse päivä ja kellonaika: viesti lähtee, vaikka tietokone olisi
+  sammutettu), animoidun tehosteen kanssa yksityisissä keskusteluissa ja
+  Premiumilla "Käännä kielelle...", joka kääntää tekstin ennen lähettämistä.
+  "Kirjoita uudelleen" korjaa sen virheet, lisää emojeja tai muuttaa sen
+  johonkin Telegramin tyyleistä; "Näytä alkuperäinen" samassa valikossa tai
+  Ctrl+Z palauttaa sen, mitä kirjoitit.
+- "Ajastetut viestit" kolmen pisteen valikossa luettelee odottavat: kunkin
+  voi lähettää heti tai poistaa.
+
+Muokkaaminen
+- "Muokkaa" oman viestisi valikossa tuo sen takaisin riville. Myös viestin
+  kuvan tai tiedoston voi vaihtaa: rivin yläpuolella olevan pienen kuvan
+  napsautus valitsee toisen.
+
+Emojit, tarrat ja GIFit
+-----------------------
+Paneeli
+- Sen avaa hymiö rivin vieressä. Siinä on kolme välilehteä: Emoji, Tarrat ja
+  GIFit, ja kullakin oma hakukenttä. Alareunan palkissa ovat emojien lajit
+  ja pakettisi.
+- Tarran tai GIFin napsautus lähettää sen. ESC sulkee paneelin.
+- Käsillä ja ihmisillä on kuusi ihonsävyä: ensimmäinen napsautus sellaisen
+  päällä näyttää ne, ja valitsemaasi käytetään siitä lähtien. Oikea painike
+  näyttää ne uudelleen.
+- Kun "Hymiöistä tulee emojeja" on päällä, :) ja muut sellaiset muuttuvat
+  itsestään.
+- Yksin kirjoitettu emoji tuo esiin siihen sopivia tarroja: napsautus
+  lähettää tarran, samoin alanuoli ja RETURN; pelkkä RETURN lähettää emojin.
+  Asetuksissa, kirjoittamista koskevien rivien luona, tämän saa pois päältä.
+
+[picture emoji.png: Emojipaneeli]
+
+[picture stickers.png: Tarrapaneeli]
+
+[picture gifs.png: GIF-paneeli]
+
+Säilyttäminen ja poistaminen
+- Oikea painike tarran päällä, keskustelussa tai paneelissa, lisää sen
+  suosikkeihisi tai poistaa sen niistä, ja keskustelussa avaa sen paketin,
+  jonka voit lisätä. GIFin päällä se tallentaa tai poistaa GIFin.
+- Omia emojeja lähetetään Premiumilla; ilman sitä vain Tallennettuihin
+  viesteihin.
+- Animoidut tarrat ja emojit liikkuvat keskustelussa, ellet poista sitä
+  käytöstä.
+- Palkin päässä oleva ratas avaa kohdan "Hallitse tarrapaketteja" tai
+  emojeista "Omien emojien paketit". "Omat paketit": rasti poistaa paketin
+  ja "Kumoa" palauttaa sen; oikea painike siirtää sitä ylös tai alas
+  kaikissa laitteissasi. "Suositut": Telegramin suosittelemat, lisättäviksi.
+  "Arkistoidut": syrjään siirretyt, takaisin otettaviksi. Paketin napsautus
+  avaa sen paneelissa.
+
+Kuvat, tiedostot ja muut
+------------------------
+Lähettäminen
+- Paperiliitin avaa: Tiedosto, Kysely, Tarkistuslista, Sijainti,
+  Yhteystieto, Noppa. Ctrl+O valitsee tiedoston suoraan.
+- Voit myös pudottaa kuvakkeita ikkunaan, enintään kolmekymmentä tiedostoa
+  kerralla, tai liittää kuvan leikepöydältä.
+- Ikkuna näyttää, mitä on lähdössä, kuvateksteineen. "Pakkaa kuvat" lähettää
+  ne kuvina; ilman sitä ne menevät tiedostoina, koskemattomina. Oikea
+  painike Lähetä-painikkeen päällä toimii täälläkin.
+- Kun kuvia on vain yksi, sen napsautus avaa sen rajattavaksi kulmista tai
+  reunoista ja käännettäväksi; levylläsi olevaan tiedostoon ei kosketa.
+- "Kuvateksti kuvan yläpuolelle" laittaa sanat ennen kuvaa. Jo lähetetylle
+  viestille: muokkaa sitä ja käytä sitten oikeaa painiketta rivin
+  yläpuolisen palkin päällä.
+- Keskustelussa henkilön kanssa "Itsetuho" yksittäisen kuvan tai videon alla
+  antaa katsoa sen kerran tai 3, 10 tai 30 sekunnin ajan, ja sitten se
+  katoaa molemmilta. Sitä ei voi ajastaa.
+- Useasta kuvasta yhdessä tulee albumi, enintään kymmenen kussakin. Tiedosto
+  voi olla enintään 250 MiB.
+- Tiedoston lähtiessä rivin yläpuolinen palkki kertoo, kuinka pitkällä se
+  on, ja pysäyttää sen.
+
+[picture attach.png: Paperiliittimen valikko]
+
+Vastaanottaminen
+- Tiedoston napsautus lataa sen latauslaatikkoon; toinen napsautus avaa sen.
+  Ennen ohjelman ajamista sinulta kysytään aina: tee se vain, jos luotat
+  lähettäjään.
+- Asetukset > Kuvat ja emojit > Median automaattinen lataus: yksityisille
+  keskusteluille, ryhmille ja kanaville päätät, tulevatko kuvat itsestään ja
+  kuinka monen megatavun tiedostot tulevat.
+
+[picture media.png: Automaattinen lataus]
+
+Katselin
+- Kuvan napsautus näyttää sen koko ruudulla. Vasen ja oikea nuoli tai rulla
+  siirtyvät muihin; Ctrl+rulla tai "+" ja "-" zoomaavat, "0" palaa oikeaan
+  kokoon, vetäminen siirtää kuvaa. Alareunassa kuvan voi tallentaa, välittää
+  tai kääntää neljänneskierroksen (R-näppäin). Yläreunassa sen voi kopioida
+  leikepöydälle muita ohjelmia varten (Ctrl+C), etsiä keskustelusta tai
+  poistaa. ESC tai napsautus sulkee sen.
+- Kolmannen sarakkeen kuvan napsautus näyttää senkin siellä, ja nuolet
+  käyvät läpi henkilön, ryhmän tai kanavan aiemmat kuvat.
+
+[picture viewer.png: Katselin]
+
+Videot
+- MP4 ja WebM (H.264, HEVC, VP9) näytetään ohjelman sisällä, ja ne alkavat
+  jo saapuessaan. Välilyönti pysäyttää ja jatkaa, vasen ja oikea hyppäävät
+  viisi sekuntia, ylös ja alas muuttavat äänenvoimakkuutta, Ctrl+vasen/oikea
+  siirtyy seuraavaan videoon, ESC sulkee.
+- GIFit liikkuvat keskustelussa itsestään.
+- Videoviestit ovat pyöreitä. Jo saapuneet liikkuvat ilman ääntä; napsautus
+  näyttää ne koko ruudulla, ääni mukana.
+- Kun linkin esikatselussa on video tai GIF, sen kuvan napsautus toistaa
+  sen; napsautus kuvan vieressä avaa linkin.
+- Kerran katsottava kuva tai video on peitetty ja kertoo sen: napsautus avaa
+  sen, ja kun suljet sen, se on poissa. Sama koskee kerran toistettavia
+  ääni- ja videoviestejä. Niitä ei tallenneta eikä välitetä.
+
+[picture video.png: Video]
+
+Musiikki ja ääniviestit
+- MP3-, Ogg Vorbis- ja FLAC-kappaleet sekä ääniviestit kuunnellaan
+  ohjelmassa. Kappaleen nimen alla olevaa viivaa tai ääniviestin aaltoa
+  painamalla tai vetämällä siirrytään kohdasta toiseen. Musiikki jatkuu, kun
+  katsot toista keskustelua; keskustelun yläpuolinen palkki pysäyttää sen.
+- Kappaleen kanssa palkissa on myös keskustelun edellinen ja seuraava
+  kappale, satunnainen järjestys ja toisto: kaikkien tai (kun sisällä on 1)
+  vain sen yhden.
+- Palkin painike "1x" toistaa 1,5- tai 2-kertaisella nopeudella, äänet yhtä
+  korkeina kuin ennen. Ääniviestit ja musiikki muistavat kumpikin omansa.
+- Piste ääniviestin pituuden vieressä kertoo, ettei kukaan ole vielä
+  kuunnellut sitä. Se katoaa, kun kuuntelet, myös toisessa laitteessa.
+- Premiumilla aallon vieressä oleva painike kirjoittaa auki, mitä
+  ääniviestissä sanotaan.
+- Kaikki muu menee ohjelmaan, joka on valittu kohdassa Asetukset > Ikkuna ja
+  tiedostot > Mediasoitin.
+
+Ääniviestin nauhoittaminen
+- Mikrofoni rivin vieressä tai Ctrl+R aloittaa. Sitten lähetät viestin tai
+  peruutat. Se käyttää tuloa, joka on valittu yksikölle 0 AHI-asetuksissa:
+  jos ääntä ei tule, ohjelma kertoo sen.
+- Oikealla olevat kaksi pystyviivaa pitävät tauon, mikrofoni jatkaa.
+  Keskustelussa henkilön kanssa niiden vieressä oleva "1" antaa kuunnella
+  viestin vain kerran.
+
+Kyselyt
+- Kysymys, vastaukset, nimettömät tai julkiset äänet, useita vastauksia,
+  tietovisa oikealla vastauksella ja selityksellä. Äänestät napsauttamalla.
+  Viestin valikko peruu äänen, näyttää julkisissa kyselyissä äänestäneet ja
+  lopettaa oman kyselysi.
+- "Lisää asetuksia" kyselyä tehtäessä: muut voivat lisätä vastauksia (ei
+  tietovisassa, ja vain julkisilla äänillä), ääntä ei voi muuttaa,
+  vastaukset kullekin satunnaisessa järjestyksessä, aikaraja yhdestä
+  tunnista kolmeen päivään ja tulokset vasta lopussa. Kysely kertoo,
+  paljonko aikaa on jäljellä, ja siinä on "Lisää vastaus", missä se on
+  sallittu.
+
+[picture poll.png: Kyselyn tekeminen]
+
+Tarkistuslistat
+- Luettelo tehtävistä, jotka sinä, ja halutessasi muutkin, merkitsette
+  tehdyiksi napsauttamalla. Sen tekeminen vaatii Premiumin, merkitseminen
+  ei. Keskustelu kertoo, mikä tehtävä tehtiin ja kuka sen teki.
+
+[picture checklist.png: Tarkistuslistan tekeminen]
+
+Sijainnit
+- Kirjoita paikan nimi ja paina "Etsi": Amigram kysyy OpenStreetMapista, ja
+  löydetyn paikan napsautus lähettää sen. Tai kirjoita leveys- ja
+  pituusaste. OpenStreetMapista ei kysytä mitään ennen kuin painat "Etsi".
+  Saamasi sijainnin napsautus avaa kartan selaimessa.
+
+[picture place.png: Paikan etsiminen]
+
+Yhteystiedot ja nopat
+- "Yhteystieto" lähettää henkilön nimen ja numeron. "Noppa" heittää nopan,
+  tikan, koripallon, jalkapallon tai keilapallon tai pyöräyttää
+  peliautomaattia: Telegram päättää tuloksen.
+
+Lahjat, arvonnat, faktantarkistus
+- Lahja kertoo, kuinka kauan se kestää, sen sanat ja koodin; arvonta kertoo,
+  mitä kanavia pitää seurata ja milloin voittajat valitaan.
+  "Faktantarkistus" viestin alla avaa sen, mitä tarkistajat ovat siitä
+  kirjoittaneet.
+
+Tarinat
+-------
+- Luettelon yläpuolinen rivi näyttää, kenellä niitä on: värillinen rengas =
+  katsomatta, harmaa = katsottu. Napsautus avaa tarinat koko ruudulla.
+- Napsautus jommallakummalla puolella tai nuolet siirtyvät eteen ja taakse,
+  Ctrl+nuolet siirtyvät toiseen henkilöön, välilyönti pysäyttää, ESC sulkee.
+  Tarinan julkaisija näkee, että katsoit sen, kuten millä tahansa
+  asiakasohjelmalla.
+- "Vastaa..." tai Return: kirjoita vastaus siihen, Return lähettää sen, ESC
+  luopuu; reaktiot ovat sen yläpuolella. Sydän lähettää sellaisen heti.
+  Kanavan julkaisemaan vastataan sen keskustelussa.
+- Yläreunan linkki kopioi tarinan osoitteen, jos sillä on sellainen.
+- Oman tarinasi alla on, kuinka moni on nähnyt sen: napsautus näyttää ketkä.
+- "Uusi tarina" päävalikossa julkaisee kuvan 24 tunniksi: kuvateksti,
+  näkevätkö sen vain yhteystietosi, jääkö se sen jälkeen profiiliisi. Kuva,
+  joka ei ole yhtä pitkä ja kapea, saa tummat reunat. Ei videoita.
+- Profiiliin jätetyt tarinat avautuvat kolmannesta sarakkeesta.
+- "Näytä tarinat" kohdassa Asetukset > Kuvat ja emojit poistaa rivin.
+
+Kolmas sarake
+-------------
+- Yläpalkin painike avaa sen: kuva, kuvaus, numero, käyttäjänimi, linkki,
+  ilmoitukset.
+- Henkilöstä näkyvät myös syntymäpäivä, hänen kanavansa, muut käyttäjänimet
+  ja, jos kyseessä on liike, aukioloajat ja paikka. Kohdassa "Muokkaa
+  yhteystietoa" on muistiinpano, jonka vain sinä näet, ja "Jaa yhteystieto"
+  kolmen pisteen valikossa lähettää hänen korttinsa valitsemaasi
+  keskusteluun. "Automaattipoisto" siellä saa uudet viestit katoamaan
+  päivän, viikon tai kuukauden kuluttua, teiltä molemmilta.
+- "QR-koodi" näyttää julkisen nimen omistajan linkin puhelimella
+  luettavaksi.
+- Alempana on keskustelun sisältö lajeittain ja kuukausittain: kiinnitetyt
+  viestit, kuvat, videot, tiedostot, musiikki, linkit, ääniviestit, GIFit.
+  Napsautus näyttää kohteen tai sen viestin; yläreunan suurennuslasi etsii
+  niistä sanoja. Oikea painike näyttää kohteen keskustelussa, välittää tai
+  poistaa sen tai valitsee sen: seuraavat napsautukset valitsevat silloin
+  lisää.
+- Ryhmästä näkyvät sen jäsenet rooleineen ja tunnisteineen; oikea painike
+  jäsenen päällä avaa sen, mitä voit hänelle tehdä. Loput tulevat, kun
+  luetteloa vieritetään, ja suurennuslasi kohdan "Jäsenet" vieressä etsii
+  jäsentä nimellä. Henkilöstä näkyvät yhteiset ryhmät, botista ja kanavasta
+  samankaltaiset.
+- Tallennetuista viesteistä näkyvät keskustelut, joista sen viestit tulevat.
+- "Lahjat": ne, jotka henkilö tai kanava näyttää, hinta Tähtinä tai
+  ainutlaatuisen lahjan numero. Napsautus kertoo, kuka sen antoi, milloin ja
+  mitä sen mukana kirjoitettiin. Lahjoja ei voi ostaa tai lähettää täältä.
+- Henkilön soittolista: napsautus avaa kappaleet, kappaleen napsautus
+  soittaa sen. Keskustelun yläpuolinen palkki pysäyttää sen, lopettaa sen
+  tai siirtyy seuraavaan, kun se sivu on auki.
+
+[picture info.png: Kolmas sarake]
+
+Ryhmät ja kanavat
+-----------------
+Luominen
+- "Uusi ryhmä" tai "Uusi kanava" päävalikossa: nimi, kuvaus, sitten ihmiset.
+
+Hallinta
+- "Hallitse ryhmää" (tai kanavaa) kolmen pisteen valikossa ylläpitäjille:
+  nimi ja kuvaus, kuva ja sen neliön valinta, tyyppi ja julkinen linkki,
+  keskusteluryhmä, reaktiot, oikeudet, hidas tila, automaattipoisto, aiheet,
+  allekirjoitukset, ulkoasu ja värit. Omistaja päättää myös, näkeekö tulija
+  aiemmin kirjoitetun, hyväksytäänkö hänet ensin tai pitääkö kirjoittajan
+  olla jäsen, ja saako viestejä tallentaa ja välittää. Pienestä ryhmästä on
+  tultava superryhmä, jotta sillä voi olla julkinen linkki, aiheita tai
+  hidas tila tai jotta tulijat näkevät sen historian: ohjelma kysyy ensin,
+  ja keskustelu jatkuu uudessa.
+- Kanavalle voi luoda uuden ryhmän sen keskustelua varten. Ryhmä näyttää
+  linkitetyn kanavansa, ja ylläpitäjä, joka saa kiinnittää viestejä, voi
+  irrottaa kanavan sieltä.
+- Kutsulinkit: nimellä, päivämäärään asti, tietylle määrälle ihmisiä,
+  hyväksynnällä ja QR-koodina. Linkin napsautus jakaa sen, muuttaa sitä,
+  kertoo, ketkä sillä liittyivät, tai kumoaa sen. Kumotuilla on oma sivunsa,
+  ja omistaja näkee muiden ylläpitäjien linkit. Liittymispyynnöt: yksitellen
+  tai kaikki kerralla.
+- Jäsenet tai kanavan tilaajat, haku nimellä, ihmisten lisääminen ja
+  poistaminen; vähintään 100 jäsenen ryhmä voi piilottaa heidät.
+- Ylläpitäjät oikeuksineen, myös aiheita, tarinoita, suoria viestejä ja
+  tunnisteita koskevat, rajoitetut ja poistetut jäsenet sekä kahden viime
+  päivän viimeisimmät toimet suodattimineen. Ylläpitäjien yläpuolella on
+  roskapostisuodatin vähintään 100 jäsenen ryhmille. "Rajoita jotakuta",
+  rajoitettujen yläpuolella, etsii jäsenen nimellä tai muodossa "@nimi"
+  jonkun, joka ei ole ryhmässä.
+- Omistaja voi siirtää omistajuuden ylläpitäjälle; Telegram kysyy
+  kaksivaiheisen tunnistuksen salasanan.
+
+Jäsenet
+- Oikea painike jäsenen päällä: poista, pidä poissa jonkin aikaa, rajoita,
+  tee ylläpitäjäksi, muokkaa tunnistetta, jonka kaikki näkevät nimen
+  vieressä. Omaa tunnistettasi muutat omalta riviltäsi, jos ryhmä sallii
+  sen.
+- "Tee ylläpitäjä", "Ylläpito-oikeudet" ja "Rajoita" avaavat sivun, jolla on
+  se, mitä henkilö saa tehdä; se tallennetaan. Rajoitus kestää päivän,
+  viikon, ikuisesti tai kirjoittamaasi päivämäärään asti.
+
+Aiheet
+- Ryhmä, jossa on aiheita, näyttää ne luettelon paikalla ja muut keskustelut
+  niiden vieressä pelkkinä kuvina: napsautus avaa keskustelun, paikallaan
+  pidetty osoitin kertoo sen nimen ja oikea painike avaa sen valikon.
+  Aiheiden yllä oleva nuoli, kansio tai suurennuslasi palaa luetteloon.
+  "Uusi aihe" on kolmen pisteen valikossa; oikea painike aiheen päällä
+  kiinnittää tai mykistää sen, kopioi sen linkin ja, jos sinulla on siihen
+  oikeus, muuttaa sen nimen ja kuvakkeen, sulkee, avaa uudelleen tai poistaa
+  sen. "Näytä viesteinä" kolmen pisteen valikossa näyttää kaikki aiheet
+  yhtenä keskusteluna.
+
+[picture topics.png: Ryhmän aiheet]
+
+Kanavat
+- Julkaisun alla "Kommentit" avaa keskustelun. "Tilastot", kolmen pisteen
+  valikossa kanavilla, joilla niitä on, sekä julkaisun valikossa, näyttää
+  luvut ja kaaviot; nimen napsautus ottaa sen viivan käyttöön tai pois.
+- "Tehosta", kanavien ja suurten ryhmien kolmen pisteen valikossa, näyttää
+  saavutetun tason ja mitä seuraava vaatii, ja kopioi tehostuslinkin.
+  Telegram Premiumilla se antaa tehostuksen tai siirtää sellaisen toisesta
+  keskustelusta, minkä voi tehdä kerran päivässä.
+
+Yhteisöt
+- Yhteisöön kuuluvan keskustelun valikko kokoaa sen yhteisönsä alle tai
+  näyttää sen erikseen; ylläpitäjä luo yhteisön, lisää keskusteluja ja
+  hyväksyy pyyntöjä.
+- Yhteisön oman rivin tai sen keskustelujen yläpuolisen rivin valikko nimeää
+  yhteisön uudelleen, asettaa, kuka voi lisätä keskusteluja, ja omistajalle
+  poistaa sen.
+
+Botit
+-----
+- "ALOITA" käynnistää. Rivin vieressä oleva painike luettelee komennot tai
+  avaa botin sivun. Viestin alla olevia painikkeita painetaan
+  napsauttamalla.
+- Bottien sovellukset ja pelit avautuvat selaimessa kysymyksen jälkeen:
+  niiden tekijät voivat saada tietää, kuka olet.
+- Botin "@nimi" ja muutama sana kirjoitusrivillä tekevät haun sillä botilla:
+  löydöt tulevat rivin yläpuolelle, ja napsautus lähettää yhden.
+- Boteille ei voi maksaa.
+
+Keskustelun vienti
+------------------
+- "Vie keskusteluhistoria" kolmen pisteen valikossa. Valitse kuvat, videot,
+  ääniviestit ja tiedostot, tiedoston enimmäiskoko, päivät ja muoto: HTML
+  selaimessa luettavaksi tai JSON ohjelmille. Sitten laatikko.
+- Rivin yläpuolinen palkki kertoo, kuinka pitkällä vienti on, ja pysäyttää
+  sen; jo luettu jää talteen.
+- Vähintään 512 megatavun tiedostoa ei tallenneta. Keskustelua, jonka
+  sisältö on suojattu, ei viedä. Superryhmäksi muuttuneesta ryhmästä puuttuu
+  sitä edeltävä osa.
+
+Asetukset
+---------
+Ne avautuvat päävalikosta, näppäimillä Ctrl+, tai Amiga+T. ESC tai nuoli
+palaa sivun taaksepäin.
+
+[picture settings.png: Asetukset]
+
+Oma profiili
+- Etu- ja sukunimi, esittely, käyttäjänimi, syntymäpäivä ja oma kanava.
+  "Aseta profiilikuva" valitsee kuvan ja siitä säilytettävän neliön; "Poista
+  profiilikuva" poistaa sen, ja sitä edellinen näkyy taas.
+- "Emojitila" nimesi vieressä, kunnes vaihdat sen tai tunnista viikkoon,
+  sekä "Nimen väri": molemmat vaativat Telegram Premiumin.
+
+Uudet viestit
+- Ilmoitukset: ei mitään, määrä otsikossa, määrä ja ponnahdusikkuna tai
+  ponnahdusikkuna tekstin kanssa.
+- Ilmoitukset MagicBeaconilla: antaa ne MorphOSin omille ilmoituksille.
+- Äänimerkki, sen äänitiedosto ja kahden äänen välinen tauko.
+- "Laske myös vaimennetut": ovatko mykistetyt keskustelut mukana vasemman
+  reunan kansioiden luvuissa.
+- "Yhteystieto liittyi Telegramiin": ilmoitus, kun joku osoitekirjastasi
+  saapuu; Telegram säilyttää valinnan kaikille laitteillesi.
+- Poikkeukset yksityisille keskusteluille, ryhmille ja kanaville: mykistetyt
+  tai aina ilmoittavat, muutettaviksi tai poistettaviksi.
+
+[picture set-notices.png: Uudet viestit]
+
+Kuvat ja emojit
+- Tarrakuvat, välimuistin raja (25, 50, 100, 250, 500 MB tai ei rajaa),
+  hymiöt, esikatselut luettelossa, keskustelujen kuvat, linkkien
+  esikatselut, automaattinen lataus, tarinat.
+- "Paikallinen tallennustila" kertoo, mitä levyllä säilytetään: henkilöiden
+  ja keskustelujen kuvat, valokuvat, animoidut tarrat ja emojit, GIFit.
+  Napsautus yhden päällä vapauttaa sen tilan, "Tyhjennä kaikki" niiden
+  kaikkien.
+- Teema: Vaalea, Tumma, Harmaa kuten Workbench 3.1, Sininen kuten Workbench
+  1.3. Korostusväri kahdelle ensimmäiselle.
+- "Keskustelujen tausta" avaa Telegramin taustakuvien gallerian: värejä,
+  kuvioita ja kuvia. Napsautus näyttää taustan, jonka edessä on kaksi
+  viestiä, "Sumennettu" tekee kuvasta epäterävän, "Käytä" ottaa sen kaikkiin
+  keskusteluihin. "Valitse tiedostosta" tekee saman omalla kuvallasi, "Käytä
+  oletustaustaa" palaa takaisin. Yksityisellä keskustelulla voi olla omansa:
+  "Aseta taustakuva" sen kolmen pisteen valikossa, vain sinulle tai,
+  Telegram Premiumilla, myös toiselle henkilölle. "Poista taustakuva" siellä
+  poistaa sen. "Vaihda värit", heti sen alla, antaa keskustelulle jonkin
+  Telegramin teemoista, viestien värit ja niiden taustan, teille molemmille;
+  "Ei teemaa" poistaa sen.
+- "Animaatiot": liikkuvatko tarrat, emojit, viestien tehosteet ja GIFit,
+  kukin omalla kytkimellään. Se, mikä ei liiku, pysyy ensimmäisessä
+  kuvassaan; GIF tai tehoste toistuu silti, kun napsautat sitä. Hitaalla
+  tietokoneella ne kannattaa poistaa käytöstä.
+- "Suuret emojit": yksin viestissä olevat emojit näytetään suurina. "Toista
+  animoituja tarroja": pois päältä tarra liikkuu kerran aina tullessaan
+  näkyviin. "Hallitse tarrapaketteja" ja "Omien emojien paketit": samat kuin
+  paneelin rattaassa.
+
+[picture set-pictures.png: Kuvat ja emojit]
+
+[picture wallpapers.png: Taustojen galleria]
+
+[picture wallpaper.png: Tausta ennen käyttöönottoa]
+
+[picture themes.png: Keskustelun teemat]
+
+[picture theme-light.png: Vaalea teema]
+
+[picture theme-31.png: Harmaa teema, Workbench 3.1]
+
+[picture theme-13.png: Sininen teema, Workbench 1.3]
+
+Kirjoittaminen
+- Markdown-muotoilu ja se, näkevätkö muut, kun kirjoitat, nauhoitat
+  ääniviestiä tai valitset tarraa.
+- "Lähetä näppäimellä": RETURN tai Ctrl+RETURN, jolloin RETURN aloittaa
+  uuden rivin.
+- "Viestin kaksoisnapsautus": vastaus tai pikareaktio. Valitset, mikä
+  reaktio, ja se on voimassa myös muissa laitteissasi.
+
+Ikkuna ja tiedostot
+- Latauslaatikko ja ulkoinen mediasoitin.
+
+ARexx
+- Portti, lähetyslupa ja skriptit (katso "ARexx").
+
+[picture set-arexx.png: ARexx asetuksissa]
+
+Yksityisyys
+- Estetyt, yhdistetyt sivustot, kaksivaiheinen tunnistus, pääsykoodi, uusien
+  keskustelujen automaattipoisto.
+- Kuka näkee numerosi, milloin sinut on viimeksi nähty, kuvasi, esittelysi
+  ja syntymäpäiväsi, kuka löytää sinut numerollasi, kuka saa soittaa
+  sinulle, kutsua sinut ryhmiin tai lähettää sinulle ääniviestejä, ja
+  johtavatko välitetyt viestisi sinuun. Kussakin: kaikki, yhteystietoni tai
+  ei kukaan, sekä henkilöt, joille se sallitaan aina tai ei koskaan.
+- "Kuka kirjoittaa minulle": kaikki tai vain yhteystietosi ja
+  Premium-käyttäjät; Telegram voi vaatia sinulta Premiumin jälkimmäisen
+  valitsemiseen. "Piilota lukuaika": muut eivät näe, milloin luet heidän
+  viestinsä, etkä sinä, milloin he lukevat sinun.
+- "Uudet keskustelut tuntemattomilta" voivat mennä mykistettyinä arkistoon,
+  jos Telegram tarjoaa sitä. "Pidä aina arkistossa": uusi viesti ei ota
+  keskustelua pois arkistosta, joko missään mykistämättömässä keskustelussa
+  tai vain jossakin kansiossa olevissa.
+- "Muu aika..." automaattipoiston valikossa, täällä ja ryhmän asetuksissa,
+  hyväksyy minkä tahansa määrän päiviä vuoteen asti.
+- "Näytä K18-sisältö", kun Telegram jättää valinnan sinulle.
+- Usein käytettyjen yhteystietojen ehdottaminen, maksutietojen tyhjentäminen
+  ja se, minkä ajan kuluttua käyttämätön tili poistetaan.
+
+[picture set-privacy.png: Yksityisyys]
+
+Kaksivaiheinen tunnistus
+- Salasana, joka kysytään uudella laitteella kirjautuvalta, sekä sen vihje
+  ja palautussähköposti.
+- "Unohditko salasanan?" sen alla lähettää palautussähköpostiin koodin, joka
+  poistaa salasanan heti, tai pyytää Telegramia poistamaan sen 7 päivän
+  päästä. Siihen asti rivi kertoo, paljonko aikaa on jäljellä, ja sen
+  napsautus peruu pyynnön.
+- Kirjautumisosoite: näkyy, jos kirjautumiskoodit tulevat sähköpostiin. Se
+  vaihtaa osoitteen uuteen osoitteeseen lähetetyllä koodilla.
+
+Pääsykoodi
+- Amigram kysyy sitä käynnistyessään, ja Ctrl+L lukitsee ikkunan heti. Se
+  suojaa ikkunan, se ei salaa levyllä olevia tiedostoja. Jos unohdat sen,
+  poista data/telegram-passcode.txt.
+- "Automaattinen lukitus" tekee saman itsestään, kun ikkunassa ei ole
+  minuuttiin, viiteen minuuttiin, tuntiin tai viiteen tuntiin käytetty
+  näppäimiä eikä hiirtä. Ei videon toiston eikä keskustelun viennin aikana.
+  Lukittu ikkuna ei vastaanota mitään ennen kuin avaat lukituksen.
+
+Laitteet
+- Missä tilisi on auki: päätä yksi istunto tai kaikki muut. Tämän laitteen
+  napsautus antaa sille nimen. Kunkin alla: osoite, maa ja milloin sitä
+  viimeksi käytettiin.
+- "Päätä vanhat istunnot itsestään": kun niitä ei ole käytetty viikkoon tai
+  pidempään, enintään vuoteen.
+
+Yhteystyyppi
+- Välityspalvelimet: SOCKS5, HTTP ja MTProto. Napsautus ottaa sellaisen
+  käyttöön, oikea painike muokkaa sitä, kopioi sen linkin tai poistaa sen.
+  Myös linkki t.me/proxy tai t.me/socks avautuu napsauttamalla, kysymyksen
+  jälkeen. Välityspalvelimen ylläpitäjä näkee osoitteesi, ei viestejäsi.
+- Salaisuudet, joiden alussa on "ee", eivät toimi täällä.
+  HTTP-välityspalvelimella ei ole jaettavaa linkkiä. Paikkojen haku ei kulje
+  MTProto-välityspalvelimen kautta.
+
+[picture set-proxy.png: Yhteystyyppi]
+
+Kieli
+- Amigram puhuu kieltä, joka on valittu MorphOSin Locale-asetuksissa:
+  englannin lisäksi niitä on yksitoista (dansk, deutsch, espanol, francais,
+  italiano, nederlands, norsk, polski, portugues, suomi, svenska). "Kieli"
+  hakee uusimman käännöksen ohjelman kanavalta.
+
+Päivitykset
+- "Tarkista päivitykset": kerran päivässä Amigram katsoo, onko ohjelman
+  kanavalla ilmoitettu uudemmasta versiosta. Kanava on julkinen, @amigram1:
+  siihen ei tarvitse liittyä. Kun kytket sen pois ja takaisin päälle, se
+  katsoo heti.
+- Uudempaa versiota tarjotaan. "Päivitä" hakee sen, ja ikkuna kertoo, kuinka
+  pitkällä se on. Se asennetaan vain, jos sen tekijä on allekirjoittanut sen;
+  aiempi versiosi säilyy nimellä Amigram-MUI.old, ja mukana tulee myös
+  käännös omalle kielellesi. Sitten se kysyy, käynnistetäänkö uudelleen.
+- "Asenna päivitykset itse" jättää ensimmäisen kysymyksen pois.
+- Kun uudempi versio odottaa, päävalikon kohdassa "Tietoja" on painike
+  "Päivitä".
+- Tämä ohjekirja ei päivity sillä tavalla: se tulee paketin mukana.
+
+Telegram Business
+- Mitä Telegram Premium -tili näyttää ja lähettää sille, joka kirjoittaa
+  sille, ja miten kukin näistä on nyt asetettu: sijainti, aukioloajat,
+  tervehdysviesti, poissaoloviesti ja esittely. Ilman Premiumia sivu näyttää
+  ne kaikki silti, mutta Telegram ei hyväksy muutoksia.
+- "Aukioloajat": kytkin, seitsemän päivää ja aikavyöhyke. Päivän napsautus
+  merkitsee sen suljetuksi tai avoimeksi 24 tuntia tai antaa sille yhden tai
+  useamman ajan muodossa 09:00; myös keskiyön jälkeinen sulkemisaika kelpaa,
+  aina kello 06:00 asti. Mitään ei lähetetä ennen kuin painat "Tallenna".
+- "Sijainti": osoite ja halutessasi piste kartalla, nimellä haettuna tai
+  koordinaatteina kirjoitettuna.
+- Sivusi avaaja näkee ne, ja niin näet sinäkin Tallennettujen viestien
+  viereisessä sarakkeessa: "Nyt avoinna" tai kuinka pitkän ajan päästä
+  avataan, viikko, osoite. Osoitteen napsautus avaa sen kartalla selaimessa.
+- "Pikavastaukset": lyhyen nimen alla säilytettäviä viestejä. Lisää
+  sellainen nimellä ja tekstillä; sen sivulla lisäät viestejä, poistat
+  yhden, vaihdat nimen, siirrät sitä ylös tai alas tai poistat kaiken.
+  Kirjoita yksityisessä keskustelussa "/" ja ensimmäiset kirjaimet ja
+  valitse se sitten luettelosta: sen viestit lähetetään heti. Täällä voi
+  kirjoittaa vain yhden rivin tekstejä; toisella ohjelmalla lisätyt kuvat ja
+  muut näytetään ja lähetetään silti.
+- "Tervehdysviesti": Telegram lähettää sen sille, joka kirjoittaa sinulle
+  ensimmäistä kertaa tai 7, 14, 21 tai 28 päivän hiljaisuuden jälkeen.
+  "Poissaoloviesti": lähetetään aina, aukioloaikojen ulkopuolella tai
+  kalenterista valitusta hetkestä toiseen, ja halutessasi vain, kun et ole
+  paikalla. Molemmat menevät kaikkiin yksityisiin keskusteluihin joitakin
+  lukuun ottamatta tai vain valitsemiisi, lajeittain tai yksitellen. Luo
+  viesti sivulla ja paina sitten "Tallenna".
+- "Linkit keskusteluun": lyhyitä linkkejä, jotka avaavat keskustelun
+  kanssasi, halutessasi valmiiksi kirjoitetulla ensimmäisellä viestillä,
+  nimellä sinua itseäsi varten ja tiedolla, montako kertaa kutakin on
+  napsautettu. Paina linkkiä, kun haluat kopioida, muuttaa tai poistaa sen.
+  Teksti, jossa on useita rivejä tai emojeja, joita tämä Amiga ei osaa
+  kirjoittaa, näytetään ja säilytetään, mutta sitä ei muuteta täällä.
+- "Oma esittely": otsikko ja viesti, jotka ihmiset näkevät tyhjässä
+  keskustelussa ennen kuin kirjoittavat sinulle. Tarra valitaan toisella
+  ohjelmalla; se säilyy, kun muutat tekstejä, ja sen voi poistaa täällä.
+
+Loki
+- Viimeiset sata asiaa, jotka ohjelma on tehnyt, kellonaikoineen. "Kopioi
+  teksti" vie ne leikepöydälle: hyödyllistä ongelmasta ilmoittamiseen, kun
+  olet ensin lukenut ne läpi.
+
+Pikanäppäimet
+-------------
+F1 näyttää luettelon. Kohdassa Asetukset > Pikanäppäimet rivin napsautus jää
+odottamaan sen uusia näppäimiä; Backspace jättää sen ilman, ESC jättää
+kaiken ennalleen, ja alareunan rivi palauttaa alkuperäiset näppäimet.
+
+[picture set-keys.png: Pikanäppäimet]
+
+Näppäimet alussa
+- F1            pikanäppäinten luettelo
+- HELP          tämä ohjekirja
+- Ctrl+F        etsi keskustelusta
+- Ctrl+K        etsi kaikista (linkki, kun tekstiä on valittuna)
+- Ctrl+J        yhteystiedot
+- Ctrl+0        tallennetut viestit
+- Ctrl+9        arkistoidut keskustelut
+- Ctrl+1...8    kansiot, tai kiinnitetyt keskustelut jos kansioita ei ole
+- Alt+Down/Up   seuraava / edellinen (myös Ctrl+Tab ja Ctrl+PageDown)
+- Ctrl+Alt+Home/End   luettelon ensimmäinen / viimeinen keskustelu
+- Ctrl+Shift+Down/Up   seuraava / edellinen kansio
+- Ctrl+\        keskustelun valikko
+- Ctrl+Up/Down  vastaa edelliseen / seuraavaan viestiin
+- Ctrl+O        lähetä tiedosto
+- Ctrl+R        nauhoita ääniviesti
+- Ctrl+S        siirrä teksti sivuun tai palauta se
+- Ctrl+,        asetukset
+- Ctrl+L        lukitse pääsykoodilla
+- Ctrl+M        ikonisoi
+- Ctrl+Q        lopeta
+- ESC           sulje, peruuta tai palaa takaisin
+Ilman näppäimiä, kunnes annat niille sellaiset: merkitse luetuksi, arkistoi
+keskustelu, ajastetut viestit, lähetä ilman ääntä, lähetä myöhemmin.
+
+Useita tilejä
+-------------
+- "Lisää tili", nimesi alla päävalikossa, avaa uuden: enintään kuusi. Yksi
+  kerrallaan: toiseen siirtyminen käynnistää ohjelman uudelleen, ja vain
+  käytössä oleva saa ilmoituksia.
+- Ensimmäinen tili käyttää ohjelman laatikon tiedostoja, muut omia
+  laatikoitaan accounts/2, accounts/3 ja niin edelleen.
+- "Kirjaudu ulos" päättää istunnon Telegramissa ja poistaa sen tilin
+  tiedostot tietokoneesta. Lataukset ja asetukset jäävät.
+
+ARexx
+-----
+Ohjelmalla on ARexx-portti nimeltä AMIGRAM (toisella kopiolla AMIGRAM.1).
+Esimerkiksi Shellistä:
+
+    rx "address AMIGRAM 'SHOW'"
+
+Komennot
+- SHOW ja HIDE: tuo ikkunan esiin tai ikonisoi sen. QUIT lopettaa ohjelman.
+- OPEN nimi: avaa sen nimisen keskustelun tai ensimmäisen, jonka nimi alkaa
+  siten tai sisältää sen.
+- CHAT: avoimen keskustelun nimi. CHATS: luettelo, rivi kullekin
+  keskustelulle, jossa on sen nimi, TAB ja lukemattomat.
+- UNREAD: kuinka monta on lukematta yhteensä; UNREAD nimi yhdelle
+  keskustelulle.
+- LAST: avoimen keskustelun viimeinen viesti, kuka sen kirjoitti, TAB ja
+  teksti. MESSAGES "keskustelu" n: keskustelun viimeiset n (10, jos et
+  kerro; ilman nimeä avoin keskustelu).
+- NEWS: viimeksi kerrottu uutinen. CONTACTS: yhteystietosi.
+- SEND "keskustelu" teksti: lähettää viestin. SENDFILE "keskustelu"
+  "tiedosto": lähettää tiedoston. Nimen on oltava kokonainen,
+  lainausmerkeissä jos siinä on välilyöntejä.
+- MARKREAD "keskustelu": merkitsee sen luetuksi.
+- STATUS: ONLINE, OFFLINE tai LOGIN. VERSION: versio. HELP: komennot.
+
+Tulokset
+- Tekstillä vastaavat komennot laittavat sen muuttujaan RESULT: skripti
+  tarvitsee rivin "options results".
+- RC 0 = tehty, 5 = sen nimistä keskustelua ei ole, 10 = väärä komento tai
+  lähettäminen ei ole sallittu, 20 = Telegramiin ei saatu yhteyttä.
+- Lähettäminen on pois päältä, kunnes kytket päälle kohdan "Skriptit saavat
+  lähettää": muuten mikä tahansa ohjelma voisi kirjoittaa puolestasi.
+
+Skriptit tapahtumille
+- Valitse kohdassa Asetukset > ARexx skripti uusille viesteille,
+  käynnistykselle, yhteyden katkeamiselle, sen palaamiselle ja lopetukselle.
+- Uusien viestien skripti saa keskustelun nimen, muut sanan: START, OFFLINE,
+  ONLINE, QUIT. Se puhuu AMIGRAMille ilman ADDRESS-käskyä. Esimerkki, joka
+  pitää päiväkirjaa:
+
+      /* news.rexx */
+      options results
+      parse arg chat
+      'NEWS'
+      parse var result . '09'x text
+      f = 'RAM:news.log'
+      if ~open('l', f, 'A') then call open('l', f, 'W')
+      call writeln('l', chat ':' text)
+      call close('l')
+
+- RexxMastin on oltava käynnissä.
+
+Tiedostot levyllä
+-----------------
+Ohjelman laatikossa
+- telegram-auth.bin: kirjautumisesi. Älä anna sitä kenellekään.
+- data: keskusteluluettelo, asetukset ja avaimet. Nekin ovat yksityisiä:
+  telegram-auth-dc ja telegram-future-tokens yhtä lailla kuin kirjautuminen.
+- avatars ja photos: jo nähdyt kuvat. "Paikallinen tallennustila" poistaa
+  ne, ja ne palaavat, kun niitä tarvitaan.
+- downloads: lataamasi tiedostot, ellet ole valinnut toista laatikkoa.
+- accounts: muut tilit.
+- Catalogs: käännökset. Manual: tämä ohjekirja.
+- Amigram-MUI.old: viimeistä päivitystä edeltänyt versio. Jos uusi ei toimi,
+  poista Amigram-MUI ja anna sen nimi tälle.
+
+Varakopio
+- Kun siirrät Amigramin toiselle levylle, kopioi koko laatikko ja käytä sen
+  jälkeen vain yhtä kopiota. Toisella tietokoneella on parempi kirjautua
+  uudelleen.
+
+Telegram Premium
+----------------
+Amigram ei myy Premiumia. Jos tilillä on se, löydät täältä: kansioiden värit
+ja tunnisteet, kokonaisten keskustelujen kääntämisen ja kääntämisen ennen
+lähettämistä, auki kirjoitetut ääniviestit, omat emojit, useampia reaktioita
+viestiin, tunnisteet Tallennetuissa viesteissä, tarkistuslistat, sille
+varatut tehosteet, pidemmät kuvatekstit ja sille varatut
+yksityisyysvalinnat.
+Linkin t.me/giftcode napsautus kertoo, mitä se antaa, keneltä ja kenelle; se
+käytetään vain, jos painat sitten "Käytä linkkiä".
+
+Kun jokin on vialla
+-------------------
+Yhteyttä ei synny
+- Katso, pääsevätkö muut ohjelmat verkkoon, sitten tietokoneen päivämäärä ja
+  kellonaika. Luettelon alla oleva rivi ja sivu "Yhteystyyppi" kertovat,
+  onko vika välityspalvelimessa. Loki kertoo loput.
+
+"Telegram on sulkenut tämän istunnon"
+- Samaa telegram-auth.bin-tiedostoa käytettiin kahdessa paikassa, tai
+  istunto päätettiin toisesta laitteesta. Kirjaudu uudelleen: vanha tiedosto
+  säilyy nimellä telegram-auth-closed.bin.
+
+Mitään ei kuulu
+- Kokeile jotakin ääntä AHI-asetuksista, yksikkö 0. Amigram käyttää sitä.
+
+Nauhoitettu ääniviesti on äänetön
+- Valitse AHI-asetuksissa, yksikkö 0, tulo ja sen taso.
+
+Video ei käynnisty
+- Muut kuin luetellut lajit menevät asetuksissa valittuun soittimeen. Hyvin
+  suuri video voi olla liikaa G4:lle.
+
+Tekstit ovat englanniksi
+- Valitse kieli Locale-asetuksissa ja katso, että laatikko Catalogs on
+  ohjelman vieressä. Päivityksen jälkeen jotkin tekstit pysyvät vanhoina,
+  kunnes käynnistät tietokoneen uudelleen: MorphOS pitää avaamansa
+  käännöksen muistissa.
+
+"Ohje" näyttää pikanäppäimet
+- Laatikko Manual ei ole ohjelman vieressä.
+
+Mitä puuttuu
+------------
+- Puhelut ja videopuhelut, salaiset keskustelut, videotarinat, maksut,
+  nauhoitetut videoviestit, video kehyksessä muiden ikkunoiden päällä,
+  kanavan suorat viestit (ne ovat enimmäkseen maksullisia).
+- Tilastoja ei voi zoomata. Instant View -artikkeli näyttää videoistaan vain
+  kuvan.
+
+Yksityisyytesi
+--------------
+Amigram puhuu vain Telegramin palvelimille, kahdella poikkeuksella, jotka
+valitset itse: OpenStreetMap, kun etsit paikkaa, ja selain, kun avaat
+linkin. Se ei kerää eikä lähetä tilastoja. Peitä numerot, koodit ja
+yksityiset viestit ruutusi kuvista, jotka julkaiset.
+
+Tue kehitystä
+-------------
+Amigram on epäkaupallinen hanke. Jos pidät siitä ja haluat auttaa sen
+kehittämistä:
+
+    Patreon         https://www.patreon.com/c/kaffeine1
+    GitHub Sponsors https://github.com/sponsors/kaffeine1
+    Ko-fi           https://ko-fi.com/kaffeine1
+
+Ne ovat myös kohdassa "Tue kehitystä", päävalikon punaisella rivillä, jossa
+on sydän, ja valikkorivillä: kortin napsautus avaa sen sivun selaimessa.
+Tuki on vapaaehtoista: ohjelman käyttö ei vaadi mitään.
+
+[picture support.png: Tue kehitystä]
+
+Kiitokset ja lisenssit
+----------------------
+Amigramin on tehnyt Michele Dipace.
+
+Kiitos Enrico Vidalelle (ACube Systems) väsymättömästä ja hedelmällisestä
+testaamisesta sekä testaajille, jotka kokeilevat ohjelmaa oikeilla
+laitteilla ja kertovat havainnoistaan.
+
+[picture about.png: Tietoja Amigramista]
+
+Ohjelma on vapaa ohjelmisto, jonka lisenssi on GNU GPL, versio 3 tai
+uudempi: teksti on tiedostossa LICENSE. Laatikossa Licences ovat ohjelman
+sisältämien osien lisenssit: FFmpeg (LGPL 2.1 tai uudempi), libopus (BSD),
+Noto-emojit (Apache 2.0 ja OFL 1.1). Kartat ja paikat: (C) OpenStreetMap
+contributors.
+
+Lähdekoodi, raportit ja uudet versiot:
+https://github.com/kaffeine1/telegram-amiga

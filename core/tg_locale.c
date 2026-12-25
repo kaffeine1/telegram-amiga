@@ -95,7 +95,7 @@ static int tg_locale_prefer_hand(unsigned long have, const char *have_lang,
     char a[48];
     char b[48];
 
-    if (have >= tg_locale_version_of(TG_VERSION) || hand <= have) {
+    if (have >= tg_locale_version_of(TG_CATALOG_VERSION) || hand <= have) {
         return 0;
     }
     tg_locale_fold(have_lang != 0 ? have_lang : "", a, sizeof(a));
@@ -367,6 +367,11 @@ static unsigned long tg_locale_system_charset(char *name, unsigned long size)
     return mib;
 }
 
+#if defined(TG_GUI_DEVICES_APART) && defined(__MORPHOS__)
+#include <dos/var.h>
+#include <proto/dos.h>
+#endif
+
 /* The base the SDK declares, of the type it declares it with (it differs
    from one system to the next). */
 __typeof__(LocaleBase) LocaleBase = 0;
@@ -376,6 +381,27 @@ struct LocaleIFace *ILocale = 0;
 
 static struct Catalog *tg_locale_catalog = 0;
 static int tg_locale_system_named = 0;
+
+#if defined(TG_GUI_DEVICES_APART) && defined(__MORPHOS__)
+/* ENV:AmigramLanguage, the drawer of a language under Catalogs/ or
+   "english": the program in another language than the system's. */
+static char tg_locale_told[32] = "";
+
+static int tg_locale_env(char *out, unsigned long size)
+{
+    unsigned long n;
+
+    if (GetVar((CONST_STRPTR)"AmigramLanguage", (STRPTR)out, (LONG)size,
+               GVF_GLOBAL_ONLY) <= 0) {
+        out[0] = '\0';
+        return 0;
+    }
+    for (n = 0UL; out[n] >= 'a' && out[n] <= 'z'; ++n) {
+    }
+    out[n] = '\0';
+    return n > 0UL;
+}
+#endif
 
 /* No catalog from locale.library: the program's own drawer, by hand, in
    the user's languages in their order, English ending the search. Each
@@ -462,6 +488,18 @@ void tg_locale_open(void)
                                  tg_charset_from_name(name) >= 0;
         tg_locale_charset_begin(mib, name);
     }
+#if defined(TG_GUI_DEVICES_APART) && defined(__MORPHOS__)
+    if (tg_locale_env(tg_locale_told, sizeof(tg_locale_told))) {
+        char path[96];
+
+        tg_locale_lang[0] = '\0';
+        sprintf(path, "PROGDIR:Catalogs/%s/amigram.catalog", tg_locale_told);
+        (void)tg_locale_load(path); /* none for "english" */
+        tg_locale_charset_end(tg_locale_system_named,
+                              tg_locale_hand_codeset);
+        return;
+    }
+#endif
     tags[0].ti_Tag = OC_BuiltInLanguage;
 #if defined(__AROS__)
     tags[0].ti_Data = (IPTR)"english";
@@ -485,7 +523,7 @@ void tg_locale_open(void)
                     sizeof(lang) - 1U);
             lang[sizeof(lang) - 1U] = '\0';
         }
-        if (have < tg_locale_version_of(TG_VERSION)) {
+        if (have < tg_locale_version_of(TG_CATALOG_VERSION)) {
             tg_locale_open_by_hand();
             if (tg_locale_texts != 0 &&
                 tg_locale_prefer_hand(have, lang, tg_locale_hand_version,
@@ -614,6 +652,15 @@ int tg_locale_wanted(int index, char *out, unsigned long size)
         return 0;
     }
     out[0] = '\0';
+#if defined(TG_GUI_DEVICES_APART) && defined(__MORPHOS__)
+    if (tg_locale_told[0] != '\0') {
+        if (index != 0 || strcmp(tg_locale_told, "english") == 0) {
+            return 0;
+        }
+        sprintf(out, "%.*s", (int)(size - 1UL), tg_locale_told);
+        return 1;
+    }
+#endif
     if (LocaleBase == 0 || index < 0 || (loc = OpenLocale(0)) == 0) {
         return 0;
     }
@@ -873,7 +920,7 @@ int tg_locale_self_test(void)
         unsigned long v07 = tg_locale_version_of("0.7");
         unsigned long v08 =
             tg_locale_version_of("$VER: amigram.catalog 0.8 (08.12.2026)");
-        unsigned long now = tg_locale_version_of(TG_VERSION);
+        unsigned long now = tg_locale_version_of(TG_CATALOG_VERSION);
 
         if (v07 == 0UL || v07 >= v08 || v08 >= tg_locale_version_of("0.10") ||
             tg_locale_version_of("0.10") >= tg_locale_version_of("1.0") ||

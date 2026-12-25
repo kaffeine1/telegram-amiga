@@ -99,6 +99,7 @@ typedef struct tg_chat_message_row {
                                   an audio file: Play hands it to a player */
     int has_photo;             /* 0.0.9: message carries an inline photo */
     int photo_ready;           /* its selected JPEG is present in photos/ */
+    int photo_hidden;          /* sent covered, until it is clicked */
     int photo_only;            /* text is the synthetic "[Photo]" fallback */
     int photo_is_link;         /* a link preview's picture: a click opens the link */
     unsigned long photo_id_hi;
@@ -132,6 +133,34 @@ typedef struct tg_chat_message_row {
     /* Telegram's own mark: this incoming message mentions the account and
        the mention is not read yet (mentioned and media_unread). */
     int mention_unread;
+#if defined(TG_GUI_DEVICES_APART)
+    unsigned long story_id;   /* the story it holds, 0 = none, and whose */
+    unsigned long story_peer;
+    unsigned long story_hi;
+    unsigned long story_lo;
+    unsigned long effect_hi;  /* the effect it came with, 0 = none */
+    unsigned long effect_lo;
+    int instant; /* its link has an Instant View */
+    const char *via;          /* the username of the bot it came by, or 0 */
+    const char *author;       /* who signed a channel's post, or 0 */
+    const char *reply_name;   /* who wrote what it answers, 0 = the message
+                                 of this chat tells */
+    unsigned long reply_who_hi; /* their id, 0 = not known */
+    unsigned long reply_who_lo;
+    int reply_who_user;         /* a person, else a channel */
+    int has_forwards;         /* a channel's post: sent on so many times */
+    unsigned long forwards;
+    int unheard;              /* a voice or a round video not played yet */
+    int round;                /* a video message */
+    int fact;                 /* it has a fact check */
+    int summary;              /* Telegram can say it in few words */
+    int above;                /* the words over the picture */
+    int page_film;            /* its link leads to 1 = a video, 2 = a GIF */
+    unsigned long page_secs;
+    unsigned long ttl;        /* seconds it lasts once seen, 0 = it stays */
+    int gone;                 /* it was seen: what it was, as in
+                                 tg_gui_message_gone */
+#endif
 } tg_chat_message_row;
 
 /* One topic of a forum group, as its list shows it (0.5): the topic is
@@ -146,6 +175,9 @@ typedef struct tg_chat_topic_row {
     unsigned long mentions; /* unread messages that mention this account */
     int pinned;
     int closed;             /* only admins may write in it */
+#if defined(TG_GUI_DEVICES_APART)
+    int muted;
+#endif
     tg_chat_message_row last;
     /* The topic's draft in the GUI's own text (Latin-1, emoji pairs), or 0:
        the row shows it after "Draft:" in place of the newest message. */

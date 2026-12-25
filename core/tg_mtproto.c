@@ -22,6 +22,9 @@
 #include "tg_mtproto_session.h"
 #include "tg_mtproto_srp.h"
 #include "tg_mtproto_tl.h"
+#if defined(TG_GUI_DEVICES_APART)
+#include "tg_proxy.h"
+#endif
 #include "tg_mtproto_transport.h"
 
 #if !defined(TG_NO_SELFTEST)
@@ -87,6 +90,11 @@ int tg_mtproto_self_test(void)
     if (tg_mtproto_run_self_test_step("aes", tg_mtproto_aes_self_test) != 0) {
         return 2;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_mtproto_run_self_test_step("proxy", tg_proxy_self_test) != 0) {
+        return 2;
+    }
+#endif
     if (tg_mtproto_run_self_test_step("srp", tg_mtproto_srp_self_test) != 0) {
         return 2;
     }

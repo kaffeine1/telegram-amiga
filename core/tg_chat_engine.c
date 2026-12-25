@@ -47,6 +47,83 @@ void tg_reaction_set(tg_reaction *reaction, unsigned long cp,
     reaction->chosen = (unsigned char)(chosen != 0);
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+int tg_reaction_custom(const tg_reaction *reaction, unsigned long *id_hi,
+                       unsigned long *id_lo)
+{
+    unsigned long id[2] = {0UL, 0UL};
+    int i;
+
+    for (i = 0; i < 8; ++i) {
+        id[i / 4] = (id[i / 4] << 8) | (unsigned long)reaction->custom[i];
+    }
+    if (id_hi != 0) *id_hi = id[0];
+    if (id_lo != 0) *id_lo = id[1];
+    return id[0] != 0UL || id[1] != 0UL;
+}
+
+int tg_reaction_paid(const tg_reaction *reaction)
+{
+    unsigned long hi;
+    unsigned long lo;
+
+    return tg_reaction_custom(reaction, &hi, &lo) &&
+           hi == TG_REACTION_PAID_ID && lo == TG_REACTION_PAID_ID;
+}
+
+void tg_reaction_custom_set(tg_reaction *reaction, unsigned long id_hi,
+                            unsigned long id_lo)
+{
+    int i;
+
+    for (i = 3; i >= 0; --i) {
+        reaction->custom[i] = (unsigned char)(id_hi & 255UL);
+        reaction->custom[i + 4] = (unsigned char)(id_lo & 255UL);
+        id_hi >>= 8;
+        id_lo >>= 8;
+    }
+}
+
+int tg_reaction_same(const tg_reaction *a, const tg_reaction *b)
+{
+    return memcmp(a->emoji, b->emoji, sizeof(a->emoji)) == 0 &&
+           memcmp(a->custom, b->custom, sizeof(a->custom)) == 0 &&
+           (tg_reaction_codepoint(a) != 0UL || tg_reaction_custom(a, 0, 0));
+}
+
+int tg_reaction_own_with(const tg_reactions *reactions,
+                         const tg_reaction *what, int most, tg_reaction *out,
+                         int *off)
+{
+    int n = 0;
+    int i;
+
+    *off = 0;
+    for (i = 0; i < (int)reactions->count && i < TG_REACTION_MAX; ++i) {
+        const tg_reaction *r = &reactions->items[i];
+
+        if (!r->chosen) continue;
+        if (tg_reaction_same(r, what)) {
+            *off = 1;
+        } else if (n < TG_REACTION_OWN_MAX &&
+                   tg_reaction_same(r, r) && !tg_reaction_paid(r)) {
+            /* one it can name */
+            out[n++] = *r;
+        }
+    }
+    if (!*off) {
+        while (n > 0 && n >= most) {
+            --n;
+            memmove(out, out + 1, (size_t)n * sizeof(*out));
+        }
+        out[n++] = *what;
+    } else if (most == 1) {
+        n = 0; /* there was but the one */
+    }
+    return n;
+}
+#endif
+
 /* The sheet has single scalars. Accept their optional presentation selector,
    but never turn half of a compound emoji into a different reaction. */
 unsigned long tg_reaction_parse_emoji(const char *text)

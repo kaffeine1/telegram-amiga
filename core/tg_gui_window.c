@@ -23,6 +23,7 @@
 #include "tg_gui.h"
 #include "tg_gui_clip.h"
 #include "tg_gui_frontend.h"
+#include "tg_gui_open.h"
 #include "tg_gui_rexx.h"
 #include "tg_qr.h"
 #include "tg_locale.h"
@@ -1564,47 +1565,6 @@ static void tg_gui_window_jump_to_bottom(tg_gui_state *state,
     }
 }
 
-/* Push a just-sent line into the composer recall ring (UP/DOWN). Skips empty and
-   consecutive duplicates, shifts the ring when full, resets the recall cursor.
-   Mirrors the TUI's tg_chat_history_add. A text longer than a slot is left
-   out rather than kept cut short, where ENTER would send it as if whole:
-   the slots held 255 characters until 0.5, though they had room for a
-   message. */
-static void tg_gui_history_add(tg_gui_state *state, const char *text)
-{
-    int i;
-
-    state->history_pos = -1;
-    if (text == 0 || text[0] == '\0' ||
-        strlen(text) >= sizeof(state->history[0])) {
-        return;
-    }
-    if (state->history_count > 0 &&
-        strcmp(state->history[state->history_count - 1], text) == 0) {
-        return;
-    }
-    if (state->history_count >= TG_GUI_HISTORY_MAX) {
-        for (i = 1; i < TG_GUI_HISTORY_MAX; ++i) {
-            tg_gui_window_copy(state->history[i - 1],
-                               sizeof(state->history[0]),
-                               state->history[i]);
-        }
-        state->history_count = TG_GUI_HISTORY_MAX - 1;
-    }
-    tg_gui_window_copy(state->history[state->history_count],
-                       sizeof(state->history[0]), text);
-    ++state->history_count;
-}
-
-/* Sends what the composer holds: one message, or several when the text is
-   longer than one message holds (a long paste, issue #14), each part cut
-   where a line or a word ends, as the desktop client does. The parts go one
-   after another, the reply with the first, a name picked from the "@" list
-   with whichever part holds it. At the first part that does not go, the
-   parts still to go stay in the composer and the status line says why.
-   0 = all sent; otherwise tg_gui_session_send's answer. */
-static int tg_gui_window_send_parts(tg_gui_state *state);
-
 /* The message just sent went without a sound for the others: the status
    line says it once, in the place of the composer's usual line. */
 static int tg_gui_sent_quietly = 0;
@@ -1616,7 +1576,7 @@ static int tg_gui_window_send_input(tg_gui_state *state, int quiet)
     int rc;
 
     tg_gui_session_send_silent(quiet);
-    rc = tg_gui_window_send_parts(state);
+    rc = tg_gui_frontend_send_input(state);
     tg_gui_session_send_silent(0);
     tg_gui_sent_quietly = rc == 0 && quiet;
     return rc;
@@ -1656,374 +1616,58 @@ static void tg_gui_window_sent_status(tg_gui_state *state)
     tg_gui_sent_quietly = 0;
 }
 
-static int tg_gui_window_send_parts(tg_gui_state *state)
+/* The login's steps (tg_gui_frontend.c) paint and ask through these. */
+static LONG tg_gui_amiga_easyreq_args(struct Window *win,
+                                      struct EasyStruct *es);
+static LONG tg_gui_amiga_easyreq_cancel_args(struct Window *win,
+                                             struct EasyStruct *es);
+
+static void tg_gui_window_front_show(tg_gui_frontend_ui *ui,
+                                     tg_gui_state *state)
 {
-    static char part[TG_GUI_MSG_TEXT_MAX];
-    unsigned long total = (unsigned long)strlen(state->input);
-    unsigned long parts =
-        tg_gui_message_parts(state->input, sizeof(part) - 1UL);
-    unsigned long at = 0UL;
-    unsigned long done = 0UL;
-
-    /* the quote of a reply, its part of the message (the first part) */
-    tg_gui_session_send_quote(tg_gui_reply_quote_for_send(state));
-    if (total < sizeof(part)) {
-        /* one message, sent as it always was */
-        int sent = tg_gui_session_send(state->input, state->reply_to_id,
-                                       stdout);
-
-        tg_gui_session_send_quote(0);
-
-        if (sent != 0) {
-            char line[80];
-
-            tg_gui_send_failure_line(sent, tg_gui_session_send_refusal(),
-                                     line, sizeof(line));
-            tg_gui_window_copy(state->status, sizeof(state->status), line);
-            return sent;
-        }
-        state->reply_to_id = 0UL;
-        state->reply_sender[0] = '\0';
-        state->reply_snippet[0] = '\0';
-        tg_gui_history_add(state, state->input);
-        return 0;
-    }
-    while (at < total) {
-        unsigned long next;
-        unsigned long len = tg_gui_message_part(
-            state->input + at, total - at, sizeof(part) - 1UL, &next);
-        int sent;
-
-        if (tg_gui_message_part_blank(state->input + at, len)) {
-            at += next;
-            continue;
-        }
-        memcpy(part, state->input + at, len);
-        part[len] = '\0';
-        tg_gui_session_send_more(done + 1UL < parts);
-        sent = tg_gui_session_send(part,
-                                   done == 0UL ? state->reply_to_id : 0UL,
-                                   stdout);
-        tg_gui_session_send_quote(0);
-        if (sent != 0) {
-            char line[80];
-
-            tg_gui_session_send_more(0);
-            if (done > 0UL) {
-                /* what went is in the chat; the rest waits here */
-                memmove(state->input, state->input + at, total - at + 1UL);
-                state->input_caret = (int)strlen(state->input);
-                state->in_sel_active = 0;
-            }
-            tg_gui_send_failure_line(sent, tg_gui_session_send_refusal(),
-                                     line, sizeof(line));
-            tg_gui_window_copy(state->status, sizeof(state->status), line);
-            return sent;
-        }
-        if (done == 0UL) {
-            /* the reply went with the first part */
-            state->reply_to_id = 0UL;
-            state->reply_sender[0] = '\0';
-            state->reply_snippet[0] = '\0';
-        }
-        ++done;
-        at += next;
-    }
-    tg_gui_session_send_more(0);
-    tg_gui_history_add(state, state->input);
-    return 0;
+    tg_gui_window_paint(state, (tg_gui_backend *)ui->context);
 }
 
-/* Brings the window live after a successful login: opens the session over the
-   freshly-written auth.bin (activate flips state->mode to chat + opens the first
-   chat). If the re-open fails, the login itself still succeeded (auth.bin is
-   written), so drop to chat mode offline rather than trapping the user back in
-   the login screen -- where login.active is now cleared and every retry would
-   just error. A relaunch will connect. */
-static void tg_gui_window_login_finish(tg_gui_state *state)
+static int tg_gui_window_front_ask(tg_gui_frontend_ui *ui, const char *title,
+                                   const char *text, const char *buttons)
 {
-    if (tg_gui_session_login_activate(state, stdout) == 0) {
-        return;
+    const tg_gui_amiga_ctx *actx =
+        (const tg_gui_amiga_ctx *)((tg_gui_backend *)ui->context)->context;
+    struct Window *window = actx != 0 ? actx->window : 0;
+    struct EasyStruct es;
+
+    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
+    es.es_Flags = 0UL;
+    /* APTR: the fields are STRPTR on some systems, UBYTE * on others. */
+    es.es_Title = (APTR)title;
+    es.es_TextFormat = (APTR)text;
+    es.es_GadgetFormat = (APTR)buttons;
+    if (strchr(buttons, '|') == 0) {
+        (void)tg_gui_amiga_easyreq_args(window, &es);
+        return 1;
     }
-    state->mode = TG_GUI_MODE_CHAT;
-    state->composing = 0;
-    state->input_masked = 0;
-    state->input[0] = '\0';
-    tg_gui_window_copy(state->title, sizeof(state->title), TG_APP_TITLE);
-    state->open_chat_valid = 0;
-    tg_gui_window_copy(state->status, sizeof(state->status),
-                       TG_STR(MSG_ST_LOGGED_IN_RELAUNCH_TO_CONNECT));
+    return (int)tg_gui_amiga_easyreq_cancel_args(window, &es);
+}
+
+static void tg_gui_window_front_ui(tg_gui_frontend_ui *ui,
+                                   tg_gui_backend *backend)
+{
+    ui->context = backend;
+    ui->show = tg_gui_window_front_show;
+    ui->ask = tg_gui_window_front_ask;
 }
 
 /* Handles one key while a login screen is shown (state->mode != CHAT). ESC
    aborts the window; printable keys edit the field; RETURN submits the field
    to the matching auth step and advances the screen (or shows an error). The
    network round-trip blocks, so a "Connessione..." status is painted first. */
-
-/* The login code prompt, with Telegram's own answer about where it sent the
-   code (inside the app, SMS, a call) and how many digits it has when the
-   server said so. */
-static void tg_gui_window_login_code_prompt(tg_gui_state *state)
-{
-    const char *hint = tg_mtproto_sent_code_hint();
-    unsigned long digits = tg_mtproto_sent_code_length();
-    char line[TG_GUI_NAME_MAX + 16];
-
-    /* The status line is short: keep the hint inside it and only add the
-       digit count when there is room for it. */
-    if (digits > 0UL && digits < 100UL) {
-        /* 35, not 34: "Code sent in Telegram on your phone" is 35 characters
-           and the old limit showed it as "...your phon (5 digits)". With two
-           digits at most the line is 47 characters, inside the status. */
-        tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_35S_LU_DIGITS), hint, digits);
-    } else {
-        sprintf(line, "%.46s", hint);
-    }
-    tg_gui_window_copy(state->status, sizeof(state->status), line);
-}
-
-/* A login step failed: what happened over the field, in words, and what to
-   do under it. fallback stands in when the step left no reason. */
-static void tg_gui_window_login_failed(tg_gui_state *state,
-                                       const char *fallback)
-{
-    const char *e = tg_gui_session_login_last_error();
-    const char *h = tg_gui_session_login_last_hint();
-
-    tg_gui_window_copy(state->status, sizeof(state->status),
-                       (e != 0 && e[0] != '\0') ? e : fallback);
-    tg_gui_window_copy(state->status_hint, sizeof(state->status_hint),
-                       h != 0 ? h : "");
-}
-
-static LONG tg_gui_amiga_easyreq_args(struct Window *win,
-                                      struct EasyStruct *es);
-static LONG tg_gui_amiga_easyreq_cancel_args(struct Window *win,
-                                             struct EasyStruct *es);
-
-/* Telegram's terms in a requester: lines broken at the last space before
-   `width` letters, so a long paragraph does not make it wider than the
-   screen. */
-static void tg_gui_window_wrap(char *text, unsigned long width)
-{
-    unsigned long col = 0UL;
-    char *space = 0;
-    char *p;
-
-    for (p = text; *p != '\0'; ++p) {
-        if (*p == '\n') {
-            col = 0UL;
-            space = 0;
-            continue;
-        }
-        if (*p == ' ') {
-            space = p;
-        }
-        if (++col > width && space != 0) {
-            *space = '\n';
-            col = (unsigned long)(p - space);
-            space = 0;
-        }
-    }
-}
-
-/* The code was right and no account stands behind the number: Telegram's
-   terms, and the choice of making one here. Accept turns to the name; Cancel
-   goes back to the number. */
-static void tg_gui_window_login_offer_account(tg_gui_state *state,
-                                              tg_gui_backend *backend)
-{
-    static char terms[TG_MTPROTO_TERMS_TEXT_MAX];
-    static char text[TG_MTPROTO_TERMS_TEXT_MAX + 512];
-    const tg_gui_amiga_ctx *actx =
-        (const tg_gui_amiga_ctx *)backend->context;
-    const char *t = tg_gui_session_login_terms();
-    long age = tg_gui_session_login_terms_min_age();
-    struct EasyStruct es;
-    LONG pick;
-
-    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
-    es.es_Flags = 0UL;
-    es.es_Title = (APTR)TG_STR(MSG_RQ_NEW_ACCOUNT);
-    if (t[0] != '\0') {
-        tg_gui_driver_text_from_utf8(terms, sizeof(terms), t);
-        tg_gui_window_wrap(terms, 64UL);
-        tg_locale_format(text, sizeof(text), TG_STR(MSG_RQ_NO_ACCOUNT_TERMS),
-                         terms);
-        if (age > 0L) {
-            unsigned long n = (unsigned long)strlen(text);
-
-            if (n + 2UL < sizeof(text)) {
-                strcpy(text + n, "\n\n");
-                tg_locale_format(text + n + 2UL, sizeof(text) - n - 2UL,
-                                 TG_STR(MSG_G_MIN_AGE_LU),
-                                 (unsigned long)age);
-            }
-        }
-        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_ACCEPT_CANCEL);
-    } else {
-        tg_gui_window_copy(text, sizeof(text),
-                           TG_STR(MSG_RQ_NO_ACCOUNT_CREATE));
-        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_CREATE_CANCEL);
-    }
-    es.es_TextFormat = (APTR)text;
-    pick = tg_gui_amiga_easyreq_cancel_args(actx != 0 ? actx->window : 0,
-                                            &es);
-    state->input[0] = '\0';
-    state->status_hint[0] = '\0';
-    if (pick == 1L) {
-        tg_gui_log("login: new account, names next");
-        state->mode = TG_GUI_MODE_LOGIN_NAME;
-        state->login_first_name[0] = '\0';
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_NEW_ACCOUNT_FIRST));
-        tg_gui_window_copy(state->status_hint, sizeof(state->status_hint),
-                           TG_STR(MSG_G_NEW_ACCOUNT_NOTE));
-    } else {
-        tg_gui_log("login: no account made");
-        state->mode = TG_GUI_MODE_LOGIN_PHONE;
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_LG_NO_ACCOUNT));
-        tg_gui_window_copy(state->status_hint, sizeof(state->status_hint),
-                           TG_STR(MSG_G_ACCOUNT_NOTE));
-        tg_gui_window_copy(state->input, sizeof(state->input),
-                           tg_gui_session_login_phone());
-    }
-}
-
-/* The password screen's own line under the field: how to get a code
-   when the password is forgotten. A failure's hint keeps the line. */
-static void tg_gui_window_login_2fa_hint(tg_gui_state *state)
-{
-    if (state->status_hint[0] == '\0') {
-        tg_gui_window_copy(state->status_hint, sizeof(state->status_hint),
-                           TG_STR(MSG_G_FORGOT_IT_TAB_MAILS_A));
-    }
-}
-
-/* TAB on the password screen: Telegram mails a code to the recovery email
-   and the field takes that code; TAB again goes back to the password. */
-static void tg_gui_window_login_recovery(tg_gui_state *state,
-                                         tg_gui_backend *backend)
-{
-    char pattern[64];
-    char line[TG_GUI_NAME_MAX];
-    int rc;
-
-    memset(state->input, 0, sizeof(state->input));
-    state->status_hint[0] = '\0';
-    if (state->login_recovery) {
-        state->login_recovery = 0;
-        state->input_masked = 1;
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_2FA_PASSWORD_ENTER_IF_YOU));
-        tg_gui_window_login_2fa_hint(state);
-        tg_gui_window_paint(state, backend);
-        return;
-    }
-    tg_gui_window_copy(state->status, sizeof(state->status),
-                       TG_STR(MSG_ST_ASKING_FOR_A_RECOVERY_CODE));
-    state->cursor_on = 0;
-    tg_gui_window_paint(state, backend);
-    rc = tg_gui_session_login_recovery_request(pattern, sizeof(pattern),
-                                               stdout);
-    if (rc == TG_GUI_LOGIN_OK) {
-        state->login_recovery = 1;
-        state->input_masked = 0;
-        tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_CODE_SENT_TO_S),
-                         pattern);
-        tg_gui_window_copy(state->status, sizeof(state->status), line);
-        tg_gui_window_copy(state->status_hint, sizeof(state->status_hint),
-                           TG_STR(MSG_G_THE_PASSWORD_GOES_TAB_BACK));
-    } else if (rc == TG_GUI_LOGIN_NO_RECOVERY) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_NO_RECOVERY_EMAIL));
-        tg_gui_window_copy(state->status_hint, sizeof(state->status_hint),
-                           TG_STR(MSG_G_ONLY_TELEGRAM_S_APPS_RESET));
-    } else {
-        tg_gui_window_login_failed(state,
-                                   TG_STR(MSG_W_NO_ANSWER_FROM_TELEGRAM));
-    }
-    state->cursor_on = 1;
-    tg_gui_window_paint(state, backend);
-}
-
-/* The code expired, and retyping it cannot help: back to the number, already
-   in the field, so ENTER asks Telegram for a new code. */
-static void tg_gui_window_login_code_expired(tg_gui_state *state)
-{
-    state->mode = TG_GUI_MODE_LOGIN_PHONE;
-    tg_gui_window_login_failed(state, TG_STR(MSG_W_THAT_CODE_HAS_EXPIRED));
-    tg_gui_window_copy(state->input, sizeof(state->input),
-                       tg_gui_session_login_phone());
-}
-
-/* The QR screen asks Telegram every few seconds whether the phone has
-   scanned the code: the same token comes back until it expires, then a new
-   one, which is drawn at once. The first ask makes the key, the slow part
-   on a 68k, under a line that says so. */
-static time_t tg_gui_window_qr_next;
-
-static void tg_gui_window_login_qr_poll(tg_gui_state *state,
-                                        tg_gui_backend *backend)
-{
-    time_t now = time(0);
-    const char *link;
-    int first;
-    int rc;
-
-    if (now == (time_t)-1 || now < tg_gui_window_qr_next) {
-        return;
-    }
-    first = tg_gui_session_login_qr_link()[0] == '\0';
-    if (first) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_GETTING_A_CODE_FROM_TELEGRAM));
-        state->status_hint[0] = '\0';
-        tg_gui_window_paint(state, backend);
-    }
-    rc = tg_gui_session_login_qr_step(stdout);
-    now = time(0);
-    tg_gui_window_qr_next = now + (rc == TG_GUI_LOGIN_QR_WAIT ? 5 : 10);
-    if (rc == TG_GUI_LOGIN_QR_WAIT) {
-        link = tg_gui_session_login_qr_link();
-        if (first || strcmp(link, state->login_qr) != 0) {
-            tg_gui_window_copy(state->login_qr, sizeof(state->login_qr),
-                               link);
-            state->status_hint[0] = '\0';
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_QR_SCAN));
-            tg_gui_window_paint(state, backend);
-        }
-    } else if (rc == TG_GUI_LOGIN_OK) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_SIGNED_IN_OPENING_YOUR_CHATS));
-        tg_gui_window_paint(state, backend);
-        tg_gui_window_login_finish(state);
-        tg_gui_window_paint(state, backend);
-    } else if (rc == TG_GUI_LOGIN_NEED_2FA) {
-        state->mode = TG_GUI_MODE_LOGIN_2FA;
-        state->input[0] = '\0';
-        state->input_masked = 1;
-        state->login_recovery = 0;
-        state->status_hint[0] = '\0';
-        tg_gui_window_login_2fa_hint(state);
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_SCANNED_NOW_YOUR_CLOUD_PASSWORD));
-        state->cursor_on = 1;
-        tg_gui_window_paint(state, backend);
-    } else {
-        /* The code stays (or the screen keeps waiting for one) and the
-           next ask comes in a few seconds. */
-        tg_gui_window_login_failed(state, TG_STR(MSG_W_NO_ANSWER_FROM_TELEGRAM));
-        tg_gui_window_paint(state, backend);
-    }
-}
-
 static void tg_gui_window_login_key(tg_gui_state *state, UWORD code,
                                     tg_gui_backend *backend, int *done,
                                     int *caret_ticks)
 {
+    tg_gui_frontend_ui ui;
+
+    tg_gui_window_front_ui(&ui, backend);
     if (code == 27) { /* ESC: give up on logging in */
         memset(state->input, 0, sizeof(state->input)); /* wipe any typed secret */
         state->input_masked = 0;
@@ -2034,20 +1678,14 @@ static void tg_gui_window_login_key(tg_gui_state *state, UWORD code,
         /* The code is on screen; P turns to the number and the code
            Telegram sends, the way that does not need a phone signed in. */
         if (code == 'p' || code == 'P') {
-            state->mode = TG_GUI_MODE_LOGIN_PHONE;
-            state->input[0] = '\0';
-            state->status_hint[0] = '\0';
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_ENTER_YOUR_PHONE_NUMBER));
-            state->cursor_on = 1;
+            tg_gui_frontend_login_by_phone(state, &ui);
             *caret_ticks = 0;
-            tg_gui_window_paint(state, backend);
         }
         return;
     }
     if (state->mode == TG_GUI_MODE_LOGIN_2FA && code == 9) {
         /* TAB: the password is forgotten, or remembered again */
-        tg_gui_window_login_recovery(state, backend);
+        tg_gui_frontend_login_recovery(state, &ui);
         *caret_ticks = 0;
         return;
     }
@@ -2065,44 +1703,9 @@ static void tg_gui_window_login_key(tg_gui_state *state, UWORD code,
     }
     if (state->mode == TG_GUI_MODE_LOGIN_CODE &&
         (code == 's' || code == 'S')) {
-        /* A code is digits only, so S is free: the in-app code never came,
-           ask Telegram for its next route (auth.resendCode), the "send it by
-           SMS" the official apps offer after a wait. */
-        const char *route = tg_mtproto_sent_code_next_route();
-        unsigned long wait = tg_mtproto_sent_code_resend_wait();
-        char line[TG_GUI_NAME_MAX];
-
-        state->status_hint[0] = '\0';
-        if (route == 0) {
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_TELEGRAM_OFFERS_NO_OTHER_WAY));
-            tg_gui_window_copy(state->status_hint,
-                               sizeof(state->status_hint),
-                               TG_STR(MSG_ST_LOOK_FOR_THE_CODE_IN));
-        } else if (wait > 0UL) {
-            tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_WAIT_LU_S_THEN_PRESS),
-                    wait > 9999UL ? 9999UL : wait);
-            tg_gui_window_copy(state->status, sizeof(state->status), line);
-        } else {
-            int rc;
-
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_ASKING_TELEGRAM_TO_RESEND));
-            state->cursor_on = 0;
-            tg_gui_window_paint(state, backend);
-            rc = tg_gui_session_login_resend_code(stdout);
-            state->input[0] = '\0';
-            if (rc == TG_GUI_LOGIN_OK) {
-                tg_gui_window_login_code_prompt(state); /* the new route */
-            } else if (rc == TG_GUI_LOGIN_CODE_EXPIRED) {
-                tg_gui_window_login_code_expired(state);
-            } else {
-                tg_gui_window_login_failed(state, TG_STR(MSG_W_RESEND_FAILED_TRY_AGAIN));
-            }
-        }
-        state->cursor_on = 1;
+        /* A code is digits only, so S is free. */
+        tg_gui_frontend_login_resend(state, &ui);
         *caret_ticks = 0;
-        tg_gui_window_paint(state, backend);
         return;
     }
     if (code != 13 && code != 10) { /* a printable character */
@@ -2120,195 +1723,8 @@ static void tg_gui_window_login_key(tg_gui_state *state, UWORD code,
         }
         return;
     }
-
-    /* Never submit an EMPTY phone/code field. sendCode/signIn block for several
-       seconds, during which a held/auto-repeating RETURN queues a second submit;
-       once the step has advanced to the code, that stray RETURN fired signIn with
-       an empty code -> a cryptic "query-build-failed" before the user could type
-       it (the code had already arrived on the phone). Re-prompt instead.
-       LOGIN_2FA is DELIBERATELY excluded: an empty submit there is the legitimate
-       way to finish login on an account with no 2FA password -- check_password
-       asks the server (account.getPassword) and the "no password required"
-       shortcut completes the login. Blocking it traps such users in a re-prompt
-       loop if they ever land on the 2FA screen. A real 2FA account just gets a
-       harmless "password-invalid" and re-prompts. */
-    if ((state->mode == TG_GUI_MODE_LOGIN_PHONE ||
-         state->mode == TG_GUI_MODE_LOGIN_CODE ||
-         state->mode == TG_GUI_MODE_LOGIN_NAME) &&
-        state->input[0] == '\0') {
-        if (state->mode == TG_GUI_MODE_LOGIN_NAME) {
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_TYPE_FIRST_NAME));
-        } else if (state->mode == TG_GUI_MODE_LOGIN_PHONE) {
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_ENTER_YOUR_PHONE_COUNTRY_CODE));
-        } else {
-            tg_gui_window_login_code_prompt(state);
-        }
-        state->cursor_on = 1;
-        *caret_ticks = 0;
-        tg_gui_window_paint(state, backend);
-        return;
-    }
-
-    if (state->mode == TG_GUI_MODE_LOGIN_NAME) {
-        /* the first name is kept, the field turns to the last name */
-        tg_gui_window_copy(state->login_first_name,
-                           sizeof(state->login_first_name), state->input);
-        state->input[0] = '\0';
-        state->mode = TG_GUI_MODE_LOGIN_SURNAME;
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_NEW_ACCOUNT_LAST));
-        tg_gui_window_copy(state->status_hint, sizeof(state->status_hint),
-                           TG_STR(MSG_G_NEW_ACCOUNT_NOTE));
-        state->cursor_on = 1;
-        *caret_ticks = 0;
-        tg_gui_window_paint(state, backend);
-        return;
-    }
-
-    /* RETURN: submit the current field. Show progress first -- the DH/RPC round
-       trip blocks the window for several seconds on a slow link. */
-    tg_gui_window_copy(state->status, sizeof(state->status),
-                       TG_STR(MSG_ST_CONNECTING_TO_TELEGRAM));
-    state->status_hint[0] = '\0';
-    state->cursor_on = 0;
-    tg_gui_window_paint(state, backend);
-
-    if (state->mode == TG_GUI_MODE_LOGIN_PHONE) {
-        int rc;
-
-        rc = tg_gui_session_login_send_code(state->input, stdout);
-        state->input[0] = '\0';
-        if (rc == TG_GUI_LOGIN_OK) {
-            state->mode = TG_GUI_MODE_LOGIN_CODE;
-            /* Say WHERE the code went. Telegram sends it inside the app when
-               another device is signed in, and someone waiting for an SMS
-               concludes this client is broken (field question). */
-            tg_gui_window_login_code_prompt(state);
-        } else if (rc == TG_GUI_LOGIN_SIGNED_IN) {
-            /* An earlier login on this computer left a future auth token,
-               and Telegram took it instead of a code. */
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_NO_CODE_NEEDED_OPENING_YOUR));
-            tg_gui_window_paint(state, backend);
-            tg_gui_window_login_finish(state);
-        } else if (rc == TG_GUI_LOGIN_NEED_2FA) {
-            state->mode = TG_GUI_MODE_LOGIN_2FA;
-            state->input_masked = 1;
-            state->login_recovery = 0;
-            tg_gui_window_login_2fa_hint(state);
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_NO_CODE_NEEDED_YOUR_CLOUD));
-        } else {
-            tg_gui_window_login_failed(state, TG_STR(MSG_W_THAT_NUMBER_WAS_NOT_ACCEPTED));
-        }
-    } else if (state->mode == TG_GUI_MODE_LOGIN_CODE) {
-        int rc;
-
-        rc = tg_gui_session_login_sign_in(state->input, stdout);
-        state->input[0] = '\0';
-        if (rc == TG_GUI_LOGIN_OK) {
-            tg_gui_window_login_finish(state);
-        } else if (rc == TG_GUI_LOGIN_NEED_2FA) {
-            state->mode = TG_GUI_MODE_LOGIN_2FA;
-            state->input_masked = 1;
-            state->login_recovery = 0;
-            tg_gui_window_login_2fa_hint(state);
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_2FA_PASSWORD_ENTER_IF_YOU));
-        } else if (rc == TG_GUI_LOGIN_SIGN_UP) {
-            tg_gui_window_login_offer_account(state, backend);
-        } else if (rc == TG_GUI_LOGIN_CODE_EXPIRED) {
-            tg_gui_window_login_code_expired(state);
-        } else if (rc == TG_GUI_LOGIN_BAD_CODE) {
-            tg_gui_window_login_failed(state, TG_STR(MSG_W_WRONG_CODE_TRY_AGAIN));
-            state->mode = TG_GUI_MODE_LOGIN_CODE;
-        } else {
-            tg_gui_window_login_failed(state, TG_STR(MSG_W_ERROR_TRY_THE_CODE_AGAIN));
-        }
-    } else if (state->mode == TG_GUI_MODE_LOGIN_SURNAME) {
-        static char last[160]; /* Telegram keeps 64 letters */
-        int rc;
-
-        tg_gui_window_copy(last, sizeof(last), state->input);
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_CREATING_ACCOUNT));
-        tg_gui_window_paint(state, backend);
-        rc = tg_gui_session_login_sign_up(state->login_first_name, last,
-                                          stdout);
-        state->input[0] = '\0';
-        if (rc == TG_GUI_LOGIN_OK) {
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_ACCOUNT_CREATED));
-            state->status_hint[0] = '\0';
-            tg_gui_window_paint(state, backend);
-            tg_gui_window_login_finish(state);
-        } else if (rc == TG_GUI_LOGIN_BAD_NAME) {
-            /* back to the first name, as typed, to change either */
-            tg_gui_window_login_failed(state,
-                                       TG_STR(MSG_ST_LG_NAME_REFUSED));
-            state->mode = TG_GUI_MODE_LOGIN_NAME;
-            tg_gui_window_copy(state->input, sizeof(state->input),
-                               state->login_first_name);
-        } else if (rc == TG_GUI_LOGIN_CODE_EXPIRED ||
-                   rc == TG_GUI_LOGIN_BAD_CODE) {
-            tg_gui_window_login_code_expired(state);
-        } else {
-            /* the last name stays in the field: ENTER tries again */
-            tg_gui_window_login_failed(state,
-                                       TG_STR(MSG_W_NO_ANSWER_FROM_TELEGRAM));
-            tg_gui_window_copy(state->input, sizeof(state->input), last);
-        }
-    } else if (state->login_recovery) {
-        /* the code from the recovery email */
-        int rc;
-
-        rc = tg_gui_session_login_recover(state->input, stdout);
-        memset(state->input, 0, sizeof(state->input));
-        if (rc == TG_GUI_LOGIN_OK) {
-            const tg_gui_amiga_ctx *actx =
-                (const tg_gui_amiga_ctx *)backend->context;
-            struct EasyStruct es;
-
-            state->login_recovery = 0;
-            state->input_masked = 0;
-            es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
-            es.es_Flags = 0UL;
-            /* APTR: the fields are STRPTR on some systems, UBYTE * on
-               others. */
-            es.es_Title = (APTR)TG_STR(MSG_RQ_CLOUD_PASSWORD);
-            es.es_TextFormat = (APTR)TG_STR(MSG_W_SIGNED_IN_THE_CLOUD_PASSWORD);
-            es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_OK);
-            (void)tg_gui_amiga_easyreq_args(actx != 0 ? actx->window : 0,
-                                            &es);
-            tg_gui_window_login_finish(state);
-        } else if (rc == TG_GUI_LOGIN_BAD_CODE) {
-            tg_gui_window_login_failed(state,
-                                       TG_STR(MSG_W_WRONG_OR_EXPIRED_CODE));
-        } else {
-            tg_gui_window_login_failed(state,
-                                       TG_STR(MSG_W_ERROR_TRY_THE_CODE_AGAIN));
-        }
-    } else { /* TG_GUI_MODE_LOGIN_2FA */
-        int rc;
-
-        rc = tg_gui_session_login_check_password(state->input, stdout);
-        memset(state->input, 0, sizeof(state->input)); /* wipe the password */
-        if (rc == TG_GUI_LOGIN_OK) {
-            state->input_masked = 0;
-            tg_gui_window_login_finish(state);
-        } else if (rc == TG_GUI_LOGIN_BAD_PASSWORD) {
-            tg_gui_window_login_failed(state, TG_STR(MSG_W_WRONG_PASSWORD_TRY_AGAIN));
-            tg_gui_window_login_2fa_hint(state);
-        } else {
-            tg_gui_window_login_failed(state,
-                                       TG_STR(MSG_W_ERROR_TRY_THE_PASSWORD_AGAIN));
-        }
-    }
-    state->cursor_on = 1;
+    tg_gui_frontend_login_submit(state, &ui);
     *caret_ticks = 0;
-    tg_gui_window_paint(state, backend);
 }
 
 /* The right-button menu strip (laid out by GadTools so the metrics follow the
@@ -2696,9 +2112,6 @@ static void tg_gui_menu_set_photo_cache_limit(struct Menu *menu,
     TG_APP_TITLE "\n" TG_VERSION_SHOWN \
     "  (built " __DATE__ ")\n\n"
 
-#define TG_GUI_SUPPORT_URL "https://www.patreon.com/c/kaffeine1"
-#define TG_GUI_SUPPORT_KOFI_URL "https://ko-fi.com/kaffeine1"
-#define TG_GUI_SUPPORT_GITHUB_URL "https://github.com/sponsors/kaffeine1"
 
 /* A catalog text printed with up to three strings (a text with fewer
    conversions ignores the rest). One too long for dst falls back to the
@@ -2942,16 +2355,7 @@ static void tg_gui_window_support(tg_gui_state *state, struct Window *win)
     } else {
         return;
     }
-    if (tg_platform_open_url(url) == 0) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_OPENING_URL_IN_THE_BROWSER));
-    } else if (tg_gui_clip_write_text(url)) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_URL_COPIED_NO_OPENURL_COMMAND));
-    } else {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_COULD_NOT_OPEN_THE_URL));
-    }
+    tg_gui_open_web(state, url);
 }
 
 /* Two-button confirm for removing a chat. Returns 1 = Remove, 0 = Cancel. The
@@ -2992,163 +2396,6 @@ static int tg_gui_amiga_confirm_remove(struct Window *win, const char *name)
     es.es_TextFormat = (STRPTR)body;
     es.es_GadgetFormat = (STRPTR)TG_STR(MSG_RQ_REMOVE_CANCEL);
     return (int)tg_gui_amiga_easyreq_args(win, &es);
-}
-
-/* Asks before a chat leaves the account on Telegram, which no other device
-   brings back. kind: 0 a private chat (its history is deleted), 1 a basic
-   group, 2 a channel or a supergroup. 0 = cancelled, 1 = go ahead; for a
-   private chat 1 = for the other person too, 2 = for this account only. */
-static int tg_gui_amiga_confirm_leave(struct Window *win, const char *name,
-                                      int kind)
-{
-    struct EasyStruct es;
-    char shown[3 * TG_GUI_NAME_MAX]; /* an emoticon outgrows its pair */
-    char body[sizeof(shown) + 240];
-    char who[24];
-    char gadgets[64];
-    const char *pre;
-    const char *post;
-    const char *p;
-    int n;
-
-    if (kind == 0) {
-        pre = TG_STR(MSG_W_DELETE_THIS_CHAT_ON_TELEGRAM);
-        post = TG_STR(MSG_W_ITS_MESSAGES_ARE_DELETED_ON);
-    } else if (kind == 1) {
-        pre = TG_STR(MSG_W_LEAVE_THIS_GROUP);
-        post = TG_STR(MSG_W_YOU_LEAVE_IT_ON_TELEGRAM);
-    } else {
-        pre = TG_STR(MSG_W_LEAVE_THIS_GROUP_OR_CHANNEL);
-        post = TG_STR(MSG_W_YOU_LEAVE_IT_ON_TELEGRAM_2);
-    }
-    n = 0;
-    for (p = pre; *p != '\0' && n < (int)sizeof(body) - 1; ++p) {
-        body[n++] = *p;
-    }
-    if (name != 0) {
-        tg_gui_emoji_expand_pairs(shown, sizeof(shown), name);
-        for (p = shown; *p != '\0' && n < (int)sizeof(body) - 1; ++p) {
-            if (*p != '%') {
-                body[n++] = *p;
-            }
-        }
-    }
-    for (p = post; *p != '\0' && n < (int)sizeof(body) - 1; ++p) {
-        body[n++] = *p;
-    }
-    body[n] = '\0';
-
-    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
-    es.es_Flags = 0UL;
-    es.es_Title = (STRPTR)(kind == 0 ? TG_STR(MSG_RQ_DELETE_CHAT) : TG_STR(MSG_RQ_LEAVE));
-    es.es_TextFormat = (STRPTR)body;
-    if (kind == 0) {
-        /* The first button deletes for both, the second here only. */
-        tg_gui_requester_name(who, sizeof(who), name);
-        tg_locale_format(gadgets, sizeof(gadgets), TG_STR(MSG_ST_FOR_ME_AND_S_FOR), who);
-        es.es_GadgetFormat = (APTR)gadgets;
-    } else {
-        es.es_GadgetFormat = (STRPTR)TG_STR(MSG_RQ_LEAVE_CANCEL);
-    }
-    return (int)tg_gui_amiga_easyreq_args(win, &es);
-}
-
-/* Asks before a person is blocked on Telegram; with `already` set, says
-   that they are blocked already and offers to unblock them. 1 = go ahead,
-   0 = cancelled. The name is baked into the body, as for Remove chat. */
-static int tg_gui_amiga_confirm_block(struct Window *win, const char *name,
-                                      int already)
-{
-    struct EasyStruct es;
-    char shown[3 * TG_GUI_NAME_MAX]; /* an emoticon outgrows its pair */
-    char body[sizeof(shown) + 240];
-    const char *pre = already ? TG_STR(MSG_W_ALREADY_BLOCKED)
-                              : TG_STR(MSG_W_BLOCK_THIS_PERSON);
-    const char *post = already ? TG_STR(MSG_W_UNBLOCK_THEM)
-                               : TG_STR(MSG_W_BLOCKED_CANNOT_WRITE);
-    const char *p;
-    int n;
-
-    n = 0;
-    for (p = pre; *p != '\0' && n < (int)sizeof(body) - 1; ++p) {
-        body[n++] = *p;
-    }
-    if (name != 0) {
-        tg_gui_emoji_expand_pairs(shown, sizeof(shown), name);
-        for (p = shown; *p != '\0' && n < (int)sizeof(body) - 1; ++p) {
-            if (*p != '%') {
-                body[n++] = *p;
-            }
-        }
-    }
-    for (p = post; *p != '\0' && n < (int)sizeof(body) - 1; ++p) {
-        body[n++] = *p;
-    }
-    body[n] = '\0';
-
-    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
-    es.es_Flags = 0UL;
-    /* APTR: the fields are STRPTR on some systems and UBYTE * on others. */
-    es.es_Title = (APTR)TG_STR(MSG_RQ_BLOCK);
-    es.es_TextFormat = (APTR)body;
-    es.es_GadgetFormat = (APTR)(already ? TG_STR(MSG_RQ_UNBLOCK_CANCEL)
-                                        : TG_STR(MSG_RQ_BLOCK_CANCEL));
-    return (int)tg_gui_amiga_easyreq_args(win, &es) == 1;
-}
-
-/* One-line confirm before deleting a message for everyone. 1 = Delete. */
-/* own_chat: Saved Messages, where there is no "everyone" to speak of. */
-static int tg_gui_amiga_confirm_delete(struct Window *win, int own_chat)
-{
-    struct EasyStruct es;
-
-    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
-    es.es_Flags = 0UL;
-    es.es_Title = (STRPTR)TG_STR(MSG_RQ_DELETE_MESSAGE);
-    es.es_TextFormat = own_chat
-        ? (STRPTR)TG_STR(MSG_RQ_DELETE_THIS_MESSAGE)
-        : (STRPTR)TG_STR(MSG_RQ_DELETE_THIS_MESSAGE_FOR_EVERYONE);
-    es.es_GadgetFormat = (STRPTR)TG_STR(MSG_RQ_DELETE_CANCEL);
-    return (int)tg_gui_amiga_easyreq_args(win, &es);
-}
-
-/* A question with the choice a chat with one person allows: the first
-   button acts for both sides, the second for this account alone.
-   1 = for both, 0 = for me only, -1 = cancelled. */
-static int tg_gui_amiga_ask_both_sides(struct Window *win, const char *title,
-                                       const char *body, const char *name)
-{
-    struct EasyStruct es;
-    char who[24];
-    char gadgets[64];
-    LONG choice;
-
-    tg_gui_requester_name(who, sizeof(who), name);
-    tg_locale_format(gadgets, sizeof(gadgets), TG_STR(MSG_ST_FOR_ME_AND_S_FOR), who);
-    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
-    es.es_Flags = 0UL;
-    /* APTR: the fields are STRPTR on some systems and UBYTE * on others. */
-    es.es_Title = (APTR)title;
-    es.es_TextFormat = (APTR)body;
-    es.es_GadgetFormat = (APTR)gadgets;
-    choice = tg_gui_amiga_easyreq_args(win, &es);
-    return choice == 1 ? 1 : (choice == 2 ? 0 : -1);
-}
-
-/* 1 when the open chat is a chat with one person (not a group, not a
-   channel, not Saved Messages), and then *name is that person's. */
-static int tg_gui_window_chat_is_private(const tg_gui_state *state,
-                                         const char **name)
-{
-    const tg_gui_chat *row = tg_gui_open_chat_row(state);
-
-    if (row == 0 || row->is_group || row->index == TG_GUI_SAVED_PEER_INDEX) {
-        return 0;
-    }
-    if (name != 0) {
-        *name = row->name;
-    }
-    return 1;
 }
 
 /* Save requesters never replace an existing photo without an explicit yes. */
@@ -4218,118 +3465,13 @@ static void tg_gui_window_track_rmbtrap(tg_gui_state *state,
     tg_gui_amiga_set_rmbtrap(ctx->window, over_msg);
 }
 
-/* Name of the file being uploaded, shown inside the progress line so the
-   feedback lasts the whole transfer. Set by both upload entry points (the
-   ASL picker and a Workbench drop); cleared when the transfer ends. */
-static char tg_gui_xfer_name[24];
-
-static void tg_gui_window_set_transfer_name(const char *name)
-{
-    unsigned long n = 0UL;
-
-    if (name != 0) {
-        while (name[n] != '\0' && n + 1UL < sizeof(tg_gui_xfer_name)) {
-            tg_gui_xfer_name[n] = name[n];
-            ++n;
-        }
-    }
-    tg_gui_xfer_name[n] = '\0';
-}
-
-/* Final status line for a finished non-blocking transfer (trc is the rc from
-   tg_gui_session_transfer_end; same codes the blocking calls used). dir: 1 =
-   download (`saved` holds the path on 0, the reason otherwise), 2 = upload.
-   0.0.8 punto 1b: the old blocking progress hooks (and their UserPort drain)
-   are gone -- the event loop itself pumps the transfer now, so input is
-   handled where it always is and cancel is a real event, not a drain. */
+/* The final status line of a transfer (tg_gui_frontend_transfer_line's). */
 static void tg_gui_window_transfer_finished(tg_gui_state *state,
                                             tg_gui_backend *backend,
                                             int dir, int trc,
                                             const char *saved)
 {
-    char line[192];
-    int requested_photo;
-    int photo_fallback;
-
-    if (saved == 0) {
-        saved = "";
-    }
-    requested_photo = dir == 2 &&
-                      tg_gui_session_transfer_requested_photo();
-    photo_fallback = requested_photo &&
-                     tg_gui_session_transfer_photo_fallback();
-    if (dir == 2) {
-        if (trc == 0) {
-            if (photo_fallback) {
-                tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_FILE_SENT_PHOTO_WAS_OVER));
-            } else if (requested_photo) {
-                tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_PHOTO_SENT));
-            } else {
-                tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_FILE_SENT));
-            }
-        } else if (trc == 2) {
-            tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_FILE_TOO_BIG_LU_MIB),
-                    tg_gui_session_upload_limit_mib());
-        } else if (trc == 3) {
-            tg_gui_window_copy(line, sizeof(line), requested_photo ? TG_STR(MSG_ST_COULD_NOT_READ_THAT_PHOTO)
-                                         : TG_STR(MSG_ST_COULD_NOT_READ_THAT_FILE));
-        } else if (trc == 5) {
-            tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_THAT_FILE_IS_EMPTY_0));
-        } else if (trc == 6) {
-            tg_gui_window_copy(line, sizeof(line), requested_photo ? TG_STR(MSG_ST_PHOTO_UPLOAD_CANCELLED)
-                                         : TG_STR(MSG_ST_UPLOAD_CANCELLED));
-        } else if (trc == 7) {
-            const char *why = tg_gui_session_last_transfer_error();
-
-            tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_NOT_SENT_AS_A_PHOTO),
-                    (why != 0 && why[0] != '\0') ? why
-                                                  : TG_STR(MSG_ST_NOT_A_VALID_JPEG_OR));
-        } else {
-            const char *why = tg_gui_session_last_transfer_error();
-
-            if (why != 0 && why[0] != '\0') {
-                tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_UPLOAD_FAILED_100S), why);
-            } else {
-                tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_UPLOAD_FAILED));
-            }
-        }
-    } else {
-        if (trc == 0) {
-            tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_SAVED_TO_160S), saved);
-        } else if (trc == 2) {
-            tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_FILE_IS_ON_ANOTHER_SERVER));
-        } else if (trc == 3) {
-            /* "RAM: is full, stopped at ... KB" when the volume ran out */
-            if (saved[0] != '\0') {
-                sprintf(line, "%.170s", saved);
-            } else {
-                tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_COULD_NOT_WRITE_TO_28S),
-                        tg_gui_session_download_dir());
-            }
-        } else if (trc == 6) {
-            /* refused before the first byte: "Need ... KB, only ... free" */
-            if (saved[0] != '\0') {
-                sprintf(line, "%.170s", saved);
-            } else {
-                tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_NOT_ENOUGH_ROOM_FOR_THAT));
-            }
-        } else if (trc == 5) {
-            tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_DOWNLOAD_CANCELLED));
-        } else if (trc == 4) {
-            if (saved[0] != '\0') {
-                tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_TRANSFER_FAILED_160S), saved);
-            } else {
-                tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_TRANSFER_FAILED_SERVER_ERROR));
-            }
-        } else {
-            if (saved[0] != '\0') {
-                tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_NOT_FOUND_170S), saved);
-            } else {
-                tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_FILE_NOT_FOUND_OR_REFERENCE));
-            }
-        }
-    }
-    tg_gui_window_copy(state->status, sizeof(state->status), line);
+    tg_gui_frontend_transfer_line(state, dir, trc, saved);
     tg_gui_window_paint(state, backend);
 }
 
@@ -4840,34 +3982,19 @@ static void tg_gui_window_pick_download_dir(tg_gui_state *state,
     }
 }
 
-static int tg_gui_photo_file_exists(const char *path)
-{
-    FILE *file;
-
-    if (path == 0 || path[0] == '\0') {
-        return 0;
-    }
-    file = fopen(path, "rb");
-    if (file == 0) {
-        return 0;
-    }
-    fclose(file);
-    return 1;
-}
-
 static int tg_gui_photo_cached_image(char *path, unsigned long path_size,
                                     unsigned long id_hi,
                                     unsigned long id_lo, int large_only)
 {
     if (tg_gui_session_photo_cache_path(path, path_size, id_hi, id_lo, 1) ==
             0 &&
-        tg_gui_photo_file_exists(path)) {
+        tg_gui_photo_file_here(path)) {
         return 1;
     }
     if (!large_only &&
         tg_gui_session_photo_cache_path(path, path_size, id_hi, id_lo, 0) ==
             0 &&
-        tg_gui_photo_file_exists(path)) {
+        tg_gui_photo_file_here(path)) {
         return 1;
     }
     path[0] = '\0';
@@ -4887,97 +4014,10 @@ static int tg_gui_photo_kind_cached(char *path, unsigned long path_size,
     }
     if (tg_gui_session_photo_cache_path(path, path_size, id_hi, id_lo,
                                         kind) == 0 &&
-        tg_gui_photo_file_exists(path)) {
+        tg_gui_photo_file_here(path)) {
         return 1;
     }
     path[0] = '\0';
-    return 0;
-}
-
-/* Copy through a sibling temporary file. When replacing, keep a backup until
-   the final rename succeeds so a disk error cannot destroy the old file. */
-static int tg_gui_photo_copy_atomic(const char *source,
-                                    const char *destination)
-{
-    FILE *in;
-    FILE *out;
-    unsigned char *buffer;
-    char part[272];
-    char backup[272];
-    unsigned long destination_len;
-    int existed;
-    int moved_old;
-    int failed;
-
-    if (source == 0 || destination == 0 || source[0] == '\0' ||
-        destination[0] == '\0') {
-        return 1;
-    }
-    if (strcmp(source, destination) == 0) {
-        return 0;
-    }
-    destination_len = (unsigned long)strlen(destination);
-    if (destination_len > 255UL) {
-        return 1;
-    }
-    sprintf(part, "%.255s.part", destination);
-    sprintf(backup, "%.255s.bak", destination);
-    in = fopen(source, "rb");
-    if (in == 0) {
-        return 1;
-    }
-    out = tg_file_fopen_replace(part, "wb");
-    if (out == 0) {
-        fclose(in);
-        return 1;
-    }
-    buffer = (unsigned char *)malloc(8192U);
-    failed = buffer == 0;
-    while (!failed) {
-        size_t got;
-
-        got = fread(buffer, 1, 8192U, in);
-        if (got == 0U) {
-            if (ferror(in)) {
-                failed = 1;
-            }
-            break;
-        }
-        if (fwrite(buffer, 1, got, out) != got) {
-            failed = 1;
-        }
-    }
-    free(buffer);
-    if (fclose(in) != 0) {
-        failed = 1;
-    }
-    if (fclose(out) != 0) {
-        failed = 1;
-    }
-    if (failed) {
-        (void)remove(part);
-        return 1;
-    }
-    existed = tg_gui_photo_file_exists(destination);
-    moved_old = 0;
-    if (existed) {
-        (void)remove(backup);
-        if (rename(destination, backup) != 0) {
-            (void)remove(part);
-            return 1;
-        }
-        moved_old = 1;
-    }
-    if (rename(part, destination) != 0) {
-        if (moved_old) {
-            (void)rename(backup, destination);
-        }
-        (void)remove(part);
-        return 1;
-    }
-    if (moved_old) {
-        (void)remove(backup);
-    }
     return 0;
 }
 
@@ -5033,7 +4073,7 @@ static int tg_gui_photo_pick_destination(struct Window *win,
                 (const char *)req->fr_Drawer,
                 (const char *)req->fr_File) != 0) {
             result = -1;
-        } else if (tg_gui_photo_file_exists(destination) &&
+        } else if (tg_gui_photo_file_here(destination) &&
                    !tg_gui_photo_save_allowed(
                        1, tg_gui_amiga_confirm_photo_overwrite(win) == 1)) {
             destination[0] = '\0';
@@ -5083,7 +4123,7 @@ static void tg_gui_photo_save_ready(tg_gui_state *state,
         tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_COULD_NOT_READ_THAT_PHOTO_2));
     } else if (picked < 0) {
         tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_COULD_NOT_OPEN_THE_SAVE));
-    } else if (tg_gui_photo_copy_atomic(source, destination) == 0) {
+    } else if (tg_gui_photo_copy(source, destination) == 0) {
         tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_SAVED_180S), destination);
     } else {
         tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_COULD_NOT_SAVE_THAT_PHOTO));
@@ -5194,299 +4234,6 @@ static void tg_gui_photo_save_cancel(tg_gui_state *state,
     tg_gui_photo_save_status(state, backend, TG_STR(MSG_ST_PHOTO_SAVE_CANCELLED));
 }
 
-/* --- Several files picked in the requester at once, or dropped together. --
-   Their paths wait here and go up one at a time through the one transfer
-   the session has: the event loop starts the next as each ends. They
-   leave as albums of up to ten, one message each, the caption on the first
-   item of the first: photos as an album of photos, anything else (and
-   photos sent as files) as an album of files, as the official clients
-   group them. All of them land in the chat that was open when they were
-   picked (the session reads it once, as the batch begins). */
-#define TG_GUI_SENDQ_MAX 30   /* three albums */
-#define TG_GUI_SENDQ_ALBUM 10 /* what one album holds (Telegram's limit) */
-#define TG_GUI_SENDQ_PATH 256
-
-typedef struct tg_gui_sendq_state {
-    int count;   /* files picked; 0 = no queue */
-    int next;    /* the next one to start */
-    int album;   /* 1: albums of photos, 2: albums of files, 0: one message
-                    a file */
-    int sent;    /* gone up so far */
-    int skipped; /* unreadable, empty, too big, or not a photo */
-    int caption_used;
-    int albums;       /* albums sent so far */
-    int album_photos; /* the photos or files in them */
-    char caption[512];
-    char path[TG_GUI_SENDQ_MAX][TG_GUI_SENDQ_PATH];
-} tg_gui_sendq_state;
-
-static tg_gui_sendq_state tg_gui_sendq;
-
-/* Drawer and name the AmigaDOS way: a '/' between them only when the drawer
-   does not already end in ':' or '/'. 0 when the path did not fit. */
-static int tg_gui_window_join_path(char *out, unsigned long size,
-                                   const char *drawer, const char *name)
-{
-    unsigned long n = 0UL;
-    const char *p;
-    int whole = 1;
-
-    for (p = drawer; p != 0 && *p != '\0'; ++p) {
-        if (n + 2UL < size) {
-            out[n++] = *p;
-        } else {
-            whole = 0;
-        }
-    }
-    if (n > 0UL && out[n - 1UL] != ':' && out[n - 1UL] != '/') {
-        out[n++] = '/';
-    }
-    for (p = name; p != 0 && *p != '\0'; ++p) {
-        if (n + 1UL < size) {
-            out[n++] = *p;
-        } else {
-            whole = 0;
-        }
-    }
-    out[n] = '\0';
-    return whole;
-}
-
-static const char *tg_gui_window_bare_name(const char *path)
-{
-    const char *name = path;
-    const char *p;
-
-    for (p = path; *p != '\0'; ++p) {
-        if (*p == '/' || *p == ':') {
-            name = p + 1;
-        }
-    }
-    return name;
-}
-
-static unsigned long tg_gui_window_file_bytes(const char *path)
-{
-    FILE *f = fopen(path, "rb");
-    unsigned long bytes = 0UL;
-    long size;
-
-    if (f != 0) {
-        if (fseek(f, 0L, SEEK_END) == 0 && (size = ftell(f)) > 0L) {
-            bytes = (unsigned long)size;
-        }
-        fclose(f);
-    }
-    return bytes;
-}
-
-static void tg_gui_window_sendq_close(void)
-{
-    tg_gui_sendq.count = 0;
-    tg_gui_sendq.next = 0;
-    tg_gui_session_batch_end();
-}
-
-/* What is up so far leaves as one album (the caption goes with the first
-   album only): 0 = sent or none to send, 1 = it did not go. */
-static int tg_gui_window_sendq_album(tg_gui_state *state,
-                                     tg_gui_backend *backend)
-{
-    int photos = tg_gui_session_batch_photos();
-    char line[48];
-
-    if (photos <= 0) {
-        return 0;
-    }
-    if (tg_gui_sendq.albums > 0 || tg_gui_sendq.count > TG_GUI_SENDQ_ALBUM) {
-        tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_SENDING_ALBUM_D), tg_gui_sendq.albums + 1);
-    } else {
-        tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_SENDING_THE_ALBUM));
-    }
-    tg_gui_window_copy(state->status, sizeof(state->status), line);
-    tg_gui_window_paint_status(state, backend);
-    if (tg_gui_session_batch_send_album(
-            tg_gui_sendq.albums == 0 ? tg_gui_sendq.caption : "", stdout) !=
-        0) {
-        return 1;
-    }
-    ++tg_gui_sendq.albums;
-    tg_gui_sendq.album_photos += photos;
-    return 0;
-}
-
-/* The queue is over: what happened, in one status line. */
-static void tg_gui_window_sendq_report(tg_gui_state *state,
-                                       tg_gui_backend *backend)
-{
-    char line[96];
-
-    if (tg_gui_sendq.album) {
-        if (tg_gui_window_sendq_album(state, backend) != 0) {
-            const char *why = tg_gui_session_last_transfer_error();
-
-            if (tg_gui_sendq.albums > 0) {
-                tg_locale_format(line, sizeof(line),
-                                 tg_gui_sendq.albums == 1
-                                     ? TG_STR(MSG_ST_ALBUM_SENT_LAST_NOT_1)
-                                     : TG_STR(MSG_ST_ALBUMS_SENT_LAST_NOT),
-                                 tg_gui_sendq.albums,
-                                 (why != 0 && why[0] != '\0')
-                                     ? why : TG_STR(MSG_ST_NO_REPLY));
-            } else {
-                tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_ALBUM_NOT_SENT_30S),
-                        (why != 0 && why[0] != '\0') ? why : TG_STR(MSG_ST_NO_REPLY));
-            }
-        } else if (tg_gui_sendq.albums > 0) {
-            int photos = tg_gui_sendq.album == 1;
-            int one = tg_gui_sendq.album_photos == 1;
-
-            if (tg_gui_sendq.albums == 1) {
-                tg_locale_format(line, sizeof(line),
-                                 photos ? (one ? TG_STR(MSG_ST_ALBUM_SENT_PHOTO_1)
-                                               : TG_STR(MSG_ST_ALBUM_SENT_PHOTOS))
-                                        : (one ? TG_STR(MSG_ST_ALBUM_SENT_FILE_1)
-                                               : TG_STR(MSG_ST_ALBUM_SENT_FILES)),
-                                 tg_gui_sendq.album_photos);
-            } else {
-                tg_locale_format(line, sizeof(line),
-                                 photos ? TG_STR(MSG_ST_ALBUMS_SENT_PHOTOS)
-                                        : TG_STR(MSG_ST_ALBUMS_SENT_FILES),
-                                 tg_gui_sendq.albums,
-                                 tg_gui_sendq.album_photos);
-            }
-            if (tg_gui_sendq.skipped > 0) {
-                tg_locale_format(line + strlen(line),
-                                 sizeof(line) - strlen(line),
-                                 TG_STR(MSG_ST_SKIPPED), tg_gui_sendq.skipped);
-            }
-        } else {
-            const char *why = tg_gui_session_last_transfer_error();
-
-            tg_locale_format(line, sizeof(line),
-                             tg_gui_sendq.album == 1
-                                 ? TG_STR(MSG_ST_NO_PHOTO_SENT)
-                                 : TG_STR(MSG_ST_NO_FILE_SENT),
-                             (why != 0 && why[0] != '\0')
-                                 ? why : TG_STR(MSG_ST_NONE_WAS_READABLE));
-        }
-    } else if (tg_gui_sendq.sent > 0) {
-        tg_locale_format(line, sizeof(line),
-                         tg_gui_sendq.sent == 1 ? TG_STR(MSG_ST_FILES_SENT_1)
-                                                : TG_STR(MSG_ST_FILES_SENT),
-                         tg_gui_sendq.sent);
-        if (tg_gui_sendq.skipped > 0) {
-            tg_locale_format(line + strlen(line), sizeof(line) - strlen(line),
-                             TG_STR(MSG_ST_SKIPPED), tg_gui_sendq.skipped);
-        }
-    } else {
-        tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_NO_FILE_COULD_BE_SENT));
-    }
-    tg_gui_window_sendq_close();
-    tg_gui_window_copy(state->status, sizeof(state->status), line);
-    tg_gui_window_paint(state, backend);
-}
-
-/* Starts the next file that can start: 1 = a transfer is running again,
-   0 = the queue is over and its closing line is in the status. A file that
-   cannot start (unreadable, empty, too big, not a photo) is left out and
-   the others still go. */
-static int tg_gui_window_sendq_next(tg_gui_state *state,
-                                    tg_gui_backend *backend)
-{
-    while (tg_gui_sendq.next < tg_gui_sendq.count) {
-        int item = tg_gui_sendq.next++;
-        const char *path = tg_gui_sendq.path[item];
-        char name[48]; /* the progress line shows its first 20 */
-        int rc;
-
-        if (tg_gui_sendq.album == 1) {
-            rc = tg_gui_session_transfer_start_batch_photo(path, stdout);
-        } else if (tg_gui_sendq.album == 2) {
-            rc = tg_gui_session_transfer_start_batch_doc(path, stdout);
-        } else {
-            rc = tg_gui_session_transfer_start_batch_file(
-                path, tg_gui_sendq.caption_used ? 0 : tg_gui_sendq.caption,
-                stdout);
-        }
-        if (rc == 0) {
-            tg_gui_sendq.caption_used = 1;
-            /* "2/5 name" in the progress line, for the whole transfer */
-            sprintf(name, "%d/%d %.16s", item + 1, tg_gui_sendq.count,
-                    tg_gui_window_bare_name(path));
-            tg_gui_window_set_transfer_name(name);
-            return 1;
-        }
-        ++tg_gui_sendq.skipped;
-        {
-            char sl[96];
-
-            sprintf(sl, "sendq: file %d of %d left out, rc=%d (%.40s)",
-                    item + 1, tg_gui_sendq.count, rc,
-                    tg_gui_session_last_transfer_error());
-            tg_gui_log(sl);
-        }
-    }
-    tg_gui_window_sendq_report(state, backend);
-    return 0;
-}
-
-/* One file of the queue ended with trc (tg_gui_session_transfer_end): on to
-   the next, or the whole queue stops. A cancel stops everything; so does a
-   file that failed on its way up, since what broke it (the network) would
-   break the others, one long wait each. */
-static void tg_gui_window_sendq_ended(tg_gui_state *state,
-                                      tg_gui_backend *backend, int trc)
-{
-    char line[96];
-
-    if (trc == 0) {
-        ++tg_gui_sendq.sent;
-        /* ten photos up: they leave as an album before the next ones */
-        if (tg_gui_sendq.album &&
-            tg_gui_session_batch_photos() >= TG_GUI_SENDQ_ALBUM &&
-            tg_gui_sendq.next < tg_gui_sendq.count &&
-            tg_gui_window_sendq_album(state, backend) != 0) {
-            const char *why = tg_gui_session_last_transfer_error();
-
-            tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_ALBUM_D_NOT_SENT_30S),
-                    tg_gui_sendq.albums + 1,
-                    (why != 0 && why[0] != '\0') ? why : TG_STR(MSG_ST_NO_REPLY));
-            tg_gui_window_sendq_close();
-            tg_gui_window_copy(state->status, sizeof(state->status), line);
-            tg_gui_window_paint(state, backend);
-            return;
-        }
-        (void)tg_gui_window_sendq_next(state, backend);
-        return;
-    }
-    if (trc == 6) {
-        if (tg_gui_sendq.album) {
-            tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_ALBUM_CANCELLED));
-        } else if (tg_gui_sendq.sent > 0) {
-            tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_CANCELLED_D_OF_D_FILES),
-                    tg_gui_sendq.sent, tg_gui_sendq.count);
-        } else {
-            tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_UPLOAD_CANCELLED));
-        }
-    } else {
-        const char *why = tg_gui_session_last_transfer_error();
-
-        if (why == 0 || why[0] == '\0') {
-            why = TG_STR(MSG_W_UPLOAD_FAILED);
-        }
-        if (tg_gui_sendq.album) {
-            tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_ALBUM_NOT_SENT_30S), why);
-        } else {
-            tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_STOPPED_AT_FILE_D_OF),
-                    tg_gui_sendq.next, tg_gui_sendq.count, why);
-        }
-    }
-    tg_gui_window_sendq_close();
-    tg_gui_window_copy(state->status, sizeof(state->status), line);
-    tg_gui_window_paint(state, backend);
-}
-
 /* The icons of one drop into the queue: the first, the one more already
    read, then all the others. Returns how many there were (more than the
    queue holds: the queue is left empty). */
@@ -5510,19 +4257,6 @@ static int tg_gui_window_drop_queue(const char *first, const char *second)
     return n;
 }
 
-/* 1 when every file in the queue is a photo (they go as albums). */
-static int tg_gui_window_drop_all_photos(void)
-{
-    int i;
-
-    for (i = 0; i < tg_gui_sendq.count; ++i) {
-        if (!tg_gui_attachment_is_photo(tg_gui_sendq.path[i])) {
-            return 0;
-        }
-    }
-    return tg_gui_sendq.count > 0;
-}
-
 /* Several files came back from the requester (their paths are in the queue
    already): photos as albums after the caption dialog, the rest as files.
    mode as in tg_gui_window_send_file_mode. */
@@ -5530,27 +4264,21 @@ static void tg_gui_window_sendq_begin(tg_gui_state *state, struct Window *win,
                                       tg_gui_backend *backend, int mode)
 {
     int album = mode == 1; /* photos: the photo dialog asks first */
+    tg_gui_frontend_ui ui;
     int i;
 
-    tg_gui_sendq.album = album ? 1 : 2;
-    tg_gui_sendq.next = 0;
-    tg_gui_sendq.sent = 0;
-    tg_gui_sendq.skipped = 0;
-    tg_gui_sendq.caption_used = 0;
-    tg_gui_sendq.albums = 0;
-    tg_gui_sendq.album_photos = 0;
-    tg_gui_sendq.caption[0] = '\0';
+    tg_gui_frontend_sendq_ready(album ? 1 : 2);
     if (album) {
         unsigned long total = 0UL;
         int drc;
 
         for (i = 0; i < tg_gui_sendq.count; ++i) {
-            total += tg_gui_window_file_bytes(tg_gui_sendq.path[i]);
+            total += tg_gui_frontend_file_bytes(tg_gui_sendq.path[i]);
         }
         drc = tg_gui_window_send_photos_dialog(
             state, (tg_gui_amiga_ctx *)backend->context, win,
             tg_gui_sendq.path[0], tg_gui_sendq.count, total,
-            tg_gui_sendq.caption, sizeof(tg_gui_sendq.caption));
+            tg_gui_sendq.caption, 512UL); /* the dialog's own limit */
         if (drc == 0) {
             tg_gui_sendq.count = 0;
             tg_gui_window_copy(state->status, sizeof(state->status),
@@ -5561,23 +4289,13 @@ static void tg_gui_window_sendq_begin(tg_gui_state *state, struct Window *win,
         /* as photos, or as files: then an album of files */
         tg_gui_sendq.album = drc == 1 ? 1 : 2;
     }
-    if (tg_gui_session_batch_begin(stdout) != 0) {
-        tg_gui_sendq.count = 0;
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_COULD_NOT_START_THE_UPLOAD));
-        tg_gui_window_paint(state, backend);
-        return;
-    }
-    if (album) {
-        /* The draft moved into the dialog and leaves with the send. */
-        state->input[0] = '\0';
-        state->input_caret = 0;
-    }
-    if (tg_gui_window_sendq_next(state, backend)) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           tg_gui_sendq.album == 1
-                               ? TG_STR(MSG_ST_SENDING_PHOTOS_ESC_CANCELS)
-                               : TG_STR(MSG_ST_SENDING_FILES_ESC_CANCELS));
+    tg_gui_window_front_ui(&ui, backend);
+    if (tg_gui_frontend_sendq_begin(state, &ui)) {
+        if (album) {
+            /* The draft moved into the dialog and leaves with the send. */
+            state->input[0] = '\0';
+            state->input_caret = 0;
+        }
         tg_gui_window_paint(state, backend);
     }
 }
@@ -5629,7 +4347,7 @@ static void tg_gui_window_send_chosen(tg_gui_state *state, struct Window *win,
                 pn = pp + 1;
             }
         }
-        tg_gui_window_set_transfer_name(pn); /* shown in the progress line */
+        tg_gui_frontend_transfer_name_set(pn); /* shown in the progress line */
     }
     if (rc != 0) {
         /* Failed before the first part (unreadable, too big, empty...):
@@ -5759,7 +4477,7 @@ static void tg_gui_window_send_file_mode(tg_gui_state *state,
 
             picked = (int)req->fr_NumArgs;
             for (k = 0L; k < req->fr_NumArgs && k < TG_GUI_SENDQ_MAX; ++k) {
-                if (!tg_gui_window_join_path(
+                if (!tg_gui_frontend_join_path(
                         tg_gui_sendq.path[k], TG_GUI_SENDQ_PATH, drawer,
                         (const char *)req->fr_ArgList[k].wa_Name)) {
                     /* a cut path could name another file: never sent */
@@ -5769,11 +4487,11 @@ static void tg_gui_window_send_file_mode(tg_gui_state *state,
         } else if (req->fr_NumArgs == 1L && req->fr_ArgList != 0 &&
                    req->fr_ArgList[0].wa_Name != 0 &&
                    req->fr_ArgList[0].wa_Name[0] != '\0') {
-            (void)tg_gui_window_join_path(
+            (void)tg_gui_frontend_join_path(
                 path, sizeof(path), drawer,
                 (const char *)req->fr_ArgList[0].wa_Name);
         } else {
-            (void)tg_gui_window_join_path(path, sizeof(path), drawer,
+            (void)tg_gui_frontend_join_path(path, sizeof(path), drawer,
                                           (const char *)req->fr_File);
         }
     }
@@ -7591,53 +6309,25 @@ static void tg_gui_window_remove_chat(tg_gui_state *state,
    set. A mute sent to Telegram asks for how long first: an hour, eight,
    or until it is taken back. Unmute clears both and asks nothing. Returns
    whether *value changed and wants saving. */
-static int tg_gui_window_toggle_mute(tg_gui_state *state, struct Window *win,
+static int tg_gui_window_toggle_mute(tg_gui_state *state,
                                      tg_gui_backend *backend,
                                      const tg_gui_chat *chat,
                                      tg_gui_notify_override *value)
 {
     int here = value->choice == TG_GUI_NOTIFY_MUTE;
     int want = !(state->ctx_muted || here);
-    int sent = 0;
-    LONG how = 3L; /* 1 an hour, 2 eight hours, 3 for good */
+    int done = -1; /* Telegram was not asked, or did not answer */
 
     if (chat->index != TG_GUI_SAVED_PEER_INDEX && tg_gui_session_is_open()) {
-        if (want) {
-            struct EasyStruct es;
+        tg_gui_frontend_ui ui;
 
-            /* The menu leaves the screen before the question. */
-            tg_gui_window_paint(state, backend);
-            es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
-            es.es_Flags = 0UL;
-            /* APTR: STRPTR on some systems, UBYTE * on others. */
-            es.es_Title = (APTR)TG_STR(MSG_RQ_MUTE);
-            es.es_TextFormat = (APTR)TG_STR(MSG_RQ_MUTE_THIS_CHAT_ON_EVERY);
-            es.es_GadgetFormat =
-                (APTR)TG_STR(MSG_RQ_FOR_1_HOUR_FOR_8);
-            how = tg_gui_amiga_easyreq_args(win, &es);
-            if (how == 0L) {
-                tg_gui_window_copy(state->status, sizeof(state->status),
-                                   TG_STR(MSG_ST_NOT_MUTED));
-                return 0;
-            }
-            sent = (how == 3L
-                        ? tg_gui_session_set_muted(chat->index, 1, stdout)
-                        : tg_gui_session_mute_for(
-                              chat->index, how == 1L ? 3600UL : 28800UL,
-                              stdout)) == 0;
-        } else {
-            sent = tg_gui_session_set_muted(chat->index, 0, stdout) == 0;
+        tg_gui_window_front_ui(&ui, backend);
+        done = tg_gui_frontend_mute(state, chat->index, want, &ui);
+        if (done == 0 || (want && done > 0)) {
+            return 0; /* cancelled, or muted on every device */
         }
     }
     if (want) {
-        if (sent) {
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               how == 1L ? TG_STR(MSG_ST_MUTED_FOR_1_HOUR_ON)
-                               : how == 2L
-                                     ? TG_STR(MSG_ST_MUTED_FOR_8_HOURS_ON)
-                                     : TG_STR(MSG_ST_MUTED_ON_EVERY_DEVICE));
-            return 0;
-        }
         value->choice = TG_GUI_NOTIFY_MUTE;
         tg_gui_window_copy(state->status, sizeof(state->status),
                            chat->index == TG_GUI_SAVED_PEER_INDEX
@@ -7646,7 +6336,7 @@ static int tg_gui_window_toggle_mute(tg_gui_state *state, struct Window *win,
         return 1;
     }
     tg_gui_window_copy(state->status, sizeof(state->status),
-                       sent || chat->index == TG_GUI_SAVED_PEER_INDEX
+                       done > 0 || chat->index == TG_GUI_SAVED_PEER_INDEX
                            ? TG_STR(MSG_ST_UNMUTED)
                            : (state->ctx_muted
                                   ? TG_STR(MSG_ST_COULD_NOT_UNMUTE_ON_TELEGRAM)
@@ -7661,15 +6351,13 @@ static int tg_gui_window_toggle_mute(tg_gui_state *state, struct Window *win,
 /* "Leave..." / "Delete chat..." of a chat's menu: takes the chat off the
    account on Telegram after asking, then off the list here. When it was the
    open chat a neighbour is opened, as after Remove chat. */
-static void tg_gui_window_leave_chat(tg_gui_state *state, struct Window *win,
-                                     int sel, tg_gui_backend *backend)
+static void tg_gui_window_leave_chat(tg_gui_state *state, int sel,
+                                     tg_gui_backend *backend)
 {
+    tg_gui_frontend_ui ui;
     char name[TG_GUI_NAME_MAX];
     unsigned long idx;
     int was_open;
-    int kind;
-    int choice;
-    int both;
 
     if (state->mode != TG_GUI_MODE_CHAT || !tg_gui_session_is_open() ||
         state->in_search || sel < 0 || sel >= state->chat_count ||
@@ -7682,36 +6370,11 @@ static void tg_gui_window_leave_chat(tg_gui_state *state, struct Window *win,
         return;
     }
     tg_gui_window_copy(name, sizeof(name), state->chats[sel].name);
-    kind = tg_gui_session_chat_kind(idx);
-    if (kind < 0) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_COULD_NOT_READ_THIS_CHAT));
-        tg_gui_window_paint(state, backend);
-        return;
-    }
-    /* The menu this came from is closed: draw the window without it
-       before the requester holds everything. */
-    tg_gui_window_paint(state, backend);
-    choice = tg_gui_amiga_confirm_leave(win, name, kind);
-    if (choice == 0) {
-        return; /* cancelled */
-    }
-    both = kind == 0 && choice == 1;
-    tg_gui_window_copy(state->status, sizeof(state->status),
-                       kind == 0 ? TG_STR(MSG_ST_DELETING_THE_CHAT) : TG_STR(MSG_ST_LEAVING));
-    tg_gui_window_paint(state, backend);
-    if (tg_gui_session_leave_chat(idx, both, stdout) != 0) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           kind == 0 ? TG_STR(MSG_ST_COULD_NOT_DELETE_IT_NETWORK)
-                                     : TG_STR(MSG_ST_COULD_NOT_LEAVE_NETWORK));
-        tg_gui_window_paint(state, backend);
-        return;
+    tg_gui_window_front_ui(&ui, backend);
+    if (!tg_gui_frontend_leave(state, idx, name, &ui)) {
+        return; /* cancelled, or refused: the status line says so */
     }
     state->nav_chat = -1;
-    tg_gui_window_copy(state->status, sizeof(state->status),
-                       kind == 0 ? (both ? TG_STR(MSG_ST_CHAT_DELETED_FOR_BOTH)
-                                         : TG_STR(MSG_ST_CHAT_DELETED_FOR_YOU_ONLY))
-                                 : TG_STR(MSG_ST_LEFT));
     if (!was_open) {
         tg_gui_window_paint(state, backend);
         return;
@@ -7734,14 +6397,12 @@ static void tg_gui_window_leave_chat(tg_gui_state *state, struct Window *win,
    whether they are blocked, when the session does not know: the menu's
    word may be older than a block made on another device. Blocking is
    asked about; unblocking someone the menu named blocked is not. */
-static void tg_gui_window_block_chat(tg_gui_state *state, struct Window *win,
-                                     int sel, tg_gui_backend *backend)
+static void tg_gui_window_block_chat(tg_gui_state *state, int sel,
+                                     tg_gui_backend *backend)
 {
+    tg_gui_frontend_ui ui;
     char name[TG_GUI_NAME_MAX];
     unsigned long idx;
-    int offered_unblock = state->ctx_blocked;
-    int blocked;
-    int want;
 
     if (state->mode != TG_GUI_MODE_CHAT || !tg_gui_session_is_open() ||
         state->in_search || sel < 0 || sel >= state->chat_count ||
@@ -7753,33 +6414,8 @@ static void tg_gui_window_block_chat(tg_gui_state *state, struct Window *win,
         return;
     }
     tg_gui_window_copy(name, sizeof(name), state->chats[sel].name);
-    tg_gui_window_copy(state->status, sizeof(state->status),
-                       TG_STR(MSG_ST_ASKING_TELEGRAM));
-    tg_gui_window_paint(state, backend); /* the menu leaves the screen */
-    blocked = tg_gui_session_user_blocked(idx, 1, stdout);
-    if (blocked < 0) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
-        tg_gui_window_paint(state, backend);
-        return;
-    }
-    tg_gui_window_copy(state->status, sizeof(state->status), "");
-    tg_gui_window_paint(state, backend);
-    want = !blocked;
-    if (!(blocked && offered_unblock) &&
-        !tg_gui_amiga_confirm_block(win, name, blocked)) {
-        return; /* cancelled */
-    }
-    if (tg_gui_session_block_user(idx, want, stdout) != 0) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           want ? TG_STR(MSG_ST_COULD_NOT_BLOCK)
-                                : TG_STR(MSG_ST_COULD_NOT_UNBLOCK));
-    } else {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           want ? TG_STR(MSG_ST_BLOCKED_ON_TELEGRAM)
-                                : TG_STR(MSG_ST_UNBLOCKED_ON_TELEGRAM));
-    }
-    tg_gui_window_paint(state, backend);
+    tg_gui_window_front_ui(&ui, backend);
+    (void)tg_gui_frontend_block(state, idx, name, state->ctx_blocked, &ui);
 }
 
 /* "Reload chat list", from the Chats menu: pages
@@ -7880,302 +6516,16 @@ static void tg_gui_window_save_geom(int w, int h, int x, int y, int own)
     }
 }
 
-/* The file's icon selected in the drawer that opens: AmigaOS 3.5 and
-   later and AmigaOS 4. The workbench.library of MorphOS (Ambient, 51.2)
-   and of AROS (Wanderer) has ChangeWorkbenchSelectionA, but it only
-   answers FALSE, even for a drawer already open: there the drawer opens
-   as it is, without the wait for an answer that never comes. */
-#if !defined(__MORPHOS__) && !defined(__AROS__)
-#define TG_GUI_WB_SELECTS 1
-#endif
-
-#if defined(TG_GUI_WB_SELECTS)
-/* Two names of the same file, as the file system takes them: letters in
-   either case. */
-static int tg_gui_wb_same_name(const char *a, const char *b)
-{
-    for (; *a != '\0' && *b != '\0'; ++a, ++b) {
-        char x = *a;
-        char y = *b;
-
-        if (x >= 'A' && x <= 'Z') {
-            x = (char)(x + 32);
-        }
-        if (y >= 'A' && y <= 'Z') {
-            y = (char)(y + 32);
-        }
-        if (x != y) {
-            return 0;
-        }
-    }
-    return *a == *b;
-}
-
-/* ChangeWorkbenchSelectionA asks this for every icon of the drawer: the
-   file's (its name in h_Data) is selected, the others are not, as the
-   desktop clients leave a folder they open on a file. */
-static ULONG tg_gui_wb_pick(struct Hook *hook, APTR reserved,
-                            struct IconSelectMsg *ism)
-{
-    const char *want = hook != 0 ? (const char *)hook->h_Data : 0;
-
-    (void)reserved;
-    if (want == 0 || ism == 0 || ism->ism_Name == 0) {
-        return ISMACTION_Ignore;
-    }
-    return tg_gui_wb_same_name((const char *)ism->ism_Name, want)
-               ? ISMACTION_Select
-               : ISMACTION_Unselect;
-}
-
-/* The file's icon selected in its drawer, which the Workbench has just
-   been asked to open (ChangeWorkbenchSelectionA, workbench.library 44).
-   The window may take a moment to come: a few tries, a fifth of a second
-   apart. A Workbench that cannot do it leaves the drawer open as it is. */
-static void tg_gui_amiga_wb_select(const char *drawer, const char *name)
-{
-    struct Hook hook;
-    int tries;
-    int ok = 0;
-
-    memset(&hook, 0, sizeof(hook));
-#if defined(__amigaos3__)
-    hook.h_Entry = (HOOKFUNC)HookEntry; /* registers in, C arguments out */
-    hook.h_SubEntry = (HOOKFUNC)tg_gui_wb_pick;
-#else
-    hook.h_Entry = (HOOKFUNC)tg_gui_wb_pick; /* OS4: a C call */
-#endif
-    hook.h_Data = (APTR)name;
-    for (tries = 0; tries < 5 && !ok; ++tries) {
-        if (tries > 0) {
-            Delay(10L);
-        }
-        ok = ChangeWorkbenchSelectionA((STRPTR)drawer, &hook, 0) ? 1 : 0;
-    }
-    tg_gui_log(ok ? "wb open: the file's icon selected"
-                  : "wb open: no selection in the drawer");
-}
-#endif
-
-#if defined(__amigaos3__)
-/* What MultiView can show, for a Workbench too old to open files (3.0 and
-   3.1): a file a datatype knows, other than a program or plain binary. */
-static int tg_gui_amiga_multiview_shows(const char *path)
-{
-    struct DataType *dt;
-    BPTR lock;
-    int opened = 0;
-    int shows = 0;
-
-    if (DataTypesBase == 0) {
-        DataTypesBase = OpenLibrary((CONST_STRPTR)"datatypes.library", 39L);
-        opened = DataTypesBase != 0;
-    }
-    if (DataTypesBase == 0) {
-        return 0;
-    }
-    lock = Lock((CONST_STRPTR)path, ACCESS_READ);
-    if (lock != 0) {
-        dt = ObtainDataTypeA(DTST_FILE, (APTR)lock, 0);
-        if (dt != 0) {
-            shows = dt->dtn_Header->dth_GroupID != GID_SYSTEM;
-            ReleaseDataType(dt);
-        }
-        UnLock(lock);
-    }
-    if (opened) {
-        CloseLibrary(DataTypesBase);
-        DataTypesBase = 0;
-    }
-    return shows;
-}
-#endif
-
-/* Hands a file to the Workbench as a double click on its icon would, or
-   with `parent` its drawer, which opens as a window (workbench.library
-   44, OpenWorkbenchObjectA: AmigaOS 3.5 and later, AmigaOS 4, MorphOS,
-   AROS) with the file's icon selected where the Workbench does that
-   (ChangeWorkbenchSelectionA: AmigaOS 3.5 and later, AmigaOS 4).
-   The name goes as an absolute path: the Workbench does not share this
-   program's current directory. The library base is the one this file
-   shares with the drop support and the iconified wait: used as it is when
-   one of them holds it, opened and closed here when not. 1 = the
-   Workbench took it, -1 = a Workbench older than 44 (3.0, 3.1), 0 = it
-   refused; the log says where it stopped. */
-static int tg_gui_amiga_wb_open(const char *path, int parent)
-{
-    char full[256];
-    char name[108];
-    BPTR lock;
-    int opened = 0;
-    int ok = 0;
-    /* A file without an icon shows only in a drawer that shows all its
-       files (WBOPENA_Show, workbench.library 45; ignored before). */
-    struct TagItem show_all[2];
-
-    if (path == 0 || path[0] == '\0') {
-        return 0;
-    }
-    tg_gui_window_copy(name, sizeof(name), (const char *)FilePart(
-                                               (CONST_STRPTR)path));
-    show_all[0].ti_Tag = TAG_DONE;
-    show_all[0].ti_Data = 0;
-    show_all[1].ti_Tag = TAG_DONE;
-    show_all[1].ti_Data = 0;
-#if defined(WBOPENA_Show) && defined(DDFLAGS_SHOWALL)
-    if (parent && strlen(path) + 6U < sizeof(full)) {
-        BPTR icon;
-
-        sprintf(full, "%s.info", path);
-        icon = Lock((CONST_STRPTR)full, ACCESS_READ);
-        if (icon != 0) {
-            UnLock(icon);
-        } else {
-            show_all[0].ti_Tag = WBOPENA_Show;
-            show_all[0].ti_Data = DDFLAGS_SHOWALL;
-        }
-    }
-#endif
-    lock = Lock((CONST_STRPTR)path, ACCESS_READ);
-    if (lock == 0) {
-        tg_gui_log("wb open: no lock on the file");
-        return 0;
-    }
-    if (parent) {
-        BPTR dir = ParentDir(lock);
-
-        UnLock(lock);
-        lock = dir;
-        if (lock == 0) {
-            tg_gui_log("wb open: the file has no drawer");
-            return 0;
-        }
-    }
-    if (!NameFromLock(lock, (STRPTR)full, (LONG)sizeof(full))) {
-        UnLock(lock);
-        tg_gui_log("wb open: path too long");
-        return 0;
-    }
-    UnLock(lock);
-    if (WorkbenchBase == 0) {
-        WorkbenchBase = OpenLibrary((CONST_STRPTR)"workbench.library", 44L);
-        opened = WorkbenchBase != 0;
-    }
-    if (WorkbenchBase == 0 || WorkbenchBase->lib_Version < 44) {
-        tg_gui_log("wb open: workbench.library older than 44");
-        ok = -1;
-    } else {
-#if defined(__amigaos4__)
-        int got = 0;
-
-        if (IWorkbench == 0) {
-            IWorkbench = (struct WorkbenchIFace *)GetInterface(
-                WorkbenchBase, "main", 1L, 0);
-            got = IWorkbench != 0;
-        }
-        if (IWorkbench != 0) {
-            ok = OpenWorkbenchObjectA((APTR)full, show_all) ? 1 : 0;
-            if (ok && parent && name[0] != '\0') {
-                tg_gui_amiga_wb_select(full, name);
-            }
-        }
-        if (got) {
-            DropInterface((struct Interface *)IWorkbench);
-            IWorkbench = 0;
-        }
-#else
-        ok = OpenWorkbenchObjectA((APTR)full, show_all) ? 1 : 0;
-#if defined(TG_GUI_WB_SELECTS)
-        if (ok && parent && name[0] != '\0') {
-            tg_gui_amiga_wb_select(full, name);
-        }
-#endif
-#endif
-        tg_gui_log(ok ? "wb open: the Workbench took it"
-                      : "wb open: the Workbench refused");
-    }
-    if (opened) {
-        CloseLibrary(WorkbenchBase);
-        WorkbenchBase = 0;
-    }
-    return ok;
-}
-
-/* "Saved in <path>" for the status line, which is short: the end of the
-   path is what tells the file. */
-static void tg_gui_window_status_saved_in(tg_gui_state *state,
-                                          const char *path)
-{
-    char line[64];
-    unsigned long n = (unsigned long)strlen(path);
-
-    tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_SAVED_IN_S_35S), n > 35UL ? "..." : "",
-            n > 35UL ? path + (n - 35UL) : path);
-    tg_gui_window_copy(state->status, sizeof(state->status), line);
-}
-
-static int tg_gui_window_run_player(const char *player, const char *path);
-
-/* A file to open on a Workbench older than 44 (3.0, 3.1), which cannot open
-   things for us: MultiView takes what a datatype shows. 1 = it started. */
-static int tg_gui_window_multiview(const char *path)
-{
-#if defined(__amigaos3__)
-    if (tg_gui_amiga_multiview_shows(path)) {
-        return tg_gui_window_run_player("SYS:Utilities/MultiView", path);
-    }
-#else
-    (void)path;
-#endif
-    return 0;
-}
-
 /* Open, or Show in drawer, on a message whose file a download from here
-   saved. Opening runs a program, so one is opened only after asking; a
-   Workbench that cannot open things for us gets told where the file is. */
-static void tg_gui_window_file_open(tg_gui_state *state, struct Window *win,
+   saved. */
+static void tg_gui_window_file_open(tg_gui_state *state,
                                     tg_gui_backend *backend,
                                     unsigned long message_id, int show)
 {
-    char path[200];
-    int rc;
+    tg_gui_frontend_ui ui;
 
-    if (!tg_gui_session_saved_path(message_id, path, sizeof(path))) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_THAT_FILE_IS_NO_LONGER));
-        tg_gui_window_paint(state, backend);
-        return;
-    }
-    if (!show && tg_gui_session_file_is_program(path)) {
-        struct EasyStruct es;
-        LONG pick;
-
-        es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
-        es.es_Flags = 0UL;
-        es.es_Title = (APTR)TG_STR(MSG_RQ_OPEN_FILE);
-        es.es_TextFormat =
-            (APTR)TG_STR(MSG_RQ_THIS_FILE_IS_A_PROGRAM);
-        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_RUN_SHOW_IN_DRAWER_CANCEL);
-        pick = tg_gui_amiga_easyreq_args(win, &es);
-        if (pick == 0) {
-            tg_gui_window_paint(state, backend);
-            return;
-        }
-        show = pick == 2;
-    }
-    rc = tg_gui_amiga_wb_open(path, show);
-    if (rc == 1) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           show ? TG_STR(MSG_ST_ITS_DRAWER_IS_OPEN_ON)
-                                : TG_STR(MSG_ST_HANDED_TO_THE_WORKBENCH));
-    } else if (rc < 0 && !show && tg_gui_window_multiview(path)) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_HANDED_TO_MULTIVIEW));
-    } else {
-        /* No Workbench that opens things (3.0, 3.1) and nothing MultiView
-           shows, or the Workbench refused. */
-        tg_gui_window_status_saved_in(state, path);
-    }
+    tg_gui_window_front_ui(&ui, backend);
+    tg_gui_open_saved(state, message_id, show, &ui);
     tg_gui_window_paint(state, backend);
 }
 
@@ -8183,46 +6533,6 @@ static void tg_gui_window_file_open(tg_gui_state *state, struct Window *win,
    message id; 0 = none). One transfer runs at a time, so the download that
    ends is the one Play started. */
 static unsigned long tg_gui_play_after = 0UL;
-
-/* Hands `path` to the media player of the settings as a process of its own,
-   so the window goes on while it plays; what the player prints goes to
-   NIL:. 1 = it started. */
-static int tg_gui_window_run_player(const char *player, const char *path)
-{
-    char cmd[(2 * TG_NOTIFY_SOUND_MAX) + 16];
-    BPTR nil_in;
-    BPTR nil_out;
-    LONG rc;
-
-    if (!tg_gui_player_command(cmd, sizeof(cmd), player, path)) {
-        tg_gui_log("play: no command line for that player and file");
-        return 0;
-    }
-    nil_in = Open((CONST_STRPTR)"NIL:", MODE_OLDFILE);
-    nil_out = Open((CONST_STRPTR)"NIL:", MODE_NEWFILE);
-    if (nil_in == 0 || nil_out == 0) {
-        if (nil_in != 0) {
-            Close(nil_in);
-        }
-        if (nil_out != 0) {
-            Close(nil_out);
-        }
-        return 0;
-    }
-    /* Asynchronous: the system closes the two handles when the player
-       ends; only a start that failed leaves them to us. */
-    rc = SystemTags((STRPTR)cmd, SYS_Input, TG_GUI_TAG(nil_in), SYS_Output,
-                    TG_GUI_TAG(nil_out), SYS_Asynch, TG_GUI_TAG(TRUE),
-                    NP_StackSize, TG_GUI_TAG(262144L), TAG_DONE);
-    if (rc == -1) {
-        Close(nil_in);
-        Close(nil_out);
-        tg_gui_log("play: the player did not start");
-        return 0;
-    }
-    tg_gui_log("play: handed to the player");
-    return 1;
-}
 
 /* 1.0: Help shows the keys, and opens the AmigaGuide manual beside the
    program when it is there: the Italian one when the Locale puts Italian
@@ -8260,7 +6570,7 @@ static void tg_gui_window_help(struct Window *win)
     es.es_TextFormat = (APTR)TG_STR(MSG_HELP_TEXT);
     es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_MANUAL_OK);
     if (tg_gui_amiga_easyreq_args(win, &es) == 1L) {
-        (void)tg_gui_window_run_player("SYS:Utilities/MultiView", guide);
+        (void)tg_gui_open_player("SYS:Utilities/MultiView", guide);
     }
 }
 
@@ -8561,7 +6871,7 @@ static void tg_stream_check(tg_gui_state *state, unsigned long got)
         tg_stream_reset(); /* it plays after the download, as before */
         return;
     }
-    if (!tg_gui_window_run_player(state->video_player, tg_stream.name)) {
+    if (!tg_gui_open_player(state->video_player, tg_stream.name)) {
         tg_stream_reset();
         return;
     }
@@ -8660,30 +6970,7 @@ static void tg_gui_window_play_path(tg_gui_state *state,
     int no_opus = tg_gui_voice_no_opus;
 
     tg_gui_voice_no_opus = 0;
-    if (tg_gui_session_file_is_program(path)) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_THAT_FILE_IS_A_PROGRAM));
-    } else if (state->video_player[0] != '\0') {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           tg_gui_window_run_player(state->video_player, path)
-                               ? TG_STR(MSG_ST_HANDED_TO_THE_MEDIA_PLAYER)
-                               : TG_STR(MSG_ST_THE_MEDIA_PLAYER_DID_NOT));
-    } else {
-        int rc = tg_gui_amiga_wb_open(path, 0);
-
-        if (rc == 1) {
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               no_opus ? TG_STR(MSG_ST_NO_OPUS_HANDED)
-                                       : TG_STR(MSG_ST_HANDED_TO_THE_WORKBENCH));
-        } else if (rc < 0 && tg_gui_window_multiview(path)) {
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_HANDED_TO_MULTIVIEW));
-        } else {
-            /* No Workbench that opens things (3.0, 3.1) and nothing
-               MultiView shows, or the Workbench refused. */
-            tg_gui_window_status_saved_in(state, path);
-        }
-    }
+    tg_gui_open_play(state, path, no_opus);
     tg_gui_window_paint(state, backend);
 }
 
@@ -8853,74 +7140,20 @@ static void tg_gui_window_video_play(tg_gui_state *state,
     }
 }
 
-/* Sends the vote on the poll of message `m` of the open chat (the answers
-   in `mask`; none takes the vote back) and says how it went. The message
-   shows the result: Telegram's answer carries the votes. */
+/* The vote on message m's poll: `mask`, none takes it back. */
 static void tg_gui_window_poll_vote(tg_gui_state *state,
                                     tg_gui_backend *backend,
                                     const tg_gui_message *m,
                                     unsigned long mask)
 {
-    char why[48];
-    int rc;
+    tg_gui_frontend_ui ui;
 
-    tg_gui_window_copy(state->status, sizeof(state->status),
-                       mask != 0UL ? TG_STR(MSG_ST_VOTING) : TG_STR(MSG_ST_TAKING_THE_VOTE_BACK));
-    tg_gui_window_paint(state, backend);
-    rc = tg_gui_session_poll_vote(m->id, m->poll_id_hi, m->poll_id_lo, mask,
-                                  why, sizeof(why), stdout);
-    if (rc == 0) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           mask != 0UL ? TG_STR(MSG_ST_VOTED) : TG_STR(MSG_ST_VOTE_TAKEN_BACK));
-    } else if (rc == 1) {
-        char line[96]; /* the status line is shorter: cut on the copy */
-
-        tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_VOTE_REFUSED_32S),
-                why[0] != '\0' ? why : TG_STR(MSG_ST_NO_REASON_GIVEN));
-        tg_gui_window_copy(state->status, sizeof(state->status), line);
-    } else {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
-    }
+    tg_gui_window_front_ui(&ui, backend);
+    (void)tg_gui_frontend_poll_vote(state, (int)(m - state->messages), mask,
+                                    &ui);
     tg_gui_window_paint(state, backend);
 }
 
-/* ENTER or Send on an edit. 1 = the edit is over: saved, or the text is
-   what the composer was given, and then nothing is sent (Telegram would
-   refuse it as not modified). 0 = Telegram did not take it: the caller
-   leaves the text in the composer and the edit open, so that nothing
-   typed is lost. */
-static int tg_gui_window_save_edit(tg_gui_state *state)
-{
-    static char before[TG_GUI_MSG_TEXT_MAX];
-    static char words[TG_GUI_MSG_TEXT_MAX];
-    int i;
-
-    if (strlen(state->input) >= sizeof(before)) {
-        return 0; /* an edit stays one message: Telegram would refuse it */
-    }
-    for (i = 0; i < state->message_count; ++i) {
-        if (state->messages[i].id == state->edit_to_id) {
-            tg_gui_message_words(&state->messages[i], words, sizeof(words));
-            (void)tg_gui_edit_text(state, words, before, sizeof(before));
-            if (strcmp(before, state->input) == 0) {
-                return 1;
-            }
-            break;
-        }
-    }
-    return tg_gui_session_edit(state->input, state->edit_to_id, stdout) == 0;
-}
-
-/* What the status line says when an edit was not saved. */
-static const char *tg_gui_window_edit_refused(const tg_gui_state *state)
-{
-    return strlen(state->input) >= TG_GUI_MSG_TEXT_MAX
-               ? TG_STR(MSG_ST_EDIT_TOO_LONG)
-               : TG_STR(MSG_ST_EDIT_NOT_SAVED);
-}
-
-/* Stop poll: asked first, since a stopped poll stays stopped. */
 /* "Who voted..." on a poll with public votes: Telegram is asked for the
    voters, and a requester lists them under each answer. */
 static void tg_gui_window_poll_voters(tg_gui_state *state, struct Window *win,
@@ -9088,26 +7321,11 @@ static void tg_gui_window_translate(tg_gui_state *state, struct Window *win,
     (void)tg_gui_amiga_easyreq_args(win, &es);
 }
 
-/* A click on a link to a public chat on Telegram opens that chat here, at
-   the message the link names. 1 = opened here; 0 = no such link, or
-   Telegram did not find the chat: the browser gets the link then. */
-static int tg_gui_window_open_tme(tg_gui_state *state,
-                                  tg_gui_backend *backend, const char *url)
+/* The open chat is another one, opened at message_id (0 = its end). */
+static void tg_gui_window_went_to(tg_gui_state *state,
+                                  unsigned long message_id)
 {
-    char name[40];
-    unsigned long message_id = 0UL;
-
-    if (state->mode != TG_GUI_MODE_CHAT || !tg_gui_session_is_open() ||
-        !tg_gui_tme_link(url, name, sizeof(name), &message_id)) {
-        return 0;
-    }
     tg_gui_chat_touched = 1;
-    tg_gui_window_copy(state->status, sizeof(state->status),
-                       TG_STR(MSG_ST_OPENING_THE_CHAT));
-    tg_gui_window_paint(state, backend);
-    if (tg_gui_session_open_username(name, message_id, stdout) != 0) {
-        return 0;
-    }
     state->nav_chat = -1;
     if (message_id == 0UL) {
         state->selected_msg = -1;
@@ -9115,6 +7333,22 @@ static int tg_gui_window_open_tme(tg_gui_state *state,
     }
     tg_gui_window_copy(state->status, sizeof(state->status),
                        TG_STR(MSG_ST_LIVE_F1_F10_CHATS_AMIGA));
+}
+
+/* A click on a link to a public chat on Telegram opens that chat here, at
+   the message the link names. 1 = opened here; 0 = no such link, or
+   Telegram did not find the chat: the browser gets the link then. */
+static int tg_gui_window_open_tme(tg_gui_state *state,
+                                  tg_gui_backend *backend, const char *url)
+{
+    tg_gui_frontend_ui ui;
+    unsigned long message_id;
+
+    tg_gui_window_front_ui(&ui, backend);
+    if (!tg_gui_open_tme(state, url, &message_id, &ui)) {
+        return 0;
+    }
+    tg_gui_window_went_to(state, message_id);
     return 1;
 }
 
@@ -9160,103 +7394,16 @@ static void tg_gui_window_comments_back(tg_gui_state *state,
     tg_gui_window_paint(state, backend);
 }
 
-/* A bot's button chosen from the menu: pressed, and what comes of it
-   shown. The bot's word goes on the status line, or in a requester when
-   the bot wants it read; a link is opened after a question, because the
-   button's label does not say where it leads; a text goes to the
-   clipboard. */
-static void tg_gui_window_key_press(tg_gui_state *state, struct Window *win,
+/* One of a bot's buttons pressed, picked from its message's menu. */
+static void tg_gui_window_key_press(tg_gui_state *state,
                                     tg_gui_backend *backend, int index)
 {
-    static char got[768];
-    static char lines[sizeof(got) + 32];
-    static char body[sizeof(lines) + 400];
-    struct EasyStruct es;
-    unsigned long i;
-    unsigned long o;
-    unsigned long n;
-    int what;
+    tg_gui_frontend_ui ui;
+    unsigned long id;
 
-    tg_gui_window_copy(state->status, sizeof(state->status),
-                       TG_STR(MSG_ST_ASKING_THE_BOT));
-    tg_gui_window_paint(state, backend); /* the menu leaves the screen */
-    what = tg_gui_session_key_press(index, got, sizeof(got), stdout);
-    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
-    es.es_Flags = 0UL;
-    if (what == TG_GUI_KEY_ALERT) {
-        tg_gui_requester_text(body, sizeof(body), got, 12);
-        tg_gui_window_copy(state->status, sizeof(state->status), "");
-        tg_gui_window_paint(state, backend);
-        /* APTR: the fields are STRPTR on some systems, UBYTE * on others. */
-        es.es_Title = (APTR)TG_STR(MSG_RQ_THE_BOT_SAYS);
-        es.es_TextFormat = (APTR)body;
-        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_OK);
-        (void)tg_gui_amiga_easyreq_args(win, &es);
-        return;
-    }
-    if (what == TG_GUI_KEY_LINK && tg_gui_window_open_tme(state, backend, got)) {
-        /* a chat or a post on Telegram: opened here */
-        tg_gui_window_paint(state, backend);
-        return;
-    }
-    if (what == TG_GUI_KEY_LINK && tg_gui_link_app_only(got)) {
-        /* tg://...: the browser would not know it */
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_ONLY_TELEGRAM_S_APPS_OPEN));
-        tg_gui_window_paint(state, backend);
-        return;
-    }
-    if (what == TG_GUI_KEY_LINK) {
-        /* the link, sixty letters a line: a requester does not wrap */
-        o = 0UL;
-        for (i = 0UL; got[i] != '\0' && o + 2UL < sizeof(lines); ++i) {
-            if (i != 0UL && i % 60UL == 0UL) {
-                lines[o++] = '\n';
-            }
-            lines[o++] = got[i];
-        }
-        lines[o] = '\0';
-        tg_gui_window_copy(body, sizeof(body),
-                           TG_STR(MSG_W_THE_BUTTON_OPENS_THIS_LINK));
-        n = (unsigned long)strlen(body);
-        tg_gui_requester_text(body + n, sizeof(body) - n, lines, 8);
-        tg_gui_window_copy(state->status, sizeof(state->status), "");
-        tg_gui_window_paint(state, backend);
-        es.es_Title = (APTR)TG_STR(MSG_RQ_OPEN_LINK);
-        es.es_TextFormat = (APTR)body;
-        es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_OPEN_CANCEL);
-        if (tg_gui_amiga_easyreq_args(win, &es) != 1L) {
-            return; /* cancelled */
-        }
-        /* as a link in a message: the browser, or the clipboard when no
-           OpenURL/URLOpen command is around */
-        if (tg_platform_open_url(got) == 0) {
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_OPENING_URL_IN_THE_BROWSER));
-        } else if (tg_gui_clip_write_text(got)) {
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_URL_COPIED_NO_OPENURL_COMMAND));
-        } else {
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_COULD_NOT_OPEN_THE_URL));
-        }
-        tg_gui_window_paint(state, backend);
-        return;
-    }
-    if (what == TG_GUI_KEY_SAY) {
-        tg_gui_window_copy(state->status, sizeof(state->status), got);
-    } else if (what == TG_GUI_KEY_COPY) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           tg_gui_clip_write_text(got)
-                               ? TG_STR(MSG_ST_COPIED_TO_CLIPBOARD)
-                               : TG_STR(MSG_ST_COPY_FAILED));
-    } else {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           what == TG_GUI_KEY_DONE
-                               ? TG_STR(MSG_ST_BUTTON_PRESSED)
-                           : what == TG_GUI_KEY_UNSERVED
-                               ? TG_STR(MSG_ST_BUTTON_NEEDS_TELEGRAM_APP)
-                               : TG_STR(MSG_ST_THE_BOT_DID_NOT_ANSWER));
+    tg_gui_window_front_ui(&ui, backend);
+    if (tg_gui_open_key(state, index, &id, &ui)) {
+        tg_gui_window_went_to(state, id);
     }
     tg_gui_window_paint(state, backend);
 }
@@ -10074,7 +8221,7 @@ static void tg_gui_window_contact_row(tg_gui_state *state,
     if (it == TG_GUI_CTX_CHAT_CONTACT) {
         tg_gui_window_contact_chat(state, ctx, ci, backend);
     } else {
-        tg_gui_window_block_chat(state, ctx->window, ci, backend);
+        tg_gui_window_block_chat(state, ci, backend);
     }
     state->in_search = 1;
     state->chats[ci].index = (unsigned long)(ci + 1);
@@ -10090,20 +8237,6 @@ static void tg_gui_window_contact_row(tg_gui_state *state,
     tg_gui_window_paint(state, backend);
 }
 
-/* 0.9: the switches of "Restrict..." (what the member may still send)
-   and the rights each takes away when off. */
-static const unsigned long tg_gui_send_rights[8] = {
-    TG_MTPROTO_BAN_SEND_PLAIN,
-    TG_MTPROTO_BAN_SEND_PHOTOS,
-    TG_MTPROTO_BAN_SEND_VIDEOS | TG_MTPROTO_BAN_SEND_ROUNDVIDEOS,
-    TG_MTPROTO_BAN_SEND_DOCS,
-    TG_MTPROTO_BAN_SEND_VOICES | TG_MTPROTO_BAN_SEND_AUDIOS,
-    TG_MTPROTO_BAN_SEND_STICKERS | TG_MTPROTO_BAN_SEND_GIFS |
-        TG_MTPROTO_BAN_SEND_GAMES | TG_MTPROTO_BAN_SEND_INLINE,
-    TG_MTPROTO_BAN_SEND_POLLS,
-    TG_MTPROTO_BAN_EMBED_LINKS
-};
-
 /* "Restrict...": the switches set from what the member has lost, then
    what they lose. 1 = chosen, the rights to take away in *rights. */
 static int tg_gui_window_restrict_dialog(tg_gui_amiga_ctx *ctx,
@@ -10116,38 +8249,16 @@ static int tg_gui_window_restrict_dialog(tg_gui_amiga_ctx *ctx,
     unsigned long lost = *rights;
     int k;
 
-    labels[0] = TG_STR(MSG_W_R_TEXT);
-    labels[1] = TG_STR(MSG_W_R_PHOTOS);
-    labels[2] = TG_STR(MSG_W_R_VIDEOS);
-    labels[3] = TG_STR(MSG_W_R_FILES);
-    labels[4] = TG_STR(MSG_W_R_VOICE);
-    labels[5] = TG_STR(MSG_W_R_STICKERS);
-    labels[6] = TG_STR(MSG_W_R_POLLS);
-    labels[7] = TG_STR(MSG_W_R_LINKS);
     for (k = 0; k < 8; ++k) {
-        /* send_messages, send_media: the old way of taking all of it */
-        on[k] = (lost & tg_gui_send_rights[k]) == 0UL &&
-                (lost & TG_MTPROTO_BAN_SEND_MESSAGES) == 0UL &&
-                (k == 0 || k == 7 ||
-                 (lost & TG_MTPROTO_BAN_SEND_MEDIA) == 0UL);
+        labels[k] = tg_gui_frontend_right_name(k);
     }
+    (void)tg_gui_frontend_rights_on(lost, 8, on);
     tg_locale_format(info, sizeof(info), TG_STR(MSG_W_WHAT_S_MAY_SEND), who);
     if (!tg_gui_window_check_dialog(ctx, ctx->window, TG_STR(MSG_W_RESTRICT),
                                     info, labels, on, 8)) {
         return 0;
     }
-    *rights = 0UL;
-    for (k = 0; k < 8; ++k) {
-        if (!on[k]) {
-            *rights |= tg_gui_send_rights[k];
-        }
-    }
-    if (on[1] + on[2] + on[3] + on[4] + on[5] + on[6] == 0) {
-        *rights |= TG_MTPROTO_BAN_SEND_MEDIA; /* no media at all */
-        if (!on[0] && !on[7]) {
-            *rights |= TG_MTPROTO_BAN_SEND_MESSAGES; /* only reading */
-        }
-    }
+    *rights = tg_gui_frontend_rights_lost(on, 8, 0UL);
     return 1;
 }
 
@@ -10416,76 +8527,7 @@ static void tg_gui_window_member_act(tg_gui_state *state,
     tg_gui_window_paint(state, backend);
 }
 
-/* What a refused change of a group's name, description or picture means,
-   on the status line. */
-static void tg_gui_chat_edit_refusal(char *said, unsigned long size,
-                                     int rc, const char *why)
-{
-    if (rc == -2 && strcmp(why, "CHAT_NOT_MODIFIED") == 0) {
-        tg_gui_window_copy(said, size, TG_STR(MSG_ST_NOTHING_CHANGED));
-    } else if (rc == -2 && (strcmp(why, "CHAT_ADMIN_REQUIRED") == 0 ||
-                            strcmp(why, "RIGHT_FORBIDDEN") == 0)) {
-        tg_gui_window_copy(said, size, TG_STR(MSG_ST_ONLY_AN_ADMIN_MAY_CHANGE));
-    } else if (rc == -2 && strcmp(why, "CHAT_ABOUT_TOO_LONG") == 0) {
-        tg_gui_window_copy(said, size, TG_STR(MSG_ST_DESCRIPTION_TOO_LONG));
-    } else if (rc == -2) {
-        tg_locale_format(said, size, TG_STR(MSG_ST_TELEGRAM_REFUSED_28S),
-                         why);
-    } else {
-        tg_gui_window_copy(said, size, TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
-    }
-}
-
 /* --- 0.9 step 4: a group's or channel's settings ------------------------ */
-
-/* A duration of slow mode or auto-delete, as the settings show it. */
-static void tg_gui_window_seconds_text(char *out, unsigned long size,
-                                       unsigned long s)
-{
-    if (s == 0UL) {
-        tg_gui_window_copy(out, size, TG_STR(MSG_W_V_OFF));
-    } else if (s == 86400UL) {
-        tg_gui_window_copy(out, size, TG_STR(MSG_W_V_ONE_DAY));
-    } else if (s == 604800UL) {
-        tg_gui_window_copy(out, size, TG_STR(MSG_W_V_ONE_WEEK));
-    } else if (s == 2678400UL) {
-        tg_gui_window_copy(out, size, TG_STR(MSG_W_V_ONE_MONTH));
-    } else if (s % 86400UL == 0UL) {
-        tg_locale_format(out, size, TG_STR(MSG_W_V_LU_DAYS), s / 86400UL);
-    } else if (s % 3600UL == 0UL) {
-        tg_locale_format(out, size, TG_STR(MSG_W_V_LU_H), s / 3600UL);
-    } else if (s % 60UL == 0UL) {
-        tg_locale_format(out, size, TG_STR(MSG_W_V_LU_MIN), s / 60UL);
-    } else {
-        tg_locale_format(out, size, TG_STR(MSG_W_V_LU_S), s);
-    }
-}
-
-/* The switches of a group's default permissions: the eight of
-   "Restrict...", then invite, pin, change the info and (in a forum)
-   topics. on[] from the rights taken away; their number. */
-static const unsigned long tg_gui_more_rights[4] = {
-    TG_MTPROTO_BAN_INVITE_USERS, TG_MTPROTO_BAN_PIN_MESSAGES,
-    TG_MTPROTO_BAN_CHANGE_INFO, TG_MTPROTO_BAN_MANAGE_TOPICS
-};
-
-static int tg_gui_window_permissions_on(unsigned long lost, int forum,
-                                        int *on)
-{
-    int n = forum ? 12 : 11;
-    int k;
-
-    for (k = 0; k < 8; ++k) {
-        on[k] = (lost & tg_gui_send_rights[k]) == 0UL &&
-                (lost & TG_MTPROTO_BAN_SEND_MESSAGES) == 0UL &&
-                (k == 0 || k == 7 ||
-                 (lost & TG_MTPROTO_BAN_SEND_MEDIA) == 0UL);
-    }
-    for (k = 8; k < n; ++k) {
-        on[k] = (lost & tg_gui_more_rights[k - 8]) == 0UL;
-    }
-    return n;
-}
 
 /* "Permissions": the switches, then the rights taken from every member.
    The rights no switch shows are kept. 1 = chosen. */
@@ -10497,25 +8539,13 @@ static int tg_gui_window_permissions_dialog(tg_gui_amiga_ctx *ctx,
     static int on[12];
     static char info[200];
     unsigned long lost = *rights;
-    unsigned long shown = TG_MTPROTO_BAN_SEND_MESSAGES |
-                          TG_MTPROTO_BAN_SEND_MEDIA;
-    unsigned long out = 0UL;
-    int n;
+    int n = forum ? 12 : 11;
     int k;
 
-    labels[0] = TG_STR(MSG_W_R_TEXT);
-    labels[1] = TG_STR(MSG_W_R_PHOTOS);
-    labels[2] = TG_STR(MSG_W_R_VIDEOS);
-    labels[3] = TG_STR(MSG_W_R_FILES);
-    labels[4] = TG_STR(MSG_W_R_VOICE);
-    labels[5] = TG_STR(MSG_W_R_STICKERS);
-    labels[6] = TG_STR(MSG_W_R_POLLS);
-    labels[7] = TG_STR(MSG_W_R_LINKS);
-    labels[8] = TG_STR(MSG_W_A_INVITE);
-    labels[9] = TG_STR(MSG_W_A_PIN);
-    labels[10] = TG_STR(MSG_W_A_INFO);
-    labels[11] = TG_STR(MSG_W_A_TOPICS);
-    n = tg_gui_window_permissions_on(lost, forum, on);
+    for (k = 0; k < n; ++k) {
+        labels[k] = tg_gui_frontend_right_name(k);
+    }
+    (void)tg_gui_frontend_rights_on(lost, n, on);
     tg_locale_format(info, sizeof(info), TG_STR(MSG_W_WHAT_MEMBERS_OF_S_MAY),
                      who);
     if (!tg_gui_window_check_dialog(ctx, ctx->window,
@@ -10523,25 +8553,7 @@ static int tg_gui_window_permissions_dialog(tg_gui_amiga_ctx *ctx,
                                     on, n)) {
         return 0;
     }
-    for (k = 0; k < 8; ++k) {
-        shown |= tg_gui_send_rights[k];
-        if (!on[k]) {
-            out |= tg_gui_send_rights[k];
-        }
-    }
-    if (on[1] + on[2] + on[3] + on[4] + on[5] + on[6] == 0) {
-        out |= TG_MTPROTO_BAN_SEND_MEDIA;
-        if (!on[0] && !on[7]) {
-            out |= TG_MTPROTO_BAN_SEND_MESSAGES;
-        }
-    }
-    for (k = 8; k < n; ++k) {
-        shown |= tg_gui_more_rights[k - 8];
-        if (!on[k]) {
-            out |= tg_gui_more_rights[k - 8];
-        }
-    }
-    *rights = out | (lost & ~shown);
+    *rights = tg_gui_frontend_rights_lost(on, n, lost);
     return 1;
 }
 
@@ -10647,23 +8659,6 @@ static void tg_gui_settings_line(char *body, unsigned long size,
     }
 }
 
-/* What a refused setting means on the status line. */
-static void tg_gui_settings_refusal(char *said, unsigned long size, int rc,
-                                    const char *why)
-{
-    if (rc == 3 || (rc == -2 && (strcmp(why, "USERNAME_OCCUPIED") == 0 ||
-                                 strcmp(why, "USERNAME_INVALID") == 0 ||
-                                 strcmp(why, "USERNAME_PURCHASE_AVAILABLE") ==
-                                     0))) {
-        tg_gui_window_copy(said, size, TG_STR(MSG_ST_LINK_TAKEN));
-    } else if (rc == -2 &&
-               strcmp(why, "CHANNELS_ADMIN_PUBLIC_TOO_MUCH") == 0) {
-        tg_gui_window_copy(said, size, TG_STR(MSG_ST_TOO_MANY_PUBLIC_LINKS));
-    } else {
-        tg_gui_chat_edit_refusal(said, size, rc, why);
-    }
-}
-
 /* Settings... of Edit group / Edit channel: what the group or channel is
    set to, read from Telegram, in a requester with a button for each
    setting; each one asks for the new value, sends it, and the requester
@@ -10736,8 +8731,8 @@ static void tg_gui_window_chat_settings(tg_gui_state *state,
             static int on[12];
             int allowed = 0;
 
-            n = tg_gui_window_permissions_on(s->default_rights, s->forum,
-                                             on);
+            n = tg_gui_frontend_rights_on(s->default_rights,
+                                          s->forum ? 12 : 11, on);
             for (k = 0; k < n; ++k) {
                 allowed += on[k];
             }
@@ -10750,7 +8745,7 @@ static void tg_gui_window_chat_settings(tg_gui_state *state,
         }
         if (kind == 0) {
             if (s->full_known) {
-                tg_gui_window_seconds_text(val, sizeof(val),
+                tg_gui_frontend_seconds(val, sizeof(val),
                                            s->slowmode_seconds);
             } else {
                 tg_gui_window_copy(val, sizeof(val),
@@ -10774,7 +8769,7 @@ static void tg_gui_window_chat_settings(tg_gui_state *state,
                          val);
         tg_gui_settings_line(body, sizeof(body), line);
         if (s->full_known) {
-            tg_gui_window_seconds_text(val, sizeof(val), s->ttl_period);
+            tg_gui_frontend_seconds(val, sizeof(val), s->ttl_period);
         } else {
             tg_gui_window_copy(val, sizeof(val), TG_STR(MSG_W_V_NOT_KNOWN));
         }
@@ -10877,7 +8872,7 @@ static void tg_gui_window_chat_settings(tg_gui_state *state,
             int is_slow = act == 3;
             unsigned long now = is_slow ? s->slowmode_seconds : s->ttl_period;
 
-            tg_gui_window_seconds_text(val, sizeof(val), now);
+            tg_gui_frontend_seconds(val, sizeof(val), now);
             tg_locale_format(info, sizeof(info),
                              is_slow ? TG_STR(MSG_W_SLOW_MODE_OF_S)
                                      : TG_STR(MSG_W_AUTO_DELETE_OF_S),
@@ -10943,7 +8938,7 @@ static void tg_gui_window_chat_settings(tg_gui_state *state,
             tg_gui_window_paint(state, backend);
             n = tg_gui_session_discussion_groups(why, sizeof(why), stdout);
             if (n < 0) {
-                tg_gui_settings_refusal(said, sizeof(said), n, why);
+                tg_gui_frontend_setting_refusal(said, sizeof(said), n, why);
                 continue;
             }
             if (n == 0 && !s->has_linked) {
@@ -11001,7 +8996,7 @@ static void tg_gui_window_chat_settings(tg_gui_state *state,
                                TG_STR(MSG_ST_SETTING_CHANGED));
             reread = 1;
         } else {
-            tg_gui_settings_refusal(said, sizeof(said), rc, why);
+            tg_gui_frontend_setting_refusal(said, sizeof(said), rc, why);
         }
     }
 }
@@ -11181,7 +9176,7 @@ static void tg_gui_look_refusal(char *said, unsigned long size, int rc,
     } else if (rc == -2 && strcmp(why, "STICKERSET_INVALID") == 0) {
         tg_gui_window_copy(said, size, TG_STR(MSG_ST_NO_SUCH_PACK));
     } else {
-        tg_gui_chat_edit_refusal(said, size, rc, why);
+        tg_gui_frontend_chat_refusal(said, size, rc, why);
     }
 }
 
@@ -11934,192 +9929,6 @@ static void tg_gui_window_invites(tg_gui_state *state, tg_gui_amiga_ctx *ctx,
 
 /* --- 0.9 step 6: recent actions (the admin log) ------------------------ */
 
-/* The filter switches and the channelAdminLogEventsFilter flags each
-   stands for. */
-#define TG_GUI_LOG_FILTERS 11
-static const unsigned long tg_gui_log_filter_bits[TG_GUI_LOG_FILTERS] = {
-    0x7UL,     /* join, leave, invite */
-    0x78UL,    /* ban, unban, kick, unkick */
-    0x180UL,   /* promote, demote */
-    0x200UL,   /* info */
-    0x400UL,   /* settings */
-    0x800UL,   /* pinned */
-    0x1000UL,  /* edit */
-    0x2000UL,  /* delete */
-    0x8000UL,  /* invites */
-    0x4000UL,  /* group calls */
-    0x70000UL  /* send, forums, subscriptions */
-};
-
-/* A person the page names, as the window shows names. */
-static void tg_gui_log_name(char *out, unsigned long size, unsigned long hi,
-                            unsigned long lo)
-{
-    const char *utf8 = tg_gui_session_admin_name(hi, lo);
-
-    if (utf8[0] == '\0') {
-        tg_gui_window_copy(out, size, TG_STR(MSG_W_E_SOMEONE));
-        return;
-    }
-    tg_gui_driver_text_from_utf8(out, (unsigned long)size, utf8);
-}
-
-/* What an event did, after the name of who did it. */
-static void tg_gui_log_what(char *out, unsigned long size,
-                            const tg_mtproto_admin_event *e)
-{
-    static char text[96];
-    static char whom[64];
-    const char *with = 0;  /* a format with %s */
-    const char *plain = 0; /* a text as it is */
-    const char *arg = text;
-    int on = e->on;
-
-    tg_gui_driver_text_from_utf8(text, sizeof(text), e->text);
-    tg_gui_log_name(whom, sizeof(whom), e->target_hi, e->target_lo);
-    switch (e->action) {
-    case 0xe6dfb825UL: with = TG_STR(MSG_W_E_TITLE_S); break;
-    case 0x55188a2eUL: plain = TG_STR(MSG_W_E_ABOUT); break;
-    case 0x6a4afc38UL:
-        if (text[0] != '\0') {
-            with = TG_STR(MSG_W_E_LINK_S);
-        } else {
-            plain = TG_STR(MSG_W_E_LINK_OFF);
-        }
-        break;
-    case 0xf04fb3a9UL: plain = TG_STR(MSG_W_E_LINKS); break;
-    case 0x434bd2afUL:
-        plain = on ? TG_STR(MSG_W_E_PHOTO) : TG_STR(MSG_W_E_PHOTO_OFF);
-        break;
-    case 0x1b7907aeUL:
-        plain = on ? TG_STR(MSG_W_E_INVITES_ON) : TG_STR(MSG_W_E_INVITES_OFF);
-        break;
-    case 0x26ae0971UL:
-        plain = on ? TG_STR(MSG_W_E_SIGN_ON) : TG_STR(MSG_W_E_SIGN_OFF);
-        break;
-    case 0xe9e82c18UL:
-        with = on ? TG_STR(MSG_W_E_PIN_S) : TG_STR(MSG_W_E_UNPIN_S);
-        break;
-    case 0x709b2405UL: with = TG_STR(MSG_W_E_EDIT_S); break;
-    case 0x42e047bbUL: with = TG_STR(MSG_W_E_DELETE_S); break;
-    case 0x183040d3UL: plain = TG_STR(MSG_W_E_JOINED); break;
-    case 0xf89777f2UL: plain = TG_STR(MSG_W_E_LEFT); break;
-    case 0xe31c34d8UL: with = TG_STR(MSG_W_E_ADDED_S); arg = whom; break;
-    case 0x5806b4ecUL: /* EditRank: the member's title, given or taken */
-        if (text[0] != '\0') {
-            tg_locale_format(out, size, TG_STR(MSG_W_E_RANK_SS), whom, text);
-            return;
-        }
-        with = TG_STR(MSG_W_E_RANK_OFF_S);
-        arg = whom;
-        break;
-    case 0xe6d83d7eUL: /* ToggleBan: by the roles before and after */
-        arg = whom;
-        with = e->after == TG_MTPROTO_ROLE_REMOVED
-                   ? TG_STR(MSG_W_E_REMOVED_S)
-               : e->after == TG_MTPROTO_ROLE_RESTRICTED
-                   ? TG_STR(MSG_W_E_RESTRICTED_S)
-               : e->before == TG_MTPROTO_ROLE_REMOVED
-                   ? TG_STR(MSG_W_E_LET_BACK_S)
-                   : TG_STR(MSG_W_E_UNRESTRICTED_S);
-        break;
-    case 0xd5676710UL: /* ToggleAdmin */
-        arg = whom;
-        with = (e->after == TG_MTPROTO_ROLE_ADMIN ||
-                e->after == TG_MTPROTO_ROLE_OWNER)
-                   ? ((e->before == TG_MTPROTO_ROLE_ADMIN ||
-                       e->before == TG_MTPROTO_ROLE_OWNER)
-                          ? TG_STR(MSG_W_E_RIGHTS_S)
-                          : TG_STR(MSG_W_E_PROMOTED_S))
-                   : TG_STR(MSG_W_E_DISMISSED_S);
-        break;
-    case 0x64642db3UL: with = TG_STR(MSG_W_E_SUB_S); arg = whom; break;
-    case 0xb1c3caa7UL: plain = TG_STR(MSG_W_E_STICKERS); break;
-    case 0x46d840abUL: plain = TG_STR(MSG_W_E_EMOJI_SET); break;
-    case 0x5f5c95f1UL:
-        plain = on ? TG_STR(MSG_W_E_HISTORY_HIDDEN)
-                   : TG_STR(MSG_W_E_HISTORY_SHOWN);
-        break;
-    case 0x2df5fc0aUL: plain = TG_STR(MSG_W_E_PERMISSIONS); break;
-    case 0x8f079643UL: with = TG_STR(MSG_W_E_POLL_S); break;
-    case 0x050c7ac8UL: plain = TG_STR(MSG_W_E_DISCUSSION); break;
-    case 0x0e6b76aeUL: plain = TG_STR(MSG_W_E_LOCATION); break;
-    case 0x53909779UL:
-    case 0x6e941a38UL:
-        if (e->after <= 0L) {
-            plain = e->action == 0x53909779UL ? TG_STR(MSG_W_E_SLOW_OFF)
-                                              : TG_STR(MSG_W_E_TTL_OFF);
-        } else {
-            tg_gui_window_seconds_text(text, sizeof(text),
-                                       (unsigned long)e->after);
-            with = e->action == 0x53909779UL ? TG_STR(MSG_W_E_SLOW_S)
-                                             : TG_STR(MSG_W_E_TTL_S);
-        }
-        break;
-    case 0x23209745UL: plain = TG_STR(MSG_W_E_CALL_START); break;
-    case 0xdb9f9140UL: plain = TG_STR(MSG_W_E_CALL_END); break;
-    case 0xf92424d2UL: with = TG_STR(MSG_W_E_CALL_MUTE_S); arg = whom; break;
-    case 0xe64429c0UL:
-        with = TG_STR(MSG_W_E_CALL_UNMUTE_S);
-        arg = whom;
-        break;
-    case 0x3e7f6847UL:
-        with = TG_STR(MSG_W_E_CALL_VOLUME_S);
-        arg = whom;
-        break;
-    case 0x56d6a247UL: plain = TG_STR(MSG_W_E_CALL_SETTINGS); break;
-    case 0xfe9fc158UL: plain = TG_STR(MSG_W_E_JOINED_LINK); break;
-    case 0x5a50fca4UL: plain = TG_STR(MSG_W_E_LINK_DELETED); break;
-    case 0x410a134eUL: with = TG_STR(MSG_W_E_LINK_REVOKED_S); break;
-    case 0xe90ebb59UL: plain = TG_STR(MSG_W_E_LINK_EDITED); break;
-    case 0xafb6144aUL:
-        with = TG_STR(MSG_W_E_JOINED_ACCEPTED_S);
-        arg = whom;
-        break;
-    case 0xcb2ac766UL:
-        plain = on ? TG_STR(MSG_W_E_NOFWD_ON) : TG_STR(MSG_W_E_NOFWD_OFF);
-        break;
-    case 0x278f2868UL: with = TG_STR(MSG_W_E_SENT_S); break;
-    case 0xbe4e0ef8UL: plain = TG_STR(MSG_W_E_REACTIONS); break;
-    case 0x02cc6383UL:
-        plain = on ? TG_STR(MSG_W_E_FORUM_ON) : TG_STR(MSG_W_E_FORUM_OFF);
-        break;
-    case 0x58707d28UL: with = TG_STR(MSG_W_E_TOPIC_NEW_S); break;
-    case 0xf06fe208UL: with = TG_STR(MSG_W_E_TOPIC_EDIT_S); break;
-    case 0xae168909UL: with = TG_STR(MSG_W_E_TOPIC_DEL_S); break;
-    case 0x5d8d353bUL:
-        if (on) {
-            with = TG_STR(MSG_W_E_TOPIC_PIN_S);
-        } else {
-            plain = TG_STR(MSG_W_E_TOPIC_UNPIN);
-        }
-        break;
-    case 0x64f36dfcUL:
-        plain = on ? TG_STR(MSG_W_E_ANTISPAM_ON)
-                   : TG_STR(MSG_W_E_ANTISPAM_OFF);
-        break;
-    case 0x5796e780UL:
-    case 0x5e477b25UL: plain = TG_STR(MSG_W_E_COLOR); break;
-    case 0x31bb5d52UL: plain = TG_STR(MSG_W_E_WALLPAPER); break;
-    case 0x3ea9feb1UL: plain = TG_STR(MSG_W_E_STATUS); break;
-    case 0x60a79c79UL:
-        plain = on ? TG_STR(MSG_W_E_SIGNPROF_ON)
-                   : TG_STR(MSG_W_E_SIGNPROF_OFF);
-        break;
-    case 0xc517f77eUL:
-        plain = on ? TG_STR(MSG_W_E_AUTOTR_ON) : TG_STR(MSG_W_E_AUTOTR_OFF);
-        break;
-    default:
-        plain = "?";
-        break;
-    }
-    if (with != 0) {
-        tg_locale_format(out, size, with, arg);
-    } else {
-        tg_gui_window_copy(out, size, plain);
-    }
-}
-
 /* One event as a line: when, who, what. */
 static void tg_gui_log_line(char *out, unsigned long size,
                             const tg_mtproto_admin_event *e)
@@ -12129,8 +9938,8 @@ static void tg_gui_log_line(char *out, unsigned long size,
     char when[24];
 
     tg_gui_session_when_text(e->date, when);
-    tg_gui_log_name(who, sizeof(who), e->actor_hi, e->actor_lo);
-    tg_gui_log_what(what, sizeof(what), e);
+    tg_gui_frontend_log_name(who, sizeof(who), e->actor_hi, e->actor_lo);
+    tg_gui_frontend_log_what(what, sizeof(what), e);
     tg_gui_window_copy(out, size, when);
     tg_gui_window_append(out, size, "  ");
     tg_gui_window_append(out, size, who);
@@ -12157,6 +9966,7 @@ static void tg_gui_window_admin_log(tg_gui_state *state,
     static char info[120];
     static int on[TG_GUI_LOG_FILTERS];
     static const char *labels[TG_GUI_LOG_FILTERS];
+    static unsigned long bits[TG_GUI_LOG_FILTERS];
     char why[48];
     struct EasyStruct es;
     const tg_mtproto_admin_event *e;
@@ -12265,17 +10075,9 @@ static void tg_gui_window_admin_log(tg_gui_state *state,
                 paged = 0;
             }
         } else if (r == 2L) {
-            labels[0] = TG_STR(MSG_W_LOG_F_JOIN);
-            labels[1] = TG_STR(MSG_W_LOG_F_BANS);
-            labels[2] = TG_STR(MSG_W_LOG_F_ADMINS);
-            labels[3] = TG_STR(MSG_W_LOG_F_INFO);
-            labels[4] = TG_STR(MSG_W_LOG_F_SETTINGS);
-            labels[5] = TG_STR(MSG_W_LOG_F_PINNED);
-            labels[6] = TG_STR(MSG_W_LOG_F_EDITED);
-            labels[7] = TG_STR(MSG_W_LOG_F_DELETED);
-            labels[8] = TG_STR(MSG_W_LOG_F_INVITES);
-            labels[9] = TG_STR(MSG_W_LOG_F_CALLS);
-            labels[10] = TG_STR(MSG_W_LOG_F_OTHER);
+            for (k = 0; k < TG_GUI_LOG_FILTERS; ++k) {
+                labels[k] = tg_gui_frontend_log_filter(k, &bits[k]);
+            }
             tg_gui_window_copy(info, sizeof(info),
                                TG_STR(MSG_W_LOG_SHOW_WHICH));
             if (tg_gui_window_check_dialog(ctx, ctx->window,
@@ -12284,7 +10086,7 @@ static void tg_gui_window_admin_log(tg_gui_state *state,
                 filter = 0UL;
                 for (k = 0; k < TG_GUI_LOG_FILTERS; ++k) {
                     if (on[k]) {
-                        filter |= tg_gui_log_filter_bits[k];
+                        filter |= bits[k];
                     }
                 }
                 if (filter == 0x7ffffUL || filter == 0UL) {
@@ -13503,7 +11305,7 @@ static void tg_gui_window_chat_edit(tg_gui_state *state,
             tg_gui_window_copy(said, sizeof(said),
                                TG_STR(MSG_ST_NAME_CHANGED));
         } else {
-            tg_gui_chat_edit_refusal(said, sizeof(said), rc, why);
+            tg_gui_frontend_chat_refusal(said, sizeof(said), rc, why);
         }
     } else if (r == 2L) {
         tg_gui_window_copy(state->status, sizeof(state->status),
@@ -13538,7 +11340,7 @@ static void tg_gui_window_chat_edit(tg_gui_state *state,
                                        ? TG_STR(MSG_ST_DESCRIPTION_CHANGED)
                                        : TG_STR(MSG_ST_DESCRIPTION_TAKEN_AWAY));
             } else {
-                tg_gui_chat_edit_refusal(said, sizeof(said), rc, why);
+                tg_gui_frontend_chat_refusal(said, sizeof(said), rc, why);
             }
         }
     } else if (r == 3L) {
@@ -13579,7 +11381,7 @@ static void tg_gui_window_chat_edit(tg_gui_state *state,
                 const char *e = tg_gui_session_last_transfer_error();
 
                 tg_gui_window_copy(why, sizeof(why), e != 0 ? e : "");
-                tg_gui_chat_edit_refusal(said, sizeof(said),
+                tg_gui_frontend_chat_refusal(said, sizeof(said),
                                          why[0] != '\0' ? -2 : -1, why);
             }
         } else if (r == 2L) {
@@ -13596,7 +11398,7 @@ static void tg_gui_window_chat_edit(tg_gui_state *state,
                 tg_gui_window_copy(said, sizeof(said),
                                    TG_STR(MSG_ST_NO_PICTURE_BEFORE));
             } else {
-                tg_gui_chat_edit_refusal(said, sizeof(said), rc, why);
+                tg_gui_frontend_chat_refusal(said, sizeof(said), rc, why);
             }
         } else if (r == 3L) {
             tg_gui_window_copy(state->status, sizeof(state->status),
@@ -13608,7 +11410,7 @@ static void tg_gui_window_chat_edit(tg_gui_state *state,
                 tg_gui_window_copy(said, sizeof(said),
                                    TG_STR(MSG_ST_PICTURE_TAKEN_AWAY));
             } else {
-                tg_gui_chat_edit_refusal(said, sizeof(said), rc, why);
+                tg_gui_frontend_chat_refusal(said, sizeof(said), rc, why);
             }
         }
     }
@@ -14122,33 +11924,6 @@ static int tg_gui_window_send_contact(tg_gui_state *state,
     return rc == 0;
 }
 
-/* Send this sticker / Send this GIF: the received one goes again from
-   this account, a copy without "Forwarded from". 1 = sent. */
-static int tg_gui_window_resend(tg_gui_state *state,
-                                const tg_gui_message *m)
-{
-    char line[96];
-    int rc = tg_gui_session_resend(m->id, stdout);
-
-    if (rc == 0) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           m->resend_kind == 1 ? TG_STR(MSG_ST_STICKER_SENT)
-                                               : TG_STR(MSG_ST_GIF_SENT));
-    } else {
-        const char *why = tg_gui_session_last_action_error();
-
-        if (why != 0 && why[0] != '\0') {
-            tg_locale_format(line, sizeof(line),
-                             TG_STR(MSG_ST_TELEGRAM_REFUSED_48S), why);
-            tg_gui_window_copy(state->status, sizeof(state->status), line);
-        } else {
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_COULD_NOT_SEND_IT));
-        }
-    }
-    return rc == 0;
-}
-
 /* One scheduled message picked from that menu: sent at once, deleted, or
    left as it is. */
 static void tg_gui_window_scheduled_pick(tg_gui_state *state,
@@ -14412,48 +12187,6 @@ static void tg_gui_window_language_fetch(tg_gui_state *state,
                            TG_STR(MSG_ST_THE_TRANSLATION_WAS_NOT_INSTALLED));
     }
     tg_gui_window_copy(state->status, sizeof(state->status), line);
-    tg_gui_window_paint(state, backend);
-}
-
-static void tg_gui_window_poll_stop(tg_gui_state *state, struct Window *win,
-                                    tg_gui_backend *backend,
-                                    const tg_gui_message *m)
-{
-    struct EasyStruct es;
-    unsigned long message_id = m->id;
-    unsigned long poll_hi = m->poll_id_hi;
-    unsigned long poll_lo = m->poll_id_lo;
-    char why[48];
-    int rc;
-
-    tg_gui_window_paint(state, backend); /* the menu leaves the screen */
-    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
-    es.es_Flags = 0UL;
-    /* APTR: the fields are STRPTR on some systems and UBYTE * on others. */
-    es.es_Title = (APTR)TG_STR(MSG_RQ_STOP_POLL);
-    es.es_TextFormat = (APTR)TG_STR(MSG_RQ_STOP_THIS_POLL_NOBODY_CAN);
-    es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_STOP_POLL_CANCEL);
-    if (tg_gui_amiga_easyreq_args(win, &es) != 1) {
-        return;
-    }
-    tg_gui_window_copy(state->status, sizeof(state->status),
-                       TG_STR(MSG_ST_STOPPING_THE_POLL));
-    tg_gui_window_paint(state, backend);
-    rc = tg_gui_session_poll_stop(message_id, poll_hi, poll_lo, why,
-                                  sizeof(why), stdout);
-    if (rc == 0) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_POLL_STOPPED));
-    } else if (rc == 1) {
-        char line[96]; /* the status line is shorter: cut on the copy */
-
-        tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_NOT_STOPPED_32S),
-                why[0] != '\0' ? why : TG_STR(MSG_ST_NO_REASON_GIVEN));
-        tg_gui_window_copy(state->status, sizeof(state->status), line);
-    } else {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
-    }
     tg_gui_window_paint(state, backend);
 }
 
@@ -14916,131 +12649,6 @@ static void tg_gui_window_pick_forward(tg_gui_state *state,
     if (state->forward_pick_active) {
         state->forward_many = 1;
     }
-}
-
-/* The selected messages are to be deleted, after one confirmation for
-   them all. This account's own go for everyone, as Delete does for one.
-   Someone else's go from this account only in a private chat, and in a
-   group are hidden here, as Hide message does for one: Telegram lets
-   nobody delete them for the others. */
-static void tg_gui_window_pick_delete(tg_gui_state *state, struct Window *win,
-                                      tg_gui_backend *backend)
-{
-    static unsigned long own[TG_GUI_MAX_MESSAGES];
-    static unsigned long others[TG_GUI_MAX_MESSAGES];
-    struct EasyStruct es;
-    char body[400];
-    int n_own = tg_gui_pick_ids(state, own, TG_GUI_MAX_MESSAGES,
-                                TG_GUI_PICK_OWN);
-    int n_others = tg_gui_pick_ids(state, others, TG_GUI_MAX_MESSAGES,
-                                   TG_GUI_PICK_OTHERS);
-    int is_group =
-        tg_gui_session_chat_kind(tg_gui_session_current_peer_index()) > 0;
-    const char *other = 0;
-    int failed = 0;
-    int k;
-
-    if (n_own + n_others <= 0) {
-        return;
-    }
-    if (tg_gui_window_chat_is_private(state, &other)) {
-        /* A chat with one person: all of them the same way, for both or
-           for this account alone, in one request. */
-        static unsigned long all[TG_GUI_MAX_MESSAGES];
-        int n_all = tg_gui_pick_ids(state, all, TG_GUI_MAX_MESSAGES,
-                                    TG_GUI_PICK_ALL);
-        int both;
-
-        tg_locale_format(body, sizeof(body),
-                         n_all == 1 ? TG_STR(MSG_RQ_DELETE_MESSAGES_ASK_1)
-                                    : TG_STR(MSG_RQ_DELETE_MESSAGES_ASK),
-                         n_all);
-        both = tg_gui_amiga_ask_both_sides(win, TG_STR(MSG_RQ_DELETE_MESSAGES),
-                                           body, other);
-        if (both < 0) {
-            return; /* the selection stays as it was */
-        }
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_DELETING));
-        tg_gui_window_paint(state, backend);
-        failed = tg_gui_session_delete_list(all, n_all, both, stdout) != 0;
-        tg_gui_pick_end(state);
-        if (failed) {
-            tg_gui_window_copy(state->status, sizeof(state->status),
-                               TG_STR(MSG_ST_THE_MESSAGES_COULD_NOT_BE));
-        } else {
-            tg_locale_format(state->status, sizeof(state->status),
-                             n_all == 1
-                                 ? (both ? TG_STR(MSG_ST_MESSAGE_DELETED_BOTH_1)
-                                         : TG_STR(MSG_ST_MESSAGE_DELETED_1))
-                                 : (both ? TG_STR(MSG_ST_MESSAGES_DELETED_BOTH)
-                                         : TG_STR(MSG_ST_MESSAGES_DELETED)),
-                             n_all);
-        }
-        tg_gui_window_paint(state, backend);
-        return;
-    }
-    if (tg_gui_open_chat_is_self(state)) {
-        /* Saved Messages: all of them this account's, and nobody else there
-           to delete them for. */
-        tg_locale_format(body, sizeof(body),
-                         n_own == 1 ? TG_STR(MSG_RQ_DELETE_MESSAGES_ASK_1)
-                                    : TG_STR(MSG_RQ_DELETE_MESSAGES_ASK),
-                         n_own);
-    } else if (n_others == 0) {
-        tg_locale_format(body, sizeof(body),
-                         n_own == 1 ? TG_STR(MSG_RQ_DELETE_FOR_EVERYONE_1)
-                                    : TG_STR(MSG_RQ_DELETE_FOR_EVERYONE),
-                         n_own);
-    } else if (is_group && n_own == 0) {
-        tg_locale_format(body, sizeof(body),
-                         n_others == 1 ? TG_STR(MSG_RQ_HIDE_OTHERS_1)
-                                       : TG_STR(MSG_RQ_HIDE_OTHERS),
-                         n_others);
-    } else if (is_group) {
-        tg_locale_format(body, sizeof(body), TG_STR(MSG_ST_DELETE_D_OF_YOUR_MESSAGES),
-                n_own, n_others);
-    } else {
-        tg_locale_format(body, sizeof(body),
-                         n_own + n_others == 1 ? TG_STR(MSG_RQ_DELETE_MIXED_1)
-                                               : TG_STR(MSG_RQ_DELETE_MIXED),
-                         n_own + n_others);
-    }
-    es.es_StructSize = (ULONG)sizeof(struct EasyStruct);
-    es.es_Flags = 0UL;
-    /* APTR: the fields are STRPTR on some systems and UBYTE * on others. */
-    es.es_Title = (APTR)TG_STR(MSG_RQ_DELETE_MESSAGES);
-    es.es_TextFormat = (APTR)body;
-    es.es_GadgetFormat = (APTR)TG_STR(MSG_RQ_DELETE_CANCEL);
-    if (tg_gui_amiga_easyreq_args(win, &es) == 0) {
-        return; /* the selection stays as it was */
-    }
-    tg_gui_window_copy(state->status, sizeof(state->status), TG_STR(MSG_ST_DELETING));
-    tg_gui_window_paint(state, backend);
-    if (n_own > 0 && tg_gui_session_delete_list(own, n_own, 1, stdout) != 0) {
-        failed = 1;
-    }
-    if (n_others > 0 && is_group) {
-        for (k = 0; k < n_others; ++k) {
-            if (tg_gui_session_hide(others[k], stdout) != 0) {
-                failed = 1;
-            }
-        }
-    } else if (n_others > 0 &&
-               tg_gui_session_delete_list(others, n_others, 0, stdout) != 0) {
-        failed = 1;
-    }
-    tg_gui_pick_end(state);
-    if (failed) {
-        tg_gui_window_copy(state->status, sizeof(state->status),
-                           TG_STR(MSG_ST_SOME_MESSAGES_COULD_NOT_BE));
-    } else {
-        tg_locale_format(state->status, sizeof(state->status),
-                         n_own + n_others == 1 ? TG_STR(MSG_ST_MESSAGE_DELETED_1)
-                                               : TG_STR(MSG_ST_MESSAGES_DELETED),
-                         n_own + n_others);
-    }
-    tg_gui_window_paint(state, backend);
 }
 
 /* Run an online search for the current query and show the matches in the sidebar
@@ -20277,8 +17885,11 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         tg_gui_window_paint(state, &backend);
                         msg_class = 0;
                     } else if (pick_hit == TG_GUI_HIT_PICK_DELETE) {
-                        tg_gui_window_pick_delete(state, ctx.window,
-                                                  &backend);
+                        tg_gui_frontend_ui ui;
+
+                        tg_gui_window_front_ui(&ui, &backend);
+                        tg_gui_frontend_delete_picked(state, &ui);
+                        tg_gui_window_paint(state, &backend);
                         msg_class = 0;
                     } else if (pick_hit == TG_GUI_HIT_PICK_FORWARD) {
                         tg_gui_window_pick_forward(state, &backend);
@@ -20660,14 +18271,10 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             state->in_sel_active = 0;
                             /* Edit mode: save the edit, then leave edit mode (the
                                bubble is updated in place by the session call). */
-                            if (!tg_gui_window_save_edit(state)) {
-                                tg_gui_window_copy(
-                                    state->status, sizeof(state->status),
-                                    tg_gui_window_edit_refused(state));
+                            if (!tg_gui_frontend_save_edit(state)) {
                                 tg_gui_window_paint(state, &backend);
                                 continue;
                             }
-                            state->edit_to_id = 0UL;
                         } else {
                             if (tg_gui_window_send_input(
                                     state,
@@ -22093,7 +19700,10 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                 tg_gui_photo_direct_report(&ctx);
             } else if (msg_class == IDCMP_INTUITICKS) {
                 if (state->mode == TG_GUI_MODE_LOGIN_QR) {
-                    tg_gui_window_login_qr_poll(state, &backend);
+                    tg_gui_frontend_ui login_ui;
+
+                    tg_gui_window_front_ui(&login_ui, &backend);
+                    tg_gui_frontend_login_qr_poll(state, &login_ui);
                 } else if (state->mode != TG_GUI_MODE_CHAT) {
                     /* A login screen owns the keyboard: blink the caret (~2 Hz);
                        no network poll until the session opens. */
@@ -22365,59 +19975,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                that takes the full paint. */
                             int was_open = state->ctx_visible;
 
-                            state->ctx_visible = 1;
-                            state->ctx_react = 0;
-                            state->ctx_poll = 0;
-                            state->ctx_attach = 0;
-                            state->ctx_chat = 0;
-                            state->ctx_topic = 0UL;
-                            state->ctx_msg = mi;
-                            state->ctx_msg_id = state->messages[mi].id;
-                            /* "Message <name>", where there is someone. */
-                            tg_gui_context_sender_label(state);
-                            state->ctx_msg_pinned =
-                                tg_gui_session_message_pinned(
-                                    state->messages[mi].id);
-                            /* A file that a download from here saved, and
-                               that is still there: Open and Show in
-                               drawer take Download's place. */
-                            state->ctx_file_saved =
-                                state->messages[mi].has_document &&
-                                tg_gui_session_saved_path(
-                                    state->messages[mi].id, 0, 0UL);
-                            /* A poll: Vote... while it is open and not
-                               voted, Take back vote once it is (a quiz
-                               answer stays). */
-                            state->ctx_poll_open = 0;
-                            state->ctx_poll_voted = 0;
-                            state->ctx_poll_live = 0;
-                            state->ctx_poll_names = 0;
-                            if (state->messages[mi].poll_id_hi != 0UL ||
-                                state->messages[mi].poll_id_lo != 0UL) {
-                                int p_closed = 0;
-                                int p_voted = 0;
-                                int p_quiz = 0;
-                                int p_names = 0;
-
-                                if (tg_gui_session_poll_state(
-                                        state->messages[mi].poll_id_hi,
-                                        state->messages[mi].poll_id_lo,
-                                        &p_closed, &p_voted, 0, &p_quiz,
-                                        &p_names)) {
-                                    /* who voted is told to who can
-                                       see the results */
-                                    state->ctx_poll_names =
-                                        p_names &&
-                                        (p_voted || p_closed ||
-                                         state->messages[mi].is_own ||
-                                         tg_gui_open_chat_is_self(state));
-                                    state->ctx_poll_open =
-                                        !p_closed && !p_voted;
-                                    state->ctx_poll_voted =
-                                        !p_closed && p_voted && !p_quiz;
-                                    state->ctx_poll_live = !p_closed;
-                                }
-                            }
+                            (void)tg_gui_frontend_message_menu(state, mi);
                             state->ctx_x = hx;
                             state->ctx_y = hy;
                             state->ctx_hover = -1;
@@ -22586,12 +20144,10 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         tg_gui_window_common(state, ci, &backend);
                     } else if (ci >= 0 && ci < state->chat_count &&
                                it == TG_GUI_CTX_CHAT_LEAVE) {
-                        tg_gui_window_leave_chat(state, ctx.window, ci,
-                                                 &backend);
+                        tg_gui_window_leave_chat(state, ci, &backend);
                     } else if (ci >= 0 && ci < state->chat_count &&
                                it == TG_GUI_CTX_CHAT_BLOCK) {
-                        tg_gui_window_block_chat(state, ctx.window, ci,
-                                                 &backend);
+                        tg_gui_window_block_chat(state, ci, &backend);
                     } else if (ci >= 0 && ci < state->chat_count &&
                                it == TG_GUI_CTX_CHAT_CONTACT) {
                         tg_gui_window_contact_chat(state, &ctx, ci,
@@ -22677,7 +20233,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                             chat->peer_id_hi, chat->peer_id_lo, &value);
                         if (it == TG_GUI_CTX_CHAT_MUTE) {
                             changed = tg_gui_window_toggle_mute(
-                                state, ctx.window, &backend, chat, &value);
+                                state, &backend, chat, &value);
                         } else if (it == TG_GUI_CTX_CHAT_RING && chat->is_group) {
                             value.choice = value.choice == TG_GUI_NOTIFY_RING ?
                                 TG_GUI_NOTIFY_DEFAULT : TG_GUI_NOTIFY_RING;
@@ -22708,7 +20264,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                     } else if ((it == TG_GUI_CTX_FILE_OPEN ||
                                 it == TG_GUI_CTX_FILE_SHOW) &&
                                m != 0 && m->has_document && m->id != 0UL) {
-                        tg_gui_window_file_open(state, ctx.window, &backend,
+                        tg_gui_window_file_open(state, &backend,
                                                 m->id,
                                                 it == TG_GUI_CTX_FILE_SHOW);
                     } else if (it == TG_GUI_CTX_SELECT && m != 0 &&
@@ -22761,7 +20317,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                it >= TG_GUI_CTX_POLL_FIRST &&
                                it < TG_GUI_CTX_POLL_FIRST +
                                         state->poll_item_count) {
-                        tg_gui_window_key_press(state, ctx.window, &backend,
+                        tg_gui_window_key_press(state, &backend,
                                                 it - TG_GUI_CTX_POLL_FIRST);
                     } else if (it == TG_GUI_CTX_POLL && m != 0 &&
                                m->id != 0UL) {
@@ -22863,8 +20419,13 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                m->id != 0UL &&
                                (m->poll_id_hi != 0UL ||
                                 m->poll_id_lo != 0UL)) {
-                        tg_gui_window_poll_stop(state, ctx.window, &backend,
-                                                m);
+                        tg_gui_frontend_ui ui;
+
+                        tg_gui_window_front_ui(&ui, &backend);
+                        tg_gui_window_paint(state, &backend); /* no menu */
+                        tg_gui_frontend_poll_stop(
+                            state, (int)(m - state->messages), &ui);
+                        tg_gui_window_paint(state, &backend);
                     } else if (it == TG_GUI_CTX_POLL_VOTERS && m != 0 &&
                                m->id != 0UL &&
                                (m->poll_id_hi != 0UL ||
@@ -22912,57 +20473,16 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         (void)tg_gui_session_react(m->id,
                             tg_gui_react_choice_at(state,
                                 it - TG_GUI_CTX_REACTION_FIRST), stdout);
-                    } else if (it == TG_GUI_CTX_REPLY && m != 0 && !m->is_system &&
-                        m->id != 0UL) {
+                    } else if (it == TG_GUI_CTX_REPLY ||
+                               it == TG_GUI_CTX_EDIT) {
+                        /* The composer with the message answered over it,
+                           or with its text to change. */
                         state->in_sel_active = 0;
-                        state->reply_to_id = m->id;
-                        tg_gui_window_copy(state->reply_sender,
-                                           sizeof(state->reply_sender),
-                                           m->sender);
-                        /* A selection dragged in THIS message: the reply
-                           quotes it, and the bar shows the part quoted. */
-                        (void)tg_gui_reply_quote_take(state, mi);
-                        tg_gui_strip_to_line(state->reply_snippet,
-                                           sizeof(state->reply_snippet),
-                                           state->reply_quote_id != 0UL
-                                               ? state->reply_quote
-                                               : m->text);
-                        state->edit_to_id = 0UL;
-                        state->search_active = 0;
-                        state->msg_search_active = 0;
-                        state->composing = 1;
-                        state->input_caret = (int)strlen(state->input);
-                        state->cursor_on = 1;
-                        caret_ticks = 0;
-                        tg_gui_window_copy(state->status, sizeof(state->status),
-                                           state->reply_quote_id != 0UL
-                                               ? TG_STR(MSG_ST_REPLY_QUOTING_ENTER_SENDS)
-                                               : TG_STR(MSG_ST_REPLY_ENTER_SENDS_ESC_CANCELS));
-                    } else if (it == TG_GUI_CTX_EDIT && m != 0 &&
-                               (state->in_sel_active = 0, 1) &&
-                               (m->is_own ||
-                                tg_gui_open_chat_is_self(state)) &&
-                               m->id != 0UL) {
-                        /* Edit mode: pre-fill the composer with the message text;
-                           the next ENTER routes to editMessage (edit_to_id).
-                           The people it names by name are read first, so
-                           that the edit names them again as theirs. */
-                        static char words[TG_GUI_MSG_TEXT_MAX];
-
-                        (void)tg_gui_session_edit_begin(m->id, stdout);
-                        tg_gui_message_words(m, words, sizeof(words));
-                        state->edit_to_id = m->id;
-                        state->reply_to_id = 0UL;
-                        state->reply_sender[0] = '\0';
-                        state->reply_snippet[0] = '\0';
-                        /* With its markers, so that the styles are sent
-                           again; plain when they cannot be. */
-                        tg_gui_window_copy(
-                            state->status, sizeof(state->status),
-                            tg_gui_edit_text(state, words, state->input,
-                                             sizeof(state->input))
-                                ? TG_STR(MSG_ST_EDITING_ENTER_SAVES_ESC_CANCELS)
-                                : TG_STR(MSG_ST_EDITING_SAVING_CHANGES_THE_FORMATTING));
+                        if (it == TG_GUI_CTX_REPLY) {
+                            tg_gui_frontend_reply(state, mi);
+                        } else {
+                            tg_gui_frontend_edit(state, mi);
+                        }
                         state->search_active = 0;
                         state->msg_search_active = 0;
                         state->composing = 1;
@@ -22977,34 +20497,17 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                m->id != 0UL) {
                         tg_gui_window_who_read(state, ctx.window, &backend,
                                                m);
-                    } else if (it == TG_GUI_CTX_DELETE && m != 0 &&
-                               !m->is_system && m->id != 0UL) {
-                        unsigned long del_id = m->id;
-                        const char *other = 0;
+                    } else if (it == TG_GUI_CTX_DELETE ||
+                               it == TG_GUI_CTX_MSG_PIN) {
+                        tg_gui_frontend_ui ui;
 
+                        tg_gui_window_front_ui(&ui, &backend);
                         /* The menu leaves the screen before the question. */
                         tg_gui_window_paint(state, &backend);
-                        if (tg_gui_window_chat_is_private(state, &other)) {
-                            /* A chat with one person: any message of it,
-                               for both or for this account alone. */
-                            int both = tg_gui_amiga_ask_both_sides(
-                                ctx.window, TG_STR(MSG_RQ_DELETE_MESSAGE),
-                                TG_STR(MSG_RQ_DELETE_THIS_MESSAGE), other);
-
-                            if (both >= 0 &&
-                                tg_gui_session_delete_list(&del_id, 1, both,
-                                                           stdout) != 0) {
-                                tg_gui_window_copy(
-                                    state->status, sizeof(state->status),
-                                    TG_STR(MSG_ST_COULD_NOT_DELETE_THIS_MESSAGE));
-                            }
-                        } else if ((m->is_own ||
-                                    tg_gui_open_chat_is_self(state)) &&
-                                   tg_gui_amiga_confirm_delete(
-                                       ctx.window,
-                                       tg_gui_open_chat_is_self(state)) !=
-                                       0) {
-                            (void)tg_gui_session_delete(del_id, stdout);
+                        if (it == TG_GUI_CTX_DELETE) {
+                            tg_gui_frontend_delete(state, mi, &ui);
+                        } else {
+                            tg_gui_frontend_pin(state, mi, &ui);
                         }
                     } else if (it == TG_GUI_CTX_HIDE && m != 0 &&
                                !m->is_own && !m->is_system && m->id != 0UL) {
@@ -23048,85 +20551,6 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         tg_gui_photo_save_begin(
                             state, ctx.window, &backend, &photo_save,
                             m->photo_id_hi, m->photo_id_lo);
-                    } else if (it == TG_GUI_CTX_MSG_PIN && m != 0 &&
-                               !m->is_system && m->id != 0UL) {
-                        char why[48];
-                        int want = !state->ctx_msg_pinned;
-                        int kind = tg_gui_session_chat_kind(
-                            tg_gui_session_current_peer_index());
-                        const char *other = 0;
-                        int wide = 0;
-                        int prc = 0;
-
-                        /* How to pin: in a chat with one person for both
-                           or for this account alone, in a group or a
-                           channel with or without telling the members.
-                           Unpinning, and Saved Messages, ask nothing. */
-                        if (want &&
-                            tg_gui_window_chat_is_private(state, &other)) {
-                            tg_gui_window_paint(state, &backend);
-                            wide = tg_gui_amiga_ask_both_sides(
-                                ctx.window, TG_STR(MSG_RQ_PIN_MESSAGE),
-                                TG_STR(MSG_W_PIN_THIS_MESSAGE), other);
-                        } else if (want && kind > 0) {
-                            struct EasyStruct pes;
-                            LONG pick;
-
-                            tg_gui_window_paint(state, &backend);
-                            pes.es_StructSize =
-                                (ULONG)sizeof(struct EasyStruct);
-                            pes.es_Flags = 0UL;
-                            pes.es_Title = (APTR)TG_STR(MSG_RQ_PIN_MESSAGE);
-                            pes.es_TextFormat =
-                                (APTR)TG_STR(MSG_RQ_PIN_THIS_MESSAGE_FOR_EVERYONE);
-                            pes.es_GadgetFormat =
-                                (APTR)TG_STR(MSG_RQ_PIN_AND_NOTIFY_PIN_QUIETLY);
-                            pick = tg_gui_amiga_easyreq_args(ctx.window,
-                                                             &pes);
-                            wide = pick == 1 ? 1 : (pick == 2 ? 0 : -1);
-                        }
-                        if (wide < 0) {
-                            tg_gui_window_copy(state->status,
-                                               sizeof(state->status),
-                                               TG_STR(MSG_ST_NOT_PINNED));
-                            tg_gui_window_paint(state, &backend);
-                            prc = -1;
-                        } else {
-                            tg_gui_window_copy(state->status,
-                                               sizeof(state->status),
-                                               want ? TG_STR(MSG_ST_PINNING)
-                                                    : TG_STR(MSG_ST_UNPINNING));
-                            tg_gui_window_paint(state, &backend);
-                            prc = tg_gui_session_pin_message_as(
-                                m->id, want, wide, why, sizeof(why), stdout);
-                        }
-                        if (prc < 0) {
-                            /* cancelled: said above */
-                        } else if (prc == 0) {
-                            tg_gui_window_copy(
-                                state->status, sizeof(state->status),
-                                !want ? TG_STR(MSG_ST_UNPINNED)
-                                      : (kind == 0
-                                             ? (wide ? TG_STR(MSG_ST_PINNED_FOR_BOTH)
-                                                     : TG_STR(MSG_ST_PINNED_FOR_YOU_ONLY))
-                                             : (wide
-                                                    ? TG_STR(MSG_ST_PINNED_MEMBERS_NOTIFIED)
-                                                    : TG_STR(MSG_ST_PINNED_FOR_EVERYONE))));
-                        } else if (prc == 1) {
-                            /* CHAT_ADMIN_REQUIRED and its kin: only who
-                               may pin here can. */
-                            tg_gui_window_copy(
-                                state->status, sizeof(state->status),
-                                want ? TG_STR(MSG_ST_TELEGRAM_REFUSED_YOU_CANNOT_PIN)
-                                     : TG_STR(MSG_ST_TELEGRAM_REFUSED_YOU_CANNOT_UNPIN));
-                        } else {
-                            tg_gui_window_copy(state->status,
-                                               sizeof(state->status),
-                                               TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
-                        }
-                        /* The bar has the message already (or has let go
-                           of it): shown now, not at the next answer. */
-                        tg_gui_window_paint(state, &backend);
                     } else if (it == TG_GUI_CTX_COPY && m != 0 &&
                                m->text[0] != '\0') {
                         static char ctxsel[TG_GUI_MSG_TEXT_MAX];
@@ -23148,25 +20572,8 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         tg_gui_window_paint(state, &backend);
                     } else if (it == TG_GUI_CTX_FORWARD_SAVED && m != 0 &&
                                !m->is_system && m->id != 0UL) {
-                        unsigned long forward_id = m->id;
-                        int frc = tg_gui_session_forward(
-                            forward_id, TG_GUI_SAVED_PEER_INDEX, stdout);
-
-                        if (frc == 0) {
-                            tg_gui_window_copy(
-                                state->status, sizeof(state->status),
-                                TG_STR(MSG_ST_FORWARDED_TO_SAVED_MESSAGES));
-                        } else {
-                            const char *why =
-                                tg_gui_session_last_action_error();
-                            if (why != 0 && why[0] != '\0') {
-                                tg_locale_format(state->status, sizeof(state->status), TG_STR(MSG_ST_FORWARD_FAILED_30S), why);
-                            } else {
-                                tg_gui_window_copy(
-                                    state->status, sizeof(state->status),
-                                    TG_STR(MSG_ST_COULD_NOT_FORWARD_MESSAGE));
-                            }
-                        }
+                        (void)tg_gui_frontend_forward(
+                            state, m->id, TG_GUI_SAVED_PEER_INDEX, "");
                         tg_gui_window_paint(state, &backend);
                     } else if (it == TG_GUI_CTX_FORWARD_TO && m != 0 &&
                                !m->is_system && m->id != 0UL) {
@@ -23216,7 +20623,8 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         }
                     } else if (it == TG_GUI_CTX_RESEND && m != 0 &&
                                m->id != 0UL) {
-                        if (tg_gui_window_resend(state, m)) {
+                        if (tg_gui_frontend_resend(
+                                state, (int)(m - state->messages))) {
                             session_dirty = 1;
                         }
                     } else if ((was_poll == 5 || was_poll == 6) &&
@@ -23307,23 +20715,9 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                                 state->status,
                                                 sizeof(state->status),
                                                 TG_STR(MSG_ST_ONLY_TELEGRAM_S_APPS_OPEN));
-                                        } else if (tg_platform_open_url(
-                                                clicked_url) == 0) {
-                                            tg_gui_window_copy(
-                                                state->status,
-                                                sizeof(state->status),
-                                                TG_STR(MSG_ST_OPENING_URL_IN_THE_BROWSER));
-                                        } else if (tg_gui_clip_write_text(
-                                                       clicked_url)) {
-                                            tg_gui_window_copy(
-                                                state->status,
-                                                sizeof(state->status),
-                                                TG_STR(MSG_ST_URL_COPIED_NO_OPENURL_COMMAND));
                                         } else {
-                                            tg_gui_window_copy(
-                                                state->status,
-                                                sizeof(state->status),
-                                                TG_STR(MSG_ST_COULD_NOT_OPEN_THE_URL));
+                                            tg_gui_open_web(state,
+                                                            clicked_url);
                                         }
                                         tg_gui_window_paint(state, &backend);
                                         continue;
@@ -23892,14 +21286,10 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                         state->in_sel_active = 0; /* input is consumed below */
                         if (state->input[0] != '\0') {
                             if (state->edit_to_id != 0UL) {
-                                if (!tg_gui_window_save_edit(state)) {
-                                    tg_gui_window_copy(
-                                        state->status, sizeof(state->status),
-                                        tg_gui_window_edit_refused(state));
+                                if (!tg_gui_frontend_save_edit(state)) {
                                     tg_gui_window_paint(state, &backend);
                                     continue;
                                 }
-                                state->edit_to_id = 0UL;
                             } else {
                                 if (tg_gui_window_send_input(
                                         state,
@@ -24268,7 +21658,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                     } else {
                         tg_gui_window_sendq_begin(
                             state, ctx.window, &backend,
-                            tg_gui_window_drop_all_photos() ? 1 : 0);
+                            tg_gui_frontend_sendq_all_photos() ? 1 : 0);
                     }
                 } else {
                     int urc;
@@ -24322,7 +21712,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                                was overwritten by the first pumped step a
                                millisecond later, so the drop still looked
                                ignored (field report). */
-                            tg_gui_window_set_transfer_name(dname);
+                            tg_gui_frontend_transfer_name_set(dname);
                             if (as_photo &&
                                 tg_gui_session_transfer_photo_fallback()) {
                                 tg_gui_window_copy(
@@ -24399,15 +21789,15 @@ static int tg_gui_run_window_once(tg_gui_state *state)
                 }
                 /* status is 48 bytes: keep the line short enough that the
                    rate always fits (the hint loses its "close or"). */
-                if (tdir == 2 && tg_gui_xfer_name[0] != '\0') {
+                if (tdir == 2 && tg_gui_frontend_transfer_name()[0] != '\0') {
                     /* Uploads name the file: that IS the drop feedback, and
                        it stays up for the whole transfer. */
                     if (xfer_kbs > 0UL) {
                         tg_locale_format(tline, sizeof(tline), TG_STR(MSG_ST_SENDING_20S_LU_LU_KB),
-                                tg_gui_xfer_name, percent, xfer_kbs);
+                                tg_gui_frontend_transfer_name(), percent, xfer_kbs);
                     } else {
                         tg_locale_format(tline, sizeof(tline), TG_STR(MSG_ST_SENDING_20S_LU_ESC_CANCELS),
-                                tg_gui_xfer_name, percent);
+                                tg_gui_frontend_transfer_name(), percent);
                     }
                 } else if (xfer_kbs > 0UL) {
                     tg_locale_format(tline, sizeof(tline), TG_STR(MSG_ST_S_LU_LU_KB_S),
@@ -24435,14 +21825,17 @@ static int tg_gui_run_window_once(tg_gui_state *state)
 
                 xfer_mark = (time_t)0; /* next transfer starts a new window */
                 xfer_kbs = 0UL;
-                tg_gui_xfer_name[0] = '\0';
+                tg_gui_frontend_transfer_name_set("");
 
                 if (tdir == 2 && tg_gui_rexx_file_ended(trc)) {
                     session_dirty = 1; /* a script's, perhaps for here */
                 } else if (tdir == 2 && tg_gui_sendq.count > 0) {
                     /* one of several picked together: the next one starts,
                        or the queue says how it went */
-                    tg_gui_window_sendq_ended(state, &backend, trc);
+                    tg_gui_frontend_ui ui;
+
+                    tg_gui_window_front_ui(&ui, &backend);
+                    tg_gui_frontend_sendq_ended(state, trc, &ui);
                     session_dirty = 1; /* the poll shows what was sent */
                 } else {
                     tg_gui_window_transfer_finished(state, &backend, tdir,
@@ -24917,7 +22310,7 @@ static int tg_gui_run_window_once(tg_gui_state *state)
         tg_gui_play_after = 0UL;
     }
     tg_stream_shutdown(); /* the player keeps what it has */
-    tg_gui_window_sendq_close(); /* and the files still waiting their turn */
+    tg_gui_frontend_sendq_close(); /* and the files still waiting their turn */
     /* Quit or iconify: the account is no longer online from here. */
     if (tg_gui_session_presence_online()) {
         (void)tg_gui_session_presence(0, stdout);

@@ -1459,6 +1459,7 @@ void tg_notify_sound_shutdown(void)
 #include <proto/intuition.h>
 #include <proto/multimedia.h>
 #include <classes/multimedia/multimedia.h>
+#include <classes/multimedia/sound.h>
 
 struct Library *MultimediaBase = 0;
 
@@ -1470,7 +1471,8 @@ static struct {
     BYTE sigbit;
     int news;
     int ended; /* the end signal, taken by someone else's Wait */
-} tg_music = {0UL, 0, 0, 0, -1, 0, 0};
+    int held;
+} tg_music = {0UL, 0, 0, 0, -1, 0, 0, 0};
 /* where the last start stopped, and Reggae's code, for --voice-play */
 static const char *tg_music_step = "";
 static unsigned long tg_music_err = 0UL;
@@ -1632,6 +1634,88 @@ void tg_voice_woke(unsigned long signals)
 unsigned long tg_voice_message(void)
 {
     return tg_music.id;
+}
+
+/* An attribute of the decoder's port; they are 64 bits wide. */
+static UQUAD tg_music_get(ULONG what)
+{
+    struct IntuitionBase *was;
+    struct mmopGetPort get;
+    UQUAD value = 0;
+
+    if (tg_music.id == 0UL) {
+        return 0;
+    }
+    was = tg_music_intuition_in();
+    get.MethodID = MMM_GetPort;
+    get.Port = 0UL;
+    get.Attribute = what;
+    get.Storage = (ULONG *)&value;
+    (void)DoMethodA(tg_music.source, (Msg)&get);
+    IntuitionBase = was;
+    return value;
+}
+
+unsigned long tg_voice_heard_ms(void)
+{
+    return (unsigned long)(tg_music_get(MMA_StreamPosTime) / 1000U);
+}
+
+unsigned long tg_voice_long_ms(void)
+{
+    UQUAD frames = tg_music_get(MMA_Sound_FrameCount);
+    ULONG rate[2] = {0UL, 0UL}; /* this one has 32 bits: the first */
+    UQUAD value = tg_music_get(MMA_Sound_SampleRate);
+
+    CopyMem(&value, rate, sizeof(rate));
+    return rate[0] != 0UL && frames < (UQUAD)0xffffffffUL * 48U
+               ? (unsigned long)(frames * 1000U / rate[0])
+               : 0UL;
+}
+
+int tg_voice_held(void)
+{
+    return tg_music.held;
+}
+
+void tg_voice_hold(int on)
+{
+    struct IntuitionBase *was;
+    struct mmopPlay run; /* the same for both */
+
+    if (tg_music.id == 0UL || on == tg_music.held) {
+        return;
+    }
+    was = tg_music_intuition_in();
+    run.MethodID = on ? MMM_Pause : MMM_Play;
+    run.Port = 0UL;
+    (void)DoMethodA(tg_music.output, (Msg)&run);
+    IntuitionBase = was;
+    tg_music.held = on;
+}
+
+void tg_voice_seek(int permille)
+{
+    struct IntuitionBase *was;
+    struct mmopSeek seek;
+    QUAD to = (QUAD)tg_voice_long_ms() * permille; /* microseconds */
+    int held = tg_music.held;
+
+    if (to <= 0 && permille != 0) {
+        return; /* it does not say how long it is */
+    }
+    if (tg_music.id == 0UL) {
+        return;
+    }
+    tg_voice_hold(1);
+    was = tg_music_intuition_in();
+    seek.MethodID = MMM_Seek;
+    seek.Port = 0UL;
+    seek.Type = MMM_SEEK_TIME;
+    seek.Position = &to;
+    (void)DoMethodA(tg_music.source, (Msg)&seek);
+    IntuitionBase = was;
+    tg_voice_hold(held);
 }
 
 int tg_voice_percent(void)

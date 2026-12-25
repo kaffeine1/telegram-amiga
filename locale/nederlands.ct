@@ -204,6 +204,9 @@ Onderwerp hernoemen...
 MSG_ST_COULD_NOT_CHANGE_THE_TOPIC
 Kon onderwerp niet wijzigen (netwerk?)
 ; Could not change the topic (network?)
+MSG_ST_TOPIC_ICON_WHICH
+Kies een pictogram of een eigen emoji.
+; Choose one of the icons or a custom emoji.
 MSG_ST_TOPIC_RENAMED
 Onderwerp hernoemd
 ; Topic renamed
@@ -1553,6 +1556,9 @@ Nu in je contacten
 MSG_ST_RENAMED_IN_YOUR_CONTACTS
 Hernoemd in je contacten
 ; Renamed in your contacts
+MSG_ST_NOTE_NOT_SAVED
+De notitie is niet opgeslagen
+; The note was not saved
 MSG_ST_NO_LONGER_IN_YOUR_CONTACTS
 Niet meer in je contacten
 ; No longer in your contacts
@@ -2008,6 +2014,9 @@ Verwijderen|Annuleren
 MSG_RQ_PASSCODE
 Toegangscode
 ; Passcode
+MSG_X_AUTO_LOCK
+Automatisch vergrendelen na
+; Auto-lock if away for
 MSG_RQ_PASSCODE_BUTTONS
 Wijzigen...|Verwijderen|Annuleren
 ; Change...|Take away|Cancel
@@ -2323,6 +2332,9 @@ Voornaam
 MSG_W_LAST_NAME
 Achternaam
 ; Last name
+MSG_X_NOTE_YOURS
+Notitie, alleen zichtbaar voor jou
+; Note, only visible to you
 MSG_W_BIO
 Bio
 ; Bio
@@ -2452,6 +2464,24 @@ Anoniem blijven
 MSG_W_A_ADMINS
 Andere beheerders benoemen
 ; Make other admins
+MSG_X_A_STORY_POST
+Verhalen plaatsen
+; Post stories
+MSG_X_A_STORY_EDIT
+Verhalen van anderen bewerken
+; Edit others' stories
+MSG_X_A_STORY_DELETE
+Verhalen van anderen verwijderen
+; Delete others' stories
+MSG_X_A_DIRECT
+Directe berichten beheren
+; Manage direct messages
+MSG_X_A_RANKS
+Labels van leden bewerken
+; Edit members' tags
+MSG_X_A_WELCOME
+Welkomstberichten beheren
+; Manage welcome messages
 MSG_W_ADMIN_TITLE_INFO
 Een titel naast de naam (mag leeg blijven)
 ; A title beside the name (may stay empty)
@@ -2983,6 +3013,12 @@ Bio
 MSG_W_PK_BIRTHDAY
 Verjaardag
 ; Birthday
+MSG_X_BIRTHDAY_TODAY
+Vandaag jarig
+; Birthday today
+MSG_X_YEARS_OLD
+%lu jaar
+; %lu years old
 MSG_W_PK_FORWARDS
 Doorgestuurde berichten
 ; Forwarded messages
@@ -2998,6 +3034,36 @@ Uitnodigingen voor groepen
 MSG_W_PK_VOICE
 Spraakberichten
 ; Voice messages
+MSG_X_WHO_WRITES
+Wie mij schrijft
+; Who writes to me
+MSG_X_HIDE_READ
+Leestijd verbergen
+; Hide read time
+MSG_X_NEW_UNKNOWN
+Nieuwe chats van onbekenden
+; New chats from unknown users
+MSG_X_ARCHIVE_NEW
+Archiveren en dempen
+; Archive and mute
+MSG_X_KEEP_ARCHIVED
+Altijd in het archief houden
+; Always keep archived
+MSG_X_KEEP_UNMUTED
+Niet-gedempte chats
+; Unmuted chats
+MSG_X_KEEP_FOLDERS
+Chats uit mappen
+; Chats from folders
+MSG_X_SENSITIVE
+Gevoelige inhoud
+; Sensitive content
+MSG_X_SHOW_ADULT
+18+-inhoud tonen
+; Show 18+ content
+MSG_X_OLD_SESSIONS
+Oude sessies vanzelf beëindigen
+; End old sessions by themselves
 MSG_W_PK_TTL
 Het account verwijderen
 ; Deleting the account
@@ -3007,6 +3073,9 @@ Iedereen
 MSG_W_PV_CONTACTS
 Mijn contacten
 ; My contacts
+MSG_X_PV_PREMIUM
+Contacten en Premium
+; Contacts and Premium
 MSG_W_PV_NOBODY
 Niemand
 ; Nobody
@@ -3206,12 +3275,30 @@ Bio
 MSG_W_PF_USERNAME
 Gebruikersnaam
 ; Username
+MSG_X_ALSO
+ook
+; also
 MSG_W_PF_BIRTHDAY
 Verjaardag
 ; Birthday
 MSG_W_PF_CHANNEL
 Persoonlijk kanaal
 ; Personal channel
+MSG_X_BUSINESS_HOURS
+Openingstijden
+; Business hours
+MSG_X_OPEN_NOW
+Nu open
+; Open now
+MSG_X_CLOSED_NOW
+Nu gesloten
+; Closed now
+MSG_X_DAY_CLOSED
+gesloten
+; closed
+MSG_X_DAY_WHOLE
+24 uur open
+; open 24 hours
 MSG_W_PF_COLOR
 Naamkleur
 ; Name colour
@@ -3422,9 +3509,18 @@ Openen
 MSG_G_SHOW_IN_DRAWER
 Toon in lade
 ; Show in drawer
+MSG_X_SHOW_IN_CHAT
+Toon in chat
+; Show in chat
 MSG_G_DOWNLOAD
 Downloaden
 ; Download
+MSG_X_DOWNLOADS
+Downloads
+; Downloads
+MSG_X_NO_DOWNLOADS
+Hier staan de bestanden die je downloadt
+; The files you download are listed here
 MSG_G_SAVE_PHOTO_AS
 Foto bewaren als...
 ; Save photo as...
@@ -3755,6 +3851,15 @@ bot
 MSG_SET_SHOW_WHEN_I_TYPE
 Anderen tonen dat ik typ
 ; Show others when I type
+MSG_X_SEND_WITH
+Versturen met
+; Send with
+MSG_X_TWICE
+Dubbelklik op een bericht
+; Double click on a message
+MSG_X_QUICK_REACTION
+Snelle reactie
+; Quick reaction
 MSG_G_WHO_READ
 Wie las...
 ; Who read...
@@ -3776,6 +3881,9 @@ Reacties...
 MSG_G_1_COMMENT
 1 reactie
 ; 1 comment
+MSG_M_VIA
+via %s
+; via %s
 MSG_G_D_COMMENTS
 %lu reacties
 ; %lu comments
@@ -3824,6 +3932,357 @@ Chat openen
 MSG_G_MESSAGE_NAME
 Bericht aan %s
 ; Message %s
+MSG_M_PUT_IN
+Toegevoegd aan %s
+; Added to %s
+MSG_M_CLEAR
+Geschiedenis wissen
+; Clear history
+MSG_M_CLEAR_ASK_S
+Alle berichten in "%s" verwijderen? De chat blijft in de lijst.
+; Delete all the messages of "%s"? The chat stays in the list.
+MSG_M_CLEAR_ALL_S
+Alle berichten in "%s" voor iedereen verwijderen? Het kanaal blijft.
+; Delete all the messages of "%s" for everyone? The channel stays.
+MSG_M_CLEAR_SAVED
+Al je bewaarde berichten verwijderen? Ze komen niet terug.
+; Delete all your saved messages? They cannot be brought back.
+MSG_M_COPY_LINK_MESSAGE
+Berichtlink kopiëren
+; Copy message link
+MSG_M_COPY_LINK_POST
+Postlink kopiëren
+; Copy post link
+MSG_M_SAVE_PHOTO
+Foto opslaan
+; Save photo
+MSG_M_FORWARDS_D
+%d doorgestuurde berichten
+; %d forwarded messages
+MSG_M_NO_SENDERS
+Zonder namen van afzenders
+; Without the senders' names
+MSG_M_HIDE_SENDERS
+Afzenders verbergen
+; Hide senders' names
+MSG_M_SHOW_SENDERS
+Afzenders tonen
+; Show senders' names
+MSG_M_HIDE_CAPTIONS
+Bijschriften verbergen
+; Hide captions
+MSG_M_SHOW_CAPTIONS
+Bijschriften tonen
+; Show captions
+MSG_M_OTHER_CHAT
+Ontvanger wijzigen
+; Change recipient
+MSG_M_NO_FORWARD
+Niet doorsturen
+; Do not forward
+MSG_M_LINK_PREVIEW
+Linkvoorbeeld
+; Link preview
+MSG_M_WHEN_ONLINE
+Zodra online
+; When they are online
+MSG_M_SEND_ONLINE
+Verstuur zodra online
+; Send when online
+MSG_M_SEND_NOW
+Nu versturen
+; Send now
+MSG_M_RESCHEDULE
+Andere tijd
+; Reschedule
+MSG_M_GROUP_FILES
+Bestanden groeperen
+; Group the files
+MSG_M_SPOILER_PHOTOS
+Verbergen tot klik
+; Hide until clicked
+MSG_M_SAVE_PICKED
+Bestanden opslaan
+; Save the files
+MSG_M_QUOTE
+Citaat
+; Quote
+MSG_M_PLAIN_TEXT
+Opmaak wissen
+; Clear formatting
+MSG_M_TRANSLATE_PART
+Selectie vertalen
+; Translate selected
+MSG_M_REPLY_ELSEWHERE
+In andere chat antwoorden
+; Reply in another chat
+MSG_M_VOICE_ONCE
+Eén keer af te spelen
+; Can be played once
+MSG_M_POLL_MORE
+Meer opties
+; More options
+MSG_M_POLL_ADD
+Anderen mogen antwoorden toevoegen
+; Others can add answers
+MSG_M_POLL_KEEP
+Stem kan worden gewijzigd
+; The vote can be changed
+MSG_M_POLL_SHUFFLE
+Antwoorden in willekeurige volgorde
+; Answers in random order
+MSG_M_POLL_OPEN
+Geen tijdslimiet
+; No time limit
+MSG_M_POLL_HIDE
+Resultaten pas aan het einde
+; Results only at the end
+MSG_M_POLL_LEFT
+Resterende tijd: %s
+; Time left: %s
+MSG_M_POLL_AFTER
+De resultaten komen na afloop
+; The results come when the poll ends
+MSG_M_POLL_OPTION
+Antwoord toevoegen
+; Add an answer
+MSG_M_COPY_IMAGE
+Afbeelding kopiëren
+; Copy picture
+MSG_M_TIMER_S
+Zelfvernietiging: %s
+; Destroys itself: %s
+MSG_M_TIMER_NO
+nooit
+; never
+MSG_M_TIMER_LATER
+Media die zichzelf vernietigen, kunnen niet gepland worden.
+; What destroys itself cannot be scheduled.
+MSG_M_FROM_S
+Berichten van %s
+; Messages from %s
+MSG_M_SUGGEST_STICKERS
+Stickers voorstellen bij een emoji
+; Suggest stickers for an emoji
+MSG_M_UNPIN_ALL
+Alle berichten losmaken
+; Unpin all messages
+MSG_M_UNPIN_ALL_ASK
+Alle berichten van deze chat losmaken?
+; Unpin all the messages of this chat?
+MSG_M_UNPIN_ANSWERS
+Losmaken|Annuleren
+; Unpin|Cancel
+MSG_M_READ_ALL_ASK
+Al deze chats als gelezen markeren? Dit kan niet ongedaan worden gemaakt.
+; Mark all these chats as read? This cannot be undone.
+MSG_M_READ_ANSWERS
+Als gelezen markeren|Annuleren
+; Mark as read|Cancel
+MSG_M_FIRST_CHAT
+Eerste chat
+; First chat
+MSG_M_LAST_CHAT
+Laatste chat
+; Last chat
+MSG_M_ARCHIVE_CHAT
+Chat archiveren
+; Archive the chat
+MSG_M_REWRITE
+Herschrijven
+; Rewrite
+MSG_M_FIX_TEXT
+Fouten corrigeren
+; Correct mistakes
+MSG_M_ADD_EMOJI
+Emoji toevoegen
+; Add emoji
+MSG_M_SUMMARY
+Samenvatten
+; Summarize
+MSG_M_REWRITE_LONG
+De tekst is te lang om te herschrijven
+; The text is too long to be rewritten
+MSG_M_SEND_AS
+Berichten versturen als...
+; Send messages as...
+MSG_M_SENT_AS
+Je berichten hier gaan als %s
+; Your messages here go as %s
+MSG_M_SEND_AS_PREMIUM
+Schrijven als een van je kanalen vereist Telegram Premium.
+; Writing as one of your channels needs Telegram Premium.
+MSG_M_TO_VOTES
+Naar de volgende stem in je peilingen
+; To the next vote in your polls
+MSG_M_READ_VOTES
+Alle stemmen als gelezen markeren
+; Mark all votes as read
+MSG_M_COPY_FILE_NAME
+Bestandsnaam kopiëren
+; Copy the file name
+MSG_M_ARCHIVE_TO_MENU
+Naar het hoofdmenu verplaatsen
+; Move to the main menu
+MSG_M_ARCHIVE_TO_LIST
+Naar de chatlijst verplaatsen
+; Move to the chat list
+MSG_M_ARCHIVE_MOVED
+Het archief staat nu in het hoofdmenu. Open het en klik rechts op de titel om het terug te zetten in de lijst.
+; The Archive is in the main menu now. To have it back in the list open it and right-click its title.
+MSG_M_GIFT_LINK
+Cadeaulink
+; Gift link
+MSG_M_GIFT_FOR
+Deze link geeft Telegram Premium voor %s.
+; This link gives Telegram Premium for %s.
+MSG_M_GIFT_FROM
+Van: %s
+; From: %s
+MSG_M_GIFT_TO
+Aan: %s
+; To: %s
+MSG_M_GIFT_USED
+Hij is gebruikt op %s.
+; It was used on %s.
+MSG_M_GIFT_ANSWERS
+Link gebruiken|Annuleren
+; Use the link|Cancel
+MSG_M_GIFT_DONE
+Telegram Premium is nu actief.
+; Telegram Premium is active now.
+MSG_M_GIFT_GONE
+Deze cadeaulink is niet meer geldig
+; This gift link is not valid any more
+MSG_M_CAPTION_OVER
+Bijschrift boven de afbeelding
+; Caption over the picture
+MSG_M_WORDS_UP
+Bijschrift naar boven
+; Move the caption up
+MSG_M_WORDS_DOWN
+Bijschrift naar beneden
+; Move the caption down
+MSG_M_PAGE_UP
+Voorbeeld boven de tekst
+; Preview over the text
+MSG_M_PAGE_DOWN
+Voorbeeld onder de tekst
+; Preview under the text
+MSG_M_PAGE_NONE
+Geen voorbeeld
+; No preview
+MSG_M_TONE_S
+Wat er klinkt bij berichten van %s. Nu: %s.
+; What is heard for the messages of %s. Now: %s.
+MSG_M_TONE_USUAL
+het gewone geluid
+; the usual sound
+MSG_M_TONE_NONE
+niets
+; nothing
+MSG_M_TONE_ANSWERS
+Gewoon geluid|Niets|Een bestand...|Annuleren
+; Usual sound|Nothing|A file...|Cancel
+MSG_M_RESET
+Wachtwoord opnieuw instellen
+; Password reset
+MSG_M_RESET_IN_S
+over %s
+; in %s
+MSG_M_RESET_READY
+gereed
+; ready
+MSG_M_RESET_Q
+Als je het wachtwoord niet meer weet, kan Telegram het na 7 dagen verwijderen. Tot dan kun je je bedenken. Aanvragen?
+; If you do not remember the password, Telegram can take it away after 7 days. Until then you can change your mind. Ask for it?
+MSG_M_RESET_ANSWERS
+Opnieuw instellen|Annuleren
+; Reset|Cancel
+MSG_M_RESET_STOP_Q
+Het opnieuw instellen van het wachtwoord annuleren? Een nieuwe aanvraag duurt weer 7 dagen.
+; Cancel the reset of the password? A new one will take another 7 days.
+MSG_M_RESET_STOP_ANSWERS
+Niet opnieuw instellen|Terug
+; Cancel reset|Back
+MSG_M_RESET_NOW_Q
+De 7 dagen zijn voorbij. Het wachtwoord nu verwijderen?
+; The 7 days are over. Take the password away now?
+MSG_M_RESET_LATER_S
+Je hebt kort geleden een aanvraag geannuleerd. Wacht %s voordat je het opnieuw vraagt.
+; You cancelled a reset a short time ago. Wait %s before asking again.
+MSG_M_RECOVER_Q
+Er kan een code naar je herstel-e-mail worden gestuurd: die verwijdert het wachtwoord meteen. Kun je dat adres niet lezen, dan kan Telegram het na 7 dagen verwijderen.
+; A code can be sent to your recovery email: it takes the password away at once. If you cannot read that address, Telegram can take it away after 7 days.
+MSG_M_RECOVER_ANSWERS
+Code mailen|Over 7 dagen opnieuw instellen|Annuleren
+; Email a code|Reset in 7 days|Cancel
+MSG_M_RECOVER_NOTE_S
+Typ de code die naar %s is gestuurd: het wachtwoord wordt verwijderd.
+; Type the code sent to %s: the password will be taken away.
+MSG_M_LOGIN_MAIL
+Inlog-e-mail
+; Login email
+MSG_M_LOGIN_MAIL_NOTE
+De inlogcodes komen op dit adres en niet per sms. Gebruik er een die je kunt lezen.
+; The sign-in codes will come to this address and not by SMS. Use one that you can read.
+MSG_M_LOGIN_MAIL_CODE_S
+Typ de code die naar %s is gestuurd.
+; Type the code sent to %s.
+MSG_M_LOGIN_MAIL_NEW
+Nieuw adres
+; New address
+MSG_M_LOGIN_MAIL_SET
+De inlog-e-mail is gewijzigd.
+; The login email was changed.
+MSG_M_BOOST
+Boost
+; Boost
+MSG_M_BOOST_LEVEL
+Niveau %lu, boosts: %lu
+; Level %lu, boosts: %lu
+MSG_M_BOOST_MORE
+Nog nodig voor het volgende niveau: %lu
+; Missing for the next level: %lu
+MSG_M_BOOST_TOP
+Het hoogste niveau is bereikt.
+; It is at the highest level.
+MSG_M_BOOST_OWN
+Door jou gegeven: %d
+; Given by you: %d
+MSG_M_BOOST_ANSWERS
+Boost|Link kopiëren|Sluiten
+; Boost|Copy link|Close
+MSG_M_BOOST_MOVE_S
+Je boost is nu bij %s. Hierheen verplaatsen?
+; Your boost is now with %s. Move it here?
+MSG_M_BOOST_MOVE_ANSWERS
+Verplaatsen|Annuleren
+; Move|Cancel
+MSG_M_BOOST_WAIT_S
+Een boost kan één keer per dag worden verplaatst. Wacht %s.
+; A boost can be moved once a day. Wait %s.
+MSG_M_BOOST_NONE
+Je hebt geen boost meer om te geven. Boosts horen bij Telegram Premium.
+; You have no other boost to give. Boosts come with Telegram Premium.
+MSG_X_ROOM
+Lokale opslag
+; Local storage
+MSG_X_ROOM_FACES
+Foto's van personen en chats
+; Pictures of people and chats
+MSG_X_ROOM_MOVES
+Bewegende stickers en emoji
+; Animated stickers and emoji
+MSG_X_ROOM_ALL
+Alles wissen
+; Clear all
+MSG_X_ROOM_NOTE
+Klik op een regel om de ruimte vrij te maken. Alles blijft bij Telegram en wordt zo nodig opnieuw geladen.
+; Click one to free its space. Everything stays on Telegram and is loaded again when it is needed.
+MSG_X_UPDATE_OFFER
+Amigram %s is uit: je hebt %s.\n\nNu bijwerken? Er wordt alleen geïnstalleerd wat de maker heeft ondertekend; deze versie blijft bewaard als Amigram.old.
+; Amigram %s is out: you have %s.\n\nUpdate now? It is installed only if its author signed it, and this version is kept as Amigram.old.
 MSG_G_FOLDER_BAND
 Map: %s
 ; Folder: %s
@@ -4499,6 +4958,36 @@ MSG_S_IS_TYPING
 MSG_S_SOMEONE_IS_TYPING
 iemand typt...
 ; someone is typing...
+MSG_S_DOES_VIDEO
+%s neemt een video op...
+; %s is recording a video...
+MSG_S_DOES_VIDEO_UP
+%s stuurt een video...
+; %s is sending a video...
+MSG_S_DOES_VOICE
+%s neemt een spraakbericht op...
+; %s is recording a voice message...
+MSG_S_DOES_VOICE_UP
+%s stuurt een spraakbericht...
+; %s is sending a voice message...
+MSG_S_DOES_ROUND
+%s neemt een videobericht op...
+; %s is recording a video message...
+MSG_S_DOES_ROUND_UP
+%s stuurt een videobericht...
+; %s is sending a video message...
+MSG_S_DOES_PHOTO
+%s stuurt een foto...
+; %s is sending a photo...
+MSG_S_DOES_FILE
+%s stuurt een bestand...
+; %s is sending a file...
+MSG_S_DOES_STICKER
+%s kiest een sticker...
+; %s is choosing a sticker...
+MSG_S_DOES_GAME
+%s speelt een spel...
+; %s is playing a game...
 MSG_S_A_MESSAGE_FURTHER_UP
 een bericht verder omhoog
 ; a message further up
@@ -6113,6 +6602,9 @@ Afbeelding verwijderen...
 MSG_ST_PICTURE_TAKEN_AWAY
 Afbeelding verwijderd
 ; Picture taken away
+MSG_ST_X_NO_FACE
+Er is geen profielfoto
+; There is no profile photo
 MSG_ST_NOTHING_CHANGED
 Niets gewijzigd: het was al zo
 ; Nothing changed: it was already so
@@ -6419,6 +6911,9 @@ Contact verstuurd
 MSG_ST_WRITE_A_PHONE
 Schrijf het nummer in cijfers, + eerst
 ; Write the number in digits, + first
+MSG_ST_NOT_ON_TELEGRAM
+Dat nummer zit nog niet op Telegram
+; That number is not on Telegram yet
 MSG_W_MENU_GO_TO_DATE
 Naar datum gaan...
 ; Go to date...
@@ -6685,6 +7180,33 @@ MSG_ST_S_OUT_OF_EVERY_CHAT
 MSG_G_MAKE_COMMUNITY
 Er een community van maken...
 ; Make a community from it...
+MSG_X_COMMUNITY_RENAME
+Community hernoemen
+; Rename the community
+MSG_X_COMMUNITY_WHO
+Wie chats kan toevoegen...
+; Who can add chats...
+MSG_X_COMMUNITY_WHO_S
+Wie kan chats aan %s toevoegen?\n\nAls alleen de beheerders dat kunnen, wachten chats die leden voorstellen op hun goedkeuring.\n\nNu: %s
+; Who can add chats to %s?\n\nIf only the admins can, the chats that members suggest wait for their approval.\n\nNow: %s
+MSG_X_COMMUNITY_WHO_ANSWERS
+Alle leden|Alleen beheerders|Annuleren
+; All members|Only admins|Cancel
+MSG_X_COMMUNITY_NOW_ALL
+alle leden voegen chats toe
+; all members add chats
+MSG_X_COMMUNITY_NOW_ADMINS
+alleen de beheerders voegen chats toe
+; only the admins add chats
+MSG_X_COMMUNITY_DELETE
+Community verwijderen...
+; Delete the community...
+MSG_X_COMMUNITY_DELETE_S
+De community %s voorgoed verwijderen?\n\nDe chats blijven, elk op zichzelf.
+; Delete the community %s for good?\n\nIts chats stay, each on its own.
+MSG_ST_X_COMMUNITY_GONE
+Community verwijderd
+; Community deleted
 MSG_W_NEW_COMMUNITY
 Nieuwe community
 ; New community
@@ -6715,6 +7237,9 @@ Profielkleur: %s
 MSG_W_LOOK_STATUS_S
 Emojistatus: %s
 ; Emoji status: %s
+MSG_X_UNTIL_CHANGED
+Tot ik het verander
+; Until I change it
 MSG_W_LOOK_WALLPAPER_S
 Achtergrond: %s
 ; Wallpaper: %s
@@ -6881,6 +7406,774 @@ Geen Opus-decoder: doorgegeven aan de Workbench
 MSG_RQ_MANUAL_OK
 Handleiding|OK
 ; Manual|OK
+MSG_M_NEXT
+Volgende
+; Next
+MSG_M_BY_PHONE
+Inloggen met telefoonnummer
+; Log in by phone number
+MSG_M_BY_QR
+Inloggen met QR-code
+; Log in by QR code
+MSG_M_FORGOT
+Wachtwoord vergeten?
+; Forgot password?
+MSG_M_HAVE_PASSWORD
+Terug naar het wachtwoord
+; Back to the password
+MSG_M_PASSWORD_GOES
+Met de code vervalt het cloudwachtwoord
+; With the code the cloud password is removed
+MSG_M_SEND_CODE
+Code sturen %.24s
+; Send the code %.24s
+MSG_M_SEND_CODE_IN
+Code sturen %.24s (over %lu s)
+; Send the code %.24s (in %lu s)
+MSG_M_REPLY_TO
+Antwoord aan %.60s
+; Reply to %.60s
+MSG_M_EDITING
+Bericht bewerken
+; Edit message
+MSG_M_MEMBERS
+%lu leden
+; %lu members
+MSG_M_MEMBER_ONE
+1 lid
+; 1 member
+MSG_M_SUBSCRIBERS
+%lu abonnees
+; %lu subscribers
+MSG_M_SUBSCRIBER_ONE
+1 abonnee
+; 1 subscriber
+MSG_M_ONLINE
+%s, %lu online
+; %s, %lu online
+MSG_M_USER_INFO
+Gebruikersinfo
+; User info
+MSG_M_GROUP_INFO
+Groepsinfo
+; Group info
+MSG_M_CHANNEL_INFO
+Kanaalinfo
+; Channel info
+MSG_M_LINK
+Link
+; Link
+MSG_M_RECENT
+Recent gebruikt
+; Recently used
+MSG_M_EMOJI
+Emoji
+; Emoji
+MSG_M_CAPTION
+Bijschrift toevoegen...
+; Add a caption...
+MSG_M_COMPRESS
+Afbeeldingen comprimeren
+; Compress the images
+MSG_M_CROP_HINT
+Klik op de afbeelding om die bij te snijden of te draaien
+; Click the picture to crop or turn it
+MSG_M_SEND_FILES
+Bestanden versturen
+; Send files
+MSG_M_UNDO
+Ongedaan maken
+; Undo
+MSG_M_REDO
+Opnieuw
+; Redo
+MSG_M_SELECT_ALL
+Alles selecteren
+; Select all
+MSG_M_DEVICE_END
+Deze sessie beëindigen?\n\n%s\n\nDat apparaat wordt uitgelogd bij Telegram.
+; End this session?\n\n%s\n\nThat device is logged out of Telegram.
+MSG_M_END_CANCEL
+Beëindigen|Annuleren
+; End it|Cancel
+MSG_M_END_OTHERS
+Alle andere sessies beëindigen
+; End all other sessions
+MSG_ST_M_SESSION_ENDED
+Sessie beëindigd.
+; Session ended.
+MSG_M_IF_AWAY
+Bij afwezigheid van
+; If away for
+MSG_M_UNBLOCK_S
+%.80s deblokkeren?
+; Unblock %.80s?
+MSG_M_SITE_OUT_S
+Uitloggen bij %.63s?
+; Log out of %.63s?
+MSG_M_SITES_OUT
+Bij alle websites uitloggen
+; Log out of every website
+MSG_M_EMAIL_CODE
+e-mailcode
+; email code
+MSG_M_NO_SOUND_IN
+Er komt geen geluid binnen: zie de AHI-voorkeuren, eenheid 0
+; No sound comes in: see the AHI preferences, unit 0
+MSG_M_NO_VOICE_FILE
+Het spraakbericht kon niet in T: worden opgeslagen
+; The voice message could not be saved in T:
+MSG_M_START
+STARTEN
+; START
+MSG_M_NIGHT
+Nachtmodus
+; Night mode
+MSG_M_CHAT_WALL
+Chatachtergrond
+; Chat background
+MSG_M_NO_WALL
+Deze afbeelding kan niet worden gelezen.
+; This picture cannot be read.
+MSG_M_QUIET
+Zonder geluid verzenden
+; Send without sound
+MSG_M_LATER
+Geplande berichten
+; Scheduled messages
+MSG_M_COPY_PART
+Geselecteerde tekst kopiëren
+; Copy selected text
+MSG_M_ADD_CONTACT
+Aan contacten toevoegen
+; Add to contacts
+MSG_X_NEW_CONTACT
+Nieuw contact
+; New contact
+MSG_M_MANAGE_GROUP
+Groep beheren
+; Manage group
+MSG_M_MANAGE_CHANNEL
+Kanaal beheren
+; Manage channel
+MSG_M_DELETE_GROUP
+Groep verwijderen
+; Delete group
+MSG_M_DELETE_CHANNEL
+Kanaal verwijderen
+; Delete channel
+MSG_M_DELETE_CHAT_ASK
+%.80s met alle berichten voor iedereen erin verwijderen?\n\nDit kan niet ongedaan worden gemaakt.
+; Delete %.80s, with all its messages, for everyone in it?\n\nThis cannot be undone.
+MSG_M_DELETED_S
+%s is verwijderd
+; %s is deleted
+MSG_M_EDIT_CONTACT
+Contact bewerken
+; Edit contact
+MSG_X_SHARE_CONTACT
+Contact delen
+; Share contact
+MSG_M_DROP_CONTACT
+Contact verwijderen
+; Delete contact
+MSG_M_SHARE_PHONE
+Mijn telefoonnummer delen
+; Share my phone number
+MSG_M_QUESTION
+Stel een vraag
+; Ask a question
+MSG_M_ANONYMOUS
+Anoniem stemmen
+; Anonymous voting
+MSG_M_TAKE_AWAY
+Weghalen
+; Take it away
+MSG_M_RESTRICT_S_S
+%s mag alleen lezen in %s, gedurende:
+; %s may only read in %s, for:
+MSG_M_QUIZ_WHY
+Uitleg (na een fout antwoord)
+; Explanation (shown after a wrong answer)
+MSG_M_FOUND_CHATS
+Globale zoekresultaten
+; Global search results
+MSG_M_FOUND_WORDS
+Berichten
+; Messages
+MSG_M_FOUND_MORE
+Meer tonen
+; Show more
+MSG_M_FOUND_LESS
+Minder tonen
+; Show less
+MSG_M_COPY_PICKS
+Als tekst kopiëren
+; Copy as text
+MSG_M_DISCARD
+Weggaan zonder de wijzigingen in de map op te slaan?
+; Leave without saving the changes to the folder?
+MSG_M_FOLDER_NAME
+Naam van de map
+; Folder name
+MSG_M_TO_FOLDER
+Aan map toevoegen
+; Add to folder
+MSG_M_NEW_FOLDER
+Nieuwe map
+; New folder
+MSG_M_EDIT_FOLDER
+Map bewerken
+; Edit folder
+MSG_M_EDIT_FOLDERS
+Mappen bewerken
+; Edit folders
+MSG_M_ADD_CHATS
+Chats toevoegen
+; Add chats
+MSG_M_MOVE_UP
+Omhoog
+; Move up
+MSG_M_MOVE_DOWN
+Omlaag
+; Move down
+MSG_M_DELETE_FOLDER
+Map verwijderen
+; Delete folder
+MSG_M_SHARE_FOLDER
+Map delen
+; Share folder
+MSG_M_MUTE_ALL
+Alles dempen
+; Mute all
+MSG_M_UNMUTE_ALL
+Dempen opheffen
+; Unmute all
+MSG_M_FOLDER_ADDED
+Map toegevoegd
+; Folder added
+MSG_M_FOLDERS
+Mappen
+; Folders
+MSG_M_CREATE_FOLDER
+Nieuwe map maken
+; Create new folder
+MSG_M_FOLDER_IN
+Opgenomen chats
+; Included chats
+MSG_M_FOLDER_OUT
+Uitgesloten chats
+; Excluded chats
+MSG_M_FOLDER_ADD_OUT
+Chats uitsluiten
+; Add chats to exclude
+MSG_M_CHAT_TYPES
+Soorten chats
+; Chat types
+MSG_M_CHAT_ONE
+1 chat
+; 1 chat
+MSG_M_CHAT_N
+%d chats
+; %d chats
+MSG_M_REMOVE
+Verwijderen
+; Remove
+MSG_M_CHAT_ELSEWHERE
+Een chat buiten je lijst
+; A chat not in your list
+MSG_M_AND_MORE_D
+En nog %d
+; And %d more
+MSG_ST_M_FOLDER_EMPTY
+Voeg een chat of een soort chats toe.
+; Please add a chat or a chat type to the folder.
+MSG_ST_M_FOLDER_NO_NAME
+Geef de map een naam.
+; Please give the folder a name.
+MSG_ST_M_FOLDERS_MANY
+Telegram neemt geen mappen meer aan.
+; Telegram takes no more folders on this account.
+MSG_ST_M_FOLDER_BIG
+Deze map kan hier niet worden gewijzigd.
+; This folder cannot be changed here.
+MSG_ST_M_FOLDER_FULL
+De map kan geen chats meer bevatten.
+; The folder takes no more chats.
+MSG_M_FOLDER_DELETE_ASK
+De map %.40s verwijderen?\n\nDe chats blijven waar ze zijn.
+; Delete the folder %.40s?\n\nIts chats stay where they are.
+MSG_M_KIND_CONTACTS
+Contacten
+; Contacts
+MSG_M_KIND_OTHERS
+Niet-contacten
+; Non-contacts
+MSG_M_KIND_GROUPS
+Groepen
+; Groups
+MSG_M_KIND_CHANNELS
+Kanalen
+; Channels
+MSG_M_KIND_BOTS
+Bots
+; Bots
+MSG_M_KIND_MUTED
+Gedempt
+; Muted
+MSG_M_KIND_READ
+Gelezen
+; Read
+MSG_M_KIND_ARCHIVED
+Gearchiveerd
+; Archived
+MSG_M_NAME_ABOUT
+Naam en beschrijving
+; Name and description
+MSG_M_PICTURE
+Afbeelding
+; Picture
+MSG_M_TYPE
+Soort
+; Type
+MSG_X_HISTORY_NEW_S
+Geschiedenis voor nieuwe: %s
+; History for new members: %s
+MSG_X_HISTORY_CHOICES
+Zichtbaar|Verborgen|Annuleren
+; Visible|Hidden|Cancel
+MSG_X_NO_SAVING
+Opslaan van inhoud beperken
+; Restrict saving content
+MSG_X_APPROVE_MEMBERS
+Nieuwe leden goedkeuren
+; Approve new members
+MSG_X_APPROVE_SUBS
+Nieuwe abonnees goedkeuren
+; Approve new subscribers
+MSG_X_ONLY_MEMBERS
+Alleen leden mogen schrijven
+; Only members may write
+MSG_X_HIDE_MEMBERS
+Leden verbergen
+; Hide members
+MSG_X_ANTISPAM
+Agressieve antispam
+; Aggressive anti-spam
+MSG_ST_X_FEW_MEMBERS
+Alleen voor groepen met 100 leden of meer
+; Only for groups of 100 members or more
+MSG_X_APPROVE_LINKS
+Moeten de bestaande uitnodigingslinks ook om goedkeuring vragen?
+; Shall the invite links there are ask for approval, too?
+MSG_X_APPROVE_LINKS_ANSWERS
+Toepassen|Niet toepassen|Annuleren
+; Apply|Don't apply|Cancel
+MSG_X_GROW_ASK
+Hiervoor moet de groep voorgoed een supergroep worden. De chat gaat daar verder. De berichten tot nu toe blijven in de oude groep, die je vindt door op de naam te zoeken.
+; For this the group must become a supergroup, for good. The chat goes on there. The messages until now stay in the old group, which a search by its name finds.
+MSG_X_GROW_ANSWERS
+Doorgaan|Annuleren
+; Go on|Cancel
+MSG_X_LINKED
+Gekoppeld kanaal
+; Linked channel
+MSG_X_LINKED_ABOUT
+De nieuwe berichten ervan komen in de groep
+; Its new posts come into the group
+MSG_X_UNLINK
+Kanaal ontkoppelen
+; Unlink channel
+MSG_X_UNLINK_ASK
+Het kanaal van deze groep ontkoppelen?\n\nBeide blijven zoals ze zijn.
+; Unlink the channel from this group?\n\nBoth stay as they are.
+MSG_X_NEW_TALK
+Nieuwe groep maken
+; Create a new group
+MSG_ST_X_NOT_LINKED
+Groep gemaakt, maar niet gekoppeld
+; The group is made, but not linked
+MSG_M_ADMINS
+Beheerders
+; Administrators
+MSG_M_RESTRICTED
+Beperkte leden
+; Restricted members
+MSG_M_REMOVED
+Verwijderde leden
+; Removed members
+MSG_X_SUBSCRIBERS
+Abonnees
+; Subscribers
+MSG_M_NEW_LINK
+Nieuwe link maken
+; Create a new link
+MSG_X_LINKS_REVOKED
+Ingetrokken links
+; Revoked links
+MSG_X_LINKS_OTHERS
+Links van andere beheerders
+; Links of other admins
+MSG_X_LINKS_NONE
+Geen links hier
+; No links here
+MSG_X_LINK_EDIT
+Link bewerken
+; Edit link
+MSG_X_LINK_JOINED
+Wie er lid werd
+; Who joined
+MSG_X_LINK_NOBODY
+Er is nog niemand lid geworden
+; No one joined yet
+MSG_X_LINK_SHARE
+Link delen
+; Share link
+MSG_X_LINK_NAME
+Naam voor de beheerders
+; Name for the admins
+MSG_X_LINK_DELETE_ASK_S
+De ingetrokken link %s verwijderen?
+; Delete the revoked link %s?
+MSG_X_LINKS_DELETE
+Alle ingetrokken links verwijderen
+; Delete all the revoked links
+MSG_X_LINKS_DELETE_ASK
+Alle ingetrokken links verwijderen? Ze komen niet terug.
+; Delete all the revoked links? They cannot be brought back.
+MSG_X_OTHER_DATE
+Een andere datum...
+; Another date...
+MSG_X_UNTIL_WHEN
+Tot 28/11, 28/11 21:30 of 21:30
+; Until 28/11, 28/11 21:30 or 21:30
+MSG_X_OTHER_NUMBER
+Een ander aantal...
+; Another number...
+MSG_ST_X_HOW_MANY
+Schrijf een getal van 1 tot 99999
+; Write a number from 1 to 99999
+MSG_M_COPY_LINK
+Link kopiëren
+; Copy link
+MSG_M_QR
+QR-code
+; QR code
+MSG_M_NEW_ADMIN
+Een beheerder toevoegen
+; Add an administrator
+MSG_X_LIMIT_NEW
+Iemand beperken
+; Restrict someone
+MSG_X_LIMIT_ANYONE
+@naam vindt ook wie hier niet is
+; @name also finds who is not here
+MSG_X_NOT_IN_GROUP
+niet in de groep
+; not in the group
+MSG_M_SEEK_NAME
+Zoeken op naam
+; Search by name
+MSG_M_ALL_ADMINS
+Niemand anders kan het worden
+; Nobody else can be made one
+MSG_M_WORKS_FOR
+Werkt gedurende
+; It works for
+MSG_M_MAY_JOIN
+Mensen die mogen meedoen
+; People who may join
+MSG_M_APPROVES
+Een beheerder keurt ieder goed
+; An admin approves each one
+MSG_M_LIMITS_LAST
+De beperking duurt
+; The limits last
+MSG_M_TITLE
+Titel
+; Title
+MSG_M_TALK_ASK
+De berichten bespreken in %.80s?
+; Discuss the posts in %.80s?
+MSG_M_LINK_CANCEL
+Koppelen|Annuleren
+; Link|Cancel
+MSG_M_NO_TALK_ASK
+De discussiegroep loskoppelen?\n\nDe groep blijft zoals hij is.
+; Take the discussion group away?\n\nThe group stays as it is.
+MSG_M_UNLINK_CANCEL
+Loskoppelen|Annuleren
+; Unlink|Cancel
+MSG_ST_M_GONE
+Dat is er niet meer.
+; That is no longer there.
+MSG_M_ALWAYS
+Altijd toestaan
+; Always allow
+MSG_M_NEVER
+Nooit toestaan
+; Never allow
+MSG_M_ADD_PEOPLE
+Mensen toevoegen
+; Add people
+MSG_M_NO_EXCEPTIONS
+Alle uitzonderingen verwijderen
+; Remove every exception
+MSG_M_NO_EXCEPTIONS_ASK
+Alle uitzonderingen verwijderen?
+; Remove every exception?
+MSG_M_WALL_OFF
+Standaardachtergrond gebruiken
+; Use the default background
+MSG_M_SET_FACE
+Profielfoto instellen
+; Set profile photo
+MSG_X_FACE_DELETE
+Profielfoto verwijderen
+; Delete profile photo
+MSG_X_FACE_DELETE_Q
+De huidige foto verwijderen?
+; Delete the photo you have now?
+MSG_M_DELETE_LINK
+Link verwijderen
+; Delete link
+MSG_M_DELETE_LINK_ASK
+Deze link verwijderen?\n\nNiemand kan de map er nog mee toevoegen.
+; Delete this link?\n\nNobody can add the folder with it any more.
+MSG_M_SHARE_INFO
+Wie de link opent, krijgt deze map en mag aan de chats meedoen.
+; Whoever opens the link gets this folder and may join its chats.
+MSG_M_ADD_FOLDER
+Toevoegen
+; Add folder
+MSG_M_ASK_TO_JOIN
+Vraag om lid te worden
+; Request to join
+MSG_M_INVITE_GROUP_ASKS
+Deze groep neemt nieuwe leden pas op na goedkeuring door de beheerders.
+; This group takes new members only after its admins have approved them.
+MSG_M_INVITE_CHANNEL_ASKS
+Dit kanaal neemt nieuwe abonnees pas op na goedkeuring door de beheerders.
+; This channel takes new subscribers only after its admins have approved them.
+MSG_M_INVITE_PAID
+Deze link vraagt een maandelijkse betaling in Telegram Stars: word lid met een app van Telegram zelf.
+; This link asks for a monthly payment in Telegram Stars: join with one of Telegram's own apps.
+MSG_M_ASKED_TO_JOIN
+Je wordt toegevoegd zodra een beheerder je verzoek goedkeurt.
+; You will be added as soon as an admin approves your request.
+MSG_ST_M_FOLDER_HERE
+Je hebt deze map al
+; You already have this folder
+MSG_ST_M_FOLDER_DEAD
+Deze maplink werkt niet meer
+; This folder link no longer works
+MSG_ST_M_INVITE_DEAD
+Deze uitnodigingslink is ongeldig of verlopen
+; This invite link is invalid or has expired
+MSG_ST_M_POST_FAR
+Je zit niet in de chat van dat bericht
+; You are not in the chat of that message
+MSG_ST_M_SET_UNKNOWN
+Er bestaat geen stickerset of emojiset zo
+; There is no such set of stickers or emoji
+MSG_ST_M_CHOOSE_ONE
+Kies minstens één chat
+; Choose at least one chat
+MSG_M_NONE_TO_SHARE
+Geen groepen of kanalen om te delen
+; No groups or channels to share in it
+MSG_ST_M_SHARE_ADMIN
+Alleen een beheerder kan er een delen
+; Only an admin can share one of these
+MSG_ST_M_NO_MORE
+Telegram staat er niet meer toe
+; Telegram allows no more of them
+MSG_M_UNREAD
+Ongelezen berichten
+; Unread messages
+MSG_M_TOPICS
+Onderwerpen
+; Topics
+MSG_M_DELETE_TOPIC
+Onderwerp verwijderen
+; Delete topic
+MSG_X_TOPIC_ICON
+Pictogram wijzigen...
+; Change the icon...
+MSG_X_TOPIC_NO_ICON
+Pictogram verwijderen
+; Remove the icon
+MSG_X_VIEW_MESSAGES
+Als berichten tonen
+; View as messages
+MSG_X_VIEW_TOPICS
+Als onderwerpen tonen
+; View as topics
+MSG_DV_WEEKDAYS
+ma di wo do vr za zo
+; Mon Tue Wed Thu Fri Sat Sun
+MSG_K_SHORTCUTS
+Sneltoetsen
+; Keyboard shortcuts
+MSG_K_INFO
+Klik op een regel en druk op de nieuwe toetsen. Backspace haalt ze weg.
+; Click a line and press its new keys. Backspace leaves it without any.
+MSG_K_PRESS
+Druk op de toetsen
+; Press the keys
+MSG_K_DEFAULTS
+Standaard herstellen
+; Restore the defaults
+MSG_K_NEXT_CHAT
+Volgende chat
+; Next chat
+MSG_K_PREV_CHAT
+Vorige chat
+; Previous chat
+MSG_K_CHAT_MENU
+Menu van de chat
+; Menu of the chat
+MSG_K_REPLY_OLDER
+Antwoord op een ouder bericht
+; Reply to an older message
+MSG_K_REPLY_NEWER
+Antwoord op een nieuwer bericht
+; Reply to a newer message
+MSG_K_RECORD
+Spraakbericht opnemen
+; Record a voice message
+MSG_K_ASIDE
+Tekst opzijleggen, of terughalen
+; Put the text aside, or back
+MSG_K_LOCK
+Vergrendelen met de toegangscode
+; Lock with the passcode
+MSG_K_FOLDERS
+Mappen, of vastgezette chats
+; Folders, or pinned chats
+MSG_K_BOLD
+Vet
+; Bold
+MSG_K_ITALIC
+Cursief
+; Italic
+MSG_K_UNDERLINE
+Onderstreept
+; Underline
+MSG_K_STRIKE
+Doorgehaald
+; Strikethrough
+MSG_K_CODE
+Code
+; Code
+MSG_K_SPOILER
+Spoiler
+; Spoiler
+MSG_K_LINK
+Link
+; Link
+MSG_ST_K_NOT_THESE
+Die toetsen zijn al nodig in de tekst
+; These keys already have a use in the text
+MSG_ST_K_NOT_SAVED
+Sneltoetsen niet bewaard
+; Could not save the shortcuts
+MSG_ST_K_NO_CODE
+Stel eerst een toegangscode in
+; Set a passcode first
+MSG_K_MAIN_MENU
+Hoofdmenu
+; Main menu
+MSG_K_DETAILS
+Details van de chat
+; Details of the chat
+MSG_K_EMOJI
+Emoji, stickers en GIF's
+; Emoji, stickers and GIFs
+MSG_K_NEWEST
+Naar het nieuwste bericht
+; To the newest message
+MSG_K_MENTION
+Naar de volgende vermelding
+; To the next mention
+MSG_W_BEACON
+Meldingen via MagicBeacon
+; Notices through MagicBeacon
+MSG_E_PEOPLE
+Smileys en mensen
+; Smileys and people
+MSG_E_NATURE
+Dieren en natuur
+; Animals and nature
+MSG_E_FOOD
+Eten en drinken
+; Food and drink
+MSG_E_TRAVEL
+Reizen en plaatsen
+; Travel and places
+MSG_E_ACTIVITY
+Activiteiten
+; Activities
+MSG_E_OBJECTS
+Voorwerpen
+; Objects
+MSG_E_SYMBOLS
+Symbolen en vlaggen
+; Symbols and flags
+MSG_X_NO_WORDS
+Er zijn geen woorden in gevonden.
+; No words were found in it.
+MSG_X_TRANSLATE_CHAT
+Vertalen naar het Nederlands
+; Translate to English
+MSG_X_SHOW_ORIGINAL
+Origineel tonen
+; Show original
+MSG_X_FOLDER_COLOR
+Mapkleur
+; Folder color
+MSG_X_NO_TAG
+Geen label
+; No tag
+MSG_X_FOLDER_TAGS
+Maplabels tonen
+; Show folder tags
+; Filter by tag
+MSG_X_TAG_FILTER
+Filteren op label
+; Tag name
+MSG_X_TAG_NAME
+Naam van het label
+; Add name
+MSG_X_TAG_ADD_NAME
+Naam toevoegen
+; Edit name
+MSG_X_TAG_EDIT_NAME
+Naam wijzigen
+; Remove tag
+MSG_X_TAG_REMOVE
+Label verwijderen
+; in %s
+MSG_X_DATE_IN
+over %s
+; %s ago
+MSG_X_DATE_AGO
+%s geleden
+; %lu months
+MSG_X_MONTHS
+%lu maanden
+; 1 year
+MSG_X_YEAR_1
+1 jaar
+; %lu years
+MSG_X_YEARS
+%lu jaar
+; Custom emoji need Telegram Premium.
+MSG_ST_X_EMOJI_PREMIUM
+Eigen emoji zijn er met Premium.
+; Read: %s
+MSG_X_READ_WHEN
+Gelezen: %s
 MSG_SET_SCRIPT_AT_START
 Script bij het starten...
 ; Script at start...
@@ -6902,6 +8195,39 @@ Dat script wordt uitgevoerd
 MSG_ST_NO_SCRIPT_WILL_RUN
 Er wordt geen script uitgevoerd
 ; No script will run
+MSG_X_ACCENT
+Accentkleur
+; Accent color
+MSG_X_UNFAVOURITE
+Uit favorieten verwijderen
+; Remove from favourites
+MSG_X_GIF_KEEP
+Bij GIF's bewaren
+; Save to GIFs
+MSG_X_GIF_DROP
+Uit GIF's verwijderen
+; Remove from GIFs
+MSG_X_SET_ADD
+Stickers toevoegen
+; Add stickers
+MSG_X_SET_DROP
+Dit pakket verwijderen
+; Remove this set
+MSG_ST_X_SET_ADDED
+Stickers toegevoegd
+; Stickers added
+MSG_ST_X_SET_GONE
+Stickers verwijderd
+; Stickers removed
+MSG_X_STICKER_SET
+Stickerpakket bekijken
+; View sticker set
+MSG_X_FAVOURITE
+Aan favorieten toevoegen
+; Add to favourites
+MSG_ST_X_GIF_KEPT
+GIF bewaard
+; GIF saved
 MSG_S_LBL_LIVE_LOCATION_S
 [Live locatie %s]
 ; [Live location %s]
@@ -6929,9 +8255,125 @@ MSG_S_LBL_PAID_MEDIA
 MSG_S_LBL_VIDEO_STREAM
 [Livestream]
 ; [Live stream]
+MSG_X_AUTO_DELETE
+Berichten automatisch wissen
+; Auto-delete messages
+MSG_X_OTHER_TIME
+Andere tijd...
+; Another time...
+MSG_X_DAYS_HINT
+Dagen, van 1 tot 365
+; Days, from 1 to 365
+MSG_X_TOP_PEERS
+Veelgebruikte contacten tonen
+; Suggest frequent contacts
+MSG_X_TOP_PEERS_Q
+Telegram vergeet aan wie je het meest schrijft en welke inline-bots je gebruikt. Suggesties uitzetten?
+; Telegram will forget whom you write to most and which inline bots you use. Turn the suggestions off?
+MSG_X_TURN_OFF_CANCEL
+Uitzetten|Annuleren
+; Turn off|Cancel
+MSG_X_PAYMENT
+Betaalgegevens wissen
+; Clear payment info
+MSG_X_PAYMENT_NOTE
+Telegram vergeet wat hier is aangevinkt. Betalingen die al gedaan zijn, veranderen niet.
+; Telegram forgets what is ticked here. Payments already made do not change.
+MSG_X_PAYMENT_CARDS
+Betaalmethoden
+; Payment methods
+MSG_X_PAYMENT_PLACES
+Verzendgegevens
+; Shipping info
+MSG_ST_X_PAYMENT_CLEARED
+Betaalgegevens gewist
+; Payment info cleared
+MSG_X_CLEAR
+Wissen
+; Clear
+MSG_X_DEVICE_RENAME
+Dit apparaat hernoemen
+; Rename this device
+MSG_X_DEVICE_NOTE_S
+De naam die je andere apparaten zien. Leeg is het %s.
+; The name your other devices see. Empty, it is %s.
+MSG_ST_X_DEVICE_NOT_SAVED
+De naam kon niet worden bewaard
+; The name could not be saved
+MSG_X_BIRTHDAY_HINT
+Verjaardag (DD.MM.JJJJ)
+; Birthday (DD.MM.YYYY)
+MSG_X_DONE
+Klaar
+; Done
+MSG_X_CHECKLIST
+Checklist
+; Checklist
+MSG_X_TODO_DONE
+%lu van %lu voltooid
+; %lu of %lu completed
+MSG_X_NEW_CHECKLIST
+Nieuwe checklist
+; New checklist
+MSG_X_CHECKLIST_TITLE
+Titel
+; Title
+MSG_X_CHECKLIST_ITEM
+Taak
+; Task
+MSG_X_OTHERS_ADD
+Anderen mogen taken toevoegen
+; Allow others to add tasks
+MSG_X_OTHERS_MARK
+Anderen mogen taken afvinken
+; Allow others to mark as done
+MSG_ST_X_CHECKLIST_SENT
+Checklist verzonden
+; Checklist sent
+MSG_RQ_CLEAR_PICTURES
+De van Telegram geladen afbeeldingen wissen?\n\
+\n\
+Wat in beeld is blijft, de rest wordt opnieuw\n\
+geladen als het nodig is.
+; Delete the pictures loaded from Telegram?
+MSG_X_LEAVE_TONGUES
+Niet vertalen
+; Do not translate
 MSG_SET_SCRIPT_OFFLINE
 Script bij offline...
 ; Script when offline...
+MSG_M_REACTS_MOST
+Maximaal aantal reacties per bericht
+; Maximum reactions per post
+MSG_M_REACTS_PAID
+Betaalde reacties
+; Paid reactions
+MSG_G_MEMBER_TAG
+Label bewerken...
+; Edit tag...
+MSG_M_TAG_NOTE
+Iedereen in de groep ziet het naast de naam.
+; Everyone in the group sees it beside the name.
+MSG_ST_TAG_CHANGED
+Label gewijzigd.
+; Tag changed.
+MSG_M_SIMILAR_BOTS
+Vergelijkbare bots
+; Similar bots
+MSG_X_SIMILAR_CHANNELS
+Vergelijkbare kanalen
+; Similar channels
+MSG_X_TASKS_ADD
+Taken toevoegen...
+; Add tasks...
+MSG_ST_X_TASKS_CLOSED
+Deze lijst neemt geen taken meer aan
+; This list takes no more tasks
+MSG_X_BOT_PAGE
+De bot opent deze pagina in je browser. De\n\
+makers zien je Telegram-naam en -id:\n\
+\n
+; The bot opens this page in your browser. Its
 MSG_SV_STAR_1
 1 Ster
 ; 1 Star
@@ -7022,3 +8464,1026 @@ Er is een bot aangemaakt
 MSG_SV_WALLET_ASK
 Verzoek om een wallet te koppelen
 ; A request to connect a wallet
+MSG_X_PRIVATE_CHATS
+Privéchats
+; Private chats
+MSG_X_ALWAYS_ON
+Altijd melden
+; Always notify
+MSG_X_MUTED_UNTIL_S
+Gedempt tot %s
+; Muted until %s
+MSG_X_MUTE_1H
+1 uur dempen
+; Mute for 1 hour
+MSG_X_MUTE_8H
+8 uur dempen
+; Mute for 8 hours
+MSG_X_MUTE_EVER
+Altijd dempen
+; Mute forever
+MSG_X_MUTE_ANOTHER
+Een andere duur...
+; For another time...
+MSG_X_MUTE_FOR
+Dempen voor...
+; Mute for...
+MSG_X_DAYS
+Dagen
+; Days
+MSG_X_HOURS
+Uren
+; Hours
+MSG_X_MINUTES
+Minuten
+; Minutes
+MSG_X_MUTE_SPAN
+Van een minuut tot 365 dagen
+; From one minute to 365 days
+MSG_X_EXCEPT_REMOVE
+Deze uitzondering verwijderen
+; Remove this exception
+MSG_X_EXCEPT_NONE
+Alle chats volgen de algemene instellingen
+; Every chat follows the general settings
+MSG_X_JOINED
+Contact zit nu op Telegram
+; Contact joined Telegram
+MSG_X_COUNT_MUTED
+Gedempte chats ook meetellen
+; Count the muted chats too
+MSG_X_RECENT
+Recent
+; Recent
+MSG_X_THIS_CHAT
+Deze chat
+; This chat
+MSG_X_MY_MESSAGES
+Mijn berichten
+; My messages
+MSG_X_PUBLIC_POSTS
+Openbare berichten
+; Public posts
+MSG_X_REPORT
+Rapporteren
+; Report
+MSG_X_REPORT_SPAM
+Spam melden
+; Report spam
+MSG_X_DELETE_ALL_FROM_S
+Alles van %s verwijderen
+; Delete all from %s
+MSG_X_BAN_S
+%s verbannen
+; Ban %s
+MSG_X_REPORT_ASK_S
+Dit bij de moderators van Telegram melden als "%s"?
+; Report this to the Telegram moderators as "%s"?
+MSG_X_REPORT_ANSWERS
+Rapporteren|Annuleren
+; Report|Cancel
+MSG_X_REPORT_NOTE
+Vertel de moderators wat er mis is.
+; Tell the moderators what is wrong.
+MSG_X_REPORT_COMMENT
+Opmerking
+; Comment
+MSG_X_REPORT_MAY
+Opmerking (optioneel)
+; Comment (optional)
+MSG_X_REPORT_DONE
+Bedankt: de moderators bekijken je melding.
+; Thank you: the moderators will look at your report.
+MSG_X_REPORT_WHICH
+Meld een van de berichten via het menu van het bericht.
+; Report one of its messages, from the message's menu.
+MSG_X_GIVE_CHANNEL
+Eigendom van kanaal overdragen
+; Transfer channel ownership
+MSG_X_GIVE_GROUP
+Eigendom van groep overdragen
+; Transfer group ownership
+MSG_X_GIVE_ASK_S
+Alle rechten van de eigenaar gaan naar %s. Je bent dan geen eigenaar meer: de nieuwe kan je rechten afnemen of je zelfs verbannen.
+; All the owner's rights go to %s. You will not be the owner any more: the new one may take your rights away, or even ban you.
+MSG_X_GIVE_ANSWERS
+Eigenaar wijzigen|Annuleren
+; Change owner|Cancel
+MSG_X_GIVE_WHEN
+Dit kan alleen als verificatie in twee stappen langer dan 7 dagen aan staat en dit apparaat meer dan 24 uur geleden is ingelogd. Kom later terug.
+; This can be done only when two-step verification has been on for more than 7 days, and this device logged in more than 24 hours ago. Please come back later.
+MSG_X_GIVE_PASSWORD
+Voer je wachtwoord voor twee stappen in om de overdracht te voltooien.
+; Enter your two-step password to complete the transfer.
+MSG_X_KEY_PASSWORD
+Voer je tweestapswachtwoord in om te bevestigen. De bot ziet het niet.
+; Enter your two-step password to confirm. The bot does not see it.
+MSG_X_KEY_NO_PASSWORD
+Voor deze knop moet tweestapsverificatie aan staan.
+; This button needs two-step verification to be on.
+MSG_X_GIVE_DONE_S
+De eigenaar is nu %s.
+; The owner is now %s.
+MSG_X_SHOW_FACES
+Foto's van de chats tonen
+; Show the pictures of the chats
+MSG_X_LOAD_PHOTOS
+Foto's automatisch laden
+; Load photos by themselves
+MSG_X_SHOW_PAGES
+Linkvoorbeelden tonen
+; Show link previews
+MSG_G_STICKERS_LU
+Stickers: %lu
+; Stickers: %lu
+MSG_M_MY_STORY
+Mijn verhaal
+; My Story
+MSG_SET_STORIES
+Verhalen tonen
+; Show stories
+MSG_M_STORY_REPLY
+Antwoorden...
+; Reply...
+MSG_ST_STORY_GONE
+Dit verhaal is er niet meer
+; This story is no longer available
+MSG_M_STORY_OTHER
+Dit verhaal kan hier niet worden getoond
+; This story cannot be shown here
+MSG_M_STORY_ONE
+1 verhaal
+; 1 story
+MSG_M_STORY_MANY
+%lu verhalen
+; %lu stories
+MSG_M_STORIES
+Verhalen
+; Stories
+MSG_M_JUST_NOW
+zojuist
+; just now
+MSG_M_MINUTE_AGO
+1 minuut geleden
+; 1 minute ago
+MSG_M_MINUTES_AGO
+%lu minuten geleden
+; %lu minutes ago
+MSG_M_HOUR_AGO
+1 uur geleden
+; 1 hour ago
+MSG_M_HOURS_AGO
+%lu uur geleden
+; %lu hours ago
+MSG_M_CLOSE_FRIENDS
+Goede vrienden
+; Close friends
+MSG_ST_STORY_FAILED
+Kon dit verhaal niet laden
+; Could not load this story
+MSG_M_STORY_VIEW
+Verhaal bekijken
+; View story
+MSG_M_STORY_VIEW_ONE
+1 weergave
+; 1 view
+MSG_M_STORY_VIEW_MANY
+%lu weergaven
+; %lu views
+MSG_M_STORY_VIEW_NONE
+Nog geen weergaven
+; No views yet
+MSG_M_STORY_WHO
+Wie het verhaal zag
+; Who saw the story
+MSG_ST_STORY_ANSWERED
+Bericht verzonden
+; Message sent
+MSG_M_STORY_NEW
+Nieuw verhaal
+; New story
+MSG_M_STORY_NOTE
+De afbeelding is 24 uur te zien en verdwijnt dan vanzelf.
+; The picture is up for 24 hours, then it goes away by itself.
+MSG_M_STORY_CONTACTS
+Alleen voor mijn contacten
+; Only for my contacts
+MSG_M_STORY_KEEP
+Bewaar het op mijn profiel
+; Keep it on my profile
+MSG_M_STORY_POST
+Plaatsen
+; Post
+MSG_ST_STORY_POSTED
+Je verhaal staat online
+; Your story is up
+MSG_M_EXPORT
+Chatgeschiedenis exporteren
+; Export chat history
+MSG_M_EXPORT_MOST
+Grootste bestand, in MB
+; Largest file, in MB
+MSG_M_EXPORT_FROM
+Vanaf de dag (24.12.2026)
+; From the day (24.12.2026)
+MSG_M_EXPORT_UNTIL
+Tot en met de dag (24.12.2026)
+; To the day (24.12.2026)
+MSG_M_EXPORT_FORMAT
+Indeling
+; Format
+MSG_M_EXPORT_HTML
+HTML, om te lezen
+; HTML, to read
+MSG_M_EXPORT_JSON
+JSON, voor programma's
+; JSON, for programs
+MSG_ST_EXPORT_PROTECTED
+De inhoud van deze chat is beschermd
+; This chat's content is protected
+MSG_ST_EXPORTING_LU
+Exporteren: %lu berichten
+; Exporting: %lu messages
+MSG_ST_EXPORTED_LU
+Chat geëxporteerd: %lu berichten
+; Chat exported: %lu messages
+MSG_ST_EXPORT_STOPPED
+Export gestopt: wat gelezen is blijft
+; Export stopped: what was read is kept
+MSG_ST_EXPORT_NO_ROOM
+Kon niet in die lade schrijven
+; Could not write in that drawer
+MSG_ST_EXPORT_DATE
+Schrijf de dag als 24.12.2026
+; Write the day as 24.12.2026
+MSG_S_EXPORT_LEFT_OUT
+niet bewaard in deze export
+; not saved in this export
+MSG_S_EXPORT_REPLY
+Als antwoord op dit bericht
+; In reply to this message
+MSG_M_STATS
+Statistieken
+; Statistics
+MSG_M_STATS_OVERVIEW
+Overzicht
+; Overview
+MSG_M_STATS_FOLLOWERS
+Volgers
+; Followers
+MSG_M_STATS_VIEWS
+Weergaven per bericht
+; Views per post
+MSG_M_STATS_SHARES
+Gedeeld per bericht
+; Shares per post
+MSG_M_STATS_REACTIONS
+Reacties per bericht
+; Reactions per post
+MSG_M_STATS_STORY_VIEWS
+Weergaven per verhaal
+; Views per story
+MSG_M_TIP_VIEWS
+Weergaven: %s
+; Views: %s
+MSG_M_TIP_SHARES
+Gedeeld: %s
+; Shares: %s
+MSG_M_VIEW_TURN
+Draaien
+; Rotate
+MSG_M_VIEW_GO
+Naar bericht
+; Go to message
+MSG_M_ONCE
+Eenmalig bekijken
+; View once
+MSG_M_ONCE_SEEN
+Dit kan maar één keer worden bekeken.
+; This can only be seen once.
+MSG_M_ONCE_HEARD
+Dit bericht kan maar één keer worden afgespeeld.
+; This message can only be played once.
+MSG_M_GONE_PHOTO
+Verlopen foto
+; Expired photo
+MSG_M_GONE_VIDEO
+Verlopen video
+; Expired video
+MSG_M_GONE_VOICE
+Spraakbericht verlopen
+; Voice message expired
+MSG_M_GONE_ROUND
+Videobericht verlopen
+; Video message expired
+MSG_M_PREMIUM_FOR
+Telegram Premium voor %s
+; Telegram Premium for %s
+MSG_M_PRIZE
+Je hebt een prijs gewonnen in een winactie
+; You won a prize in a giveaway
+MSG_M_TASK_DONE
+%s heeft %s als gedaan gemarkeerd
+; %s marked %s as done
+MSG_M_TASK_DONE_YOU
+Je hebt %s als gedaan gemarkeerd
+; You marked %s as done
+MSG_M_TASK_UNDONE
+%s heeft %s als niet gedaan gemarkeerd
+; %s marked %s as not done
+MSG_M_TASK_UNDONE_YOU
+Je hebt %s als niet gedaan gemarkeerd
+; You marked %s as not done
+MSG_M_TASK_ADDED
+%s heeft %s aan de lijst toegevoegd
+; %s added %s to the list
+MSG_M_TASK_ADDED_YOU
+Je hebt %s aan de lijst toegevoegd
+; You added %s to the list
+MSG_M_TASK_ONE
+een taak
+; a task
+MSG_M_TASKS
+%lu taken
+; %lu tasks
+MSG_M_UNSUPPORTED
+Deze versie van Amigram kan dit bericht niet tonen.
+; This version of Amigram cannot show this message.
+MSG_M_GIVEAWAY_FROM
+Voor volgers van: %s
+; For those who follow: %s
+MSG_M_GIVEAWAY_WHEN
+De winnaars worden gekozen op %s
+; Winners are chosen on %s
+MSG_M_FACT
+Feitencontrole
+; Fact check
+MSG_M_FACT_BY
+Deze toelichting komt van een factcheckbureau dat door de regering van je land (%s) is aangewezen tegen desinformatie.
+; This clarification comes from a fact checking agency chosen by the government of your country (%s) to fight misinformation.
+MSG_M_TO_LOVED
+Naar de volgende reactie
+; To the next reaction
+MSG_M_READ_NAMED
+Alle vermeldingen als gelezen markeren
+; Mark all mentions as read
+MSG_M_READ_LOVED
+Alle reacties als gelezen markeren
+; Mark all reactions as read
+MSG_M_HEAR_PACE
+Afspeelsnelheid
+; Playback speed
+MSG_M_HEAR_PREV
+Vorig nummer
+; Previous song
+MSG_M_HEAR_NEXT
+Volgend nummer
+; Next song
+MSG_M_HEAR_SHUFFLE
+Willekeurige volgorde
+; Shuffle
+MSG_M_HEAR_ALL
+Alles herhalen
+; Repeat all
+MSG_M_HEAR_ONE
+Dit nummer herhalen
+; Repeat this song
+MSG_M_HEAR_ONCE
+Niet herhalen
+; Do not repeat
+MSG_M_STATS_STORY_SHARES
+Gedeeld per verhaal
+; Shares per story
+MSG_M_STATS_STORY_REACTS
+Reacties per verhaal
+; Reactions per story
+MSG_M_STATS_NOTIFY
+Meldingen ingeschakeld
+; Enabled notifications
+MSG_M_STATS_VIEWERS
+Lezende leden
+; Viewing members
+MSG_M_STATS_POSTERS
+Schrijvende leden
+; Posting members
+MSG_M_STATS_GROWTH
+Groei
+; Growth
+MSG_M_STATS_HOURS
+Drukste uren
+; Top hours
+MSG_M_STATS_INTERACTIONS
+Interacties
+; Interactions
+MSG_M_STATS_INSTANT
+Interacties met Instant View
+; Instant View interactions
+MSG_M_STATS_SOURCES
+Weergaven per bron
+; Views by source
+MSG_M_STATS_ARRIVALS
+Nieuwkomers per bron
+; New arrivals by source
+MSG_M_STATS_LANGUAGES
+Talen
+; Languages
+MSG_M_STATS_STORY_INTER
+Interacties met verhalen
+; Story interactions
+MSG_M_STATS_STORY_EMOTION
+Reacties op verhalen
+; Story reactions
+MSG_M_STATS_WEEKDAYS
+Drukste dagen
+; Top days of the week
+MSG_M_STATS_ACTIONS
+Acties
+; Actions
+MSG_M_STATS_NONE
+Nog niet genoeg gegevens
+; Not enough data yet
+MSG_ST_STATS_LOADING
+Statistieken laden...
+; Loading the statistics...
+MSG_M_PROXY
+Verbindingstype
+; Connection type
+MSG_M_PROXY_USE
+Een proxy gebruiken
+; Use a proxy
+MSG_M_PROXY_ADD
+Proxy toevoegen
+; Add a proxy
+MSG_M_PROXY_SERVER
+Server
+; Server
+MSG_M_PROXY_PORT
+Poort
+; Port
+MSG_M_PROXY_SECRET
+Geheim
+; Secret
+MSG_M_PROXY_ONLINE
+online, %lu ms
+; online, %lu ms
+MSG_M_PROXY_TRYING
+verbinden...
+; connecting...
+MSG_M_PROXY_AWAY
+niet beschikbaar
+; not available
+MSG_M_PROXY_NONE
+geen proxy
+; no proxy
+MSG_M_PROXY_THIS
+Deze gebruiken
+; Use this one
+MSG_M_PROXY_COPY
+Link kopiëren
+; Copy its link
+MSG_M_PROXY_HINT
+Een klik gebruikt een proxy. Met de rechterknop bewerk of verwijder je hem of kopieer je zijn link.
+; A click uses a proxy. The right button edits it, copies its link or deletes it.
+MSG_M_PROXY_ASK
+Via deze proxy met Telegram verbinden?\n\n%s\n\nWie hem beheert ziet je adres, niet je berichten.
+; Connect to Telegram through this proxy?\n\n%s\n\nWhoever runs it sees your address, not your messages.
+MSG_M_PROXY_BUTTONS
+Verbinden|Annuleren
+; Connect|Cancel
+MSG_ST_PROXY_BAD_LINK
+Deze link naar een proxy klopt niet
+; This link to a proxy is not right
+MSG_ST_PROXY_HIDDEN
+Geheimen die met \"ee\" beginnen werken hier niet
+; Secrets that begin with \"ee\" do not work here
+MSG_ST_PROXY_SERVER
+Controleer de server en de poort
+; Check the server and the port
+MSG_ST_PROXY_SECRET
+Dit geheim klopt niet
+; This secret is not right
+MSG_ST_PROXY_FULL
+Er is geen plaats voor nog een proxy
+; There is no room for another proxy
+MSG_ST_PROXY_WHY_NAME
+De naam van de proxy is onbekend
+; The proxy's name is not known
+MSG_ST_PROXY_WHY_AWAY
+De proxy antwoordt niet
+; The proxy does not answer
+MSG_ST_PROXY_WHY_PASSWORD
+De proxy weigert de naam of het wachtwoord
+; The proxy refuses the name or the password
+MSG_ST_PROXY_WHY_REFUSED
+De proxy bereikt Telegram niet
+; The proxy cannot reach Telegram
+MSG_ST_PROXY_WHY_OTHER
+Daar antwoordt geen proxy van deze soort
+; No proxy of this kind answers there
+MSG_ST_PROXY_WHY_SILENT
+Er komt niets door de proxy
+; Nothing comes through the proxy
+MSG_ST_PROXY_STOPPED
+Niet verbonden
+; Not connected
+MSG_ST_PROXY_CONNECTING
+Verbinden met de proxy...
+; Connecting to the proxy...
+MSG_M_PROXY_TIP
+Verbonden via een proxy
+; Connected through a proxy
+MSG_M_PROXY_DELETE
+Deze proxy verwijderen?
+; Delete this proxy?
+MSG_W_REPLACE_FILE
+Bestand vervangen
+; Replace the file
+MSG_ST_FILE_REPLACED
+Bestand vervangen
+; File replaced
+MSG_W_SEND_EFFECT
+Versturen met dit effect
+; Send with this effect
+MSG_ST_EFFECT_PREMIUM
+Voor dit effect is Telegram Premium nodig.
+; This effect needs Telegram Premium.
+MSG_X_AUTO_LOADS
+Media automatisch downloaden
+; Automatic media download
+MSG_X_ANIMATIONS
+Animaties
+; Animations
+MSG_X_MOVE_STICKERS
+Bewegende stickers
+; Animated stickers
+MSG_X_MOVE_EMOJI
+Bewegende emoji
+; Animated emoji
+MSG_X_MOVE_EFFECTS
+Berichteffecten
+; Effects of the messages
+MSG_X_LOG
+Logboek
+; Log
+MSG_X_LOG_AGAIN
+Vernieuwen
+; Refresh
+MSG_X_UP_TO_MB
+tot %d MB
+; up to %d MB
+MSG_W_TRANSLATE_TO
+Vertalen naar...
+; Translate to...
+MSG_ST_TRANSLATE_TOO_LONG
+Te lang om in één keer te vertalen
+; Too long to be translated in one go
+MSG_X_PICK_A_CHAT
+Kies een chat om te beginnen met schrijven
+; Select a chat to start messaging
+MSG_X_PHOTO_OF
+Foto %lu van %lu
+; Photo %lu of %lu
+MSG_X_BROADCAST
+Bericht uitzenden...
+; Broadcast a message...
+MSG_W_PLACE_NOTE
+Een plaats om te zoeken op OpenStreetMap, of breedte- en lengtegraad:
+; A place to search for on OpenStreetMap, or latitude and longitude:
+MSG_ST_PLACE_NONE
+Geen plaats gevonden
+; No such place was found
+MSG_ST_PLACE_SILENT
+OpenStreetMap is niet bereikbaar
+; OpenStreetMap could not be reached
+MSG_W_ADD_ACCOUNT
+Account toevoegen
+; Add account
+MSG_X_NOT_CONTACT
+Geen contact
+; Not a contact
+MSG_X_REGISTERED
+Registratie
+; Registration
+MSG_X_COMMON_GROUPS
+Gemeenschappelijke groepen
+; Common groups
+MSG_X_NOT_OFFICIAL
+Geen officieel account
+; Not an official account
+MSG_X_NAME_CHANGED_S
+Gebruiker wijzigde de naam %s
+; User updated name %s
+MSG_X_PHOTO_CHANGED_S
+Gebruiker wijzigde de foto %s
+; User updated photo %s
+MSG_X_HOUR_LESS
+minder dan een uur geleden
+; less than an hour ago
+MSG_X_DAY_AGO
+1 dag geleden
+; 1 day ago
+MSG_X_DAYS_AGO
+%lu dagen geleden
+; %lu days ago
+MSG_X_MONTHS_AGO
+%lu maanden geleden
+; %lu months ago
+MSG_X_BLOCK_USER
+Gebruiker blokkeren
+; Block user
+MSG_X_SPAM_LEAVE
+Spam melden en verlaten
+; Report spam and leave
+MSG_X_SPAM_GROUP
+Weet je zeker dat je deze groep wilt melden wegens spam?
+; Are you sure you want to report this group for spam?
+MSG_X_SPAM_CHANNEL
+Weet je zeker dat je spam in dit kanaal wilt melden?
+; Are you sure you want to report spam in this channel?
+MSG_X_BLOCK_S
+%s blokkeren
+; Block %s
+MSG_X_BLOCK_ASK_S
+Wil je voorkomen dat %s je berichten stuurt en belt via Telegram?
+; Do you want to block %s from messaging and calling you on Telegram?
+MSG_X_DELETE_THIS_CHAT
+Deze chat verwijderen
+; Delete this chat
+MSG_X_BLOCKED_S
+%s is nu geblokkeerd
+; %s is now blocked
+MSG_X_SHARE_ASK_S
+Wil je je telefoonnummer delen met %s?
+; Do you want to share your phone number with %s?
+MSG_X_SHARE_DONE_S
+%s kan nu je telefoonnummer zien.
+; %s can now see your phone number.
+MSG_X_SHARE_ANSWERS
+Delen|Annuleren
+; Share|Cancel
+MSG_X_NOT_SPAM
+Geen spam
+; Not spam
+MSG_X_SPAM_MARKED
+Dit bericht is automatisch als spam gemarkeerd.
+; This message was automatically marked as spam.
+MSG_X_SPAM_NOTED
+Genoteerd! De chat is naar je hoofdlijst verplaatst.
+; Noted! The chat was moved to your main list.
+MSG_X_ADD_S
+%s toevoegen aan contacten
+; Add %s to contacts
+MSG_X_PHOTO_SUGGEST
+Profielfoto voorstellen
+; Suggest profile photo
+MSG_X_PHOTO_RESET
+Oorspronkelijke foto herstellen
+; Reset to original photo
+MSG_X_PHOTO_SUGGEST_S
+Je kunt %s voorstellen deze foto voor het Telegram-profiel te gebruiken.
+; You can suggest %s to set this photo for their Telegram profile.
+MSG_X_PHOTO_SET_S
+Alleen jij ziet deze foto; ze vervangt elke foto die %s zelf instelt.
+; Only you will see this photo and it will replace any photo %s sets for themselves.
+MSG_X_PHOTO_RESET_S
+Weet je zeker dat je de oorspronkelijke foto van %s wilt herstellen?
+; Are you sure you want to reset the photo of %s to the original?
+MSG_X_PHOTO_SUGGEST_GO
+Voorstellen|Annuleren
+; Suggest|Cancel
+MSG_X_PHOTO_SET_GO
+Foto instellen|Annuleren
+; Set photo|Cancel
+MSG_X_PHOTO_RESET_GO
+Herstellen|Annuleren
+; Reset|Cancel
+MSG_X_PHOTO_VIEW
+Foto bekijken
+; View photo
+MSG_X_PHOTO_TAKE_GO
+Gebruiken|Foto bekijken|Annuleren
+; Use it|View photo|Cancel
+MSG_X_PHOTO_TAKE
+Wil je deze als foto van je Telegram-profiel gebruiken?
+; Do you want to use it as the photo of your Telegram profile?
+MSG_X_PHOTO_SENT
+Foto voorgesteld
+; Photo suggested
+MSG_X_GIFTS
+Cadeaus
+; Gifts
+MSG_X_GIFT
+Cadeau
+; Gift
+MSG_X_GIFT_FROM
+Van: %s
+; From: %s
+MSG_X_GIFT_HIDDEN
+Verborgen gebruiker
+; Hidden user
+MSG_X_GIFT_DATE
+Datum: %s
+; Date: %s
+MSG_X_GIFT_VALUE
+Waarde: %s
+; Value: %s
+MSG_X_GIFT_MODEL
+Model: %s
+; Model: %s
+MSG_X_GIFT_SYMBOL
+Symbool: %s
+; Symbol: %s
+MSG_X_GIFT_GROUND
+Achtergrond: %s
+; Backdrop: %s
+MSG_X_GIFT_OF
+1 van %s
+; 1 of %s
+MSG_X_PLAYLIST
+Afspeellijst
+; Playlist
+MSG_M_BIZ_TITLE
+Telegram Business
+; Telegram Business
+MSG_M_BIZ_ABOUT
+Maak van je account een bedrijfspagina met deze extra functies.
+; Turn your account into a business page with these additional features.
+MSG_M_BIZ_PREMIUM
+Dit alles vereist Telegram Premium: zonder neemt Telegram hier geen wijzigingen aan.
+; All of this needs Telegram Premium: without it Telegram takes no changes here.
+MSG_M_BIZ_HELLO
+Begroetingsbericht
+; Greeting message
+MSG_M_BIZ_AWAY
+Afwezigheidsbericht
+; Away message
+MSG_M_BIZ_INTRO
+Eigen introductie
+; Custom intro
+MSG_M_BIZ_OPENS_IN
+Gesloten, opent over %s
+; Closed, opens in %s
+MSG_M_BIZ_DAYS
+Maandag Dinsdag Woensdag Donderdag Vrijdag Zaterdag Zondag
+; Monday Tuesday Wednesday Thursday Friday Saturday Sunday
+MSG_M_BIZ_HOURS_SHOW
+Openingstijden tonen
+; Show business hours
+MSG_M_BIZ_HOURS_NOTE
+Zet dit aan om je klanten je openingstijden te tonen.
+; Turn this on to show your opening hours to your customers.
+MSG_M_BIZ_ZONE
+Tijdzone
+; Time zone
+MSG_M_BIZ_OPENING
+Openingstijd
+; Opening time
+MSG_M_BIZ_CLOSING
+Sluitingstijd
+; Closing time
+MSG_M_BIZ_HOURS_ADD
+Tijden toevoegen
+; Add a set of hours
+MSG_M_BIZ_TIME_NOTE
+Schrijf de tijden als 09:00. Een sluitingstijd vóór de openingstijd is op de volgende dag, tot 06:00.
+; Write the times as 09:00. A closing time before the opening time is on the next day, until 06:00.
+MSG_M_BIZ_NO_DAY
+Open minstens één dag, of zet de tijden uit.
+; Open at least one day, or turn the hours off.
+MSG_M_BIZ_TIME_BAD
+Dat zijn geen twee tijden van een dag.
+; Those are no two times of a day.
+MSG_M_BIZ_TIMES_MANY
+Telegram neemt niet meer dan %d openingstijden per week aan.
+; Telegram takes no more than %d opening times in a week.
+MSG_M_BIZ_PLACE_NOTE
+Toon de locatie van je bedrijf op je account.
+; Display the location of your business on your account.
+MSG_M_BIZ_ADDRESS
+Adres
+; Address
+MSG_M_BIZ_MAP
+Locatie op de kaart
+; Set location on map
+MSG_M_BIZ_NO_ADDRESS
+Vul ook het adres in.
+; Write the address too.
+MSG_M_BIZ_REPLIES
+Snelle antwoorden
+; Quick replies
+MSG_M_BIZ_REPLIES_NOTE
+Berichten onder een korte naam. Typ in een privéchat "/" en de eerste letters van de naam en kies hem: ze worden meteen verstuurd.
+; Messages kept under a short name. In a private chat type "/" and the first letters of the name, and choose it: they are sent at once.
+MSG_M_BIZ_REPLY_ADD
+Snel antwoord toevoegen
+; Add quick reply
+MSG_M_BIZ_REPLY_NEW
+Nieuw snel antwoord
+; New quick reply
+MSG_M_BIZ_SHORTCUT
+Snelkoppeling
+; Shortcut
+MSG_M_BIZ_SHORTCUT_EDIT
+Snelkoppeling bewerken
+; Edit shortcut
+MSG_M_BIZ_SHORTCUT_NOTE
+Letters, cijfers en "_", hoogstens 32.
+; Letters, digits and "_", 32 at the most.
+MSG_M_BIZ_SHORTCUT_USED
+Deze snelkoppeling is al in gebruik.
+; This shortcut is already used.
+MSG_M_BIZ_REPLY_DELETE
+Snel antwoord verwijderen
+; Delete quick reply
+MSG_M_BIZ_REPLY_SURE
+Dit snelle antwoord met alle berichten verwijderen?
+; Delete this quick reply with all its messages?
+MSG_M_BIZ_NOTE_ADD
+Bericht toevoegen
+; Add a message
+MSG_M_BIZ_NOTE_EMPTY
+Schrijf het bericht.
+; Write the message.
+MSG_M_BIZ_HELLO_SEND
+Welkomstbericht sturen
+; Send greeting message
+MSG_M_BIZ_AWAY_SEND
+Afwezigheidsbericht sturen
+; Send away message
+MSG_M_BIZ_HELLO_NEW
+Welkomstbericht maken
+; Create a greeting message
+MSG_M_BIZ_AWAY_NEW
+Afwezigheidsbericht maken
+; Create an away message
+MSG_M_BIZ_HELLO_NOTE
+Begroet klanten als ze je voor het eerst schrijven, of na een periode zonder activiteit.
+; Greet customers when they write to you the first time, or after a period of no activity.
+MSG_M_BIZ_AWAY_NOTE
+Antwoord automatisch met een bericht als je afwezig bent.
+; Answer with a message by itself when you are away.
+MSG_M_BIZ_SCHEDULE
+Schema
+; Schedule
+MSG_M_BIZ_ALWAYS
+Altijd sturen
+; Always send
+MSG_M_BIZ_OUTSIDE
+Buiten openingstijden
+; Outside of business hours
+MSG_M_BIZ_CUSTOM
+Eigen schema
+; Custom schedule
+MSG_M_BIZ_START
+Begin
+; Start time
+MSG_M_BIZ_END
+Einde
+; End time
+MSG_M_BIZ_OFFLINE
+Alleen als offline
+; Only if offline
+MSG_M_BIZ_OFFLINE_NOTE
+Er gaat geen afwezigheidsbericht uit als je kort geleden online was.
+; No away message is sent if you were online a short while ago.
+MSG_M_BIZ_WHO
+Ontvangers
+; Recipients
+MSG_M_BIZ_WHO_EXCEPT
+Alle privéchats behalve:
+; All private chats except:
+MSG_M_BIZ_WHO_ONLY
+Alleen gekozen chats:
+; Only selected chats:
+MSG_M_BIZ_WHO_OLD
+Bestaande chats
+; Existing chats
+MSG_M_BIZ_WHO_NEW
+Nieuwe chats
+; New chats
+MSG_M_BIZ_SILENCE
+Periode zonder activiteit
+; Period of no activity
+MSG_M_BIZ_NO_WHO
+Kies minstens één ontvanger.
+; Choose at least one recipient.
+MSG_M_BIZ_NO_NOTE
+Maak eerst het bericht.
+; Create the message first.
+MSG_M_BIZ_BAD_SPAN
+Het einde moet na het begin komen.
+; The end must come after the start.
+MSG_M_BIZ_LINKS
+Links naar chat
+; Links to chat
+MSG_M_BIZ_LINKS_NOTE
+Geef je klanten korte links die een chat met je starten en stel hun eerste bericht voor.
+; Give your customers short links that start a chat with you, and suggest the first message they send you.
+MSG_M_BIZ_LINK_NEW
+Link naar chat maken
+; Create a link to chat
+MSG_M_BIZ_CLICKS
+Kliks: %lu
+; Clicks: %lu
+MSG_M_BIZ_LINK_TEXT
+Vooraf ingesteld bericht
+; Preset message
+MSG_M_BIZ_LINK_NAME
+Naam van de link (optioneel)
+; Link name (optional)
+MSG_M_BIZ_LINK_SURE
+Deze link naar chat verwijderen? Hij werkt dan niet meer.
+; Delete this link to chat? It will no longer work.
+MSG_M_BIZ_INTRO_NOTE
+De titel en het bericht die mensen zien voordat ze een chat met je beginnen.
+; The title and the message people see before they start a chat with you.
+MSG_M_BIZ_INTRO_RESET
+Standaard herstellen
+; Reset to default
+MSG_X_MANAGE_SETS
+Stickerpakketten beheren
+; Manage sticker sets
+MSG_X_MANAGE_EMOJI
+Pakketten met eigen emoji
+; Custom emoji sets
+MSG_X_SETS_MINE
+Mijn pakketten
+; My sets
+MSG_X_SETS_TRENDING
+Populair
+; Trending
+MSG_X_SETS_ARCHIVED
+Gearchiveerd
+; Archived
+MSG_X_SET_HERE
+Toegevoegd
+; Added
+MSG_X_SETS_NONE
+Nog geen pakketten hier
+; No sets here yet
+MSG_X_EMOJI_LU
+Emoji: %lu
+; Emoji: %lu
+MSG_X_LARGE_EMOJI
+Grote emoji
+; Large emoji
+MSG_X_LOOP_STICKERS
+Bewegende stickers herhalen
+; Loop animated stickers
+MSG_X_SET_REMOVED
+Verwijderd
+; Removed
+MSG_X_SETS_MADE_ROOM
+Enkele ongebruikte pakketten zijn gearchiveerd om plaats te maken.
+; Some sets you did not use were archived to make room.
+MSG_X_WALL_CHOOSE
+Kies een achtergrond
+; Choose a wallpaper
+MSG_X_WALL_FILE
+Kies uit een bestand
+; Choose from file
+MSG_X_WALL_PREVIEW
+Voorbeeld van de achtergrond
+; Wallpaper preview
+MSG_X_WALL_BLUR
+Vervaagd
+; Blurred
+MSG_X_WALL_APPLY
+Toepassen
+; Apply
+MSG_X_WALL_FOR_ME
+Toepassen voor mij
+; Apply for me
+MSG_X_WALL_FOR_BOTH
+Toepassen voor mij en %s
+; Apply for me and %s
+MSG_X_WALL_SET
+Achtergrond instellen
+; Set wallpaper
+MSG_X_WALL_REMOVE
+Achtergrond verwijderen
+; Remove wallpaper
+MSG_X_WALL_TRY_1
+Pas de achtergrond toe in deze chat.
+; Apply the wallpaper in this chat.
+MSG_X_WALL_TRY_2
+Ziet er goed uit.
+; Looks good.
+MSG_X_WALL_PREMIUM
+Een achtergrond voor beiden vereist Telegram Premium.
+; A wallpaper for both needs Telegram Premium.
+MSG_X_WALL_LOADING
+De achtergrond wordt geladen...
+; Loading the wallpaper...
+MSG_X_THEME_CHANGE
+Kleuren wijzigen
+; Change colours
+MSG_X_THEME_NONE
+Geen thema
+; No theme
+MSG_X_THEME_SELECT
+Kies een thema
+; Select theme
+MSG_X_THEME_APPLY
+Thema toepassen
+; Apply theme

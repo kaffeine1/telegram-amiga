@@ -10,9 +10,17 @@
 #ifndef TG_VERSION_H
 #define TG_VERSION_H
 
+#ifdef TG_GUI_DEVICES_APART
+#include "tg_version_mui.h" /* the MUI program counts for itself */
+#endif
+
+#ifndef TG_VERSION
 #define TG_VERSION "1.0"
+#endif
 /* Release date for the Amiga $VER tag (dd.mm.yyyy) -- bump WITH the version. */
+#ifndef TG_VERSION_DATE
 #define TG_VERSION_DATE "22.12.2026"
+#endif
 
 /* "alpha" while the number has three components, "beta" from 0.1 on.
    THE BETA STARTS AT 0.1, NOT AT 0.1.0. An AmigaOS version cookie is two
@@ -25,16 +33,29 @@
    release check read this very word from this header, so nothing is left
    saying alpha by accident. From 1.0 the word is empty: the number stands
    alone, in About and in the release tags (os3-1.0, not os3-beta-1.0). */
+#ifndef TG_VERSION_CHANNEL
 #define TG_VERSION_CHANNEL ""
+#endif
 /* The word and the number as shown: "beta 0.9" up to 0.9, "1.0" from 1.0.
    Written out because a string literal cannot drop the space by itself. */
+#ifndef TG_VERSION_SHOWN
 #define TG_VERSION_SHOWN TG_VERSION
+#endif
+/* What the catalogs say in their version string: an older one that the
+   system still holds gives way (tg_locale.c). */
+#ifndef TG_CATALOG_VERSION
+#define TG_CATALOG_VERSION TG_VERSION
+#endif
 
 /* The program's name: the executable, its icons, the drawer, the archives
    and the version string. Until 0.0.99 it was TelegramAmiga; the files the
    client keeps (telegram-auth.bin and the data drawer) kept their names
    through the rename, so a session moves by copying them. */
 #define TG_APP_NAME "Amigram"
+/* The program's file, as its $VER tag says it. */
+#ifndef TG_VER_NAME
+#define TG_VER_NAME TG_APP_NAME
+#endif
 /* The name the program shows as its title: window, screen, About, the login
    screen, the text client. Telegram's API terms (2.3) let an app's title
    carry the word Telegram only after "Unofficial"; Amigram needs no
@@ -44,7 +65,9 @@
    the descriptions (About, readmes, manuals) open with what the program
    is. The TUI title is also how the platform code finds its console
    window again, so both come from here. */
+#ifndef TG_APP_TITLE
 #define TG_APP_TITLE TG_APP_NAME
+#endif
 #define TG_APP_TUI_TITLE TG_APP_TITLE " TUI"
 /* The public Telegram channels or groups where releases are announced:
    their usernames, with commas between them ("first,second"; an "@" in

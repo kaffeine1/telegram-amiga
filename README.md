@@ -17,6 +17,10 @@ not made by Telegram.
 One engine, two clients: a window drawn with Intuition and GadTools, and
 a text client for the Shell, which also runs on a plain 68000.
 
+MorphOS has a third, now in public beta: **[Amigram for
+MorphOS](#amigram-for-morphos-mui-beta)**, a MUI program laid out as
+Telegram Desktop is.
+
 ![Amigram 0.5 on MorphOS: a forum group and its topics](assets/screenshots/amigram-topics-morphos.png)
 
 *Amigram 0.5 on MorphOS: a forum group, with its topics in place of the
@@ -48,11 +52,61 @@ License: GNU GPL version 3 or later (MIT up to the 0.1 beta, see
 non-commercial community project. Development diary:
 <https://androidlab.it/en/telegram-amiga-mtproto-client-development-diary/>
 
+## Amigram for MorphOS (MUI, beta)
+
+A program of its own, on the same Telegram code, for a G4 or a G5 with
+MorphOS 3.20 or later. MUI is part of MorphOS, so nothing else has to be
+installed.
+
+![Amigram for MorphOS on the Ambient desktop: folders, chat list, a channel and the third column](assets/screenshots/morphos-mui/desktop.png)
+
+Status: **beta 0.9.2** (2026-12-25), the first public one. It is for who
+likes to try things early: please
+[tell what goes wrong](https://github.com/kaffeine1/telegram-amiga/issues).
+
+- **The window of Telegram Desktop**: folders in a column at the left, the
+  chat list, the chat, and a third column with what there is to know about
+  it. Themes, wallpapers, night mode, colour emoji.
+- **Sound and films in the window**: voice messages, MP3, Ogg Vorbis and
+  FLAC songs, MP4 and WebM films in H.264, HEVC and VP9, animated stickers
+  and GIFs, stories. Voice messages are recorded there too.
+- **Writing**: formatting, link previews, polls, checklists, places,
+  albums, scheduled and silent messages, reactions, topics, stickers and
+  GIFs with their search. Files are dropped on a chat.
+- **Groups, channels and folders** are made and run from it, with admins,
+  permissions, invite links, requests, statistics and the log.
+- **Several accounts**, proxies, passcode, privacy, devices, storage, and
+  what Telegram Premium adds for who has it.
+- **At home on MorphOS**: a menu bar, shortcuts of your choice, an ARexx
+  port, twelve languages with a manual in each, with pictures.
+- It finds, checks and installs its own new versions.
+
+Not there: calls, secret chats, video stories, payments, recorded video
+messages. The manual is in [English](docs/mui/Manual-EN.txt),
+[Italian](docs/mui/Manuale-IT.txt) and ten more languages beside them in
+`docs/mui`; what each beta brought is in
+[docs/mui/CHANGELOG.md](docs/mui/CHANGELOG.md).
+
+<table>
+<tr><td align="center"><img src="assets/screenshots/morphos-mui/cover-dark.png" width="400" alt="Night mode, with the third column"><br><sub>Night mode, with the third column</sub></td><td align="center"><img src="assets/screenshots/morphos-mui/chat-gif-sticker.png" width="400" alt="A GIF and an animated sticker"><br><sub>A GIF and an animated sticker</sub></td></tr>
+<tr><td align="center"><img src="assets/screenshots/morphos-mui/topics-gifs.png" width="400" alt="A group with topics"><br><sub>A group with topics</sub></td><td align="center"><img src="assets/screenshots/morphos-mui/emoji-and-music.png" width="400" alt="Emoji, and a song that goes on playing"><br><sub>Emoji, and a song that goes on playing</sub></td></tr>
+<tr><td align="center"><img src="assets/screenshots/morphos-mui/stickers.png" width="400" alt="The sticker panel"><br><sub>The sticker panel</sub></td><td align="center"><img src="assets/screenshots/morphos-mui/gif-panel.png" width="400" alt="The GIF panel"><br><sub>The GIF panel</sub></td></tr>
+</table>
+
+Download:
+[morphos-mui-beta-0.9.2](https://github.com/kaffeine1/telegram-amiga/releases/tag/morphos-mui-beta-0.9.2).
+Keep it in a drawer of its own beside the other Amigram, which goes on as
+before on every system, MorphOS included.
+
+It has inside FFmpeg's decoders (LGPL 2.1 or later) and libopus (BSD).
+Places are searched on [OpenStreetMap](https://openstreetmap.org/copyright),
+only when you ask for one.
+
 ## Gallery
 
-The same Saved Messages on every system, each greeting sent from the
-system in the picture, with a test account (the list shows two of its
-chats).
+The Intuition program and the text client: the same Saved Messages on
+every system, each greeting sent from the system in the picture, with a
+test account (the list shows two of its chats).
 
 <table>
 <tr><td align="center"><img src="assets/screenshots/gallery/amigaos3-aga.png" width="400" alt="AmigaOS 3.2 on an A1200, AGA in 256 colours, a photo in the chat"><br><sub>AmigaOS 3.2 on an A1200, AGA in 256 colours, a photo in the chat</sub></td><td align="center"><img src="assets/screenshots/gallery/amigaos3-68000-text.png" width="400" alt="AmigaOS 3.1 on a plain 68000: the text client"><br><sub>AmigaOS 3.1 on a plain 68000: the text client</sub></td></tr>
@@ -83,6 +137,7 @@ client. No private files.
 | AmigaOS 3.x (plain 68000, text client) | m68k | [os3-68000-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/os3-68000-1.0) |
 | AmigaOS 4.x | PPC | [os4-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/os4-1.0) |
 | MorphOS | PPC | [morphos-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/morphos-1.0) |
+| MorphOS 3.20+, the MUI program (beta) | PPC | [morphos-mui-beta-0.9.2](https://github.com/kaffeine1/telegram-amiga/releases/tag/morphos-mui-beta-0.9.2) |
 | AROS i386 (ABIv0) | x86 | [aros-i386-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-i386-1.0) |
 | AROS x86_64 ABIv11 (AROS One x86_64) | x86-64 | [aros-x86_64-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-x86_64-1.0) |
 | AROS x86_64 ABIv1 (AROS.games, nightlies) built 2026-11-24 or later | x86-64 | [aros-x86_64-v1-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-x86_64-v1-1.0) |
@@ -131,6 +186,8 @@ reconnects, so let it run. There is no need to turn 2FA off.
 
 ## What works
 
+In the Intuition program and in the text client:
+
 - Chat list with users, groups and channels: avatars, unread counts,
   pinned chats, the Archive, drafts, mute marks, mark as unread, search,
   reorder by drag, remove, hidden chats.
@@ -161,7 +218,7 @@ reconnects, so let it run. There is no need to turn 2FA off.
 
 ## Not yet
 
-Contacts, voice and video playback, files served by Telegram's CDN (some
+In the same two: contacts, voice and video playback, files served by Telegram's CDN (some
 big downloads from public channels) and creating an account.
 
 ## Privacy & security
@@ -178,7 +235,10 @@ if that matters to you.
 ## Build (developers)
 
 Six lanes, one `Makefile.*` each (AmigaOS 3, AmigaOS 4, MorphOS, AROS
-i386, x86_64 and aarch64); details in `docs/`. Host test:
+i386, x86_64 and aarch64); details in `docs/`. The MUI program is in
+`frontends/mui` and is built by `scripts/mui-ffmpeg.sh`, once, and
+`scripts/mui-morphos.sh`; [docs/FRONTENDS.md](docs/FRONTENDS.md) says how
+the two share the Telegram code. Host test:
 
 ```sh
 make -f Makefile.host all

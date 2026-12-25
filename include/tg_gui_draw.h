@@ -360,6 +360,9 @@ typedef struct tg_gui_photo_cache_meta {
     unsigned long id_hi;
     unsigned long id_lo;
     unsigned char delete_failures;
+#if defined(TG_GUI_DEVICES_APART)
+    unsigned char dated; /* used today, and the disk has an older date */
+#endif
 } tg_gui_photo_cache_meta;
 
 typedef struct tg_gui_photo_cache_manager {
@@ -378,6 +381,10 @@ typedef struct tg_gui_photo_cache_manager {
     unsigned long long total_bytes;
     unsigned long clear_files;
     unsigned long long clear_bytes;
+#if defined(TG_GUI_DEVICES_APART)
+    int avatars; /* photos/ is done, this one is being read */
+    int dates;   /* some are `dated` */
+#endif
 } tg_gui_photo_cache_manager;
 
 /* Up to this many slow paints a session get a line in the debug log; slow
@@ -392,6 +399,8 @@ typedef struct tg_gui_photo_cache_manager {
    missing gadtools.library only costs the menu). */
 int tg_gui_amiga_open_core_libs(void);
 void tg_gui_amiga_close_core_libs(void);
+/* 1 = open; tg_gui_draw_arm_colors() does it for the shared drawing. */
+int tg_gui_amiga_open_cybergraphics(void);
 void tg_gui_amiga_close_cybergraphics(void);
 /* The defaults that depend on the screen and the processor (photos, emoji,
    avatars, notices, stickers), once the window is on its screen. */
@@ -503,6 +512,10 @@ void tg_gui_photo_cache_request_clear(tg_gui_state *state,
 int tg_gui_photo_cache_maintenance_tick(
     tg_gui_state *state, const tg_gui_photo_viewer *viewer);
 void tg_gui_photo_cache_set_limit(unsigned long limit_mb);
+#if defined(TG_GUI_DEVICES_APART)
+/* What the pictures on the disk take: 0 = they are still being counted. */
+int tg_gui_photo_cache_used_kb(unsigned long *kb);
+#endif
 void tg_gui_photo_reoffer_visible(void);
 int tg_gui_photo_decode_pending(const tg_gui_photo_viewer *viewer);
 int tg_gui_photo_begin_quality_sequence(tg_gui_photo_slot *slot,
@@ -551,6 +564,16 @@ int tg_gui_photo_draw_slot(tg_gui_amiga_ctx *ctx,
                            tg_gui_rect clip);
 
 /* ---- Small helpers ---- */
+
+/* Moves on when a photo arrives on disk: for a client that keeps decoded
+   pictures of its own. */
+extern unsigned long tg_gui_draw_pictures_gen;
+/* The same for the avatars, and whose: number n of them (from 0) is at
+   n % TG_GUI_DRAW_AVATARS until as many more have come. */
+#define TG_GUI_DRAW_AVATARS 64
+extern unsigned long tg_gui_draw_avatars_hi[TG_GUI_DRAW_AVATARS];
+extern unsigned long tg_gui_draw_avatars_lo[TG_GUI_DRAW_AVATARS];
+extern unsigned long tg_gui_draw_avatars_gen;
 
 void tg_gui_window_apply_selection(tg_gui_state *state);
 void tg_gui_window_copy(char *dest, unsigned long size, const char *src);

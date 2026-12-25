@@ -38,6 +38,9 @@ typedef enum tg_net_status {
 typedef struct tg_net_connection {
     long platform_handle;
     int is_open;
+#if defined(TG_GUI_DEVICES_APART)
+    struct tg_proxy_link *link; /* it goes through a proxy (tg_proxy.c) */
+#endif
 } tg_net_connection;
 
 /**
@@ -83,6 +86,16 @@ void tg_net_set_break_check(int (*check)(void));
  * cleared.
  */
 int tg_net_break_requested(void);
+
+#if defined(TG_GUI_DEVICES_APART)
+/**
+ * Called over and over while tg_net_recv() finds nothing to read (0 removes
+ * it), for what cannot stand still meanwhile. It has to be back within a few
+ * hundredths of a second, some of which it should spend waiting, and must
+ * not use the network.
+ */
+void tg_net_set_idle(void (*idle)(void));
+#endif
 
 /**
  * Opens a TCP connection to host:port.

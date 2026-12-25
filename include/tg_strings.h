@@ -133,6 +133,8 @@
 #define MSG_ST_RENAMING_THE_TOPIC_STR "Renaming the topic..."
 #define MSG_ST_COULD_NOT_CHANGE_THE_TOPIC 110
 #define MSG_ST_COULD_NOT_CHANGE_THE_TOPIC_STR "Could not change the topic (network?)"
+#define MSG_ST_TOPIC_ICON_WHICH 5715
+#define MSG_ST_TOPIC_ICON_WHICH_STR "Choose one of the icons or a custom emoji."
 #define MSG_ST_TOPIC_RENAMED 111
 #define MSG_ST_TOPIC_RENAMED_STR "Topic renamed"
 #define MSG_ST_TOPIC_CLOSED_ONLY_ADMINS_WRITE 112
@@ -1027,6 +1029,8 @@
 #define MSG_ST_NOW_IN_YOUR_CONTACTS_STR "Now in your contacts"
 #define MSG_ST_RENAMED_IN_YOUR_CONTACTS 557
 #define MSG_ST_RENAMED_IN_YOUR_CONTACTS_STR "Renamed in your contacts"
+#define MSG_ST_NOTE_NOT_SAVED 5613
+#define MSG_ST_NOTE_NOT_SAVED_STR "The note was not saved"
 #define MSG_ST_NO_LONGER_IN_YOUR_CONTACTS 558
 #define MSG_ST_NO_LONGER_IN_YOUR_CONTACTS_STR "No longer in your contacts"
 #define MSG_ST_REPLY_QUOTING_ENTER_SENDS 559
@@ -1311,6 +1315,8 @@
 #define MSG_RQ_TAKE_AWAY_CANCEL_STR "Take away|Cancel"
 #define MSG_RQ_PASSCODE 724
 #define MSG_RQ_PASSCODE_STR "Passcode"
+#define MSG_X_AUTO_LOCK 5500
+#define MSG_X_AUTO_LOCK_STR "Auto-lock if away for"
 #define MSG_RQ_PASSCODE_BUTTONS 725
 #define MSG_RQ_PASSCODE_BUTTONS_STR "Change...|Take away|Cancel"
 #define MSG_RQ_CHANGE_PICTURE_CLOSE 726
@@ -1481,6 +1487,8 @@
 #define MSG_W_FIRST_NAME_STR "First name"
 #define MSG_W_LAST_NAME 970
 #define MSG_W_LAST_NAME_STR "Last name"
+#define MSG_X_NOTE_YOURS 5612
+#define MSG_X_NOTE_YOURS_STR "Note, only visible to you"
 #define MSG_W_BIO 971
 #define MSG_W_BIO_STR "Bio"
 #define MSG_W_CHANGE 972
@@ -1567,6 +1575,18 @@
 #define MSG_W_A_ANON_STR "Stay anonymous"
 #define MSG_W_A_ADMINS 1013
 #define MSG_W_A_ADMINS_STR "Make other admins"
+#define MSG_X_A_STORY_POST 5744
+#define MSG_X_A_STORY_POST_STR "Post stories"
+#define MSG_X_A_STORY_EDIT 5745
+#define MSG_X_A_STORY_EDIT_STR "Edit others' stories"
+#define MSG_X_A_STORY_DELETE 5746
+#define MSG_X_A_STORY_DELETE_STR "Delete others' stories"
+#define MSG_X_A_DIRECT 5747
+#define MSG_X_A_DIRECT_STR "Manage direct messages"
+#define MSG_X_A_RANKS 5748
+#define MSG_X_A_RANKS_STR "Edit members' tags"
+#define MSG_X_A_WELCOME 5749
+#define MSG_X_A_WELCOME_STR "Manage welcome messages"
 #define MSG_W_ADMIN_TITLE_INFO 1014
 #define MSG_W_ADMIN_TITLE_INFO_STR "A title beside the name (may stay empty)"
 #define MSG_W_TITLE_FIELD 1015
@@ -1921,6 +1941,10 @@
 #define MSG_W_PK_BIO_STR "Bio"
 #define MSG_W_PK_BIRTHDAY 1190
 #define MSG_W_PK_BIRTHDAY_STR "Birthday"
+#define MSG_X_BIRTHDAY_TODAY 5603
+#define MSG_X_BIRTHDAY_TODAY_STR "Birthday today"
+#define MSG_X_YEARS_OLD 5604
+#define MSG_X_YEARS_OLD_STR "%lu years old"
 #define MSG_W_PK_FORWARDS 1191
 #define MSG_W_PK_FORWARDS_STR "Forwarded messages"
 #define MSG_W_PK_CALLS 1192
@@ -1931,12 +1955,34 @@
 #define MSG_W_PK_INVITES_STR "Invitations to groups"
 #define MSG_W_PK_VOICE 1195
 #define MSG_W_PK_VOICE_STR "Voice messages"
+#define MSG_X_WHO_WRITES 5508
+#define MSG_X_WHO_WRITES_STR "Who writes to me"
+#define MSG_X_HIDE_READ 5510
+#define MSG_X_HIDE_READ_STR "Hide read time"
+#define MSG_X_NEW_UNKNOWN 5511
+#define MSG_X_NEW_UNKNOWN_STR "New chats from unknown users"
+#define MSG_X_ARCHIVE_NEW 5512
+#define MSG_X_ARCHIVE_NEW_STR "Archive and mute"
+#define MSG_X_KEEP_ARCHIVED 5513
+#define MSG_X_KEEP_ARCHIVED_STR "Always keep archived"
+#define MSG_X_KEEP_UNMUTED 5514
+#define MSG_X_KEEP_UNMUTED_STR "Unmuted chats"
+#define MSG_X_KEEP_FOLDERS 5515
+#define MSG_X_KEEP_FOLDERS_STR "Chats from folders"
+#define MSG_X_SENSITIVE 5524
+#define MSG_X_SENSITIVE_STR "Sensitive content"
+#define MSG_X_SHOW_ADULT 5525
+#define MSG_X_SHOW_ADULT_STR "Show 18+ content"
+#define MSG_X_OLD_SESSIONS 5517
+#define MSG_X_OLD_SESSIONS_STR "End old sessions by themselves"
 #define MSG_W_PK_TTL 1196
 #define MSG_W_PK_TTL_STR "Deleting the account"
 #define MSG_W_PV_ALL 1197
 #define MSG_W_PV_ALL_STR "Everybody"
 #define MSG_W_PV_CONTACTS 1198
 #define MSG_W_PV_CONTACTS_STR "My contacts"
+#define MSG_X_PV_PREMIUM 5509
+#define MSG_X_PV_PREMIUM_STR "Contacts and Premium"
 #define MSG_W_PV_NOBODY 1199
 #define MSG_W_PV_NOBODY_STR "Nobody"
 #define MSG_W_PV_CLOSE 1200
@@ -2069,10 +2115,22 @@
 #define MSG_W_PF_BIO_STR "Bio"
 #define MSG_W_PF_USERNAME 1264
 #define MSG_W_PF_USERNAME_STR "Username"
+#define MSG_X_ALSO 5605
+#define MSG_X_ALSO_STR "also"
 #define MSG_W_PF_BIRTHDAY 1265
 #define MSG_W_PF_BIRTHDAY_STR "Birthday"
 #define MSG_W_PF_CHANNEL 1266
 #define MSG_W_PF_CHANNEL_STR "Personal channel"
+#define MSG_X_BUSINESS_HOURS 5606
+#define MSG_X_BUSINESS_HOURS_STR "Business hours"
+#define MSG_X_OPEN_NOW 5607
+#define MSG_X_OPEN_NOW_STR "Open now"
+#define MSG_X_CLOSED_NOW 5608
+#define MSG_X_CLOSED_NOW_STR "Closed now"
+#define MSG_X_DAY_CLOSED 5609
+#define MSG_X_DAY_CLOSED_STR "closed"
+#define MSG_X_DAY_WHOLE 5610
+#define MSG_X_DAY_WHOLE_STR "open 24 hours"
 #define MSG_W_PF_COLOR 1267
 #define MSG_W_PF_COLOR_STR "Name colour"
 #define MSG_W_USERNAME_INFO 1268
@@ -2213,8 +2271,14 @@
 #define MSG_G_OPEN_STR "Open"
 #define MSG_G_SHOW_IN_DRAWER 1337
 #define MSG_G_SHOW_IN_DRAWER_STR "Show in drawer"
+#define MSG_X_SHOW_IN_CHAT 5616
+#define MSG_X_SHOW_IN_CHAT_STR "Show in chat"
 #define MSG_G_DOWNLOAD 1338
 #define MSG_G_DOWNLOAD_STR "Download"
+#define MSG_X_DOWNLOADS 5617
+#define MSG_X_DOWNLOADS_STR "Downloads"
+#define MSG_X_NO_DOWNLOADS 5618
+#define MSG_X_NO_DOWNLOADS_STR "The files you download are listed here"
 #define MSG_G_SAVE_PHOTO_AS 1339
 #define MSG_G_SAVE_PHOTO_AS_STR "Save photo as..."
 #define MSG_G_COPY_TEXT 1340
@@ -2435,6 +2499,12 @@
 #define MSG_G_SEEN_BOT_STR "bot"
 #define MSG_SET_SHOW_WHEN_I_TYPE 1448
 #define MSG_SET_SHOW_WHEN_I_TYPE_STR "Show others when I type"
+#define MSG_X_SEND_WITH 5501
+#define MSG_X_SEND_WITH_STR "Send with"
+#define MSG_X_TWICE 5502
+#define MSG_X_TWICE_STR "Double click on a message"
+#define MSG_X_QUICK_REACTION 5503
+#define MSG_X_QUICK_REACTION_STR "Quick reaction"
 #define MSG_G_WHO_READ 1449
 #define MSG_G_WHO_READ_STR "Who read..."
 #define MSG_G_BLOCK 1450
@@ -2449,6 +2519,8 @@
 #define MSG_G_COMMENTS_STR "Comments..."
 #define MSG_G_1_COMMENT 1455
 #define MSG_G_1_COMMENT_STR "1 comment"
+#define MSG_M_VIA 5808
+#define MSG_M_VIA_STR "via %s"
 #define MSG_G_D_COMMENTS 1456
 #define MSG_G_D_COMMENTS_STR "%lu comments"
 #define MSG_G_COMMENTS_ON_A_POST 1457
@@ -2481,6 +2553,240 @@
 #define MSG_G_OPEN_CHAT_STR "Open chat"
 #define MSG_G_MESSAGE_NAME 5460
 #define MSG_G_MESSAGE_NAME_STR "Message %s"
+#define MSG_M_PUT_IN 5461
+#define MSG_M_PUT_IN_STR "Added to %s"
+#define MSG_M_CLEAR 5462
+#define MSG_M_CLEAR_STR "Clear history"
+#define MSG_M_CLEAR_ASK_S 5463
+#define MSG_M_CLEAR_ASK_S_STR "Delete all the messages of \"%s\"? The chat stays in the list."
+#define MSG_M_CLEAR_ALL_S 5464
+#define MSG_M_CLEAR_ALL_S_STR "Delete all the messages of \"%s\" for everyone? The channel stays."
+#define MSG_M_CLEAR_SAVED 5465
+#define MSG_M_CLEAR_SAVED_STR "Delete all your saved messages? They cannot be brought back."
+#define MSG_M_COPY_LINK_MESSAGE 5466
+#define MSG_M_COPY_LINK_MESSAGE_STR "Copy message link"
+#define MSG_M_COPY_LINK_POST 5467
+#define MSG_M_COPY_LINK_POST_STR "Copy post link"
+#define MSG_M_SAVE_PHOTO 5468
+#define MSG_M_SAVE_PHOTO_STR "Save photo"
+#define MSG_M_FORWARDS_D 5469
+#define MSG_M_FORWARDS_D_STR "%d forwarded messages"
+#define MSG_M_NO_SENDERS 5470
+#define MSG_M_NO_SENDERS_STR "Without the senders' names"
+#define MSG_M_HIDE_SENDERS 5471
+#define MSG_M_HIDE_SENDERS_STR "Hide senders' names"
+#define MSG_M_SHOW_SENDERS 5472
+#define MSG_M_SHOW_SENDERS_STR "Show senders' names"
+#define MSG_M_HIDE_CAPTIONS 5473
+#define MSG_M_HIDE_CAPTIONS_STR "Hide captions"
+#define MSG_M_SHOW_CAPTIONS 5474
+#define MSG_M_SHOW_CAPTIONS_STR "Show captions"
+#define MSG_M_OTHER_CHAT 5475
+#define MSG_M_OTHER_CHAT_STR "Change recipient"
+#define MSG_M_NO_FORWARD 5476
+#define MSG_M_NO_FORWARD_STR "Do not forward"
+#define MSG_M_LINK_PREVIEW 5477
+#define MSG_M_LINK_PREVIEW_STR "Link preview"
+#define MSG_M_WHEN_ONLINE 5478
+#define MSG_M_WHEN_ONLINE_STR "When they are online"
+#define MSG_M_SEND_ONLINE 5479
+#define MSG_M_SEND_ONLINE_STR "Send when online"
+#define MSG_M_SEND_NOW 5480
+#define MSG_M_SEND_NOW_STR "Send now"
+#define MSG_M_RESCHEDULE 5481
+#define MSG_M_RESCHEDULE_STR "Reschedule"
+#define MSG_M_GROUP_FILES 5482
+#define MSG_M_GROUP_FILES_STR "Group the files"
+#define MSG_M_SPOILER_PHOTOS 5483
+#define MSG_M_SPOILER_PHOTOS_STR "Hide until clicked"
+#define MSG_M_SAVE_PICKED 5484
+#define MSG_M_SAVE_PICKED_STR "Save the files"
+#define MSG_M_QUOTE 5485
+#define MSG_M_QUOTE_STR "Quote"
+#define MSG_M_PLAIN_TEXT 5486
+#define MSG_M_PLAIN_TEXT_STR "Clear formatting"
+#define MSG_M_TRANSLATE_PART 5487
+#define MSG_M_TRANSLATE_PART_STR "Translate selected"
+#define MSG_M_REPLY_ELSEWHERE 5488
+#define MSG_M_REPLY_ELSEWHERE_STR "Reply in another chat"
+#define MSG_M_VOICE_ONCE 5489
+#define MSG_M_VOICE_ONCE_STR "Can be played once"
+#define MSG_M_POLL_MORE 5490
+#define MSG_M_POLL_MORE_STR "More options"
+#define MSG_M_POLL_ADD 5491
+#define MSG_M_POLL_ADD_STR "Others can add answers"
+#define MSG_M_POLL_KEEP 5492
+#define MSG_M_POLL_KEEP_STR "The vote can be changed"
+#define MSG_M_POLL_SHUFFLE 5493
+#define MSG_M_POLL_SHUFFLE_STR "Answers in random order"
+#define MSG_M_POLL_OPEN 5494
+#define MSG_M_POLL_OPEN_STR "No time limit"
+#define MSG_M_POLL_HIDE 5495
+#define MSG_M_POLL_HIDE_STR "Results only at the end"
+#define MSG_M_POLL_LEFT 5496
+#define MSG_M_POLL_LEFT_STR "Time left: %s"
+#define MSG_M_POLL_AFTER 5497
+#define MSG_M_POLL_AFTER_STR "The results come when the poll ends"
+#define MSG_M_POLL_OPTION 5498
+#define MSG_M_POLL_OPTION_STR "Add an answer"
+#define MSG_M_COPY_IMAGE 5499
+#define MSG_M_COPY_IMAGE_STR "Copy picture"
+#define MSG_M_TIMER_S 5761
+#define MSG_M_TIMER_S_STR "Destroys itself: %s"
+#define MSG_M_TIMER_NO 5762
+#define MSG_M_TIMER_NO_STR "never"
+#define MSG_M_TIMER_LATER 5763
+#define MSG_M_TIMER_LATER_STR "What destroys itself cannot be scheduled."
+#define MSG_M_FROM_S 5764
+#define MSG_M_FROM_S_STR "Messages from %s"
+#define MSG_M_SUGGEST_STICKERS 5765
+#define MSG_M_SUGGEST_STICKERS_STR "Suggest stickers for an emoji"
+#define MSG_M_UNPIN_ALL 5766
+#define MSG_M_UNPIN_ALL_STR "Unpin all messages"
+#define MSG_M_UNPIN_ALL_ASK 5767
+#define MSG_M_UNPIN_ALL_ASK_STR "Unpin all the messages of this chat?"
+#define MSG_M_UNPIN_ANSWERS 5768
+#define MSG_M_UNPIN_ANSWERS_STR "Unpin|Cancel"
+#define MSG_M_READ_ALL_ASK 5769
+#define MSG_M_READ_ALL_ASK_STR "Mark all these chats as read? This cannot be undone."
+#define MSG_M_READ_ANSWERS 5770
+#define MSG_M_READ_ANSWERS_STR "Mark as read|Cancel"
+#define MSG_M_FIRST_CHAT 5771
+#define MSG_M_FIRST_CHAT_STR "First chat"
+#define MSG_M_LAST_CHAT 5772
+#define MSG_M_LAST_CHAT_STR "Last chat"
+#define MSG_M_ARCHIVE_CHAT 5773
+#define MSG_M_ARCHIVE_CHAT_STR "Archive the chat"
+#define MSG_M_REWRITE 5774
+#define MSG_M_REWRITE_STR "Rewrite"
+#define MSG_M_FIX_TEXT 5775
+#define MSG_M_FIX_TEXT_STR "Correct mistakes"
+#define MSG_M_ADD_EMOJI 5776
+#define MSG_M_ADD_EMOJI_STR "Add emoji"
+#define MSG_M_SUMMARY 5777
+#define MSG_M_SUMMARY_STR "Summarize"
+#define MSG_M_REWRITE_LONG 5778
+#define MSG_M_REWRITE_LONG_STR "The text is too long to be rewritten"
+#define MSG_M_SEND_AS 5779
+#define MSG_M_SEND_AS_STR "Send messages as..."
+#define MSG_M_SENT_AS 5780
+#define MSG_M_SENT_AS_STR "Your messages here go as %s"
+#define MSG_M_SEND_AS_PREMIUM 5781
+#define MSG_M_SEND_AS_PREMIUM_STR "Writing as one of your channels needs Telegram Premium."
+#define MSG_M_TO_VOTES 5782
+#define MSG_M_TO_VOTES_STR "To the next vote in your polls"
+#define MSG_M_READ_VOTES 5783
+#define MSG_M_READ_VOTES_STR "Mark all votes as read"
+#define MSG_M_COPY_FILE_NAME 5784
+#define MSG_M_COPY_FILE_NAME_STR "Copy the file name"
+#define MSG_M_ARCHIVE_TO_MENU 5785
+#define MSG_M_ARCHIVE_TO_MENU_STR "Move to the main menu"
+#define MSG_M_ARCHIVE_TO_LIST 5786
+#define MSG_M_ARCHIVE_TO_LIST_STR "Move to the chat list"
+#define MSG_M_ARCHIVE_MOVED 5787
+#define MSG_M_ARCHIVE_MOVED_STR "The Archive is in the main menu now. To have it back in the list open it and right-click its title."
+#define MSG_M_GIFT_LINK 5788
+#define MSG_M_GIFT_LINK_STR "Gift link"
+#define MSG_M_GIFT_FOR 5789
+#define MSG_M_GIFT_FOR_STR "This link gives Telegram Premium for %s."
+#define MSG_M_GIFT_FROM 5790
+#define MSG_M_GIFT_FROM_STR "From: %s"
+#define MSG_M_GIFT_TO 5791
+#define MSG_M_GIFT_TO_STR "To: %s"
+#define MSG_M_GIFT_USED 5792
+#define MSG_M_GIFT_USED_STR "It was used on %s."
+#define MSG_M_GIFT_ANSWERS 5793
+#define MSG_M_GIFT_ANSWERS_STR "Use the link|Cancel"
+#define MSG_M_GIFT_DONE 5794
+#define MSG_M_GIFT_DONE_STR "Telegram Premium is active now."
+#define MSG_M_GIFT_GONE 5795
+#define MSG_M_GIFT_GONE_STR "This gift link is not valid any more"
+#define MSG_M_CAPTION_OVER 5796
+#define MSG_M_CAPTION_OVER_STR "Caption over the picture"
+#define MSG_M_WORDS_UP 5797
+#define MSG_M_WORDS_UP_STR "Move the caption up"
+#define MSG_M_WORDS_DOWN 5798
+#define MSG_M_WORDS_DOWN_STR "Move the caption down"
+#define MSG_M_PAGE_UP 5799
+#define MSG_M_PAGE_UP_STR "Preview over the text"
+#define MSG_M_PAGE_DOWN 5867
+#define MSG_M_PAGE_DOWN_STR "Preview under the text"
+#define MSG_M_PAGE_NONE 5868
+#define MSG_M_PAGE_NONE_STR "No preview"
+#define MSG_M_TONE_S 5869
+#define MSG_M_TONE_S_STR "What is heard for the messages of %s. Now: %s."
+#define MSG_M_TONE_USUAL 5870
+#define MSG_M_TONE_USUAL_STR "the usual sound"
+#define MSG_M_TONE_NONE 5871
+#define MSG_M_TONE_NONE_STR "nothing"
+#define MSG_M_TONE_ANSWERS 5872
+#define MSG_M_TONE_ANSWERS_STR "Usual sound|Nothing|A file...|Cancel"
+#define MSG_M_RESET 5873
+#define MSG_M_RESET_STR "Password reset"
+#define MSG_M_RESET_IN_S 5874
+#define MSG_M_RESET_IN_S_STR "in %s"
+#define MSG_M_RESET_READY 5875
+#define MSG_M_RESET_READY_STR "ready"
+#define MSG_M_RESET_Q 5876
+#define MSG_M_RESET_Q_STR "If you do not remember the password, Telegram can take it away after 7 days. Until then you can change your mind. Ask for it?"
+#define MSG_M_RESET_ANSWERS 5877
+#define MSG_M_RESET_ANSWERS_STR "Reset|Cancel"
+#define MSG_M_RESET_STOP_Q 5878
+#define MSG_M_RESET_STOP_Q_STR "Cancel the reset of the password? A new one will take another 7 days."
+#define MSG_M_RESET_STOP_ANSWERS 5879
+#define MSG_M_RESET_STOP_ANSWERS_STR "Cancel reset|Back"
+#define MSG_M_RESET_NOW_Q 5880
+#define MSG_M_RESET_NOW_Q_STR "The 7 days are over. Take the password away now?"
+#define MSG_M_RESET_LATER_S 5881
+#define MSG_M_RESET_LATER_S_STR "You cancelled a reset a short time ago. Wait %s before asking again."
+#define MSG_M_RECOVER_Q 5882
+#define MSG_M_RECOVER_Q_STR "A code can be sent to your recovery email: it takes the password away at once. If you cannot read that address, Telegram can take it away after 7 days."
+#define MSG_M_RECOVER_ANSWERS 5883
+#define MSG_M_RECOVER_ANSWERS_STR "Email a code|Reset in 7 days|Cancel"
+#define MSG_M_RECOVER_NOTE_S 5884
+#define MSG_M_RECOVER_NOTE_S_STR "Type the code sent to %s: the password will be taken away."
+#define MSG_M_LOGIN_MAIL 5885
+#define MSG_M_LOGIN_MAIL_STR "Login email"
+#define MSG_M_LOGIN_MAIL_NOTE 5886
+#define MSG_M_LOGIN_MAIL_NOTE_STR "The sign-in codes will come to this address and not by SMS. Use one that you can read."
+#define MSG_M_LOGIN_MAIL_CODE_S 5887
+#define MSG_M_LOGIN_MAIL_CODE_S_STR "Type the code sent to %s."
+#define MSG_M_LOGIN_MAIL_NEW 5888
+#define MSG_M_LOGIN_MAIL_NEW_STR "New address"
+#define MSG_M_LOGIN_MAIL_SET 5889
+#define MSG_M_LOGIN_MAIL_SET_STR "The login email was changed."
+#define MSG_M_BOOST 5890
+#define MSG_M_BOOST_STR "Boost"
+#define MSG_M_BOOST_LEVEL 5891
+#define MSG_M_BOOST_LEVEL_STR "Level %lu, boosts: %lu"
+#define MSG_M_BOOST_MORE 5892
+#define MSG_M_BOOST_MORE_STR "Missing for the next level: %lu"
+#define MSG_M_BOOST_TOP 5893
+#define MSG_M_BOOST_TOP_STR "It is at the highest level."
+#define MSG_M_BOOST_OWN 5894
+#define MSG_M_BOOST_OWN_STR "Given by you: %d"
+#define MSG_M_BOOST_ANSWERS 5895
+#define MSG_M_BOOST_ANSWERS_STR "Boost|Copy link|Close"
+#define MSG_M_BOOST_MOVE_S 5896
+#define MSG_M_BOOST_MOVE_S_STR "Your boost is now with %s. Move it here?"
+#define MSG_M_BOOST_MOVE_ANSWERS 5897
+#define MSG_M_BOOST_MOVE_ANSWERS_STR "Move|Cancel"
+#define MSG_M_BOOST_WAIT_S 5898
+#define MSG_M_BOOST_WAIT_S_STR "A boost can be moved once a day. Wait %s."
+#define MSG_M_BOOST_NONE 5899
+#define MSG_M_BOOST_NONE_STR "You have no other boost to give. Boosts come with Telegram Premium."
+#define MSG_X_ROOM 6070
+#define MSG_X_ROOM_STR "Local storage"
+#define MSG_X_ROOM_FACES 6071
+#define MSG_X_ROOM_FACES_STR "Pictures of people and chats"
+#define MSG_X_ROOM_MOVES 6072
+#define MSG_X_ROOM_MOVES_STR "Animated stickers and emoji"
+#define MSG_X_ROOM_ALL 6073
+#define MSG_X_ROOM_ALL_STR "Clear all"
+#define MSG_X_ROOM_NOTE 6074
+#define MSG_X_ROOM_NOTE_STR "Click one to free its space. Everything stays on Telegram and is loaded again when it is needed."
+#define MSG_X_UPDATE_OFFER 6075
+#define MSG_X_UPDATE_OFFER_STR "Amigram %s is out: you have %s.\n\nUpdate now? It is installed only if its author signed it, and this version is kept as Amigram.old."
 #define MSG_G_FOLDER_BAND 1471
 #define MSG_G_FOLDER_BAND_STR "Folder: %s"
 #define MSG_G_ALL_CHATS 1472
@@ -2931,6 +3237,26 @@
 #define MSG_S_IS_TYPING_STR " is typing..."
 #define MSG_S_SOMEONE_IS_TYPING 1777
 #define MSG_S_SOMEONE_IS_TYPING_STR "someone is typing..."
+#define MSG_S_DOES_VIDEO 5857
+#define MSG_S_DOES_VIDEO_STR "%s is recording a video..."
+#define MSG_S_DOES_VIDEO_UP 5858
+#define MSG_S_DOES_VIDEO_UP_STR "%s is sending a video..."
+#define MSG_S_DOES_VOICE 5859
+#define MSG_S_DOES_VOICE_STR "%s is recording a voice message..."
+#define MSG_S_DOES_VOICE_UP 5860
+#define MSG_S_DOES_VOICE_UP_STR "%s is sending a voice message..."
+#define MSG_S_DOES_ROUND 5861
+#define MSG_S_DOES_ROUND_STR "%s is recording a video message..."
+#define MSG_S_DOES_ROUND_UP 5862
+#define MSG_S_DOES_ROUND_UP_STR "%s is sending a video message..."
+#define MSG_S_DOES_PHOTO 5863
+#define MSG_S_DOES_PHOTO_STR "%s is sending a photo..."
+#define MSG_S_DOES_FILE 5864
+#define MSG_S_DOES_FILE_STR "%s is sending a file..."
+#define MSG_S_DOES_STICKER 5865
+#define MSG_S_DOES_STICKER_STR "%s is choosing a sticker..."
+#define MSG_S_DOES_GAME 5866
+#define MSG_S_DOES_GAME_STR "%s is playing a game..."
 #define MSG_S_A_MESSAGE_FURTHER_UP 1778
 #define MSG_S_A_MESSAGE_FURTHER_UP_STR "a message further up"
 #define MSG_S_MESSAGE 1779
@@ -4065,6 +4391,8 @@
 #define MSG_ST_TAKING_THE_PICTURE_AWAY_STR "Taking the picture away..."
 #define MSG_ST_PICTURE_TAKEN_AWAY 4024
 #define MSG_ST_PICTURE_TAKEN_AWAY_STR "Picture taken away"
+#define MSG_ST_X_NO_FACE 5520
+#define MSG_ST_X_NO_FACE_STR "There is no profile photo"
 #define MSG_ST_NOTHING_CHANGED 4025
 #define MSG_ST_NOTHING_CHANGED_STR "Nothing changed: it was already so"
 #define MSG_ST_ONLY_AN_ADMIN_MAY_CHANGE 4026
@@ -4269,6 +4597,8 @@
 #define MSG_ST_CONTACT_SENT_STR "Contact sent"
 #define MSG_ST_WRITE_A_PHONE 4126
 #define MSG_ST_WRITE_A_PHONE_STR "Write the number in digits, + first"
+#define MSG_ST_NOT_ON_TELEGRAM 5602
+#define MSG_ST_NOT_ON_TELEGRAM_STR "That number is not on Telegram yet"
 #define MSG_W_MENU_GO_TO_DATE 4127
 #define MSG_W_MENU_GO_TO_DATE_STR "Go to date..."
 #define MSG_W_CAL_TITLE 4128
@@ -4445,6 +4775,24 @@
 #define MSG_ST_S_OUT_OF_EVERY_CHAT_STR "%s is out of the whole community."
 #define MSG_G_MAKE_COMMUNITY 4214
 #define MSG_G_MAKE_COMMUNITY_STR "Make a community from it..."
+#define MSG_X_COMMUNITY_RENAME 5739
+#define MSG_X_COMMUNITY_RENAME_STR "Rename the community"
+#define MSG_X_COMMUNITY_WHO 5750
+#define MSG_X_COMMUNITY_WHO_STR "Who can add chats..."
+#define MSG_X_COMMUNITY_WHO_S 5751
+#define MSG_X_COMMUNITY_WHO_S_STR "Who can add chats to %s?\n\nIf only the admins can, the chats that members suggest wait for their approval.\n\nNow: %s"
+#define MSG_X_COMMUNITY_WHO_ANSWERS 5752
+#define MSG_X_COMMUNITY_WHO_ANSWERS_STR "All members|Only admins|Cancel"
+#define MSG_X_COMMUNITY_NOW_ALL 5753
+#define MSG_X_COMMUNITY_NOW_ALL_STR "all members add chats"
+#define MSG_X_COMMUNITY_NOW_ADMINS 5754
+#define MSG_X_COMMUNITY_NOW_ADMINS_STR "only the admins add chats"
+#define MSG_X_COMMUNITY_DELETE 5755
+#define MSG_X_COMMUNITY_DELETE_STR "Delete the community..."
+#define MSG_X_COMMUNITY_DELETE_S 5756
+#define MSG_X_COMMUNITY_DELETE_S_STR "Delete the community %s for good?\n\nIts chats stay, each on its own."
+#define MSG_ST_X_COMMUNITY_GONE 5757
+#define MSG_ST_X_COMMUNITY_GONE_STR "Community deleted"
 #define MSG_W_NEW_COMMUNITY 4215
 #define MSG_W_NEW_COMMUNITY_STR "New community"
 #define MSG_W_NEW_COMMUNITY_INFO 4216
@@ -4465,6 +4813,8 @@
 #define MSG_W_LOOK_PROFILE_COLOR_S_STR "Profile colour: %s"
 #define MSG_W_LOOK_STATUS_S 4224
 #define MSG_W_LOOK_STATUS_S_STR "Emoji status: %s"
+#define MSG_X_UNTIL_CHANGED 5521
+#define MSG_X_UNTIL_CHANGED_STR "Until I change it"
 #define MSG_W_LOOK_WALLPAPER_S 4225
 #define MSG_W_LOOK_WALLPAPER_S_STR "Wallpaper: %s"
 #define MSG_W_LOOK_EMOJI_PACK_S 4226
@@ -4573,6 +4923,532 @@
 #define MSG_ST_NO_OPUS_HANDED_STR "No Opus decoder: handed to the Workbench"
 #define MSG_RQ_MANUAL_OK 4274
 #define MSG_RQ_MANUAL_OK_STR "Manual|OK"
+#define MSG_M_NEXT 4900
+#define MSG_M_NEXT_STR "Next"
+#define MSG_M_BY_PHONE 4901
+#define MSG_M_BY_PHONE_STR "Log in by phone number"
+#define MSG_M_BY_QR 4902
+#define MSG_M_BY_QR_STR "Log in by QR code"
+#define MSG_M_FORGOT 4903
+#define MSG_M_FORGOT_STR "Forgot password?"
+#define MSG_M_HAVE_PASSWORD 4904
+#define MSG_M_HAVE_PASSWORD_STR "Back to the password"
+#define MSG_M_PASSWORD_GOES 4905
+#define MSG_M_PASSWORD_GOES_STR "With the code the cloud password is removed"
+#define MSG_M_SEND_CODE 4906
+#define MSG_M_SEND_CODE_STR "Send the code %.24s"
+#define MSG_M_SEND_CODE_IN 4907
+#define MSG_M_SEND_CODE_IN_STR "Send the code %.24s (in %lu s)"
+#define MSG_M_REPLY_TO 4908
+#define MSG_M_REPLY_TO_STR "Reply to %.60s"
+#define MSG_M_EDITING 4909
+#define MSG_M_EDITING_STR "Edit message"
+#define MSG_M_MEMBERS 4910
+#define MSG_M_MEMBERS_STR "%lu members"
+#define MSG_M_MEMBER_ONE 4911
+#define MSG_M_MEMBER_ONE_STR "1 member"
+#define MSG_M_SUBSCRIBERS 4912
+#define MSG_M_SUBSCRIBERS_STR "%lu subscribers"
+#define MSG_M_SUBSCRIBER_ONE 4913
+#define MSG_M_SUBSCRIBER_ONE_STR "1 subscriber"
+#define MSG_M_ONLINE 4914
+#define MSG_M_ONLINE_STR "%s, %lu online"
+#define MSG_M_USER_INFO 4915
+#define MSG_M_USER_INFO_STR "User info"
+#define MSG_M_GROUP_INFO 4916
+#define MSG_M_GROUP_INFO_STR "Group info"
+#define MSG_M_CHANNEL_INFO 4917
+#define MSG_M_CHANNEL_INFO_STR "Channel info"
+#define MSG_M_LINK 4918
+#define MSG_M_LINK_STR "Link"
+#define MSG_M_RECENT 4277
+#define MSG_M_RECENT_STR "Recently used"
+#define MSG_M_EMOJI 4278
+#define MSG_M_EMOJI_STR "Emoji"
+#define MSG_M_CAPTION 4279
+#define MSG_M_CAPTION_STR "Add a caption..."
+#define MSG_M_COMPRESS 4280
+#define MSG_M_COMPRESS_STR "Compress the images"
+#define MSG_M_CROP_HINT 5820
+#define MSG_M_CROP_HINT_STR "Click the picture to crop or turn it"
+#define MSG_M_SEND_FILES 4281
+#define MSG_M_SEND_FILES_STR "Send files"
+#define MSG_M_UNDO 4282
+#define MSG_M_UNDO_STR "Undo"
+#define MSG_M_REDO 4283
+#define MSG_M_REDO_STR "Redo"
+#define MSG_M_SELECT_ALL 4284
+#define MSG_M_SELECT_ALL_STR "Select all"
+#define MSG_M_DEVICE_END 4919
+#define MSG_M_DEVICE_END_STR "End this session?\n\n%s\n\nThat device is logged out of Telegram."
+#define MSG_M_END_CANCEL 4920
+#define MSG_M_END_CANCEL_STR "End it|Cancel"
+#define MSG_M_END_OTHERS 4921
+#define MSG_M_END_OTHERS_STR "End all other sessions"
+#define MSG_ST_M_SESSION_ENDED 4922
+#define MSG_ST_M_SESSION_ENDED_STR "Session ended."
+#define MSG_M_IF_AWAY 4923
+#define MSG_M_IF_AWAY_STR "If away for"
+#define MSG_M_UNBLOCK_S 4924
+#define MSG_M_UNBLOCK_S_STR "Unblock %.80s?"
+#define MSG_M_SITE_OUT_S 4925
+#define MSG_M_SITE_OUT_S_STR "Log out of %.63s?"
+#define MSG_M_SITES_OUT 4926
+#define MSG_M_SITES_OUT_STR "Log out of every website"
+#define MSG_M_EMAIL_CODE 4927
+#define MSG_M_EMAIL_CODE_STR "email code"
+#define MSG_M_NO_SOUND_IN 4928
+#define MSG_M_NO_SOUND_IN_STR "No sound comes in: see the AHI preferences, unit 0"
+#define MSG_M_NO_VOICE_FILE 4929
+#define MSG_M_NO_VOICE_FILE_STR "The voice message could not be saved in T:"
+#define MSG_M_START 4930
+#define MSG_M_START_STR "START"
+#define MSG_M_NIGHT 4931
+#define MSG_M_NIGHT_STR "Night mode"
+#define MSG_M_CHAT_WALL 4932
+#define MSG_M_CHAT_WALL_STR "Chat background"
+#define MSG_M_NO_WALL 4933
+#define MSG_M_NO_WALL_STR "This picture cannot be read."
+#define MSG_M_QUIET 4934
+#define MSG_M_QUIET_STR "Send without sound"
+#define MSG_M_LATER 4935
+#define MSG_M_LATER_STR "Scheduled messages"
+#define MSG_M_COPY_PART 4936
+#define MSG_M_COPY_PART_STR "Copy selected text"
+#define MSG_M_ADD_CONTACT 4937
+#define MSG_M_ADD_CONTACT_STR "Add to contacts"
+#define MSG_X_NEW_CONTACT 5601
+#define MSG_X_NEW_CONTACT_STR "New contact"
+#define MSG_M_MANAGE_GROUP 4938
+#define MSG_M_MANAGE_GROUP_STR "Manage group"
+#define MSG_M_MANAGE_CHANNEL 4939
+#define MSG_M_MANAGE_CHANNEL_STR "Manage channel"
+#define MSG_M_DELETE_GROUP 4940
+#define MSG_M_DELETE_GROUP_STR "Delete group"
+#define MSG_M_DELETE_CHANNEL 4941
+#define MSG_M_DELETE_CHANNEL_STR "Delete channel"
+#define MSG_M_DELETE_CHAT_ASK 4942
+#define MSG_M_DELETE_CHAT_ASK_STR "Delete %.80s, with all its messages, for everyone in it?\n\nThis cannot be undone."
+#define MSG_M_DELETED_S 4943
+#define MSG_M_DELETED_S_STR "%s is deleted"
+#define MSG_M_EDIT_CONTACT 4944
+#define MSG_M_EDIT_CONTACT_STR "Edit contact"
+#define MSG_X_SHARE_CONTACT 5614
+#define MSG_X_SHARE_CONTACT_STR "Share contact"
+#define MSG_M_DROP_CONTACT 4945
+#define MSG_M_DROP_CONTACT_STR "Delete contact"
+#define MSG_M_SHARE_PHONE 4946
+#define MSG_M_SHARE_PHONE_STR "Share my phone number"
+#define MSG_M_QUESTION 4947
+#define MSG_M_QUESTION_STR "Ask a question"
+#define MSG_M_ANONYMOUS 4948
+#define MSG_M_ANONYMOUS_STR "Anonymous voting"
+#define MSG_M_TAKE_AWAY 4949
+#define MSG_M_TAKE_AWAY_STR "Take it away"
+#define MSG_M_RESTRICT_S_S 4950
+#define MSG_M_RESTRICT_S_S_STR "%s may only read in %s, for:"
+#define MSG_M_QUIZ_WHY 4951
+#define MSG_M_QUIZ_WHY_STR "Explanation (shown after a wrong answer)"
+#define MSG_M_FOUND_CHATS 4952
+#define MSG_M_FOUND_CHATS_STR "Global search results"
+#define MSG_M_FOUND_WORDS 4953
+#define MSG_M_FOUND_WORDS_STR "Messages"
+#define MSG_M_FOUND_MORE 4954
+#define MSG_M_FOUND_MORE_STR "Show more"
+#define MSG_M_FOUND_LESS 4955
+#define MSG_M_FOUND_LESS_STR "Show less"
+#define MSG_M_COPY_PICKS 4956
+#define MSG_M_COPY_PICKS_STR "Copy as text"
+#define MSG_M_DISCARD 4957
+#define MSG_M_DISCARD_STR "Leave without saving the changes to the folder?"
+#define MSG_M_FOLDER_NAME 4958
+#define MSG_M_FOLDER_NAME_STR "Folder name"
+#define MSG_M_TO_FOLDER 4959
+#define MSG_M_TO_FOLDER_STR "Add to folder"
+#define MSG_M_NEW_FOLDER 4960
+#define MSG_M_NEW_FOLDER_STR "New folder"
+#define MSG_M_EDIT_FOLDER 4961
+#define MSG_M_EDIT_FOLDER_STR "Edit folder"
+#define MSG_M_EDIT_FOLDERS 4962
+#define MSG_M_EDIT_FOLDERS_STR "Edit folders"
+#define MSG_M_ADD_CHATS 4963
+#define MSG_M_ADD_CHATS_STR "Add chats"
+#define MSG_M_MOVE_UP 4964
+#define MSG_M_MOVE_UP_STR "Move up"
+#define MSG_M_MOVE_DOWN 4965
+#define MSG_M_MOVE_DOWN_STR "Move down"
+#define MSG_M_DELETE_FOLDER 4966
+#define MSG_M_DELETE_FOLDER_STR "Delete folder"
+#define MSG_M_SHARE_FOLDER 4967
+#define MSG_M_SHARE_FOLDER_STR "Share folder"
+#define MSG_M_MUTE_ALL 4968
+#define MSG_M_MUTE_ALL_STR "Mute all"
+#define MSG_M_UNMUTE_ALL 4969
+#define MSG_M_UNMUTE_ALL_STR "Unmute all"
+#define MSG_M_FOLDER_ADDED 4970
+#define MSG_M_FOLDER_ADDED_STR "Folder added"
+#define MSG_M_FOLDERS 4971
+#define MSG_M_FOLDERS_STR "Folders"
+#define MSG_M_CREATE_FOLDER 4972
+#define MSG_M_CREATE_FOLDER_STR "Create new folder"
+#define MSG_M_FOLDER_IN 4973
+#define MSG_M_FOLDER_IN_STR "Included chats"
+#define MSG_M_FOLDER_OUT 4974
+#define MSG_M_FOLDER_OUT_STR "Excluded chats"
+#define MSG_M_FOLDER_ADD_OUT 4975
+#define MSG_M_FOLDER_ADD_OUT_STR "Add chats to exclude"
+#define MSG_M_CHAT_TYPES 4976
+#define MSG_M_CHAT_TYPES_STR "Chat types"
+#define MSG_M_CHAT_ONE 4977
+#define MSG_M_CHAT_ONE_STR "1 chat"
+#define MSG_M_CHAT_N 4978
+#define MSG_M_CHAT_N_STR "%d chats"
+#define MSG_M_REMOVE 4979
+#define MSG_M_REMOVE_STR "Remove"
+#define MSG_M_CHAT_ELSEWHERE 4980
+#define MSG_M_CHAT_ELSEWHERE_STR "A chat not in your list"
+#define MSG_M_AND_MORE_D 4981
+#define MSG_M_AND_MORE_D_STR "And %d more"
+#define MSG_ST_M_FOLDER_EMPTY 4982
+#define MSG_ST_M_FOLDER_EMPTY_STR "Please add a chat or a chat type to the folder."
+#define MSG_ST_M_FOLDER_NO_NAME 4983
+#define MSG_ST_M_FOLDER_NO_NAME_STR "Please give the folder a name."
+#define MSG_ST_M_FOLDERS_MANY 4984
+#define MSG_ST_M_FOLDERS_MANY_STR "Telegram takes no more folders on this account."
+#define MSG_ST_M_FOLDER_BIG 4985
+#define MSG_ST_M_FOLDER_BIG_STR "This folder cannot be changed here."
+#define MSG_ST_M_FOLDER_FULL 4986
+#define MSG_ST_M_FOLDER_FULL_STR "The folder takes no more chats."
+#define MSG_M_FOLDER_DELETE_ASK 4987
+#define MSG_M_FOLDER_DELETE_ASK_STR "Delete the folder %.40s?\n\nIts chats stay where they are."
+#define MSG_M_KIND_CONTACTS 4988
+#define MSG_M_KIND_CONTACTS_STR "Contacts"
+#define MSG_M_KIND_OTHERS 4989
+#define MSG_M_KIND_OTHERS_STR "Non-contacts"
+#define MSG_M_KIND_GROUPS 4990
+#define MSG_M_KIND_GROUPS_STR "Groups"
+#define MSG_M_KIND_CHANNELS 4991
+#define MSG_M_KIND_CHANNELS_STR "Channels"
+#define MSG_M_KIND_BOTS 4992
+#define MSG_M_KIND_BOTS_STR "Bots"
+#define MSG_M_KIND_MUTED 4993
+#define MSG_M_KIND_MUTED_STR "Muted"
+#define MSG_M_KIND_READ 4994
+#define MSG_M_KIND_READ_STR "Read"
+#define MSG_M_KIND_ARCHIVED 4995
+#define MSG_M_KIND_ARCHIVED_STR "Archived"
+#define MSG_M_NAME_ABOUT 4996
+#define MSG_M_NAME_ABOUT_STR "Name and description"
+#define MSG_M_PICTURE 4997
+#define MSG_M_PICTURE_STR "Picture"
+#define MSG_M_TYPE 4998
+#define MSG_M_TYPE_STR "Type"
+#define MSG_X_HISTORY_NEW_S 5700
+#define MSG_X_HISTORY_NEW_S_STR "History for new members: %s"
+#define MSG_X_HISTORY_CHOICES 5701
+#define MSG_X_HISTORY_CHOICES_STR "Visible|Hidden|Cancel"
+#define MSG_X_NO_SAVING 5702
+#define MSG_X_NO_SAVING_STR "Restrict saving content"
+#define MSG_X_APPROVE_MEMBERS 5703
+#define MSG_X_APPROVE_MEMBERS_STR "Approve new members"
+#define MSG_X_APPROVE_SUBS 5704
+#define MSG_X_APPROVE_SUBS_STR "Approve new subscribers"
+#define MSG_X_ONLY_MEMBERS 5705
+#define MSG_X_ONLY_MEMBERS_STR "Only members may write"
+#define MSG_X_HIDE_MEMBERS 5706
+#define MSG_X_HIDE_MEMBERS_STR "Hide members"
+#define MSG_X_ANTISPAM 5707
+#define MSG_X_ANTISPAM_STR "Aggressive anti-spam"
+#define MSG_ST_X_FEW_MEMBERS 5708
+#define MSG_ST_X_FEW_MEMBERS_STR "Only for groups of 100 members or more"
+#define MSG_X_APPROVE_LINKS 5709
+#define MSG_X_APPROVE_LINKS_STR "Shall the invite links there are ask for approval, too?"
+#define MSG_X_APPROVE_LINKS_ANSWERS 5710
+#define MSG_X_APPROVE_LINKS_ANSWERS_STR "Apply|Don't apply|Cancel"
+#define MSG_X_GROW_ASK 5716
+#define MSG_X_GROW_ASK_STR "For this the group must become a supergroup, for good. The chat goes on there. The messages until now stay in the old group, which a search by its name finds."
+#define MSG_X_GROW_ANSWERS 5717
+#define MSG_X_GROW_ANSWERS_STR "Go on|Cancel"
+#define MSG_X_LINKED 5718
+#define MSG_X_LINKED_STR "Linked channel"
+#define MSG_X_LINKED_ABOUT 5719
+#define MSG_X_LINKED_ABOUT_STR "Its new posts come into the group"
+#define MSG_X_UNLINK 5735
+#define MSG_X_UNLINK_STR "Unlink channel"
+#define MSG_X_UNLINK_ASK 5736
+#define MSG_X_UNLINK_ASK_STR "Unlink the channel from this group?\n\nBoth stay as they are."
+#define MSG_X_NEW_TALK 5737
+#define MSG_X_NEW_TALK_STR "Create a new group"
+#define MSG_ST_X_NOT_LINKED 5738
+#define MSG_ST_X_NOT_LINKED_STR "The group is made, but not linked"
+#define MSG_M_ADMINS 4999
+#define MSG_M_ADMINS_STR "Administrators"
+#define MSG_M_RESTRICTED 5000
+#define MSG_M_RESTRICTED_STR "Restricted members"
+#define MSG_M_REMOVED 5001
+#define MSG_M_REMOVED_STR "Removed members"
+#define MSG_X_SUBSCRIBERS 5740
+#define MSG_X_SUBSCRIBERS_STR "Subscribers"
+#define MSG_M_NEW_LINK 5002
+#define MSG_M_NEW_LINK_STR "Create a new link"
+#define MSG_X_LINKS_REVOKED 5720
+#define MSG_X_LINKS_REVOKED_STR "Revoked links"
+#define MSG_X_LINKS_OTHERS 5721
+#define MSG_X_LINKS_OTHERS_STR "Links of other admins"
+#define MSG_X_LINKS_NONE 5722
+#define MSG_X_LINKS_NONE_STR "No links here"
+#define MSG_X_LINK_EDIT 5723
+#define MSG_X_LINK_EDIT_STR "Edit link"
+#define MSG_X_LINK_JOINED 5724
+#define MSG_X_LINK_JOINED_STR "Who joined"
+#define MSG_X_LINK_NOBODY 5725
+#define MSG_X_LINK_NOBODY_STR "No one joined yet"
+#define MSG_X_LINK_SHARE 5726
+#define MSG_X_LINK_SHARE_STR "Share link"
+#define MSG_X_LINK_NAME 5727
+#define MSG_X_LINK_NAME_STR "Name for the admins"
+#define MSG_X_LINK_DELETE_ASK_S 5728
+#define MSG_X_LINK_DELETE_ASK_S_STR "Delete the revoked link %s?"
+#define MSG_X_LINKS_DELETE 5729
+#define MSG_X_LINKS_DELETE_STR "Delete all the revoked links"
+#define MSG_X_LINKS_DELETE_ASK 5730
+#define MSG_X_LINKS_DELETE_ASK_STR "Delete all the revoked links? They cannot be brought back."
+#define MSG_X_OTHER_DATE 5731
+#define MSG_X_OTHER_DATE_STR "Another date..."
+#define MSG_X_UNTIL_WHEN 5732
+#define MSG_X_UNTIL_WHEN_STR "Until 28/11, 28/11 21:30 or 21:30"
+#define MSG_X_OTHER_NUMBER 5733
+#define MSG_X_OTHER_NUMBER_STR "Another number..."
+#define MSG_ST_X_HOW_MANY 5734
+#define MSG_ST_X_HOW_MANY_STR "Write a number from 1 to 99999"
+#define MSG_M_COPY_LINK 5003
+#define MSG_M_COPY_LINK_STR "Copy link"
+#define MSG_M_QR 5004
+#define MSG_M_QR_STR "QR code"
+#define MSG_M_NEW_ADMIN 5005
+#define MSG_M_NEW_ADMIN_STR "Add an administrator"
+#define MSG_X_LIMIT_NEW 5758
+#define MSG_X_LIMIT_NEW_STR "Restrict someone"
+#define MSG_X_LIMIT_ANYONE 5759
+#define MSG_X_LIMIT_ANYONE_STR "@name also finds who is not here"
+#define MSG_X_NOT_IN_GROUP 5760
+#define MSG_X_NOT_IN_GROUP_STR "not in the group"
+#define MSG_M_SEEK_NAME 5006
+#define MSG_M_SEEK_NAME_STR "Search by name"
+#define MSG_M_ALL_ADMINS 5007
+#define MSG_M_ALL_ADMINS_STR "Nobody else can be made one"
+#define MSG_M_WORKS_FOR 5008
+#define MSG_M_WORKS_FOR_STR "It works for"
+#define MSG_M_MAY_JOIN 5009
+#define MSG_M_MAY_JOIN_STR "People who may join"
+#define MSG_M_APPROVES 5010
+#define MSG_M_APPROVES_STR "An admin approves each one"
+#define MSG_M_LIMITS_LAST 5011
+#define MSG_M_LIMITS_LAST_STR "The limits last"
+#define MSG_M_TITLE 5012
+#define MSG_M_TITLE_STR "Title"
+#define MSG_M_TALK_ASK 5013
+#define MSG_M_TALK_ASK_STR "Discuss the posts in %.80s?"
+#define MSG_M_LINK_CANCEL 5014
+#define MSG_M_LINK_CANCEL_STR "Link|Cancel"
+#define MSG_M_NO_TALK_ASK 5015
+#define MSG_M_NO_TALK_ASK_STR "Take the discussion group away?\n\nThe group stays as it is."
+#define MSG_M_UNLINK_CANCEL 5016
+#define MSG_M_UNLINK_CANCEL_STR "Unlink|Cancel"
+#define MSG_ST_M_GONE 5017
+#define MSG_ST_M_GONE_STR "That is no longer there."
+#define MSG_M_ALWAYS 5018
+#define MSG_M_ALWAYS_STR "Always allow"
+#define MSG_M_NEVER 5019
+#define MSG_M_NEVER_STR "Never allow"
+#define MSG_M_ADD_PEOPLE 5020
+#define MSG_M_ADD_PEOPLE_STR "Add people"
+#define MSG_M_NO_EXCEPTIONS 5021
+#define MSG_M_NO_EXCEPTIONS_STR "Remove every exception"
+#define MSG_M_NO_EXCEPTIONS_ASK 5022
+#define MSG_M_NO_EXCEPTIONS_ASK_STR "Remove every exception?"
+#define MSG_M_WALL_OFF 5023
+#define MSG_M_WALL_OFF_STR "Use the default background"
+#define MSG_M_SET_FACE 5024
+#define MSG_M_SET_FACE_STR "Set profile photo"
+#define MSG_X_FACE_DELETE 5518
+#define MSG_X_FACE_DELETE_STR "Delete profile photo"
+#define MSG_X_FACE_DELETE_Q 5519
+#define MSG_X_FACE_DELETE_Q_STR "Delete the photo you have now?"
+#define MSG_M_DELETE_LINK 5025
+#define MSG_M_DELETE_LINK_STR "Delete link"
+#define MSG_M_DELETE_LINK_ASK 5026
+#define MSG_M_DELETE_LINK_ASK_STR "Delete this link?\n\nNobody can add the folder with it any more."
+#define MSG_M_SHARE_INFO 5027
+#define MSG_M_SHARE_INFO_STR "Whoever opens the link gets this folder and may join its chats."
+#define MSG_M_ADD_FOLDER 5028
+#define MSG_M_ADD_FOLDER_STR "Add folder"
+#define MSG_M_ASK_TO_JOIN 5800
+#define MSG_M_ASK_TO_JOIN_STR "Request to join"
+#define MSG_M_INVITE_GROUP_ASKS 5801
+#define MSG_M_INVITE_GROUP_ASKS_STR "This group takes new members only after its admins have approved them."
+#define MSG_M_INVITE_CHANNEL_ASKS 5802
+#define MSG_M_INVITE_CHANNEL_ASKS_STR "This channel takes new subscribers only after its admins have approved them."
+#define MSG_M_INVITE_PAID 5803
+#define MSG_M_INVITE_PAID_STR "This link asks for a monthly payment in Telegram Stars: join with one of Telegram's own apps."
+#define MSG_M_ASKED_TO_JOIN 5804
+#define MSG_M_ASKED_TO_JOIN_STR "You will be added as soon as an admin approves your request."
+#define MSG_ST_M_FOLDER_HERE 5029
+#define MSG_ST_M_FOLDER_HERE_STR "You already have this folder"
+#define MSG_ST_M_FOLDER_DEAD 5030
+#define MSG_ST_M_FOLDER_DEAD_STR "This folder link no longer works"
+#define MSG_ST_M_INVITE_DEAD 5805
+#define MSG_ST_M_INVITE_DEAD_STR "This invite link is invalid or has expired"
+#define MSG_ST_M_POST_FAR 5806
+#define MSG_ST_M_POST_FAR_STR "You are not in the chat of that message"
+#define MSG_ST_M_SET_UNKNOWN 5807
+#define MSG_ST_M_SET_UNKNOWN_STR "There is no such set of stickers or emoji"
+#define MSG_ST_M_CHOOSE_ONE 5031
+#define MSG_ST_M_CHOOSE_ONE_STR "Choose at least one chat"
+#define MSG_M_NONE_TO_SHARE 5032
+#define MSG_M_NONE_TO_SHARE_STR "No groups or channels to share in it"
+#define MSG_ST_M_SHARE_ADMIN 5033
+#define MSG_ST_M_SHARE_ADMIN_STR "Only an admin can share one of these"
+#define MSG_ST_M_NO_MORE 5034
+#define MSG_ST_M_NO_MORE_STR "Telegram allows no more of them"
+#define MSG_M_UNREAD 5035
+#define MSG_M_UNREAD_STR "Unread messages"
+#define MSG_M_TOPICS 5036
+#define MSG_M_TOPICS_STR "Topics"
+#define MSG_M_DELETE_TOPIC 5037
+#define MSG_M_DELETE_TOPIC_STR "Delete topic"
+#define MSG_X_TOPIC_ICON 5711
+#define MSG_X_TOPIC_ICON_STR "Change the icon..."
+#define MSG_X_TOPIC_NO_ICON 5712
+#define MSG_X_TOPIC_NO_ICON_STR "Remove the icon"
+#define MSG_X_VIEW_MESSAGES 5713
+#define MSG_X_VIEW_MESSAGES_STR "View as messages"
+#define MSG_X_VIEW_TOPICS 5714
+#define MSG_X_VIEW_TOPICS_STR "View as topics"
+#define MSG_DV_WEEKDAYS 5038
+#define MSG_DV_WEEKDAYS_STR "Mon Tue Wed Thu Fri Sat Sun"
+#define MSG_K_SHORTCUTS 5039
+#define MSG_K_SHORTCUTS_STR "Keyboard shortcuts"
+#define MSG_K_INFO 5040
+#define MSG_K_INFO_STR "Click a line and press its new keys. Backspace leaves it without any."
+#define MSG_K_PRESS 5041
+#define MSG_K_PRESS_STR "Press the keys"
+#define MSG_K_DEFAULTS 5042
+#define MSG_K_DEFAULTS_STR "Restore the defaults"
+#define MSG_K_NEXT_CHAT 5043
+#define MSG_K_NEXT_CHAT_STR "Next chat"
+#define MSG_K_PREV_CHAT 5044
+#define MSG_K_PREV_CHAT_STR "Previous chat"
+#define MSG_K_CHAT_MENU 5045
+#define MSG_K_CHAT_MENU_STR "Menu of the chat"
+#define MSG_K_REPLY_OLDER 5046
+#define MSG_K_REPLY_OLDER_STR "Reply to an older message"
+#define MSG_K_REPLY_NEWER 5047
+#define MSG_K_REPLY_NEWER_STR "Reply to a newer message"
+#define MSG_K_RECORD 5048
+#define MSG_K_RECORD_STR "Record a voice message"
+#define MSG_K_ASIDE 5049
+#define MSG_K_ASIDE_STR "Put the text aside, or back"
+#define MSG_K_LOCK 5050
+#define MSG_K_LOCK_STR "Lock with the passcode"
+#define MSG_K_FOLDERS 5051
+#define MSG_K_FOLDERS_STR "Folders, or pinned chats"
+#define MSG_K_BOLD 5052
+#define MSG_K_BOLD_STR "Bold"
+#define MSG_K_ITALIC 5053
+#define MSG_K_ITALIC_STR "Italic"
+#define MSG_K_UNDERLINE 5054
+#define MSG_K_UNDERLINE_STR "Underline"
+#define MSG_K_STRIKE 5055
+#define MSG_K_STRIKE_STR "Strikethrough"
+#define MSG_K_CODE 5056
+#define MSG_K_CODE_STR "Code"
+#define MSG_K_SPOILER 5057
+#define MSG_K_SPOILER_STR "Spoiler"
+#define MSG_K_LINK 5058
+#define MSG_K_LINK_STR "Link"
+#define MSG_ST_K_NOT_THESE 5059
+#define MSG_ST_K_NOT_THESE_STR "These keys already have a use in the text"
+#define MSG_ST_K_NOT_SAVED 5060
+#define MSG_ST_K_NOT_SAVED_STR "Could not save the shortcuts"
+#define MSG_ST_K_NO_CODE 5061
+#define MSG_ST_K_NO_CODE_STR "Set a passcode first"
+#define MSG_K_MAIN_MENU 5062
+#define MSG_K_MAIN_MENU_STR "Main menu"
+#define MSG_K_DETAILS 5063
+#define MSG_K_DETAILS_STR "Details of the chat"
+#define MSG_K_EMOJI 5064
+#define MSG_K_EMOJI_STR "Emoji, stickers and GIFs"
+#define MSG_K_NEWEST 5065
+#define MSG_K_NEWEST_STR "To the newest message"
+#define MSG_K_MENTION 5066
+#define MSG_K_MENTION_STR "To the next mention"
+#define MSG_W_BEACON 5067
+#define MSG_W_BEACON_STR "Notices through MagicBeacon"
+#define MSG_E_PEOPLE 5068
+#define MSG_E_PEOPLE_STR "Smileys and people"
+#define MSG_E_NATURE 5069
+#define MSG_E_NATURE_STR "Animals and nature"
+#define MSG_E_FOOD 5070
+#define MSG_E_FOOD_STR "Food and drink"
+#define MSG_E_TRAVEL 5071
+#define MSG_E_TRAVEL_STR "Travel and places"
+#define MSG_E_ACTIVITY 5072
+#define MSG_E_ACTIVITY_STR "Activities"
+#define MSG_E_OBJECTS 5073
+#define MSG_E_OBJECTS_STR "Objects"
+#define MSG_E_SYMBOLS 5074
+#define MSG_E_SYMBOLS_STR "Symbols and flags"
+#define MSG_X_NO_WORDS 5075
+#define MSG_X_NO_WORDS_STR "No words were found in it."
+#define MSG_X_TRANSLATE_CHAT 5076
+#define MSG_X_TRANSLATE_CHAT_STR "Translate to English"
+#define MSG_X_SHOW_ORIGINAL 5077
+#define MSG_X_SHOW_ORIGINAL_STR "Show original"
+#define MSG_X_FOLDER_COLOR 5078
+#define MSG_X_FOLDER_COLOR_STR "Folder color"
+#define MSG_X_NO_TAG 5079
+#define MSG_X_NO_TAG_STR "No tag"
+#define MSG_X_FOLDER_TAGS 5080
+#define MSG_X_FOLDER_TAGS_STR "Show folder tags"
+#define MSG_X_TAG_FILTER 5081
+#define MSG_X_TAG_FILTER_STR "Filter by tag"
+#define MSG_X_TAG_NAME 5082
+#define MSG_X_TAG_NAME_STR "Tag name"
+#define MSG_X_TAG_ADD_NAME 5083
+#define MSG_X_TAG_ADD_NAME_STR "Add name"
+#define MSG_X_TAG_EDIT_NAME 5084
+#define MSG_X_TAG_EDIT_NAME_STR "Edit name"
+#define MSG_X_TAG_REMOVE 5085
+#define MSG_X_TAG_REMOVE_STR "Remove tag"
+#define MSG_X_DATE_IN 5086
+#define MSG_X_DATE_IN_STR "in %s"
+#define MSG_X_DATE_AGO 5087
+#define MSG_X_DATE_AGO_STR "%s ago"
+#define MSG_X_MONTHS 5088
+#define MSG_X_MONTHS_STR "%lu months"
+#define MSG_X_YEAR_1 5089
+#define MSG_X_YEAR_1_STR "1 year"
+#define MSG_X_YEARS 5090
+#define MSG_X_YEARS_STR "%lu years"
+#define MSG_X_UNFAVOURITE 5091
+#define MSG_X_UNFAVOURITE_STR "Remove from favourites"
+#define MSG_X_GIF_KEEP 5092
+#define MSG_X_GIF_KEEP_STR "Save to GIFs"
+#define MSG_X_GIF_DROP 5093
+#define MSG_X_GIF_DROP_STR "Remove from GIFs"
+#define MSG_X_SET_ADD 5094
+#define MSG_X_SET_ADD_STR "Add stickers"
+#define MSG_X_SET_DROP 5095
+#define MSG_X_SET_DROP_STR "Remove this set"
+#define MSG_ST_X_EMOJI_PREMIUM 5096
+#define MSG_ST_X_EMOJI_PREMIUM_STR "Custom emoji need Telegram Premium."
+#define MSG_X_READ_WHEN 5097
+#define MSG_X_READ_WHEN_STR "Read: %s"
+#define MSG_ST_X_SET_ADDED 5098
+#define MSG_ST_X_SET_ADDED_STR "Stickers added"
+#define MSG_ST_X_SET_GONE 5099
+#define MSG_ST_X_SET_GONE_STR "Stickers removed"
 #define MSG_SET_SCRIPT_AT_START 5100
 #define MSG_SET_SCRIPT_AT_START_STR "Script at start..."
 #define MSG_SET_SCRIPT_BACK_ONLINE 5101
@@ -4587,6 +5463,14 @@
 #define MSG_ST_THAT_SCRIPT_WILL_RUN_STR "That script will run"
 #define MSG_ST_NO_SCRIPT_WILL_RUN 5106
 #define MSG_ST_NO_SCRIPT_WILL_RUN_STR "No script will run"
+#define MSG_X_ACCENT 5107
+#define MSG_X_ACCENT_STR "Accent color"
+#define MSG_X_STICKER_SET 5108
+#define MSG_X_STICKER_SET_STR "View sticker set"
+#define MSG_X_FAVOURITE 5109
+#define MSG_X_FAVOURITE_STR "Add to favourites"
+#define MSG_ST_X_GIF_KEPT 5200
+#define MSG_ST_X_GIF_KEPT_STR "GIF saved"
 #define MSG_S_LBL_LIVE_LOCATION_S 5201
 #define MSG_S_LBL_LIVE_LOCATION_S_STR "[Live location %s]"
 #define MSG_S_LBL_TODO_S 5202
@@ -4605,8 +5489,82 @@
 #define MSG_S_LBL_PAID_MEDIA_STR "[Paid media, Stars: %lu]"
 #define MSG_S_LBL_VIDEO_STREAM 5209
 #define MSG_S_LBL_VIDEO_STREAM_STR "[Live stream]"
+#define MSG_X_AUTO_DELETE 5140
+#define MSG_X_AUTO_DELETE_STR "Auto-delete messages"
+#define MSG_X_OTHER_TIME 5522
+#define MSG_X_OTHER_TIME_STR "Another time..."
+#define MSG_X_DAYS_HINT 5523
+#define MSG_X_DAYS_HINT_STR "Days, from 1 to 365"
+#define MSG_X_TOP_PEERS 5141
+#define MSG_X_TOP_PEERS_STR "Suggest frequent contacts"
+#define MSG_X_TOP_PEERS_Q 5142
+#define MSG_X_TOP_PEERS_Q_STR "Telegram will forget whom you write to most and which inline bots you use. Turn the suggestions off?"
+#define MSG_X_TURN_OFF_CANCEL 5143
+#define MSG_X_TURN_OFF_CANCEL_STR "Turn off|Cancel"
+#define MSG_X_PAYMENT 5144
+#define MSG_X_PAYMENT_STR "Clear payment info"
+#define MSG_X_PAYMENT_NOTE 5145
+#define MSG_X_PAYMENT_NOTE_STR "Telegram forgets what is ticked here. Payments already made do not change."
+#define MSG_X_PAYMENT_CARDS 5146
+#define MSG_X_PAYMENT_CARDS_STR "Payment methods"
+#define MSG_X_PAYMENT_PLACES 5147
+#define MSG_X_PAYMENT_PLACES_STR "Shipping info"
+#define MSG_ST_X_PAYMENT_CLEARED 5148
+#define MSG_ST_X_PAYMENT_CLEARED_STR "Payment info cleared"
+#define MSG_X_CLEAR 5149
+#define MSG_X_CLEAR_STR "Clear"
+#define MSG_X_DEVICE_RENAME 5150
+#define MSG_X_DEVICE_RENAME_STR "Rename this device"
+#define MSG_X_DEVICE_NOTE_S 5151
+#define MSG_X_DEVICE_NOTE_S_STR "The name your other devices see. Empty, it is %s."
+#define MSG_ST_X_DEVICE_NOT_SAVED 5152
+#define MSG_ST_X_DEVICE_NOT_SAVED_STR "The name could not be saved"
+#define MSG_X_BIRTHDAY_HINT 5153
+#define MSG_X_BIRTHDAY_HINT_STR "Birthday (DD.MM.YYYY)"
+#define MSG_X_DONE 5154
+#define MSG_X_DONE_STR "Done"
+#define MSG_X_CHECKLIST 5210
+#define MSG_X_CHECKLIST_STR "Checklist"
+#define MSG_X_TODO_DONE 5211
+#define MSG_X_TODO_DONE_STR "%lu of %lu completed"
+#define MSG_X_NEW_CHECKLIST 5212
+#define MSG_X_NEW_CHECKLIST_STR "New checklist"
+#define MSG_X_CHECKLIST_TITLE 5213
+#define MSG_X_CHECKLIST_TITLE_STR "Title"
+#define MSG_X_CHECKLIST_ITEM 5214
+#define MSG_X_CHECKLIST_ITEM_STR "Task"
+#define MSG_X_OTHERS_ADD 5215
+#define MSG_X_OTHERS_ADD_STR "Allow others to add tasks"
+#define MSG_X_OTHERS_MARK 5216
+#define MSG_X_OTHERS_MARK_STR "Allow others to mark as done"
+#define MSG_ST_X_CHECKLIST_SENT 5217
+#define MSG_ST_X_CHECKLIST_SENT_STR "Checklist sent"
+#define MSG_RQ_CLEAR_PICTURES 5110
+#define MSG_RQ_CLEAR_PICTURES_STR "Delete the pictures loaded from Telegram?\n\nThose in sight stay, the others are loaded\nagain when they are needed."
+#define MSG_X_LEAVE_TONGUES 5111
+#define MSG_X_LEAVE_TONGUES_STR "Do not translate"
 #define MSG_SET_SCRIPT_OFFLINE 5170
 #define MSG_SET_SCRIPT_OFFLINE_STR "Script when offline..."
+#define MSG_M_REACTS_MOST 5171
+#define MSG_M_REACTS_MOST_STR "Maximum reactions per post"
+#define MSG_M_REACTS_PAID 5172
+#define MSG_M_REACTS_PAID_STR "Paid reactions"
+#define MSG_G_MEMBER_TAG 5173
+#define MSG_G_MEMBER_TAG_STR "Edit tag..."
+#define MSG_M_TAG_NOTE 5174
+#define MSG_M_TAG_NOTE_STR "Everyone in the group sees it beside the name."
+#define MSG_ST_TAG_CHANGED 5175
+#define MSG_ST_TAG_CHANGED_STR "Tag changed."
+#define MSG_M_SIMILAR_BOTS 5176
+#define MSG_M_SIMILAR_BOTS_STR "Similar bots"
+#define MSG_X_SIMILAR_CHANNELS 5615
+#define MSG_X_SIMILAR_CHANNELS_STR "Similar channels"
+#define MSG_X_TASKS_ADD 5218
+#define MSG_X_TASKS_ADD_STR "Add tasks..."
+#define MSG_ST_X_TASKS_CLOSED 5219
+#define MSG_ST_X_TASKS_CLOSED_STR "This list takes no more tasks"
+#define MSG_X_BOT_PAGE 5220
+#define MSG_X_BOT_PAGE_STR "The bot opens this page in your browser. Its\nauthors will know your Telegram name and id:\n\n"
 #define MSG_SV_STAR_1 5230
 #define MSG_SV_STAR_1_STR "1 Star"
 #define MSG_SV_STARS 5231
@@ -4667,8 +5625,690 @@
 #define MSG_SV_BOT_MADE_STR "A bot was created"
 #define MSG_SV_WALLET_ASK 5259
 #define MSG_SV_WALLET_ASK_STR "A request to connect a wallet"
+#define MSG_X_PRIVATE_CHATS 5290
+#define MSG_X_PRIVATE_CHATS_STR "Private chats"
+#define MSG_X_ALWAYS_ON 5291
+#define MSG_X_ALWAYS_ON_STR "Always notify"
+#define MSG_X_MUTED_UNTIL_S 5292
+#define MSG_X_MUTED_UNTIL_S_STR "Muted until %s"
+#define MSG_X_MUTE_1H 5293
+#define MSG_X_MUTE_1H_STR "Mute for 1 hour"
+#define MSG_X_MUTE_8H 5294
+#define MSG_X_MUTE_8H_STR "Mute for 8 hours"
+#define MSG_X_MUTE_EVER 5295
+#define MSG_X_MUTE_EVER_STR "Mute forever"
+#define MSG_X_MUTE_ANOTHER 5619
+#define MSG_X_MUTE_ANOTHER_STR "For another time..."
+#define MSG_X_MUTE_FOR 5620
+#define MSG_X_MUTE_FOR_STR "Mute for..."
+#define MSG_X_DAYS 5621
+#define MSG_X_DAYS_STR "Days"
+#define MSG_X_HOURS 5622
+#define MSG_X_HOURS_STR "Hours"
+#define MSG_X_MINUTES 5623
+#define MSG_X_MINUTES_STR "Minutes"
+#define MSG_X_MUTE_SPAN 5624
+#define MSG_X_MUTE_SPAN_STR "From one minute to 365 days"
+#define MSG_X_EXCEPT_REMOVE 5296
+#define MSG_X_EXCEPT_REMOVE_STR "Remove this exception"
+#define MSG_X_EXCEPT_NONE 5297
+#define MSG_X_EXCEPT_NONE_STR "Every chat follows the general settings"
+#define MSG_X_JOINED 5516
+#define MSG_X_JOINED_STR "Contact joined Telegram"
+#define MSG_X_COUNT_MUTED 5526
+#define MSG_X_COUNT_MUTED_STR "Count the muted chats too"
+#define MSG_X_RECENT 5298
+#define MSG_X_RECENT_STR "Recent"
+#define MSG_X_THIS_CHAT 5299
+#define MSG_X_THIS_CHAT_STR "This chat"
+#define MSG_X_MY_MESSAGES 5300
+#define MSG_X_MY_MESSAGES_STR "My messages"
+#define MSG_X_PUBLIC_POSTS 5301
+#define MSG_X_PUBLIC_POSTS_STR "Public posts"
+#define MSG_X_REPORT 5302
+#define MSG_X_REPORT_STR "Report"
+#define MSG_X_REPORT_SPAM 5741
+#define MSG_X_REPORT_SPAM_STR "Report spam"
+#define MSG_X_DELETE_ALL_FROM_S 5742
+#define MSG_X_DELETE_ALL_FROM_S_STR "Delete all from %s"
+#define MSG_X_BAN_S 5743
+#define MSG_X_BAN_S_STR "Ban %s"
+#define MSG_X_REPORT_ASK_S 5303
+#define MSG_X_REPORT_ASK_S_STR "Report this to the Telegram moderators as \"%s\"?"
+#define MSG_X_REPORT_ANSWERS 5304
+#define MSG_X_REPORT_ANSWERS_STR "Report|Cancel"
+#define MSG_X_REPORT_NOTE 5305
+#define MSG_X_REPORT_NOTE_STR "Tell the moderators what is wrong."
+#define MSG_X_REPORT_COMMENT 5306
+#define MSG_X_REPORT_COMMENT_STR "Comment"
+#define MSG_X_REPORT_MAY 5307
+#define MSG_X_REPORT_MAY_STR "Comment (optional)"
+#define MSG_X_REPORT_DONE 5308
+#define MSG_X_REPORT_DONE_STR "Thank you: the moderators will look at your report."
+#define MSG_X_REPORT_WHICH 5309
+#define MSG_X_REPORT_WHICH_STR "Report one of its messages, from the message's menu."
+#define MSG_X_GIVE_CHANNEL 5310
+#define MSG_X_GIVE_CHANNEL_STR "Transfer channel ownership"
+#define MSG_X_GIVE_GROUP 5311
+#define MSG_X_GIVE_GROUP_STR "Transfer group ownership"
+#define MSG_X_GIVE_ASK_S 5312
+#define MSG_X_GIVE_ASK_S_STR "All the owner's rights go to %s. You will not be the owner any more: the new one may take your rights away, or even ban you."
+#define MSG_X_GIVE_ANSWERS 5313
+#define MSG_X_GIVE_ANSWERS_STR "Change owner|Cancel"
+#define MSG_X_GIVE_WHEN 5314
+#define MSG_X_GIVE_WHEN_STR "This can be done only when two-step verification has been on for more than 7 days, and this device logged in more than 24 hours ago. Please come back later."
+#define MSG_X_GIVE_PASSWORD 5315
+#define MSG_X_GIVE_PASSWORD_STR "Enter your two-step password to complete the transfer."
+#define MSG_X_KEY_PASSWORD 5374
+#define MSG_X_KEY_PASSWORD_STR "Enter your two-step password to confirm. The bot does not see it."
+#define MSG_X_KEY_NO_PASSWORD 5375
+#define MSG_X_KEY_NO_PASSWORD_STR "This button needs two-step verification to be on."
+#define MSG_X_GIVE_DONE_S 5316
+#define MSG_X_GIVE_DONE_S_STR "The owner is now %s."
+#define MSG_X_SHOW_FACES 5317
+#define MSG_X_SHOW_FACES_STR "Show the pictures of the chats"
+#define MSG_X_LOAD_PHOTOS 5318
+#define MSG_X_LOAD_PHOTOS_STR "Load photos by themselves"
+#define MSG_X_SHOW_PAGES 5319
+#define MSG_X_SHOW_PAGES_STR "Show link previews"
+#define MSG_G_STICKERS_LU 5260
+#define MSG_G_STICKERS_LU_STR "Stickers: %lu"
+#define MSG_M_MY_STORY 5330
+#define MSG_M_MY_STORY_STR "My Story"
+#define MSG_SET_STORIES 5331
+#define MSG_SET_STORIES_STR "Show stories"
+#define MSG_M_STORY_REPLY 5332
+#define MSG_M_STORY_REPLY_STR "Reply..."
+#define MSG_ST_STORY_GONE 5333
+#define MSG_ST_STORY_GONE_STR "This story is no longer available"
+#define MSG_M_STORY_OTHER 5334
+#define MSG_M_STORY_OTHER_STR "This story cannot be shown here"
+#define MSG_M_STORY_ONE 5335
+#define MSG_M_STORY_ONE_STR "1 story"
+#define MSG_M_STORY_MANY 5336
+#define MSG_M_STORY_MANY_STR "%lu stories"
+#define MSG_M_STORIES 5337
+#define MSG_M_STORIES_STR "Stories"
+#define MSG_M_JUST_NOW 5338
+#define MSG_M_JUST_NOW_STR "just now"
+#define MSG_M_MINUTE_AGO 5339
+#define MSG_M_MINUTE_AGO_STR "1 minute ago"
+#define MSG_M_MINUTES_AGO 5340
+#define MSG_M_MINUTES_AGO_STR "%lu minutes ago"
+#define MSG_M_HOUR_AGO 5341
+#define MSG_M_HOUR_AGO_STR "1 hour ago"
+#define MSG_M_HOURS_AGO 5342
+#define MSG_M_HOURS_AGO_STR "%lu hours ago"
+#define MSG_M_CLOSE_FRIENDS 5343
+#define MSG_M_CLOSE_FRIENDS_STR "Close friends"
+#define MSG_ST_STORY_FAILED 5344
+#define MSG_ST_STORY_FAILED_STR "Could not load this story"
+#define MSG_M_STORY_VIEW 5345
+#define MSG_M_STORY_VIEW_STR "View story"
+#define MSG_M_STORY_VIEW_ONE 5846
+#define MSG_M_STORY_VIEW_ONE_STR "1 view"
+#define MSG_M_STORY_VIEW_MANY 5847
+#define MSG_M_STORY_VIEW_MANY_STR "%lu views"
+#define MSG_M_STORY_VIEW_NONE 5848
+#define MSG_M_STORY_VIEW_NONE_STR "No views yet"
+#define MSG_M_STORY_WHO 5849
+#define MSG_M_STORY_WHO_STR "Who saw the story"
+#define MSG_ST_STORY_ANSWERED 5850
+#define MSG_ST_STORY_ANSWERED_STR "Message sent"
+#define MSG_M_STORY_NEW 5851
+#define MSG_M_STORY_NEW_STR "New story"
+#define MSG_M_STORY_NOTE 5852
+#define MSG_M_STORY_NOTE_STR "The picture is up for 24 hours, then it goes away by itself."
+#define MSG_M_STORY_CONTACTS 5853
+#define MSG_M_STORY_CONTACTS_STR "Only for my contacts"
+#define MSG_M_STORY_KEEP 5854
+#define MSG_M_STORY_KEEP_STR "Keep it on my profile"
+#define MSG_M_STORY_POST 5855
+#define MSG_M_STORY_POST_STR "Post"
+#define MSG_ST_STORY_POSTED 5856
+#define MSG_ST_STORY_POSTED_STR "Your story is up"
+#define MSG_M_EXPORT 5420
+#define MSG_M_EXPORT_STR "Export chat history"
+#define MSG_M_EXPORT_MOST 5421
+#define MSG_M_EXPORT_MOST_STR "Largest file, in MB"
+#define MSG_M_EXPORT_FROM 5422
+#define MSG_M_EXPORT_FROM_STR "From the day (24.12.2026)"
+#define MSG_M_EXPORT_UNTIL 5423
+#define MSG_M_EXPORT_UNTIL_STR "To the day (24.12.2026)"
+#define MSG_M_EXPORT_FORMAT 5424
+#define MSG_M_EXPORT_FORMAT_STR "Format"
+#define MSG_M_EXPORT_HTML 5425
+#define MSG_M_EXPORT_HTML_STR "HTML, to read"
+#define MSG_M_EXPORT_JSON 5426
+#define MSG_M_EXPORT_JSON_STR "JSON, for programs"
+#define MSG_ST_EXPORT_PROTECTED 5427
+#define MSG_ST_EXPORT_PROTECTED_STR "This chat's content is protected"
+#define MSG_ST_EXPORTING_LU 5428
+#define MSG_ST_EXPORTING_LU_STR "Exporting: %lu messages"
+#define MSG_ST_EXPORTED_LU 5429
+#define MSG_ST_EXPORTED_LU_STR "Chat exported: %lu messages"
+#define MSG_ST_EXPORT_STOPPED 5430
+#define MSG_ST_EXPORT_STOPPED_STR "Export stopped: what was read is kept"
+#define MSG_ST_EXPORT_NO_ROOM 5431
+#define MSG_ST_EXPORT_NO_ROOM_STR "Could not write in that drawer"
+#define MSG_ST_EXPORT_DATE 5432
+#define MSG_ST_EXPORT_DATE_STR "Write the day as 24.12.2026"
+#define MSG_S_EXPORT_LEFT_OUT 5433
+#define MSG_S_EXPORT_LEFT_OUT_STR "not saved in this export"
+#define MSG_S_EXPORT_REPLY 5434
+#define MSG_S_EXPORT_REPLY_STR "In reply to this message"
+#define MSG_M_STATS 5435
+#define MSG_M_STATS_STR "Statistics"
+#define MSG_M_STATS_OVERVIEW 5436
+#define MSG_M_STATS_OVERVIEW_STR "Overview"
+#define MSG_M_STATS_FOLLOWERS 5437
+#define MSG_M_STATS_FOLLOWERS_STR "Followers"
+#define MSG_M_STATS_VIEWS 5438
+#define MSG_M_STATS_VIEWS_STR "Views per post"
+#define MSG_M_STATS_SHARES 5439
+#define MSG_M_STATS_SHARES_STR "Shares per post"
+#define MSG_M_STATS_REACTIONS 5440
+#define MSG_M_STATS_REACTIONS_STR "Reactions per post"
+#define MSG_M_STATS_STORY_VIEWS 5441
+#define MSG_M_STATS_STORY_VIEWS_STR "Views per story"
+#define MSG_M_TIP_VIEWS 5809
+#define MSG_M_TIP_VIEWS_STR "Views: %s"
+#define MSG_M_TIP_SHARES 5810
+#define MSG_M_TIP_SHARES_STR "Shares: %s"
+#define MSG_M_VIEW_TURN 5811
+#define MSG_M_VIEW_TURN_STR "Rotate"
+#define MSG_M_VIEW_GO 5812
+#define MSG_M_VIEW_GO_STR "Go to message"
+#define MSG_M_ONCE 5821
+#define MSG_M_ONCE_STR "View once"
+#define MSG_M_ONCE_SEEN 5822
+#define MSG_M_ONCE_SEEN_STR "This can only be seen once."
+#define MSG_M_ONCE_HEARD 5823
+#define MSG_M_ONCE_HEARD_STR "This message can only be played once."
+#define MSG_M_GONE_PHOTO 5824
+#define MSG_M_GONE_PHOTO_STR "Expired photo"
+#define MSG_M_GONE_VIDEO 5825
+#define MSG_M_GONE_VIDEO_STR "Expired video"
+#define MSG_M_GONE_VOICE 5826
+#define MSG_M_GONE_VOICE_STR "Voice message expired"
+#define MSG_M_GONE_ROUND 5827
+#define MSG_M_GONE_ROUND_STR "Video message expired"
+#define MSG_M_PREMIUM_FOR 5828
+#define MSG_M_PREMIUM_FOR_STR "Telegram Premium for %s"
+#define MSG_M_PRIZE 5829
+#define MSG_M_PRIZE_STR "You won a prize in a giveaway"
+#define MSG_M_TASK_DONE 5830
+#define MSG_M_TASK_DONE_STR "%s marked %s as done"
+#define MSG_M_TASK_DONE_YOU 5831
+#define MSG_M_TASK_DONE_YOU_STR "You marked %s as done"
+#define MSG_M_TASK_UNDONE 5832
+#define MSG_M_TASK_UNDONE_STR "%s marked %s as not done"
+#define MSG_M_TASK_UNDONE_YOU 5833
+#define MSG_M_TASK_UNDONE_YOU_STR "You marked %s as not done"
+#define MSG_M_TASK_ADDED 5834
+#define MSG_M_TASK_ADDED_STR "%s added %s to the list"
+#define MSG_M_TASK_ADDED_YOU 5835
+#define MSG_M_TASK_ADDED_YOU_STR "You added %s to the list"
+#define MSG_M_TASK_ONE 5836
+#define MSG_M_TASK_ONE_STR "a task"
+#define MSG_M_TASKS 5837
+#define MSG_M_TASKS_STR "%lu tasks"
+#define MSG_M_UNSUPPORTED 5838
+#define MSG_M_UNSUPPORTED_STR "This version of Amigram cannot show this message."
+#define MSG_M_GIVEAWAY_FROM 5839
+#define MSG_M_GIVEAWAY_FROM_STR "For those who follow: %s"
+#define MSG_M_GIVEAWAY_WHEN 5840
+#define MSG_M_GIVEAWAY_WHEN_STR "Winners are chosen on %s"
+#define MSG_M_FACT 5841
+#define MSG_M_FACT_STR "Fact check"
+#define MSG_M_FACT_BY 5842
+#define MSG_M_FACT_BY_STR "This clarification comes from a fact checking agency chosen by the government of your country (%s) to fight misinformation."
+#define MSG_M_TO_LOVED 5843
+#define MSG_M_TO_LOVED_STR "To the next reaction"
+#define MSG_M_READ_NAMED 5844
+#define MSG_M_READ_NAMED_STR "Mark all mentions as read"
+#define MSG_M_READ_LOVED 5845
+#define MSG_M_READ_LOVED_STR "Mark all reactions as read"
+#define MSG_M_HEAR_PACE 5813
+#define MSG_M_HEAR_PACE_STR "Playback speed"
+#define MSG_M_HEAR_PREV 5814
+#define MSG_M_HEAR_PREV_STR "Previous song"
+#define MSG_M_HEAR_NEXT 5815
+#define MSG_M_HEAR_NEXT_STR "Next song"
+#define MSG_M_HEAR_SHUFFLE 5816
+#define MSG_M_HEAR_SHUFFLE_STR "Shuffle"
+#define MSG_M_HEAR_ALL 5817
+#define MSG_M_HEAR_ALL_STR "Repeat all"
+#define MSG_M_HEAR_ONE 5818
+#define MSG_M_HEAR_ONE_STR "Repeat this song"
+#define MSG_M_HEAR_ONCE 5819
+#define MSG_M_HEAR_ONCE_STR "Do not repeat"
+#define MSG_M_STATS_STORY_SHARES 5442
+#define MSG_M_STATS_STORY_SHARES_STR "Shares per story"
+#define MSG_M_STATS_STORY_REACTS 5443
+#define MSG_M_STATS_STORY_REACTS_STR "Reactions per story"
+#define MSG_M_STATS_NOTIFY 5444
+#define MSG_M_STATS_NOTIFY_STR "Enabled notifications"
+#define MSG_M_STATS_VIEWERS 5445
+#define MSG_M_STATS_VIEWERS_STR "Viewing members"
+#define MSG_M_STATS_POSTERS 5446
+#define MSG_M_STATS_POSTERS_STR "Posting members"
+#define MSG_M_STATS_GROWTH 5447
+#define MSG_M_STATS_GROWTH_STR "Growth"
+#define MSG_M_STATS_HOURS 5448
+#define MSG_M_STATS_HOURS_STR "Top hours"
+#define MSG_M_STATS_INTERACTIONS 5449
+#define MSG_M_STATS_INTERACTIONS_STR "Interactions"
+#define MSG_M_STATS_INSTANT 5450
+#define MSG_M_STATS_INSTANT_STR "Instant View interactions"
+#define MSG_M_STATS_SOURCES 5451
+#define MSG_M_STATS_SOURCES_STR "Views by source"
+#define MSG_M_STATS_ARRIVALS 5452
+#define MSG_M_STATS_ARRIVALS_STR "New arrivals by source"
+#define MSG_M_STATS_LANGUAGES 5453
+#define MSG_M_STATS_LANGUAGES_STR "Languages"
+#define MSG_M_STATS_STORY_INTER 5454
+#define MSG_M_STATS_STORY_INTER_STR "Story interactions"
+#define MSG_M_STATS_STORY_EMOTION 5455
+#define MSG_M_STATS_STORY_EMOTION_STR "Story reactions"
+#define MSG_M_STATS_WEEKDAYS 5456
+#define MSG_M_STATS_WEEKDAYS_STR "Top days of the week"
+#define MSG_M_STATS_ACTIONS 5457
+#define MSG_M_STATS_ACTIONS_STR "Actions"
+#define MSG_M_STATS_NONE 5458
+#define MSG_M_STATS_NONE_STR "Not enough data yet"
+#define MSG_ST_STATS_LOADING 5459
+#define MSG_ST_STATS_LOADING_STR "Loading the statistics..."
+#define MSG_M_PROXY 5390
+#define MSG_M_PROXY_STR "Connection type"
+#define MSG_M_PROXY_USE 5391
+#define MSG_M_PROXY_USE_STR "Use a proxy"
+#define MSG_M_PROXY_ADD 5392
+#define MSG_M_PROXY_ADD_STR "Add a proxy"
+#define MSG_M_PROXY_SERVER 5393
+#define MSG_M_PROXY_SERVER_STR "Server"
+#define MSG_M_PROXY_PORT 5394
+#define MSG_M_PROXY_PORT_STR "Port"
+#define MSG_M_PROXY_SECRET 5395
+#define MSG_M_PROXY_SECRET_STR "Secret"
+#define MSG_M_PROXY_ONLINE 5396
+#define MSG_M_PROXY_ONLINE_STR "online, %lu ms"
+#define MSG_M_PROXY_TRYING 5397
+#define MSG_M_PROXY_TRYING_STR "connecting..."
+#define MSG_M_PROXY_AWAY 5398
+#define MSG_M_PROXY_AWAY_STR "not available"
+#define MSG_M_PROXY_NONE 5399
+#define MSG_M_PROXY_NONE_STR "no proxy"
+#define MSG_M_PROXY_THIS 5400
+#define MSG_M_PROXY_THIS_STR "Use this one"
+#define MSG_M_PROXY_COPY 5401
+#define MSG_M_PROXY_COPY_STR "Copy its link"
+#define MSG_M_PROXY_HINT 5402
+#define MSG_M_PROXY_HINT_STR "A click uses a proxy. The right button edits it, copies its link or deletes it."
+#define MSG_M_PROXY_ASK 5403
+#define MSG_M_PROXY_ASK_STR "Connect to Telegram through this proxy?\n\n%s\n\nWhoever runs it sees your address, not your messages."
+#define MSG_M_PROXY_BUTTONS 5404
+#define MSG_M_PROXY_BUTTONS_STR "Connect|Cancel"
+#define MSG_ST_PROXY_BAD_LINK 5405
+#define MSG_ST_PROXY_BAD_LINK_STR "This link to a proxy is not right"
+#define MSG_ST_PROXY_HIDDEN 5406
+#define MSG_ST_PROXY_HIDDEN_STR "Secrets that begin with \"ee\" do not work here"
+#define MSG_ST_PROXY_SERVER 5407
+#define MSG_ST_PROXY_SERVER_STR "Check the server and the port"
+#define MSG_ST_PROXY_SECRET 5408
+#define MSG_ST_PROXY_SECRET_STR "This secret is not right"
+#define MSG_ST_PROXY_FULL 5409
+#define MSG_ST_PROXY_FULL_STR "There is no room for another proxy"
+#define MSG_ST_PROXY_WHY_NAME 5410
+#define MSG_ST_PROXY_WHY_NAME_STR "The proxy's name is not known"
+#define MSG_ST_PROXY_WHY_AWAY 5411
+#define MSG_ST_PROXY_WHY_AWAY_STR "The proxy does not answer"
+#define MSG_ST_PROXY_WHY_PASSWORD 5412
+#define MSG_ST_PROXY_WHY_PASSWORD_STR "The proxy refuses the name or the password"
+#define MSG_ST_PROXY_WHY_REFUSED 5413
+#define MSG_ST_PROXY_WHY_REFUSED_STR "The proxy cannot reach Telegram"
+#define MSG_ST_PROXY_WHY_OTHER 5414
+#define MSG_ST_PROXY_WHY_OTHER_STR "No proxy of this kind answers there"
+#define MSG_ST_PROXY_WHY_SILENT 5415
+#define MSG_ST_PROXY_WHY_SILENT_STR "Nothing comes through the proxy"
+#define MSG_ST_PROXY_STOPPED 5416
+#define MSG_ST_PROXY_STOPPED_STR "Not connected"
+#define MSG_ST_PROXY_CONNECTING 5417
+#define MSG_ST_PROXY_CONNECTING_STR "Connecting to the proxy..."
+#define MSG_M_PROXY_TIP 5418
+#define MSG_M_PROXY_TIP_STR "Connected through a proxy"
+#define MSG_M_PROXY_DELETE 5419
+#define MSG_M_PROXY_DELETE_STR "Delete this proxy?"
+#define MSG_W_REPLACE_FILE 5360
+#define MSG_W_REPLACE_FILE_STR "Replace the file"
+#define MSG_ST_FILE_REPLACED 5361
+#define MSG_ST_FILE_REPLACED_STR "File replaced"
+#define MSG_W_SEND_EFFECT 5362
+#define MSG_W_SEND_EFFECT_STR "Send with this effect"
+#define MSG_ST_EFFECT_PREMIUM 5363
+#define MSG_ST_EFFECT_PREMIUM_STR "This effect needs Telegram Premium."
+#define MSG_X_AUTO_LOADS 5364
+#define MSG_X_AUTO_LOADS_STR "Automatic media download"
+#define MSG_X_ANIMATIONS 5504
+#define MSG_X_ANIMATIONS_STR "Animations"
+#define MSG_X_MOVE_STICKERS 5505
+#define MSG_X_MOVE_STICKERS_STR "Animated stickers"
+#define MSG_X_MOVE_EMOJI 5506
+#define MSG_X_MOVE_EMOJI_STR "Animated emoji"
+#define MSG_X_MOVE_EFFECTS 5507
+#define MSG_X_MOVE_EFFECTS_STR "Effects of the messages"
+#define MSG_X_LOG 5346
+#define MSG_X_LOG_STR "Log"
+#define MSG_X_LOG_AGAIN 5347
+#define MSG_X_LOG_AGAIN_STR "Refresh"
+#define MSG_X_UP_TO_MB 5365
+#define MSG_X_UP_TO_MB_STR "up to %d MB"
+#define MSG_W_TRANSLATE_TO 5366
+#define MSG_W_TRANSLATE_TO_STR "Translate to..."
+#define MSG_ST_TRANSLATE_TOO_LONG 5367
+#define MSG_ST_TRANSLATE_TOO_LONG_STR "Too long to be translated in one go"
+#define MSG_X_PICK_A_CHAT 5368
+#define MSG_X_PICK_A_CHAT_STR "Select a chat to start messaging"
+#define MSG_X_PHOTO_OF 5600
+#define MSG_X_PHOTO_OF_STR "Photo %lu of %lu"
+#define MSG_X_BROADCAST 5369
+#define MSG_X_BROADCAST_STR "Broadcast a message..."
+#define MSG_W_PLACE_NOTE 5370
+#define MSG_W_PLACE_NOTE_STR "A place to search for on OpenStreetMap, or latitude and longitude:"
+#define MSG_ST_PLACE_NONE 5371
+#define MSG_ST_PLACE_NONE_STR "No such place was found"
+#define MSG_ST_PLACE_SILENT 5372
+#define MSG_ST_PLACE_SILENT_STR "OpenStreetMap could not be reached"
+#define MSG_W_ADD_ACCOUNT 5373
+#define MSG_W_ADD_ACCOUNT_STR "Add account"
+#define MSG_X_NOT_CONTACT 5900
+#define MSG_X_NOT_CONTACT_STR "Not a contact"
+#define MSG_X_REGISTERED 5901
+#define MSG_X_REGISTERED_STR "Registration"
+#define MSG_X_COMMON_GROUPS 5902
+#define MSG_X_COMMON_GROUPS_STR "Common groups"
+#define MSG_X_NOT_OFFICIAL 5903
+#define MSG_X_NOT_OFFICIAL_STR "Not an official account"
+#define MSG_X_NAME_CHANGED_S 5904
+#define MSG_X_NAME_CHANGED_S_STR "User updated name %s"
+#define MSG_X_PHOTO_CHANGED_S 5905
+#define MSG_X_PHOTO_CHANGED_S_STR "User updated photo %s"
+#define MSG_X_HOUR_LESS 5906
+#define MSG_X_HOUR_LESS_STR "less than an hour ago"
+#define MSG_X_DAY_AGO 5907
+#define MSG_X_DAY_AGO_STR "1 day ago"
+#define MSG_X_DAYS_AGO 5908
+#define MSG_X_DAYS_AGO_STR "%lu days ago"
+#define MSG_X_MONTHS_AGO 5909
+#define MSG_X_MONTHS_AGO_STR "%lu months ago"
+#define MSG_X_BLOCK_USER 5910
+#define MSG_X_BLOCK_USER_STR "Block user"
+#define MSG_X_SPAM_LEAVE 5911
+#define MSG_X_SPAM_LEAVE_STR "Report spam and leave"
+#define MSG_X_SPAM_GROUP 5912
+#define MSG_X_SPAM_GROUP_STR "Are you sure you want to report this group for spam?"
+#define MSG_X_SPAM_CHANNEL 5913
+#define MSG_X_SPAM_CHANNEL_STR "Are you sure you want to report spam in this channel?"
+#define MSG_X_BLOCK_S 5914
+#define MSG_X_BLOCK_S_STR "Block %s"
+#define MSG_X_BLOCK_ASK_S 5915
+#define MSG_X_BLOCK_ASK_S_STR "Do you want to block %s from messaging and calling you on Telegram?"
+#define MSG_X_DELETE_THIS_CHAT 5916
+#define MSG_X_DELETE_THIS_CHAT_STR "Delete this chat"
+#define MSG_X_BLOCKED_S 5917
+#define MSG_X_BLOCKED_S_STR "%s is now blocked"
+#define MSG_X_SHARE_ASK_S 5918
+#define MSG_X_SHARE_ASK_S_STR "Do you want to share your phone number with %s?"
+#define MSG_X_SHARE_DONE_S 5919
+#define MSG_X_SHARE_DONE_S_STR "%s can now see your phone number."
+#define MSG_X_SHARE_ANSWERS 5920
+#define MSG_X_SHARE_ANSWERS_STR "Share|Cancel"
+#define MSG_X_NOT_SPAM 5921
+#define MSG_X_NOT_SPAM_STR "Not spam"
+#define MSG_X_SPAM_MARKED 5922
+#define MSG_X_SPAM_MARKED_STR "This message was automatically marked as spam."
+#define MSG_X_SPAM_NOTED 5923
+#define MSG_X_SPAM_NOTED_STR "Noted! The chat was moved to your main list."
+#define MSG_X_ADD_S 5924
+#define MSG_X_ADD_S_STR "Add %s to contacts"
+#define MSG_X_PHOTO_SUGGEST 5925
+#define MSG_X_PHOTO_SUGGEST_STR "Suggest profile photo"
+#define MSG_X_PHOTO_RESET 5927
+#define MSG_X_PHOTO_RESET_STR "Reset to original photo"
+#define MSG_X_PHOTO_SUGGEST_S 5928
+#define MSG_X_PHOTO_SUGGEST_S_STR "You can suggest %s to set this photo for their Telegram profile."
+#define MSG_X_PHOTO_SET_S 5929
+#define MSG_X_PHOTO_SET_S_STR "Only you will see this photo and it will replace any photo %s sets for themselves."
+#define MSG_X_PHOTO_RESET_S 5930
+#define MSG_X_PHOTO_RESET_S_STR "Are you sure you want to reset the photo of %s to the original?"
+#define MSG_X_PHOTO_SUGGEST_GO 5931
+#define MSG_X_PHOTO_SUGGEST_GO_STR "Suggest|Cancel"
+#define MSG_X_PHOTO_SET_GO 5932
+#define MSG_X_PHOTO_SET_GO_STR "Set photo|Cancel"
+#define MSG_X_PHOTO_RESET_GO 5933
+#define MSG_X_PHOTO_RESET_GO_STR "Reset|Cancel"
+#define MSG_X_PHOTO_VIEW 5934
+#define MSG_X_PHOTO_VIEW_STR "View photo"
+#define MSG_X_PHOTO_TAKE_GO 5935
+#define MSG_X_PHOTO_TAKE_GO_STR "Use it|View photo|Cancel"
+#define MSG_X_PHOTO_TAKE 5936
+#define MSG_X_PHOTO_TAKE_STR "Do you want to use it as the photo of your Telegram profile?"
+#define MSG_X_PHOTO_SENT 5937
+#define MSG_X_PHOTO_SENT_STR "Photo suggested"
+#define MSG_X_GIFTS 5938
+#define MSG_X_GIFTS_STR "Gifts"
+#define MSG_X_GIFT 5939
+#define MSG_X_GIFT_STR "Gift"
+#define MSG_X_GIFT_FROM 5940
+#define MSG_X_GIFT_FROM_STR "From: %s"
+#define MSG_X_GIFT_HIDDEN 5941
+#define MSG_X_GIFT_HIDDEN_STR "Hidden user"
+#define MSG_X_GIFT_DATE 5942
+#define MSG_X_GIFT_DATE_STR "Date: %s"
+#define MSG_X_GIFT_VALUE 5943
+#define MSG_X_GIFT_VALUE_STR "Value: %s"
+#define MSG_X_GIFT_MODEL 5944
+#define MSG_X_GIFT_MODEL_STR "Model: %s"
+#define MSG_X_GIFT_SYMBOL 5945
+#define MSG_X_GIFT_SYMBOL_STR "Symbol: %s"
+#define MSG_X_GIFT_GROUND 5946
+#define MSG_X_GIFT_GROUND_STR "Backdrop: %s"
+#define MSG_X_GIFT_OF 5947
+#define MSG_X_GIFT_OF_STR "1 of %s"
+#define MSG_X_PLAYLIST 5948
+#define MSG_X_PLAYLIST_STR "Playlist"
+#define MSG_M_BIZ_TITLE 6000
+#define MSG_M_BIZ_TITLE_STR "Telegram Business"
+#define MSG_M_BIZ_ABOUT 6001
+#define MSG_M_BIZ_ABOUT_STR "Turn your account into a business page with these additional features."
+#define MSG_M_BIZ_PREMIUM 6002
+#define MSG_M_BIZ_PREMIUM_STR "All of this needs Telegram Premium: without it Telegram takes no changes here."
+#define MSG_M_BIZ_HELLO 6003
+#define MSG_M_BIZ_HELLO_STR "Greeting message"
+#define MSG_M_BIZ_AWAY 6004
+#define MSG_M_BIZ_AWAY_STR "Away message"
+#define MSG_M_BIZ_INTRO 6005
+#define MSG_M_BIZ_INTRO_STR "Custom intro"
+#define MSG_M_BIZ_OPENS_IN 6006
+#define MSG_M_BIZ_OPENS_IN_STR "Closed, opens in %s"
+#define MSG_M_BIZ_DAYS 6007
+#define MSG_M_BIZ_DAYS_STR "Monday Tuesday Wednesday Thursday Friday Saturday Sunday"
+#define MSG_M_BIZ_HOURS_SHOW 6008
+#define MSG_M_BIZ_HOURS_SHOW_STR "Show business hours"
+#define MSG_M_BIZ_HOURS_NOTE 6009
+#define MSG_M_BIZ_HOURS_NOTE_STR "Turn this on to show your opening hours to your customers."
+#define MSG_M_BIZ_ZONE 6010
+#define MSG_M_BIZ_ZONE_STR "Time zone"
+#define MSG_M_BIZ_OPENING 6011
+#define MSG_M_BIZ_OPENING_STR "Opening time"
+#define MSG_M_BIZ_CLOSING 6012
+#define MSG_M_BIZ_CLOSING_STR "Closing time"
+#define MSG_M_BIZ_HOURS_ADD 6013
+#define MSG_M_BIZ_HOURS_ADD_STR "Add a set of hours"
+#define MSG_M_BIZ_TIME_NOTE 6014
+#define MSG_M_BIZ_TIME_NOTE_STR "Write the times as 09:00. A closing time before the opening time is on the next day, until 06:00."
+#define MSG_M_BIZ_NO_DAY 6015
+#define MSG_M_BIZ_NO_DAY_STR "Open at least one day, or turn the hours off."
+#define MSG_M_BIZ_TIME_BAD 6016
+#define MSG_M_BIZ_TIME_BAD_STR "Those are no two times of a day."
+#define MSG_M_BIZ_TIMES_MANY 6017
+#define MSG_M_BIZ_TIMES_MANY_STR "Telegram takes no more than %d opening times in a week."
+#define MSG_M_BIZ_PLACE_NOTE 6018
+#define MSG_M_BIZ_PLACE_NOTE_STR "Display the location of your business on your account."
+#define MSG_M_BIZ_ADDRESS 6019
+#define MSG_M_BIZ_ADDRESS_STR "Address"
+#define MSG_M_BIZ_MAP 6020
+#define MSG_M_BIZ_MAP_STR "Set location on map"
+#define MSG_M_BIZ_NO_ADDRESS 6021
+#define MSG_M_BIZ_NO_ADDRESS_STR "Write the address too."
+#define MSG_M_BIZ_REPLIES 6022
+#define MSG_M_BIZ_REPLIES_STR "Quick replies"
+#define MSG_M_BIZ_REPLIES_NOTE 6023
+#define MSG_M_BIZ_REPLIES_NOTE_STR "Messages kept under a short name. In a private chat type \"/\" and the first letters of the name, and choose it: they are sent at once."
+#define MSG_M_BIZ_REPLY_ADD 6024
+#define MSG_M_BIZ_REPLY_ADD_STR "Add quick reply"
+#define MSG_M_BIZ_REPLY_NEW 6025
+#define MSG_M_BIZ_REPLY_NEW_STR "New quick reply"
+#define MSG_M_BIZ_SHORTCUT 6026
+#define MSG_M_BIZ_SHORTCUT_STR "Shortcut"
+#define MSG_M_BIZ_SHORTCUT_EDIT 6027
+#define MSG_M_BIZ_SHORTCUT_EDIT_STR "Edit shortcut"
+#define MSG_M_BIZ_SHORTCUT_NOTE 6028
+#define MSG_M_BIZ_SHORTCUT_NOTE_STR "Letters, digits and \"_\", 32 at the most."
+#define MSG_M_BIZ_SHORTCUT_USED 6029
+#define MSG_M_BIZ_SHORTCUT_USED_STR "This shortcut is already used."
+#define MSG_M_BIZ_REPLY_DELETE 6030
+#define MSG_M_BIZ_REPLY_DELETE_STR "Delete quick reply"
+#define MSG_M_BIZ_REPLY_SURE 6031
+#define MSG_M_BIZ_REPLY_SURE_STR "Delete this quick reply with all its messages?"
+#define MSG_M_BIZ_NOTE_ADD 6032
+#define MSG_M_BIZ_NOTE_ADD_STR "Add a message"
+#define MSG_M_BIZ_NOTE_EMPTY 6033
+#define MSG_M_BIZ_NOTE_EMPTY_STR "Write the message."
+#define MSG_M_BIZ_HELLO_SEND 6034
+#define MSG_M_BIZ_HELLO_SEND_STR "Send greeting message"
+#define MSG_M_BIZ_AWAY_SEND 6035
+#define MSG_M_BIZ_AWAY_SEND_STR "Send away message"
+#define MSG_M_BIZ_HELLO_NEW 6036
+#define MSG_M_BIZ_HELLO_NEW_STR "Create a greeting message"
+#define MSG_M_BIZ_AWAY_NEW 6037
+#define MSG_M_BIZ_AWAY_NEW_STR "Create an away message"
+#define MSG_M_BIZ_HELLO_NOTE 6038
+#define MSG_M_BIZ_HELLO_NOTE_STR "Greet customers when they write to you the first time, or after a period of no activity."
+#define MSG_M_BIZ_AWAY_NOTE 6039
+#define MSG_M_BIZ_AWAY_NOTE_STR "Answer with a message by itself when you are away."
+#define MSG_M_BIZ_SCHEDULE 6040
+#define MSG_M_BIZ_SCHEDULE_STR "Schedule"
+#define MSG_M_BIZ_ALWAYS 6041
+#define MSG_M_BIZ_ALWAYS_STR "Always send"
+#define MSG_M_BIZ_OUTSIDE 6042
+#define MSG_M_BIZ_OUTSIDE_STR "Outside of business hours"
+#define MSG_M_BIZ_CUSTOM 6043
+#define MSG_M_BIZ_CUSTOM_STR "Custom schedule"
+#define MSG_M_BIZ_START 6044
+#define MSG_M_BIZ_START_STR "Start time"
+#define MSG_M_BIZ_END 6045
+#define MSG_M_BIZ_END_STR "End time"
+#define MSG_M_BIZ_OFFLINE 6046
+#define MSG_M_BIZ_OFFLINE_STR "Only if offline"
+#define MSG_M_BIZ_OFFLINE_NOTE 6047
+#define MSG_M_BIZ_OFFLINE_NOTE_STR "No away message is sent if you were online a short while ago."
+#define MSG_M_BIZ_WHO 6048
+#define MSG_M_BIZ_WHO_STR "Recipients"
+#define MSG_M_BIZ_WHO_EXCEPT 6049
+#define MSG_M_BIZ_WHO_EXCEPT_STR "All private chats except:"
+#define MSG_M_BIZ_WHO_ONLY 6050
+#define MSG_M_BIZ_WHO_ONLY_STR "Only selected chats:"
+#define MSG_M_BIZ_WHO_OLD 6051
+#define MSG_M_BIZ_WHO_OLD_STR "Existing chats"
+#define MSG_M_BIZ_WHO_NEW 6052
+#define MSG_M_BIZ_WHO_NEW_STR "New chats"
+#define MSG_M_BIZ_SILENCE 6053
+#define MSG_M_BIZ_SILENCE_STR "Period of no activity"
+#define MSG_M_BIZ_NO_WHO 6054
+#define MSG_M_BIZ_NO_WHO_STR "Choose at least one recipient."
+#define MSG_M_BIZ_NO_NOTE 6055
+#define MSG_M_BIZ_NO_NOTE_STR "Create the message first."
+#define MSG_M_BIZ_BAD_SPAN 6056
+#define MSG_M_BIZ_BAD_SPAN_STR "The end must come after the start."
+#define MSG_M_BIZ_LINKS 6057
+#define MSG_M_BIZ_LINKS_STR "Links to chat"
+#define MSG_M_BIZ_LINKS_NOTE 6058
+#define MSG_M_BIZ_LINKS_NOTE_STR "Give your customers short links that start a chat with you, and suggest the first message they send you."
+#define MSG_M_BIZ_LINK_NEW 6059
+#define MSG_M_BIZ_LINK_NEW_STR "Create a link to chat"
+#define MSG_M_BIZ_CLICKS 6060
+#define MSG_M_BIZ_CLICKS_STR "Clicks: %lu"
+#define MSG_M_BIZ_LINK_TEXT 6061
+#define MSG_M_BIZ_LINK_TEXT_STR "Preset message"
+#define MSG_M_BIZ_LINK_NAME 6062
+#define MSG_M_BIZ_LINK_NAME_STR "Link name (optional)"
+#define MSG_M_BIZ_LINK_SURE 6063
+#define MSG_M_BIZ_LINK_SURE_STR "Delete this link to chat? It will no longer work."
+#define MSG_M_BIZ_INTRO_NOTE 6064
+#define MSG_M_BIZ_INTRO_NOTE_STR "The title and the message people see before they start a chat with you."
+#define MSG_M_BIZ_INTRO_RESET 6065
+#define MSG_M_BIZ_INTRO_RESET_STR "Reset to default"
+#define MSG_X_MANAGE_SETS 5950
+#define MSG_X_MANAGE_SETS_STR "Manage sticker sets"
+#define MSG_X_MANAGE_EMOJI 5951
+#define MSG_X_MANAGE_EMOJI_STR "Custom emoji sets"
+#define MSG_X_SETS_MINE 5952
+#define MSG_X_SETS_MINE_STR "My sets"
+#define MSG_X_SETS_TRENDING 5953
+#define MSG_X_SETS_TRENDING_STR "Trending"
+#define MSG_X_SETS_ARCHIVED 5954
+#define MSG_X_SETS_ARCHIVED_STR "Archived"
+#define MSG_X_SET_HERE 5955
+#define MSG_X_SET_HERE_STR "Added"
+#define MSG_X_SETS_NONE 5956
+#define MSG_X_SETS_NONE_STR "No sets here yet"
+#define MSG_X_EMOJI_LU 5957
+#define MSG_X_EMOJI_LU_STR "Emoji: %lu"
+#define MSG_X_LARGE_EMOJI 5958
+#define MSG_X_LARGE_EMOJI_STR "Large emoji"
+#define MSG_X_LOOP_STICKERS 5959
+#define MSG_X_LOOP_STICKERS_STR "Loop animated stickers"
+#define MSG_X_SET_REMOVED 5960
+#define MSG_X_SET_REMOVED_STR "Removed"
+#define MSG_X_SETS_MADE_ROOM 5961
+#define MSG_X_SETS_MADE_ROOM_STR "Some sets you did not use were archived to make room."
+#define MSG_X_WALL_CHOOSE 5962
+#define MSG_X_WALL_CHOOSE_STR "Choose a wallpaper"
+#define MSG_X_WALL_FILE 5963
+#define MSG_X_WALL_FILE_STR "Choose from file"
+#define MSG_X_WALL_PREVIEW 5964
+#define MSG_X_WALL_PREVIEW_STR "Wallpaper preview"
+#define MSG_X_WALL_BLUR 5965
+#define MSG_X_WALL_BLUR_STR "Blurred"
+#define MSG_X_WALL_APPLY 5966
+#define MSG_X_WALL_APPLY_STR "Apply"
+#define MSG_X_WALL_FOR_ME 5967
+#define MSG_X_WALL_FOR_ME_STR "Apply for me"
+#define MSG_X_WALL_FOR_BOTH 5968
+#define MSG_X_WALL_FOR_BOTH_STR "Apply for me and %s"
+#define MSG_X_WALL_SET 5969
+#define MSG_X_WALL_SET_STR "Set wallpaper"
+#define MSG_X_WALL_REMOVE 5970
+#define MSG_X_WALL_REMOVE_STR "Remove wallpaper"
+#define MSG_X_WALL_TRY_1 5971
+#define MSG_X_WALL_TRY_1_STR "Apply the wallpaper in this chat."
+#define MSG_X_WALL_TRY_2 5972
+#define MSG_X_WALL_TRY_2_STR "Looks good."
+#define MSG_X_WALL_PREMIUM 5973
+#define MSG_X_WALL_PREMIUM_STR "A wallpaper for both needs Telegram Premium."
+#define MSG_X_WALL_LOADING 5974
+#define MSG_X_WALL_LOADING_STR "Loading the wallpaper..."
+#define MSG_X_THEME_CHANGE 5975
+#define MSG_X_THEME_CHANGE_STR "Change colours"
+#define MSG_X_THEME_NONE 5976
+#define MSG_X_THEME_NONE_STR "No theme"
+#define MSG_X_THEME_SELECT 5977
+#define MSG_X_THEME_SELECT_STR "Select theme"
+#define MSG_X_THEME_APPLY 5978
+#define MSG_X_THEME_APPLY_STR "Apply theme"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 5460
+#define TG_STRINGS_ID_MAX 6075
 
 #endif

@@ -22,8 +22,9 @@ One engine, two clients. The window client starts from the main icon
    - `tg_gui.c`: model and renderer, all of the layout;
    - `tg_gui_driver.c`: turns chat-engine rows into the GUI model;
    - `tg_gui_draw.c`: the drawing backend on a RastPort (text, emoji,
-     avatars, photos, stickers, skins), and `tg_gui_clip.c`, the
-     clipboard. They know nothing of menus, gadgets or events;
+     avatars, photos, stickers, skins), `tg_gui_clip.c`, the clipboard,
+     and `tg_gui_open.c`, a saved file handed to the Workbench or to a
+     player. They know nothing of menus, gadgets or events;
    - `tg_gui_window.c`: the Intuition/GadTools front end (window, menus,
      dialogs, events). One file for every Amiga system: AmigaOS 4 differs
      only in how libraries are opened;

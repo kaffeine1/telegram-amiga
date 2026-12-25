@@ -109,6 +109,12 @@ static unsigned long tg_gui_photo_cache_limit_parse(const char *value)
     if (parsed == 10UL || parsed == 50UL || parsed == 200UL) {
         return parsed;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (parsed == 25UL || parsed == 100UL || parsed == 250UL ||
+        parsed == 500UL) {
+        return parsed;
+    }
+#endif
     return TG_GUI_PHOTO_CACHE_DEFAULT_MB;
 }
 
@@ -1585,8 +1591,8 @@ int tg_gui_emoji_pair_at(const char *text, unsigned long len, unsigned long i,
         }
         k += (unsigned long)(p - TG_GUI_EMOJI_PREFIX0) *
              TG_GUI_EMOJI_PER_PREFIX;
-        if (k >= TG_GUI_CYR_BASE + TG_GUI_CYR_MAX) {
-            return 0; /* past the last Cyrillic letter: two plain bytes */
+        if (k >= TG_GUI_PAIR_END) {
+            return 0; /* past the last there is: two plain bytes */
         }
         if (index != 0) {
             *index = k;
@@ -1637,7 +1643,9 @@ int tg_gui_emoji_encode(unsigned long index, char *out)
     unsigned long k;
     unsigned char b;
 
-    if (out == 0 || index >= TG_GUI_EMOJI_MAX) {
+    if (out == 0 || (index >= TG_GUI_EMOJI_MAX &&
+                     (index < TG_GUI_CYR_BASE + TG_GUI_CYR_MAX ||
+                      index >= TG_GUI_PAIR_END))) {
         return 0;
     }
     k = index % TG_GUI_EMOJI_PER_PREFIX;
@@ -1645,8 +1653,7 @@ int tg_gui_emoji_encode(unsigned long index, char *out)
     if (b >= '@') {
         ++b; /* skip '@' */
     }
-    out[0] = (char)(index < TG_GUI_EMOJI_PER_PREFIX ? TG_GUI_EMOJI_PREFIX0
-                                                    : TG_GUI_EMOJI_PREFIX1);
+    out[0] = (char)(TG_GUI_EMOJI_PREFIX0 + index / TG_GUI_EMOJI_PER_PREFIX);
     out[1] = (char)b;
     return 1;
 }
@@ -1660,6 +1667,14 @@ int tg_gui_emoji_index_of(unsigned long codepoint)
             return (int)i;
         }
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (codepoint >= 0x2000UL) {
+        char utf8[8];
+
+        utf8[tg_charset_utf8_put(codepoint, utf8)] = '\0';
+        return tg_gui_more_match(utf8, 0);
+    }
+#endif
     return -1;
 }
 
@@ -3250,6 +3265,9 @@ static int tg_gui_md_parse(const char *in, char *out, unsigned long size,
     int raw = 0; /* the code or the block being copied as it is */
     int after_pair = 0; /* the character just copied was an emoji pair */
     int k;
+#if defined(TG_GUI_DEVICES_APART)
+    int quote = -1; /* the quote these lines are in */
+#endif
 
     if (in == 0 || out == 0 || size == 0UL || spans == 0 || max <= 0) {
         return 0;
@@ -3285,6 +3303,26 @@ static int tg_gui_md_parse(const char *in, char *out, unsigned long size,
             after_pair = 0;
             continue;
         }
+#if defined(TG_GUI_DEVICES_APART)
+        if (raw == 0 && (i == 0UL || in[i - 1UL] == '\n') && in[i] == '>' &&
+            in[i + 1UL] == ' ' && (quote >= 0 || count < max)) {
+            if (quote < 0) {
+                spans[count].kind = TG_GUI_MD_QUOTE;
+                spans[count].from = n;
+                spans[count].arg = 0;
+                spans[count].arg_len = 0UL;
+                quote = count++;
+            }
+            after_pair = 0;
+            i += 2UL;
+            continue;
+        }
+        if (quote >= 0 && raw == 0 && in[i] == '\n' &&
+            (in[i + 1UL] != '>' || in[i + 2UL] != ' ')) {
+            spans[quote].to = n; /* the next line is not of it */
+            quote = -1;
+        }
+#endif
         if (pairs && tg_gui_emoji_pair_at(in, len, i, 0)) {
             if (n + 2UL >= size) {
                 return 0;
@@ -3377,6 +3415,11 @@ static int tg_gui_md_parse(const char *in, char *out, unsigned long size,
         out[n++] = in[i++];
     }
     out[n] = '\0';
+#if defined(TG_GUI_DEVICES_APART)
+    if (quote >= 0) {
+        spans[quote].to = n;
+    }
+#endif
     return count;
 }
 
@@ -3398,6 +3441,9 @@ static char tg_gui_md_marker(int kind)
     case TG_GUI_MD_SPOILER: return TG_TEXT_MARKER_SPOILER;
     case TG_GUI_MD_LINK: return TG_TEXT_MARKER_LINK;
     case TG_GUI_MD_UNDERLINE: return TG_TEXT_MARKER_UNDERLINE;
+#if defined(TG_GUI_DEVICES_APART)
+    case TG_GUI_MD_QUOTE: return TG_TEXT_MARKER_QUOTE;
+#endif
     default: return 0;
     }
 }
@@ -3536,10 +3582,42 @@ static unsigned long tg_gui_notes_at(const char *text)
     return i;
 }
 
-/* The label of the file a message carries, in its text: the last line, or
-   the last one before the addresses of the links. 1 = found. */
-static int tg_gui_file_label(const tg_gui_message *message,
-                             unsigned long *from, unsigned long *to)
+unsigned long tg_gui_buttons_at(const tg_gui_message *message)
+{
+    const char *text = message->text;
+    unsigned long whole = (unsigned long)strlen(text);
+    unsigned long to = whole;
+    unsigned int left = message->buttons;
+
+    while (left != 0U && to > 0UL) {
+        unsigned long from = to;
+        unsigned long i;
+        unsigned int here = 1U;
+
+        while (from > 0UL && text[from - 1UL] != '\n') {
+            --from;
+        }
+        if (to - from < 2UL || text[from] != '[' || text[to - 1UL] != ']') {
+            return whole;
+        }
+        for (i = from; i + 2UL < to; ++i) {
+            here += text[i] == ']' && text[i + 1UL] == ' ' &&
+                    text[i + 2UL] == '[';
+        }
+        if (here > left) {
+            return whole;
+        }
+        left -= here;
+        if (left == 0U) {
+            return from;
+        }
+        to = from > 0UL ? from - 1UL : 0UL;
+    }
+    return whole;
+}
+
+int tg_gui_message_label(const tg_gui_message *message, unsigned long *from,
+                         unsigned long *to)
 {
     const char *text = message->text;
     int pass;
@@ -3547,7 +3625,10 @@ static int tg_gui_file_label(const tg_gui_message *message,
     if (!message->has_document) {
         return 0;
     }
-    *to = (unsigned long)strlen(text);
+    *to = tg_gui_buttons_at(message);
+    if (text[*to] != '\0' && *to > 0UL) {
+        --*to; /* the line before a bot's buttons */
+    }
     for (pass = 0; pass < 2; ++pass) {
         *from = *to;
         while (*from > 0UL && text[*from - 1UL] != '\n') {
@@ -3571,7 +3652,7 @@ static int tg_gui_message_has_words(const tg_gui_message *message)
     if (message->text[0] == '\0' || message->photo_only) {
         return 0;
     }
-    return !tg_gui_file_label(message, &from, &to) || from > 0UL ||
+    return !tg_gui_message_label(message, &from, &to) || from > 0UL ||
            message->text[to] != '\0';
 }
 
@@ -3589,7 +3670,7 @@ void tg_gui_message_words(const tg_gui_message *message, char *out,
         return;
     }
     strncat(out, message->text, (size_t)size - 1U);
-    if (tg_gui_file_label(message, &from, &to) && to <= strlen(out)) {
+    if (tg_gui_message_label(message, &from, &to) && to <= strlen(out)) {
         from -= from > 0UL ? 1UL : 0UL; /* and its line feed */
         memmove(out + from, out + to, strlen(out + to) + 1U);
     }
@@ -3606,7 +3687,7 @@ void tg_gui_message_labelled(const tg_gui_message *message, const char *words,
         return;
     }
     out[0] = '\0';
-    if (!tg_gui_file_label(message, &from, &to) ||
+    if (!tg_gui_message_label(message, &from, &to) ||
         strlen(words) + (to - from) + 2UL > size) {
         strncat(out, words, (size_t)size - 1U);
         return;
@@ -3633,6 +3714,9 @@ int tg_gui_edit_text(const tg_gui_state *state, const char *shown, char *out,
     int code_open = 0;
     int link_open = 0; /* 1 = with its address, 2 = the address is gone */
     int fits = 1;
+#if defined(TG_GUI_DEVICES_APART)
+    int quote = 0;
+#endif
 
     if (out == 0 || size == 0UL) {
         return 0;
@@ -3696,6 +3780,35 @@ int tg_gui_edit_text(const tg_gui_state *state, const char *shown, char *out,
             }
             continue;
         }
+#if defined(TG_GUI_DEVICES_APART)
+        if (shown[i] == TG_TEXT_MARKER_QUOTE ||
+            (quote && shown[i] == '\n' && !(code_open && block))) {
+            /* "> " before each of its lines; no other line goes on in it */
+            int opens = shown[i] != TG_TEXT_MARKER_QUOTE || !quote;
+
+            ++marks;
+            if (shown[i] == TG_TEXT_MARKER_QUOTE) {
+                quote = !quote;
+                if (quote && o > 0UL && out[o - 1UL] != '\n') {
+                    fits = 0; /* it does not start where a line does */
+                }
+                if (!quote && shown[i + 1UL] != '\0' &&
+                    shown[i + 1UL] != '\n') {
+                    fits = 0;
+                }
+            } else if (o + 1UL < size) {
+                out[o++] = '\n';
+            }
+            ++i;
+            if (opens && fits && o + 2UL < size) {
+                out[o++] = '>';
+                out[o++] = ' ';
+            } else if (opens) {
+                fits = 0;
+            }
+            continue;
+        }
+#endif
         if (TG_TEXT_IS_MARKER(shown[i])) {
             if (shown[i] == TG_TEXT_MARKER_CODE) {
                 int lang = 0;
@@ -4823,8 +4936,8 @@ int tg_gui_month_first_weekday(int year, int month)
 
 /* "Today", "Yesterday", or the day and the month, with the year when it is
    not the current one (or when today is unknown). */
-static void tg_gui_day_label(const tg_gui_state *state, unsigned long day,
-                             char *out, unsigned long size)
+void tg_gui_day_label(const tg_gui_state *state, unsigned long day,
+                      char *out, unsigned long size)
 {
     static const long months[12] = {
         MSG_G_JANUARY, MSG_G_FEBRUARY, MSG_G_MARCH, MSG_G_APRIL, MSG_G_MAY,
@@ -6206,6 +6319,35 @@ static void tg_gui_emoji_recent_push(tg_gui_state *state, unsigned long glyph)
     state->emoji_recent[0] = (unsigned short)glyph;
 }
 
+/* An emoji there is, not a Cyrillic letter or a number past them. */
+static int tg_gui_emoji_known(unsigned long index)
+{
+#if defined(TG_GUI_DEVICES_APART)
+    char utf8[40];
+
+    return tg_gui_more_utf8(index, utf8, sizeof(utf8)) != 0UL;
+#else
+    return index < tg_emoji_sheet_count;
+#endif
+}
+
+int tg_gui_emoji_take(tg_gui_state *state, unsigned long index)
+{
+    if (state == 0 || !tg_gui_emoji_known(index) ||
+        !tg_gui_composer_insert_emoji(state, index)) {
+        return 0;
+    }
+#if defined(TG_GUI_DEVICES_APART)
+    index = tg_gui_more_plain(index);
+    if (index >= TG_GUI_OWN_BASE) {
+        return 1; /* its number is good for this run only */
+    }
+#endif
+    tg_gui_emoji_recent_push(state, index);
+    tg_gui_emoji_recent_save(state);
+    return 1;
+}
+
 int tg_gui_emoji_pick(tg_gui_state *state)
 {
     tg_gui_emoji_geom geo;
@@ -6223,13 +6365,10 @@ int tg_gui_emoji_pick(tg_gui_state *state)
         return 0;
     }
     glyph = tg_gui_emoji_cell_glyph(state, &geo, state->emoji_sel);
-    if (glyph >= tg_emoji_sheet_count ||
-        !tg_gui_composer_insert_emoji(state, glyph)) {
+    from_recents = state->emoji_sel < geo.recents;
+    if (!tg_gui_emoji_take(state, glyph)) {
         return 0;
     }
-    from_recents = state->emoji_sel < geo.recents;
-    tg_gui_emoji_recent_push(state, glyph);
-    tg_gui_emoji_recent_save(state);
     /* The recents row may have grown by one cell, which shifts every sheet
        cell right by one: keep the selection on the glyph that was picked, so
        an arrow and ENTER repeat it instead of taking its neighbour. A pick
@@ -6301,7 +6440,7 @@ void tg_gui_emoji_recent_load(tg_gui_state *state)
     }
     while (state->emoji_recent_count < TG_GUI_EMOJI_RECENT_MAX &&
            fscanf(f, "%lu", &v) == 1) {
-        if (v < tg_emoji_sheet_count) {
+        if (tg_gui_emoji_known(v)) {
             state->emoji_recent[state->emoji_recent_count++] =
                 (unsigned short)v;
         }
@@ -9056,9 +9195,6 @@ unsigned long tg_gui_react_choice_at(const tg_gui_state *state, int i)
     return tg_gui_react_choice(state, i);
 }
 
-static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
-                                int *ids);
-
 int tg_gui_topics_listed(const tg_gui_state *state)
 {
     return state != 0 && state->topic_view && state->chat_count > 0 &&
@@ -9555,8 +9691,8 @@ int tg_gui_parse_date(const char *text, int *year, int *month, int *day)
     return 1;
 }
 
-static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
-                                int *ids)
+int tg_gui_context_items(const tg_gui_state *state, const char **labels,
+                         int *ids)
 {
     int n = 0;
 
@@ -10003,6 +10139,25 @@ static int tg_gui_context_items(const tg_gui_state *state, const char **labels,
             ids[n] = TG_GUI_CTX_FORWARD_TO;
             ++n;
         }
+#if defined(TG_GUI_DEVICES_APART)
+        if (m->ttl != 0UL) { /* seen once: nothing of it is kept */
+            int from;
+            int to = 0;
+
+            for (from = 0; from < n; ++from) {
+                if (ids[from] != TG_GUI_CTX_DOWNLOAD &&
+                    ids[from] != TG_GUI_CTX_FILE_SHOW &&
+                    ids[from] != TG_GUI_CTX_FILE_OPEN &&
+                    ids[from] != TG_GUI_CTX_SAVE_PHOTO &&
+                    ids[from] != TG_GUI_CTX_FORWARD_SAVED &&
+                    ids[from] != TG_GUI_CTX_FORWARD_TO) {
+                    labels[to] = labels[from];
+                    ids[to++] = ids[from];
+                }
+            }
+            n = to;
+        }
+#endif
     }
     /* A message's menu holds what concerns that message. What is about
        the chat (Find in chat, Send file..., Send photo...) is in the
@@ -11859,6 +12014,14 @@ void tg_gui_settings_value(const tg_gui_state *state, int id, char *out,
                          ? TG_STR(MSG_SETV_OFF) : TG_STR(MSG_SETV_FULL);
         break;
     case TG_GUI_SET_CACHE:
+#if defined(TG_GUI_DEVICES_APART)
+        if (state->photo_cache_limit_mb != TG_GUI_PHOTO_CACHE_UNLIMITED_MB) {
+            sprintf(quiet_text, "< %lu MB >",
+                    state->photo_cache_limit_mb % 1000UL);
+            text = quiet_text;
+            break;
+        }
+#endif
         text = state->photo_cache_limit_mb == 10UL
                    ? "< 10 MB >"
                    : state->photo_cache_limit_mb == 200UL
@@ -13029,7 +13192,7 @@ static int tg_gui_markup_self_test(void)
             TG_TEXT_MARKER_SILENT(TG_TEXT_MARKER_BOLD) ||
             !TG_TEXT_IS_MARKER(TG_TEXT_MARKER_UNDERLINE) ||
             !TG_TEXT_MARKER_SILENT(TG_TEXT_MARKER_UNDERLINE) ||
-            TG_TEXT_IS_MARKER('\033') || TG_TEXT_IS_MARKER('\026') ||
+            TG_TEXT_IS_MARKER('\033') || TG_TEXT_IS_MARKER('\025') ||
             TG_TEXT_IS_MARKER(' ')) {
             puts("gui self-test: the spoiler's marker is not one");
             return 2;

@@ -1,0 +1,1102 @@
+Amigram for MorphOS
+===================
+Brugermanual
+
+Version: beta 0.9.2
+
+En native Telegram-klient til MorphOS, skrevet helt fra bunden på
+MTProto-protokollen, med et MUI-vindue, der er indrettet som i Telegram
+Desktop. Du logger ind med en almindelig Telegram-konto. Programmet bruger
+Telegram API og er en del af Telegram-økosystemet, men det er ikke lavet af
+Telegram.
+
+Denne manual åbnes fra programmet: "Hjælp" i menuen øverst til venstre,
+"Hjælp..." i menulinjen, HELP-tasten eller Amiga+H, på det sprog, programmet
+taler. Den ligger i skuffen Manual, én for hvert af de tolv sprog og i tre
+udgaver: Manual-DA.guide (AmigaGuide, den, der åbnes), Manual-DA.txt (ren
+tekst) og Manual-DA.html (med billederne i teksten, til en browser).
+
+[picture main.png: Vinduet: mapper, liste, chat]
+
+Hvad det kræver
+---------------
+- MorphOS 3.20 eller nyere, på en G4 eller en G5.
+- MorphOS' TCP/IP-stak med forbindelse til internettet.
+- MUI, som MorphOS har. Intet andet skal installeres: det, der afspiller
+  talebeskeder, sange og film, ligger inde i programmet.
+- En Telegram-konto. Den sikreste måde at oprette en på er den officielle
+  app på en telefon.
+- AHI med enhed 0 sat op for at høre lyde, og en indgang valgt for samme
+  enhed for at optage talebeskeder.
+
+Installation
+------------
+Pak arkivet ud på en harddisk, og åbn ikonet Amigram-MUI i skuffen
+Amigram-MUI. Brug det ikke fra RAM:, som tømmes ved en genstart, også for
+dit login.
+
+Amigram kan opdatere sig selv: se "Opdateringer" under "Indstillinger". Vil
+du gøre det i hånden, så læg det nye program og skufferne Catalogs og Manual
+oven i de gamle. Det, der hører til din konto, ligger i andre filer (se
+"Filerne på disken") og skal have lov at være i fred.
+
+Vil du fjerne det, så log først ud ("Log ud" i menuen), og slet derefter
+skuffen. Der skrives ikke noget andre steder ud over de filer, du henter,
+som havner i den skuffe, du har valgt.
+
+Første start
+------------
+Log ind med QR-koden
+- Vinduet viser en QR-kode. Åbn Telegram på din telefon, gå til
+  Indstillinger > Enheder > Tilknyt computer, og ret telefonen mod koden:
+  resten af login sker af sig selv. Koden skifter af og til, og vinduet
+  tegner den så igen.
+
+Log ind med dit nummer
+- Tryk på "Log ind med telefonnummer", og skriv nummeret i internationalt
+  format, for eksempel +39 333 1234567.
+- Telegram sender en kode: er du logget ind et andet sted, kommer den der, i
+  Telegrams servicechat, og ikke som SMS. Vinduet siger, hvor den er sendt
+  hen, og kan efter lidt ventetid bede om at få den sendt på en anden måde.
+
+Cloud-adgangskode
+- Hvis kontoen har totrinsbekræftelse, spørger vinduet om dens adgangskode.
+  "Glemt adgangskoden?" sender en kode til gendannelses-e-mailen: med den
+  kode er du inde, og adgangskoden er fjernet. Vælg en ny under
+  Indstillinger > Privatliv.
+
+En ny konto
+- Et nummer uden konto kan få en herfra: koden, Telegrams vilkår, fornavn og
+  efternavn. Telegram sender ikke altid den kode til andre programmer end
+  sine egne.
+
+Efter login
+- Dit login gemmes i telegram-auth.bin i programmets skuffe, og du bliver
+  ikke spurgt igen. Den fil er lige så meget værd som din konto: giv den
+  ikke til nogen, og brug ikke en kopi af den på to computere. Telegram
+  lukker for altid en session, som den ser to steder på samme tid.
+- Hvis du skal bruge en proxy for at få forbindelse, fører skjoldet på disse
+  sider til dens indstillinger.
+
+Vinduet
+-------
+Vinduets dele
+- Til venstre er kolonnen med mapperne og antallet af ulæste chats i hver.
+  De tre streger til hovedmenuen er øverst.
+- Så kommer chatlisten med feltet "Søg" over sig og, når nogen har lagt
+  nogle op, rækken med historier.
+- I midten er den åbne chat: toppen, den fastgjorte besked, beskederne og
+  linjen, du skriver i.
+- Under chattens navn kan du læse, hvad nogen er i gang med dér: skriver,
+  optager en talebesked, sender et foto eller en fil, vælger et
+  klistermærke.
+- Til højre er, når du åbner den, den tredje kolonne med det, der er at vide
+  om chatten.
+- Linjen mellem listen og chatten flyttes med musen. Vindue og linje er dér,
+  hvor du efterlod dem, ved næste start.
+
+Knapperne i toppen
+- Luppen søger i den åbne chat.
+- Knappen med den lille ramme åbner og lukker den tredje kolonne.
+- De tre prikker åbner chattens menu.
+- Når musen hviler på en knap, vises dens navn.
+
+[picture chat-menu.png: Chattens menu]
+
+Hovedmenuen
+- De tre streger øverst til venstre åbner den: min profil, ny gruppe, ny
+  kanal, kontakter, opkald, gemte beskeder, downloads, arkiverede chats,
+  indstillinger, nattilstand, hjælp, støt udviklingen, om, log ud og afslut.
+- "Downloads" viser de seneste filer, du har gemt, og som stadig er på
+  disken. Et klik viser den besked, filen kom med; højre knap åbner også
+  filen eller dens skuffe.
+- Pilen ved siden af dit navn viser de andre konti og "Tilføj konto".
+
+[picture menu.png: Hovedmenuen]
+
+Menulinjen
+- Højre museknap åbner den øverst på skærmen, når markøren ikke er over
+  noget, der har sin egen menu.
+- Amigram for MorphOS: Ikonificér (Amiga+I), Indstillinger (Amiga+T), MUI,
+  Hjælp (Amiga+H), Støt udviklingen, Om, Min profil, Enheder, Privatliv, Log
+  ud, Afslut (Amiga+Q).
+- Rediger: Fortryd (Amiga+Z), Gentag (Amiga+Y), Klip (Amiga+X), Kopiér
+  (Amiga+C), Indsæt (Amiga+V), Vælg alt (Amiga+A), Søg i chat (Amiga+F), Søg
+  i alle chats (Amiga+G), Fastgjorte beskeder.
+- Chats: Gemte beskeder (Amiga+0), Kontakter, Arkiverede chats, Næste mappe
+  (Amiga+.) og Forrige mappe (Amiga+,), Ny gruppe, Ny kanal, Send fil
+  (Amiga+O), Indsæt emoji (Amiga+E).
+- "MUI..." åbner programmets MUI-indstillinger.
+
+[picture menubar.png: Menulinjen]
+
+Ikonificering
+- "Ikonificér" efterlader kun ikonet: programmet bliver ved med at være
+  forbundet og fortæller dig om nye beskeder. Et dobbeltklik på ikonet
+  henter vinduet frem igen.
+
+Chatlisten
+----------
+Hvad en række viser
+- Billedet, navnet, klokkeslættet og begyndelsen af den sidste besked, i
+  grupper med hvem der skrev den, og med "Du:" foran dine egne.
+- Fluebenene ved dine egne beskeder: et = sendt, to = læst. Et ur = på vej.
+- Hvor mange beskeder der er ulæste, i gråt når chatten er uden lyd, og et
+  "@", når nogen har nævnt dig.
+- Den grønne prik for den, der er online, seglet for den, der er
+  verificeret, og emoji-status eller stjernen for den, der har Premium.
+- "Kladde:", når du har efterladt en tekst uden at sende den. Kladderne er
+  også på dine andre enheder.
+- I grupper med emner: de seneste emner med deres ikoner.
+
+En chats menu
+- Højre knap på rækken åbner den: fastgør eller frigør, arkivér, markér som
+  læst eller ulæst, slå lyd fra, føj til en mappe, blokér, forlad eller
+  slet, alt efter hvilken slags chat det er.
+- "Slå lyd fra..." spørger, hvor længe: en time, otte timer, indtil du slår
+  lyden til igen, eller en anden tid i dage, timer og minutter.
+- "Lyd..." vælger, hvad der høres for den chat: den sædvanlige lyd,
+  ingenting eller en af dine egne lydfiler. "Ingenting" gælder også på dine
+  andre enheder.
+- Fastgjorte chats trækkes for at ændre deres rækkefølge, også inde i en
+  mappe; rækkefølgen gælder også på dine andre enheder.
+
+Arkiv
+- En arkiveret chat flytter fra listen til "Arkiverede chats", rækken øverst
+  (eller Ctrl+9). "Tilbage til chats" eller ESC går tilbage til listen.
+- Højre knap på rækken markerer hele arkivet som læst, eller tager rækken ud
+  af listen, så arkivet kun findes i hovedmenuen. Vil du have den tilbage,
+  så åbn arkivet, og brug højre knap på dets titel.
+
+Kontakter og opkald
+- Kontakter (Ctrl+J) viser dine; et klik åbner chatten. En persons menu
+  føjer vedkommende til dine kontakter, ændrer navnet dér eller fjerner
+  vedkommende igen.
+- I de tre prikker i en kontakts chat: "Vælg profilbillede" giver kontakten
+  et billede, som kun du ser, "Tilbage til originalbilledet" fjerner det,
+  "Foreslå profilbillede" sender kontakten et, der kan bruges. Når nogen
+  foreslår dig et, spørger et klik på det, om du vil bruge det eller se det
+  stort.
+- "Ny kontakt", i hovedmenuen og over listen med kontakter, tilføjer nogen
+  med telefonnummer og siger til, når nummeret ikke er på Telegram.
+- "Opkald" viser kontoens opkald. Amigram kan ikke ringe op.
+
+Mapper
+------
+Sådan bruges de
+- Et klik på en mappe i kolonnen viser kun dens chats. Ctrl+Shift+Op/Ned går
+  fra den ene til den anden.
+- Træk en chat fra listen hen på en mappe for at tilføje den: mappen under
+  musen lyser op, og et flueben viser, hvor chatten allerede er. Slippes den
+  på "Ny mappe" nederst, oprettes en mappe med den chat i. ESC, eller at
+  slippe den et andet sted, gør ingenting.
+- Sådan tages den ud: højre knap på chatten, "Føj til mappe", og et klik på
+  mappen med fluebenet.
+- Træk mapperne i kolonnen for at ændre deres rækkefølge.
+- Menuen på højre knap: rediger mappe, tilføj chats, markér som læst (den
+  spørger først; på "Alle chats" er det hver eneste chat), slå lyd fra eller
+  til for alle, del, flyt, slet. At slette en mappe rører ikke dens chats.
+
+[picture folders.png: En mappes menu]
+
+Opret og ret dem
+- "Rediger" nederst i kolonnen, eller Indstillinger > Mapper, åbner listen.
+  "Opret ny mappe" laver en.
+- En mappe har et navn, de slags chats, den omfatter (kontakter,
+  ikke-kontakter, grupper, kanaler, bots), de chats, der er valgt en for en,
+  og det, den udelader: chats uden lyd, læste eller arkiverede chats, eller
+  bestemte chats.
+- Intet sendes til Telegram før "Gem".
+
+[picture set-folders.png: Mapperne i indstillingerne]
+
+Farver og mærker
+- Med Telegram Premium kan en mappe have en farve, og "Vis mappemærker"
+  sætter under hver chat de farvede navne på de mapper, den er i.
+
+Del dem
+- En mappe, der kun består af valgte chats, kan deles med et link, som også
+  vises som QR-kode: den, der åbner det, får mappen og kan blive medlem af
+  dens chats. Et link fra en anden åbnes med et klik, og du vælger, hvilke
+  chats du vil have med.
+
+Søgning
+-------
+Feltet øverst
+- Skriv i "Søg" (Ctrl+K): først dine chats, så personerne og de offentlige
+  kanaler på Telegram, så beskederne i alle chats. Et klik på en besked
+  viser den dér, hvor den er.
+- Når der ikke er skrevet noget, ser du de personer, du skriver mest med, og
+  de sidste chats, der er åbnet fra en søgning; "Slet" glemmer de
+  sidstnævnte, og "Foreslå hyppige kontakter" i privatlivsindstillingerne
+  slår de førstnævnte fra.
+
+I én chat
+- Luppen i toppen, eller Ctrl+F, søger kun i den åbne chat. Krydset "x" ved
+  siden af chattens navn udvider søgningen til dem alle.
+- I en gruppe viser "Beskeder fra ..." i menuen på en besked eller et
+  medlem, hvad den person har skrevet; ord, der skrives i "Søg", leder så
+  kun dér.
+
+[picture search.png: Søgning i en chat]
+
+Hashtags
+- Et klik på et #hashtag, eller en søgning, der begynder med "#", giver tre
+  steder at vælge: denne chat, dine beskeder, kanalernes offentlige opslag.
+
+En dato
+- "Gå til dato" i de tre prikker, eller et klik på datoen mellem beskederne,
+  åbner en kalender. De dage, der har fotos eller videoer, viser en af dem.
+  Et klik går til den første besked den dag.
+
+[picture calendar.png: Kalenderen]
+
+Læs beskeder
+------------
+Find rundt
+- Hjulet og rullepanelet ruller. Øverst kommer de ældre beskeder af sig
+  selv. Den runde knap nederst til højre går til den nyeste besked og siger,
+  hvor mange der er kommet; den med "@" over den går til den næste omtale,
+  hjertet til den næste af dine beskeder, der har fået en ny reaktion, og
+  den med en afstemning til den næste af dine afstemninger, som nogen har
+  stemt i. Højre knap på en af dem markerer dem alle som læst.
+- Den fastgjorte besked er under toppen: et klik går til den, og det næste
+  klik til den forrige. Nålen til højre viser dem alle. Højre knap på den
+  frigør den besked eller dem alle.
+
+Når en, du ikke kender, skriver
+- En bjælke under toppen lader dig føje personen til dine kontakter eller
+  blokere vedkommende: en boks spørger, om du også vil rapportere spam og
+  slette chatten. I en gruppe eller en kanal, der ligner spam, rapporterer
+  den og forlader den. Krydset skjuler bjælken for altid.
+- I begyndelsen af chatten fortæller et kort, hvad Telegram siger om
+  personen: nummerets land, siden hvornår vedkommende har været på Telegram,
+  de grupper, I har til fælles (et klik viser dem), og hvornår navn eller
+  billede sidst blev ændret.
+
+Hvad beskeden siger om sig selv
+- Ved et opslags klokkeslæt: hvor mange der har set det (holdes musen stille
+  på tallet, siger det også, hvor tit det er delt), og hvem der har
+  underskrevet det.
+- "via @bot" ved et navn: beskeden er skrevet med den bot. Et klik sætter
+  botten ind i skrivelinjen.
+
+En beskeds menu
+- Højre knap på beskeden åbner den. Øverst reaktionerne, derefter: svar,
+  rediger, fastgør, kopiér tekst, kopiér markeret tekst, oversæt, videresend
+  til, videresend til Gemte beskeder, skriv til den, der skrev den, hvem har
+  læst, hvem har reageret, hent, åbn, vis i skuffe, gem foto, kopiér
+  billede, kopiér filnavnet, vælg, rapportér, slet. Kun de linjer, der giver
+  mening for den besked, er der.
+- "Slet" spørger i en chat med én person, om det også skal være for den
+  anden. I grupper kan andres beskeder kun skjules, medmindre du er
+  administrator: så kan du sammen med beskeden rapportere den som spam,
+  slette alt, hvad personen har skrevet, og udelukke vedkommende.
+
+[picture message-menu.png: En beskeds menu]
+
+Svar hurtigt
+- Et dobbeltklik ved siden af ordene i en besked svarer på den (eller
+  reagerer: se Indstillinger > Skrivning). Ctrl+Op og Ctrl+Ned vælger den
+  besked, der skal svares på, uden musen.
+- Et klik på det, et svar citerer, går til den citerede besked.
+- "Svar i en anden chat": højre knap på bjælken over linjen, du skriver i,
+  og derefter chatten. I en kanal, hvor du ikke kan skrive, er det i
+  beskedens menu.
+
+Markér
+- Træk hen over ordene for at markere dem; et dobbeltklik på et ord tager
+  det. Når en del er markeret, citerer "Svar" kun den.
+- Trækker du ud over beskedens kant, eller bruger du "Vælg" i menuen, tages
+  hele beskeder, som kan videresendes, kopieres eller slettes sammen. ESC
+  opgiver.
+
+Reaktioner
+- Et klik på en reaktion giver den eller tager den tilbage. Pilen i menuen
+  viser dem alle. Med Premium kan du give op til tre og bruge egne emojier.
+- I Gemte beskeder er reaktioner med Premium tags: et klik viser de
+  beskeder, der har det, og højre knap giver det et navn.
+
+Oversættelse
+- "Oversæt" i en beskeds menu. Med Premium tilbyder en bjælke under toppen
+  at oversætte hele chatten, og "Vis originalen" går tilbage.
+- "Sammenfat", i menuen på de lange beskeder, som Telegram tilbyder det for,
+  gengiver en besked med få ord.
+- Indstillinger > Oversæt ikke: de sprog, du allerede læser, og som der ikke
+  tilbydes oversættelse for.
+
+Links
+- Et link til en chat, en besked, en mappe eller en proxy på Telegram åbnes
+  i Amigram. De andre går til systemets browser.
+- Et invitationslink viser, hvem det tilhører, før du bliver medlem; hvor
+  administratorerne lukker dem ind, der beder om det, sender knappen
+  anmodningen. Et link til en pakke med klistermærker eller emoji åbner den
+  i panelet.
+- Mens du skriver et link, viser bjælken over linjen dets forhåndsvisning.
+  Højre knap på bjælken sætter den over teksten eller fjerner den.
+- En forhåndsvisning med "Instant View" læses inde i programmet, på chattens
+  plads, med billeder og links.
+
+Rapportering
+- "Rapportér" sender en besked, en gruppe eller en kanal til Telegrams
+  moderatorer med den grund, du vælger. Den spørger, før den sender.
+
+Skrivning
+---------
+Linjen, du skriver i
+- RETURN sender, Shift+RETURN begynder en ny linje. En tekst, der er længere
+  end én besked, sendes som flere.
+- Ctrl+S lægger det, du er ved at skrive, til side og tømmer linjen; Ctrl+S
+  på den tomme linje henter det frem igen. Hver chat har sit eget.
+- "@" åbner listen over personer, du kan nævne. "/" åbner listen over
+  kommandoer i en chat med en bot. "#" åbner listen over de hashtags, du har
+  brugt: TAB eller et klik sætter et ind, og krydset ved siden af glemmer
+  det.
+
+Typografi
+- Markér noget tekst, og brug højre knap, eller: Ctrl+B fed, Ctrl+I kursiv,
+  Ctrl+U understreget, Ctrl+Shift+X gennemstreget, Ctrl+Shift+M kode,
+  Ctrl+Shift+P spoiler, Ctrl+K link, Ctrl+Shift+. citat, Ctrl+Shift+N fjern
+  formatering.
+- Når "Markdown-formatering" er slået til, kan du skrive dem: **fed**,
+  __kursiv__, ++understreget++, ~~gennemstreget~~, `kode`, ||spoiler||,
+  ordene i et link som [ord](https://adresse) og tre accent grave-tegn før
+  og efter en kodeblok. En linje, der begynder med "> ", er et citat: den
+  kommer i sin egen boks.
+
+Skriv som en af dine kanaler
+- I de grupper, der tillader det, viser det runde billede før papirclipsen,
+  som hvem du skriver dér. Tryk på det for at vælge: dig selv, gruppen (en
+  administrator, der forbliver anonym) eller en af dine kanaler, hvilket
+  kræver Premium. Telegram husker det, gruppe for gruppe, også på dine andre
+  enheder.
+
+Knappen Send
+- Højre knap på Send tilbyder: uden lyd, senere (vælg dag og klokkeslæt: den
+  sendes, selv når computeren er slukket), med en animeret effekt i private
+  chats og med Premium "Oversæt til...", som oversætter teksten, før den
+  sendes. "Omskriv" retter fejlene, tilføjer emoji eller giver teksten en af
+  Telegrams stilarter; "Vis originalen" i samme menu, eller Ctrl+Z, henter
+  det frem igen, du skrev.
+- "Planlagte beskeder" i de tre prikker viser dem, der venter: hver af dem
+  kan sendes nu eller slettes.
+
+Redigering
+- "Rediger" i menuen på en af dine beskeder henter den ned i linjen igen.
+  Også billedet eller filen i en besked kan skiftes: et klik på det lille
+  billede over linjen vælger et andet.
+
+Emoji, klistermærker og GIF'er
+------------------------------
+Panelet
+- Smileyen ved siden af linjen åbner det. Det har tre faner: emoji,
+  klistermærker og GIF'er, hver med sit søgefelt. Bjælken nederst har
+  emojiernes slags og dine pakker.
+- Et klik på et klistermærke eller en GIF sender det. ESC lukker panelet.
+- Hænder og personer har seks hudfarver: det første klik på en viser dem, og
+  den, du vælger, bruges fra da af. Højre knap viser dem igen.
+- Med "Emoticons bliver til emoji" skifter :) og lignende af sig selv.
+- En emoji, der er skrevet alene, foreslår klistermærker til den: et klik
+  sender et, eller ned-tasten og RETURN; RETURN alene sender emojien. Det
+  slås fra i indstillingerne, ved rækkerne om skrivning.
+
+[picture emoji.png: Emojipanelet]
+
+[picture stickers.png: Klistermærkepanelet]
+
+[picture gifs.png: GIF-panelet]
+
+Behold og fjern
+- Højre knap på et klistermærke, i chatten eller i panelet, føjer det til
+  dine favoritter eller fjerner det, og i chatten åbner den dets pakke, som
+  du kan tilføje. En GIF gemmes eller fjernes på samme måde.
+- Egne emojier sendes med Premium; uden det kun i Gemte beskeder.
+- Animerede klistermærker og emojier bevæger sig i chatten, medmindre du
+  slår dem fra.
+- Tandhjulet for enden af bjælken åbner "Administrer klistermærkepakker"
+  eller, fra emojierne, "Pakker med egne emojier". "Mine pakker": krydset
+  fjerner en pakke, og "Fortryd" sætter den tilbage; højre knap flytter den
+  op eller ned på alle dine enheder. "Populære": dem, Telegram anbefaler,
+  som du kan tilføje. "Arkiverede": dem, der er lagt til side, som du kan få
+  tilbage. Et klik på en pakke åbner den i panelet.
+
+Fotos, filer og mere
+--------------------
+Send
+- Papirclipsen åbner: Fil, Afstemning, Tjekliste, Placering, Kontakt,
+  Terning. Ctrl+O vælger en fil med det samme.
+- Du kan også slippe ikoner på vinduet, op til tredive filer på én gang,
+  eller indsætte et billede fra udklipsholderen.
+- Et vindue viser det, der er ved at blive sendt, med dets billedtekst.
+  "Komprimér billederne" sender dem som fotos; uden det sendes de som filer,
+  uændrede. Højre knap på Send virker også her.
+- Når det er et enkelt billede, åbner et klik på det billedet, så det kan
+  beskæres med hjørnerne eller siderne og drejes; filen på din disk røres
+  ikke.
+- "Billedtekst over billedet" sætter ordene før fotoet. For en besked, der
+  allerede er sendt: rediger den, og brug så højre knap på bjælken over
+  linjen.
+- I en chat med en person lader "Selvdestruktion" under et enkelt foto eller
+  en enkelt video det blive set én gang eller i 3, 10 eller 30 sekunder, og
+  så forsvinder det på begge sider. Det kan ikke planlægges.
+- Flere fotos sammen bliver til et album, højst ti i hvert. En fil kan være
+  på op til 250 MiB.
+- Mens en fil sendes, siger bjælken over linjen, hvor langt den er nået, og
+  kan stoppe den.
+
+[picture attach.png: Papirclipsens menu]
+
+Modtag
+- Et klik på en fil henter den til downloadskuffen; endnu et klik åbner den.
+  Før et program køres, bliver du altid spurgt: gør det kun, hvis du stoler
+  på den, der har sendt det.
+- Indstillinger > Fotos og emoji > Automatisk download af medier: for
+  private chats, grupper og kanaler bestemmer du, om fotos kommer af sig
+  selv, og op til hvor mange MB filer gør.
+
+[picture media.png: Automatisk download]
+
+Fremviseren
+- Et klik på et foto viser det på hele skærmen. Venstre og højre pil, eller
+  hjulet, går til de andre; Ctrl+hjul eller "+" og "-" zoomer, "0" går
+  tilbage til den rette størrelse, og med træk flyttes det rundt. Nederst
+  gemmes, videresendes eller drejes det en kvart omgang (R-tasten). Øverst
+  kopieres det til udklipsholderen til andre programmer (Ctrl+C), findes i
+  chatten eller slettes. ESC eller et klik lukker det.
+- Et klik på billedet i den tredje kolonne viser også det dér, og pilene går
+  gennem dem, personen, gruppen eller kanalen har haft før.
+
+[picture viewer.png: Fremviseren]
+
+Videoer
+- MP4 og WebM (H.264, HEVC, VP9) vises inde i programmet og begynder, mens
+  de stadig er på vej. Mellemrumstasten holder pause og fortsætter, venstre
+  og højre springer fem sekunder, op og ned ændrer lydstyrken,
+  Ctrl+venstre/højre går til den næste video, ESC lukker.
+- GIF'er bevæger sig af sig selv i chatten.
+- Videobeskeder er runde. De, der allerede er hentet, bevæger sig uden lyd;
+  et klik viser dem på hele skærmen med lyd.
+- Når et links forhåndsvisning har en video eller en GIF, afspiller et klik
+  på billedet den; et klik ved siden af åbner linket.
+- Et foto eller en video, der kun kan ses én gang, er dækket til og siger
+  det: et klik åbner det, og når du lukker det, er det væk. Det samme gælder
+  tale- og videobeskeder, der afspilles én gang. De kan hverken gemmes eller
+  videresendes.
+
+[picture video.png: En video]
+
+Musik og talebeskeder
+- Sange i MP3, Ogg Vorbis og FLAC og talebeskeder høres i programmet. Tryk
+  eller træk i linjen under en sangs titel, eller i en talebeskeds bølge,
+  for at flytte dig i den. Musikken fortsætter, mens du ser på en anden
+  chat; bjælken over chatten stopper den.
+- Ved en sang har bjælken også den forrige og den næste i chatten, en
+  tilfældig rækkefølge og gentagelse: af dem alle eller (med et 1-tal
+  indeni) af den ene.
+- Knappen "1x" i bjælken afspiller med 1,5 eller 2 gange hastigheden, med
+  stemmerne i samme toneleje som før. Talebeskeder og musik husker hver sin.
+- Prikken ved længden af en talebesked siger, at ingen har afspillet den
+  endnu. Den forsvinder, når du lytter, også på en anden enhed.
+- Med Premium skriver knappen ved siden af bølgen ud, hvad en talebesked
+  siger.
+- Alt andet går til det program, der er valgt i Indstillinger > Vindue og
+  filer > Medieafspiller.
+
+Optag en talebesked
+- Mikrofonen ved siden af linjen, eller Ctrl+R, begynder. Så sender du den
+  eller annullerer. Den bruger den indgang, der er valgt for enhed 0 i
+  AHI-indstillingerne: kommer der ingen lyd ind, siger programmet det.
+- De to streger til højre holder pause, mikrofonen fortsætter. I en chat med
+  en person lader "1" ved siden af dem beskeden blive hørt kun én gang.
+
+Afstemninger
+- Spørgsmål, svar, anonyme eller offentlige stemmer, flere svar, en quiz med
+  det rigtige svar og forklaringen. Du stemmer med et klik. Beskedens menu
+  trækker en stemme tilbage, viser, hvem der har stemt i offentlige
+  afstemninger, og stopper en af dine afstemninger.
+- "Flere valg", mens du opretter en: de andre kan tilføje svar (ikke i en
+  quiz og kun med offentlige stemmer), stemmen kan ikke ændres, svar i
+  tilfældig rækkefølge for hver person, en tidsgrænse fra en time til tre
+  dage og resultaterne først til sidst. Afstemningen siger, hvor længe der
+  er igen, og har "Tilføj et svar", hvor det er tilladt.
+
+[picture poll.png: Opret en afstemning]
+
+Tjeklister
+- En liste med opgaver, som du, og de andre hvis du vil, krydser af med et
+  klik. At oprette en kræver Premium; at krydse af gør ikke. Chatten siger,
+  hvilken opgave der blev klaret, og af hvem.
+
+[picture checklist.png: Opret en tjekliste]
+
+Placeringer
+- Skriv navnet på et sted, og tryk på "Søg": Amigram spørger OpenStreetMap,
+  og et klik på det, den finder, sender det. Eller skriv breddegrad og
+  længdegrad. OpenStreetMap bliver ikke spurgt om noget før "Søg". Et klik
+  på en placering, du har modtaget, åbner kortet i browseren.
+
+[picture place.png: Søg efter et sted]
+
+Kontakter og terninger
+- "Kontakt" sender en persons navn og nummer. "Terning" kaster en terning,
+  en dartpil, en basketball, en fodbold eller en bowlingkugle, eller kører
+  en spillemaskine: Telegram afgør resultatet.
+
+Gaver, giveaways og faktatjek
+- En gave siger, hvor længe den varer, dens ord og dens kode; en giveaway
+  siger, hvilke kanaler der skal følges, og hvornår vinderne vælges.
+  "Faktatjek" under en besked åbner det, kontrollanterne har skrevet om den.
+
+Historier
+---------
+- Rækken over listen viser, hvem der har nogle: en farvet ring = ikke set
+  endnu, grå = set. Et klik åbner historierne på hele skærmen.
+- Et klik i en af siderne eller pilene går frem og tilbage, Ctrl+pile går
+  til en anden person, mellemrumstasten holder pause, ESC lukker. Den, der
+  har lagt en historie op, kan se, at du har set den, som med enhver klient.
+- "Svar..." eller Return: skriv svaret dér, Return sender det, ESC opgiver
+  det; reaktionerne er over det. Hjertet sender en med det samme. Det, en
+  kanal lægger op, besvares i dens chat.
+- Linket øverst kopierer historiens adresse, hvis den har en.
+- Under en af dine egne historier står, hvor mange der har set den: et klik
+  viser hvem.
+- "Ny historie" i hovedmenuen lægger et billede op i 24 timer: en
+  billedtekst, om kun dine kontakter ser det, om det bliver på din profil
+  bagefter. Et billede, der ikke er lige så langt og smalt, får mørke bånd.
+  Ingen videoer.
+- De historier, der er bevaret på en profil, åbnes fra den tredje kolonne.
+- "Vis historier" i Indstillinger > Fotos og emoji fjerner rækken.
+
+Den tredje kolonne
+------------------
+- Knappen i toppen åbner den: billede, beskrivelse, nummer, brugernavn,
+  link, notifikationer.
+- Om en person er der også fødselsdagen, personens kanal, de andre
+  brugernavne og, for en butik, åbningstiderne og stedet. "Rediger kontakt"
+  har en note, som kun du ser, og "Del kontakt" i de tre prikker sender
+  personens kort til den chat, du vælger. "Auto-sletning" dér får de nye
+  beskeder til at forsvinde efter en dag, en uge eller en måned, for jer
+  begge.
+- "QR-kode" viser linket til den, der har et offentligt navn, så en telefon
+  kan læse det.
+- Nedenunder kommer det, chatten rummer, efter slags og måned: fastgjorte
+  beskeder, fotos, videoer, filer, musik, links, talebeskeder, GIF'er. Et
+  klik viser tingen eller dens besked; luppen øverst søger efter ord i dem.
+  Højre knap viser en i chatten, videresender eller sletter den, eller
+  vælger den: de næste klik vælger så flere.
+- En gruppe har sine medlemmer med deres rolle og tag; højre knap på et af
+  dem åbner det, du kan gøre med vedkommende. Resten kommer, efterhånden som
+  listen rulles, og luppen ved siden af "Medlemmer" søger efter et ved navn.
+  En person har de fælles grupper, en bot og en kanal dem, der ligner.
+- Gemte beskeder har de chats, dens beskeder kommer fra.
+- "Gaver": dem, en person eller en kanal viser, med prisen i Stjerner eller
+  nummeret på en unik gave. Et klik siger, hvem der gav den, hvornår, og
+  hvad der blev skrevet med. Gaver kan ikke købes eller sendes herfra.
+- En persons playliste: et klik åbner sangene, et klik på en afspiller den.
+  Bjælken over chatten holder pause, afslutter eller går til den næste, mens
+  den side er åben.
+
+[picture info.png: Den tredje kolonne]
+
+Grupper og kanaler
+------------------
+Opret en
+- "Ny gruppe" eller "Ny kanal" i hovedmenuen: navn, beskrivelse, så
+  personerne.
+
+Administrer den
+- "Administrer gruppe" (eller kanal) i de tre prikker, for den, der er
+  administrator: navn og beskrivelse, billede med valg af dets kvadrat, type
+  og offentligt link, diskussionsgruppe, reaktioner, tilladelser, langsom
+  tilstand, auto-sletning, emner, signaturer, udseende og farver. Ejeren
+  bestemmer også, om den, der kommer ind, ser det, der er skrevet før, først
+  skal godkendes eller skal være medlem for at skrive, og om beskeder kan
+  gemmes og videresendes. En lille gruppe skal blive en supergruppe for at
+  få et offentligt link, emner, langsom tilstand eller sin historik vist for
+  dem, der kommer ind: programmet spørger først, og chatten fortsætter i den
+  nye.
+- En kanal kan få oprettet en ny gruppe til sin diskussion. Gruppen viser
+  sin tilknyttede kanal, og en administrator, der må fastgøre, kan fjerne
+  tilknytningen derfra.
+- Invitationslinks: med et navn, indtil en dato, til et antal personer, med
+  godkendelse og som QR-kode. Et klik på et af dem deler det, ændrer det,
+  siger, hvem der er kommet ind med det, eller tilbagekalder det. De
+  tilbagekaldte har deres egen side, og ejeren ser de andre administratorers
+  links. Anmodninger om at deltage: en for en eller alle sammen.
+- Medlemmerne, eller en kanals abonnenter, med en søgning efter navn, for at
+  tilføje personer og fjerne en; en gruppe på 100 medlemmer eller flere kan
+  skjule dem.
+- Administratorer med deres rettigheder, også dem for emner, historier,
+  direkte beskeder og tags, begrænsede og fjernede medlemmer, de seneste
+  handlinger fra de sidste to dage med deres filtre. Over administratorerne
+  er filteret mod spam, til grupper på 100 medlemmer eller flere. "Begræns
+  nogen", over de begrænsede, finder et medlem ved navn eller med "@navn"
+  en, der ikke er i gruppen.
+- Ejeren kan overdrage ejerskabet til en administrator; Telegram beder om
+  adgangskoden til totrinsbekræftelse.
+
+Medlemmerne
+- Højre knap på et medlem: fjern, hold ude i en tid, begræns, udnævn til
+  administrator, rediger det tag, som alle ser ved siden af navnet. Dit eget
+  tag ændres fra din egen række, hvis gruppen tillader det.
+- "Udnævn til administrator", "Administratorrettigheder" og "Begræns" åbner
+  en side med det, personen må, som skal gemmes. En begrænsning varer en
+  dag, en uge, for altid eller indtil en dato, du skriver.
+
+Emner
+- En gruppe med emner viser dem på listens plads, med de andre chats ved
+  siden af kun som billeder: et klik åbner en, markøren holdt stille over
+  den siger dens navn, og højre knap åbner dens menu. Pilen over emnerne, en
+  mappe eller luppen går tilbage til listen. "Nyt emne" er i de tre prikker;
+  højre knap på et emne fastgør det eller slår lyden fra, kopierer dets link
+  og, for dem, der må, ændrer dets navn og ikon, lukker, genåbner eller
+  sletter det. "Vis som beskeder", i de tre prikker, viser alle emnerne som
+  én chat.
+
+[picture topics.png: Emnerne i en gruppe]
+
+Kanaler
+- Under et opslag åbner "Kommentarer" diskussionen. "Statistik", i de tre
+  prikker for de kanaler, der har den, og i et opslags menu, viser tallene
+  og graferne; et klik på et navn slår dets linje til eller fra.
+- "Boost", i de tre prikker i kanaler og store grupper, viser det niveau,
+  der er nået, og hvad det næste kræver, og kopierer linket til at booste.
+  Med Telegram Premium giver det et boost eller flytter et fra en anden
+  chat, hvilket kan gøres en gang om dagen.
+
+Fællesskaber
+- Menuen på en chat, der er i et, samler den i sit fællesskab eller viser
+  den for sig; en administrator opretter et, tilføjer chats og godkender
+  anmodninger.
+- Menuen på fællesskabets egen række, eller på linjen over dets chats,
+  omdøber det, bestemmer, hvem der kan tilføje chats, og sletter det for
+  den, der ejer det.
+
+Bots
+----
+- "Start" begynder. Knappen ved siden af linjen viser kommandoerne eller
+  åbner bottens side. Knapperne under en besked trykkes ned med et klik.
+- Botters apps og spil åbnes i browseren efter et spørgsmål: de, der har
+  lavet dem, kan måske vide, hvem du er.
+- "@navn" på en bot og nogle ord i linjen, du skriver i, søger med botten:
+  det, den finder, kommer frem over linjen, og et klik sender et af
+  resultaterne.
+- Der er ingen betalinger til bots.
+
+Eksporter en chat
+-----------------
+- "Eksporter chathistorik" i de tre prikker. Vælg fotos, videoer,
+  talebeskeder og filer, den største filstørrelse, dagene og formatet: HTML
+  til at læse i en browser eller JSON til programmer. Derefter skuffen.
+- Bjælken over linjen siger, hvor langt den er nået, og stopper den; det,
+  der er læst, bliver.
+- En fil på 512 MB eller mere gemmes ikke. En chat, hvis indhold er
+  beskyttet, eksporteres ikke. En gruppe, der er blevet til en supergruppe,
+  mangler delen fra før.
+
+Indstillinger
+-------------
+De åbnes fra hovedmenuen, med Ctrl+, eller med Amiga+T. ESC eller pilen går
+en side tilbage.
+
+[picture settings.png: Indstillingerne]
+
+Min profil
+- Fornavn og efternavn, bio, brugernavn, fødselsdag og personlig kanal.
+  "Vælg profilbillede" vælger et billede og det kvadrat, der skal beholdes;
+  "Slet profilbillede" fjerner det, og det forrige vises igen.
+- "Emoji-status", ved siden af dit navn, indtil du ændrer den eller i en
+  time til en uge, og "Navnefarve": begge kræver Telegram Premium.
+
+Nye beskeder
+- Notifikationer: ingen, antallet i titlen, antallet og en pop op, eller en
+  pop op med teksten.
+- Beskeder via MagicBeacon: overlader dem til MorphOS' egne meddelelser.
+- Bip, lydens fil og pausen mellem to lyde.
+- "Tæl også chats uden lyd med": om de er med i tallene på mapperne til
+  venstre.
+- "Kontakt er kommet på Telegram": en meddelelse, når nogen fra din
+  adressebog kommer til; Telegram gemmer valget for alle dine enheder.
+- Undtagelser for private chats, grupper og kanaler: dem uden lyd, eller som
+  altid giver besked, som kan ændres eller fjernes.
+
+[picture set-notices.png: Nye beskeder]
+
+Fotos og emoji
+- Klistermærkebilleder, grænsen for cachen (25, 50, 100, 250, 500 MB eller
+  ingen), emoticons, forhåndsvisninger i listen, chattenes billeder,
+  forhåndsvisning af links, automatisk download, historier.
+- "Lokalt lager" siger, hvad der ligger på disken: billeder af personer og
+  chats, fotos, animerede klistermærker og emoji, GIF'er. Et klik på en af
+  dem frigør dens plads, "Ryd alt" pladsen for dem alle.
+- Tema: Lys, Mørk, Grå som Workbench 3.1, Blå som Workbench 1.3. En
+  accentfarve til de to første.
+- "Chatbaggrund" åbner galleriet med Telegrams baggrunde: farver, mønstre og
+  billeder. Et klik viser en med to beskeder foran, "Sløret" gør et billede
+  uskarpt, "Anvend" bruger den til alle chats. "Vælg fra en fil" gør det
+  samme med et af dine egne billeder, "Brug standardbaggrunden" går tilbage.
+  En privat chat kan have sin egen: "Vælg baggrund" i dens tre prikker, for
+  dig alene eller, med Telegram Premium, også for den anden person. "Fjern
+  baggrund" dér fjerner den. "Skift farver", lige nedenunder, giver chatten
+  et af Telegrams temaer, beskedernes farver og det, der er bag dem, for jer
+  begge; "Intet tema" fjerner det.
+- "Animationer": om klistermærker, emoji, beskedernes effekter og GIF'er
+  bevæger sig, hver med sin egen til/fra-knap. Det, der ikke gør, står
+  stille på sit første billede; en GIF eller en effekt afspilles stadig, når
+  du klikker på den. På en langsom computer er de værd at slå fra.
+- "Store emojier": emojier alene i en besked vises store. "Gentag animerede
+  klistermærker": er det slået fra, bevæger et klistermærke sig én gang,
+  hver gang det kommer til syne. "Administrer klistermærkepakker" og "Pakker
+  med egne emojier": det samme som panelets tandhjul.
+
+[picture set-pictures.png: Fotos og emoji]
+
+[picture wallpapers.png: Galleriet med baggrunde]
+
+[picture wallpaper.png: En baggrund, før den anvendes]
+
+[picture themes.png: En chats temaer]
+
+[picture theme-light.png: Det lyse tema]
+
+[picture theme-31.png: Det grå tema, Workbench 3.1]
+
+[picture theme-13.png: Det blå tema, Workbench 1.3]
+
+Skrivning
+- Markdown-formatering, og om andre ser, når du skriver, optager en
+  talebesked eller vælger et klistermærke.
+- "Send med": RETURN eller Ctrl+RETURN, og så begynder RETURN en ny linje.
+- "Dobbeltklik på en besked": et svar eller den hurtige reaktion. Du vælger
+  hvilken, og det gælder også på dine andre enheder.
+
+Vindue og filer
+- Downloadskuffen og den eksterne medieafspiller.
+
+ARexx
+- Porten, tilladelsen til at sende og scripts (se "ARexx").
+
+[picture set-arexx.png: ARexx i indstillingerne]
+
+Privatliv
+- Blokerede, forbundne websteder, totrinsbekræftelse, adgangskode ved start,
+  auto-sletning i nye chats.
+- Hvem der ser dit nummer, sidst set, foto, bio, fødselsdag, hvem der finder
+  dig via dit nummer, hvem der må ringe til dig, invitere dig til grupper,
+  sende dig talebeskeder, og om dine videresendte beskeder fører til dig.
+  For hver: alle, mine kontakter eller ingen, og de personer, der altid
+  eller aldrig må.
+- "Hvem der skriver til mig": alle, eller kun dine kontakter og dem, der har
+  Premium; Telegram beder dig måske om Premium for at vælge det sidste.
+  "Skjul læsetidspunkt": andre ser ikke, hvornår du læser deres beskeder, og
+  du ser ikke, hvornår de læser dine.
+- "Nye chats fra ukendte" kan gå i arkivet uden lyd, hvor Telegram tilbyder
+  det. "Behold altid i arkivet": en ny besked tager ikke en chat ud af
+  arkivet, for alle de chats, der har lyd, eller kun for dem i en mappe.
+- "En anden tid..." i menuen for auto-sletning, her og i en gruppes
+  indstillinger, tager et hvilket som helst antal dage op til et år.
+- "Vis indhold for 18+", hvor Telegram overlader valget til dig.
+- Foreslåede hyppige kontakter, betalingsoplysninger, der kan slettes, og
+  hvor længe der går, før en ubrugt konto slettes.
+
+[picture set-privacy.png: Privatliv]
+
+Totrinsbekræftelse
+- Den adgangskode, som den, der logger ind på en ny enhed, bliver bedt om,
+  med dens hint og gendannelses-e-mailen.
+- "Glemt adgangskoden?", under den, sender en kode til
+  gendannelses-e-mailen, som fjerner adgangskoden med det samme, eller beder
+  Telegram om at fjerne den efter 7 dage. Indtil da siger rækken, hvor længe
+  der er igen, og et klik på den annullerer anmodningen.
+- Login-mail: er der, hvis login-koderne kommer med e-mail. Den ændrer
+  adressen med en kode, der sendes til den nye.
+
+Adgangskode ved start
+- Amigram beder om den, når det starter, og Ctrl+L låser vinduet med det
+  samme. Den beskytter vinduet, den krypterer ikke filerne på disken. Hvis
+  du glemmer den, så slet data/telegram-passcode.txt.
+- "Lås automatisk efter" gør det samme af sig selv efter et minut, fem
+  minutter, en time eller fem timer uden en tast eller musen i vinduet. Ikke
+  mens en video afspilles, eller en chat eksporteres. Et låst vindue
+  modtager intet, før du låser det op.
+
+Enheder
+- Hvor din konto er åben: afslut en session eller alle de andre. Et klik på
+  denne enhed giver den et navn. Under hver: dens adresse, landet, og
+  hvornår den sidst blev brugt.
+- "Afslut selv gamle sessioner": efter en uge til et år uden brug.
+
+Forbindelsestype
+- Proxyerne: SOCKS5, HTTP og MTProto. Et klik bruger en, højre knap
+  redigerer den, kopierer dens link eller sletter den. Et t.me/proxy- eller
+  t.me/socks-link åbnes også med et klik efter et spørgsmål. Den, der driver
+  en proxy, ser din adresse, ikke dine beskeder.
+- Hemmeligheder, der begynder med "ee", virker ikke her. En HTTP-proxy har
+  intet link at dele. Søgningen efter steder går ikke gennem en
+  MTProto-proxy.
+
+[picture set-proxy.png: Forbindelsestypen]
+
+Sprog
+- Amigram taler det sprog, der er valgt i MorphOS' Locale-indstillinger: der
+  er elleve ud over engelsk (dansk, deutsch, espanol, francais, italiano,
+  nederlands, norsk, polski, portugues, suomi, svenska). "Sprog" henter den
+  nyeste oversættelse fra programmets kanal.
+
+Opdateringer
+- "Søg efter opdateringer": en gang om dagen ser Amigram efter, om en nyere
+  version er annonceret i programmets kanal. Kanalen er offentlig, @amigram1:
+  du behøver ikke at være med i den. Slås det fra og til igen, søger det med
+  det samme.
+- En nyere version tilbydes. "Opdatér" henter den, og vinduet siger, hvor
+  langt den er nået. Den installeres kun, hvis dens forfatter har signeret
+  den; den version, du havde, bliver liggende som Amigram-MUI.old, og
+  oversættelsen til dit sprog kommer også med. Så spørger det, om der skal
+  startes igen.
+- "Installér opdateringer selv" springer det første spørgsmål over.
+- Mens en nyere version venter, har "Om" i hovedmenuen knappen "Opdatér".
+- Denne manual opdateres ikke på den måde: den kommer med arkivet.
+
+Telegram Business
+- Det, en konto med Telegram Premium viser og sender til den, der skriver
+  til den, og hvordan hver af delene er indstillet nu: placering,
+  åbningstider, velkomstbesked, fraværsbesked og intro. Uden Premium viser
+  siden dem alligevel, men Telegram tager ikke imod ændringer.
+- "Åbningstider": til/fra-knappen, de syv dage og tidszonen. Et klik på en
+  dag gør den lukket, døgnåben eller giver den et eller flere tidsrum,
+  skrevet som 09:00; en lukketid efter midnat er lige så god, indtil 06:00.
+  Intet sendes før "Gem".
+- "Placering": adressen og, hvis du vil, punktet på kortet, fundet ved navn
+  eller skrevet som koordinater.
+- Den, der åbner din side, ser dem, og det gør du også i kolonnen ved siden
+  af Gemte beskeder: "Åbent nu", eller hvor længe der er til, der åbnes,
+  ugen, adressen. Et klik på en adresse åbner den på et kort i browseren.
+- "Hurtige svar": beskeder, der gemmes under et kort navn. Tilføj et med
+  dets navn og en tekst; på dets side tilføjer du flere beskeder, tager en
+  ud, ændrer navnet, flytter det op eller ned eller sletter det hele. I en
+  privat chat skriver du "/" og de første bogstaver og vælger det så fra
+  listen: dets beskeder sendes med det samme. Kun tekster på én linje kan
+  skrives her; billeder og lignende, der er tilføjet med et andet program,
+  vises og sendes alligevel.
+- "Velkomstbesked": sendes af Telegram til den, der skriver til dig for
+  første gang eller efter 7, 14, 21 eller 28 dages stilhed. "Fraværsbesked":
+  sendes altid, uden for åbningstiderne eller fra ét tidspunkt til et andet,
+  valgt i kalenderen, og hvis du vil, kun når du er offline. Begge går til
+  alle private chats på nær nogle, eller kun til dem, du vælger, efter slags
+  eller en for en. Opret beskeden på siden, og tryk så på "Gem".
+- "Links til chat": korte links, der åbner en chat med dig, med en første
+  besked, der allerede er skrevet, hvis du vil, et navn til dig selv og hvor
+  mange gange hvert er klikket på. Tryk på et for at kopiere, ændre eller
+  slette det. En tekst på flere linjer eller med emoji, som denne Amiga ikke
+  kan skrive, vises og bevares, men ændres ikke her.
+- "Egen intro": titlen og beskeden, folk ser i den tomme chat, før de
+  skriver til dig. Klistermærket vælges med et andet program; det bliver,
+  når du ændrer teksterne, og kan fjernes her.
+
+Log
+- De sidste hundrede ting, programmet har gjort, med klokkeslæt. "Kopiér
+  tekst" lægger dem i udklipsholderen: nyttigt til at rapportere et problem,
+  når du først har læst dem igennem.
+
+Tastaturgenveje
+---------------
+F1 viser listen. I Indstillinger > Tastaturgenveje venter et klik på en
+linje på dens nye taster; Backspace efterlader den uden, ESC lader alt være,
+som det var, og en linje nederst sætter de oprindelige taster tilbage.
+
+[picture set-keys.png: Genvejene]
+
+De taster, det starter med
+- F1            listen over genvejene
+- HELP          denne manual
+- Ctrl+F        søg i chatten
+- Ctrl+K        søg i alle chats (et link, når tekst er markeret)
+- Ctrl+J        kontakter
+- Ctrl+0        gemte beskeder
+- Ctrl+9        arkiverede chats
+- Ctrl+1...8    mapper, eller fastgjorte chats, når der ingen mapper er
+- Alt+Ned/Op    næste / forrige chat (også Ctrl+Tab og Ctrl+PageDown)
+- Ctrl+Alt+Home/End   første / sidste chat på listen
+- Ctrl+Shift+Ned/Op   næste / forrige mappe
+- Ctrl+\        chattens menu
+- Ctrl+Op/Ned   svar på beskeden før / efter
+- Ctrl+O        send en fil
+- Ctrl+R        optag en talebesked
+- Ctrl+S        læg teksten til side, eller hent den frem igen
+- Ctrl+,        indstillinger
+- Ctrl+L        lås med adgangskoden
+- Ctrl+M        ikonificér
+- Ctrl+Q        afslut
+- ESC           luk, annuller eller gå tilbage
+Uden taster, indtil du giver dem nogle: markér som læst, arkivér chatten, de
+planlagte beskeder, send uden lyd, send senere.
+
+Flere konti
+-----------
+- "Tilføj konto", under dit navn i hovedmenuen, åbner endnu en: op til seks.
+  En ad gangen: at gå til en anden starter programmet igen, og kun den, der
+  er i brug, får meddelelser.
+- Den første konto bruger filerne i programmets skuffe, de andre deres egen
+  skuffe accounts/2, accounts/3 og så videre.
+- "Log ud" afslutter sessionen hos Telegram og fjerner den kontos filer fra
+  computeren. Downloads og indstillinger bliver.
+
+ARexx
+-----
+Programmet har en ARexx-port, der hedder AMIGRAM (AMIGRAM.1 for en kopi
+nummer to). For eksempel fra en Shell:
+
+    rx "address AMIGRAM 'SHOW'"
+
+Kommandoer
+- SHOW og HIDE: henter vinduet frem eller ikonificerer det. QUIT afslutter
+  programmet.
+- OPEN navn: åbner chatten med det navn, eller den første, der begynder med
+  det eller indeholder det.
+- CHAT: navnet på den åbne chat. CHATS: listen, en linje for hver chat, med
+  dens navn, et TAB og antallet af ulæste.
+- UNREAD: hvor mange der er ulæste i alt; UNREAD navn for én chat.
+- LAST: den åbne chats sidste besked, hvem der skrev den, et TAB og teksten.
+  MESSAGES "chat" n: de sidste n i en chat (10, hvis du ikke siger noget;
+  uden et navn den åbne chat).
+- NEWS: den sidste nyhed, der blev fortalt. CONTACTS: dine kontakter.
+- SEND "chat" tekst: sender en besked. SENDFILE "chat" "fil": sender en fil.
+  Navnet skal være det hele, i anførselstegn, hvis det har mellemrum.
+- MARKREAD "chat": markerer den som læst.
+- STATUS: ONLINE, OFFLINE eller LOGIN. VERSION: versionen. HELP:
+  kommandoerne.
+
+Resultater
+- De, der svarer med en tekst, lægger den i RESULT: scriptet skal have
+  "options results".
+- RC 0 = udført, 5 = ingen chat med det navn, 10 = forkert kommando eller
+  afsendelse ikke tilladt, 20 = Telegram ikke nået.
+- Afsendelse er slået fra, indtil du slår "Scripts må sende beskeder" til:
+  ellers kunne et hvilket som helst program skrive i dit sted.
+
+Scripts til hændelser
+- I Indstillinger > ARexx vælger du et script til nye beskeder, starten,
+  tabet af forbindelsen, dens tilbagekomst og afslutningen.
+- Det til nye beskeder får chattens navn, de andre et ord: START, OFFLINE,
+  ONLINE, QUIT. Det taler til AMIGRAM uden ADDRESS. Et eksempel, der fører
+  en dagbog:
+
+      /* news.rexx */
+      options results
+      parse arg chat
+      'NEWS'
+      parse var result . '09'x text
+      f = 'RAM:news.log'
+      if ~open('l', f, 'A') then call open('l', f, 'W')
+      call writeln('l', chat ':' text)
+      call close('l')
+
+- RexxMast skal køre.
+
+Filerne på disken
+-----------------
+I programmets skuffe
+- telegram-auth.bin: dit login. Giv det ikke til nogen.
+- data: chatlisten, indstillinger og nøgler. De er også private:
+  telegram-auth-dc og telegram-future-tokens lige så meget som dit login.
+- avatars og photos: de billeder, der allerede er set. "Lokalt lager"
+  fjerner dem, og de kommer tilbage, når der er brug for dem.
+- downloads: de filer, du har hentet, medmindre du har valgt en anden
+  skuffe.
+- accounts: de andre konti.
+- Catalogs: oversættelserne. Manual: denne manual.
+- Amigram-MUI.old: versionen fra før den sidste opdatering. Hvis den nye ikke
+  virker, så slet Amigram-MUI, og giv denne dens navn.
+
+En ekstra kopi
+- Vil du flytte Amigram til en anden disk, så kopiér hele skuffen, og brug
+  derefter kun den ene kopi. På en anden computer er et nyt login bedre.
+
+Telegram Premium
+----------------
+Amigram sælger ikke Premium. Hvis kontoen har det, finder du her: mappernes
+farver og mærker, oversættelsen af hele chats og før afsendelse,
+talebeskeder skrevet ud, egne emojier, flere reaktioner på en besked, tags i
+Gemte beskeder, tjeklister, de effekter, der er forbeholdt det, længere
+billedtekster og de privatlivsvalg, der er forbeholdt det.
+Et klik på et t.me/giftcode-link siger, hvad det giver, fra hvem og til
+hvem; det bruges kun, hvis du derefter trykker på "Brug linket".
+
+Når noget er galt
+-----------------
+Det får ikke forbindelse
+- Se efter, om andre programmer når netværket, og derefter computerens dato
+  og klokkeslæt. Linjen under listen og siden "Forbindelsestype" siger, om
+  det er en proxys skyld. Loggen siger resten.
+
+"Telegram har lukket denne session"
+- Den samme telegram-auth.bin blev brugt to steder, eller sessionen blev
+  afsluttet fra en anden enhed. Log ind igen: den gamle fil bliver liggende
+  som telegram-auth-closed.bin.
+
+Der høres ingenting
+- Prøv en lyd fra AHI-indstillingerne, enhed 0. Det er den, Amigram bruger.
+
+Den optagede talebesked er tavs
+- Vælg indgangen og dens niveau i AHI-indstillingerne, enhed 0.
+
+En video starter ikke
+- Andre slags end de nævnte går til den afspiller, der er valgt i
+  indstillingerne. En meget stor video kan være for meget for en G4.
+
+Teksterne er på engelsk
+- Vælg sproget i Locale-indstillingerne, og se efter, at skuffen Catalogs
+  ligger ved siden af programmet. Efter en opdatering forbliver nogle
+  tekster de gamle, indtil du genstarter computeren: MorphOS beholder en
+  oversættelse, den har åbnet, i hukommelsen.
+
+"Hjælp" viser genvejene
+- Skuffen Manual ligger ikke ved siden af programmet.
+
+Hvad der mangler
+----------------
+- Opkald og videoopkald, hemmelige chats, videohistorier, betalinger,
+  optagede videobeskeder, en video i en ramme over de andre vinduer, en
+  kanals direkte beskeder (de skal for det meste betales).
+- Statistikken kan ikke zoomes. En Instant View-artikel viser kun et billede
+  af sine videoer.
+
+Dit privatliv
+-------------
+Amigram taler kun med Telegrams servere, med to undtagelser, som du selv
+vælger: OpenStreetMap, når du søger efter et sted, og browseren, når du
+åbner et link. Det indsamler og sender ingen statistik. Dæk numre, koder og
+private beskeder til på de billeder af din skærm, du offentliggør.
+
+Støt udviklingen
+----------------
+Amigram er et ikke-kommercielt projekt. Hvis du kan lide det og vil hjælpe
+med dets udvikling:
+
+    Patreon         https://www.patreon.com/c/kaffeine1
+    GitHub Sponsors https://github.com/sponsors/kaffeine1
+    Ko-fi           https://ko-fi.com/kaffeine1
+
+De er også under "Støt udviklingen", den røde linje med hjertet i
+hovedmenuen, og i menulinjen: et klik på et kort åbner dets side i
+browseren. Bidrag er frivillige: der kræves intet for at bruge programmet.
+
+[picture support.png: Støt udviklingen]
+
+Tak og licenser
+---------------
+Amigram er lavet af Michele Dipace.
+
+Tak til Enrico Vidale fra ACube Systems for hans utrættelige og frugtbare
+test, og til testerne, der prøver det på rigtig hardware og fortæller, hvad
+de finder.
+
+[picture about.png: Om Amigram]
+
+Programmet er fri software under GNU GPL, version 3 eller nyere: teksten er
+i filen LICENSE. Skuffen Licences har licenserne til det, det indeholder:
+FFmpeg (LGPL 2.1 eller nyere), libopus (BSD), Noto-emojierne (Apache 2.0 og
+OFL 1.1). Kort og steder: (C) OpenStreetMap contributors.
+
+Kildekode, fejlrapporter og nye versioner:
+https://github.com/kaffeine1/telegram-amiga

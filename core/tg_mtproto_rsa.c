@@ -488,6 +488,40 @@ void tg_mtproto_aes256_ige_decrypt(unsigned char *data,
     }
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+void tg_mtproto_ctr_begin(tg_mtproto_ctr *ctr, const unsigned char key[32],
+                          const unsigned char iv[16])
+{
+    tg_aes_init_tables();
+    tg_aes_encrypt_key(key, ctr->key);
+    memcpy(ctr->counter, iv, 16);
+    ctr->used = 16U;
+}
+
+void tg_mtproto_ctr_crypt(tg_mtproto_ctr *ctr, unsigned char *data,
+                          unsigned long length)
+{
+    tg_aes_word block[4];
+    unsigned int j;
+
+    for (; length > 0UL; --length) {
+        if (ctr->used == 16U) {
+            for (j = 0U; j < 4U; ++j) {
+                block[j] = tg_aes_load(ctr->counter + j * 4U);
+            }
+            tg_aes_encrypt_words(block, ctr->key);
+            for (j = 0U; j < 4U; ++j) {
+                tg_aes_store(ctr->stream + j * 4U, block[j]);
+            }
+            for (j = 16U; j > 0U && ++ctr->counter[j - 1U] == 0U; --j) {
+            }
+            ctr->used = 0U;
+        }
+        *data++ ^= ctr->stream[ctr->used++];
+    }
+}
+#endif
+
 #if !defined(TG_NO_SELFTEST)
 /* The byte-at-a-time AES this client used up to 0.0.94, kept as the
    reference the self-test compares the word form against and the benchmark

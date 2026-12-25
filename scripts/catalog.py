@@ -9,10 +9,13 @@
     python3 scripts/catalog.py check             the header is up to date, every translation is sound
     python3 scripts/catalog.py text-client <dir> <dir>/<x>/amigram.catalog with only what the
                                                  text client says (the plain-68000 package's catalogs)
+    python3 scripts/catalog.py mui <dir>         <dir>/<x>/amigram.catalog with every text, for the
+                                                 MUI program (frontends/mui), under its own version
 
 locale/amigram.cd is a catalog description in the CatComp/FlexCat form:
 a line "MSG_NAME (id//)" and the English text on the next line(s); ";"
-starts a comment. A translation locale/<language>.ct has "## version",
+starts a comment. Between a line ";;mui" and a line ";;all" are the texts
+that only the MUI program says: Catalogs/ goes without them. A translation locale/<language>.ct has "## version",
 "## language" and "## codeset" lines, then each "MSG_NAME" and its text.
 Escapes: \\n, \\t, \\\\, \\" ; a line ending in a backslash goes on. Texts are
 Latin-1 in the catalog (codeset 4): the window draws one byte a letter.
@@ -35,6 +38,8 @@ CD = os.path.join(SRCDIR, "amigram.cd")
 HEADER = os.path.join(ROOT, "include", "tg_strings.h")
 OUTDIR = os.path.join(ROOT, "Catalogs")
 CATALOG_NAME = "amigram.catalog"
+MUI_VERSION = os.path.join(ROOT, "include", "tg_version_mui.h")
+MUI_ONLY = set()  # the names between ";;mui" and ";;all"
 STATUS_WIDTH = 47  # the window's status line (TG_GUI_NAME_MAX - 1)
 # the console's and the session's texts: may be turned into UTF-8 in a buffer
 # of TG_LOCALE_UTF8_MAX (640) bytes
@@ -124,10 +129,13 @@ def parse_cd(path=CD):
     entries = []
     names = set()
     ids = set()
+    mui = False
     i = 0
     while i < len(lines):
         line = lines[i]
         i += 1
+        if line.strip() in (";;mui", ";;all"):
+            mui = line.strip() == ";;mui"
         if line.startswith(";") or line.startswith("#") or not line.strip():
             continue
         m = NAME_RE.match(line)
@@ -141,6 +149,8 @@ def parse_cd(path=CD):
             raise CatalogError("%s:%d: %s has a lone %% (write %%%%)" % (path, i, name))
         names.add(name)
         ids.add(ident)
+        if mui:
+            MUI_ONLY.add(name)
         entries.append((name, ident, text))
     if not entries:
         raise CatalogError("%s: no texts" % path)
@@ -366,11 +376,28 @@ def drawer_of(ct_path, language):
     return stem
 
 
-def write_catalog(entries, ct_path, outdir=None, prefixes=None):
+def without_mui(texts):
+    return {n: t for n, t in texts.items() if n not in MUI_ONLY}
+
+
+def mui_version():
+    with open(MUI_VERSION) as f:
+        t = f.read()
+    return "$VER: %s %s (%s)" % ((CATALOG_NAME,) + tuple(
+        re.search(r'define %s "([^"]*)"' % n, t).group(1)
+        for n in ("TG_CATALOG_VERSION", "TG_VERSION_DATE")))
+
+
+def write_catalog(entries, ct_path, outdir=None, prefixes=None, mui=False):
     meta, texts = parse_ct(ct_path)
     problems, missing = check_translation(entries, meta, texts, ct_path)
     if problems:
         raise CatalogError("\n".join(problems))
+    if mui:
+        meta = dict(meta, version=mui_version())
+    else:
+        texts = without_mui(texts)
+        missing = [n for n in missing if n not in MUI_ONLY]
     if prefixes is not None:
         texts = {n: t for n, t in texts.items() if n.startswith(prefixes)}
     language, data = make_catalog(entries, meta, texts)
@@ -403,7 +430,7 @@ def main(argv):
         for ct in cts:
             out, n, missing = write_catalog(entries, ct)
             print("%s: %d of %d texts translated%s" % (
-                os.path.relpath(out, ROOT), n, len(entries),
+                os.path.relpath(out, ROOT), n, len(entries) - len(MUI_ONLY),
                 "" if not missing else " (missing: %s)" % ", ".join(missing[:8])
                 + (" ..." if len(missing) > 8 else "")))
     if cmd == "text-client":
@@ -416,6 +443,15 @@ def main(argv):
                     entries, os.path.join(SRCDIR, n), outdir=argv[2],
                     prefixes=TEXT_CLIENT_PREFIXES)
                 print("%s: %d texts of the text client" % (out, count))
+    if cmd == "mui":
+        if len(argv) < 3:
+            print(__doc__)
+            return 2
+        for n in sorted(os.listdir(SRCDIR)):
+            if n.endswith(".ct"):
+                out, count, _ = write_catalog(
+                    entries, os.path.join(SRCDIR, n), outdir=argv[2], mui=True)
+                print("%s: %d texts" % (out, count))
     if cmd == "check":
         with open(HEADER) as f:
             if f.read() != make_header(entries):
@@ -431,7 +467,8 @@ def main(argv):
                     print(p)
                 bad += len(problems)
                 if not problems:
-                    language, data = make_catalog(entries, meta, texts)
+                    language, data = make_catalog(entries, meta,
+                                                  without_mui(texts))
                     out = os.path.join(OUTDIR, drawer_of(path, language),
                                        CATALOG_NAME)
                     try:

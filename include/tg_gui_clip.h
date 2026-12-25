@@ -11,6 +11,10 @@
 
 int tg_gui_clip_write_text(const char *text);
 int tg_gui_clip_has_picture(void);
+#if defined(TG_GUI_DEVICES_APART)
+/* A whole IFF FORM, as it is. 1 = the clipboard has it. */
+int tg_gui_clip_write_form(const unsigned char *form, unsigned long size);
+#endif
 unsigned long tg_gui_clip_read_text(char *out, unsigned long out_size);
 /* The bytes the last tg_gui_clip_read_text left behind: its text was longer
    than the buffer. */

@@ -6,6 +6,9 @@ x86_64 and, from 0.0.94, aarch64). Dates use YYYY-MM-DD. Each release
 ships on every platform lane of its time unless noted: six from 0.0.94,
 seven from 0.0.96, which adds the text client for the plain 68000.
 
+The MUI program for MorphOS counts its versions apart: see
+[docs/mui/CHANGELOG.md](docs/mui/CHANGELOG.md).
+
 ## [Unreleased]
 
 ### Added

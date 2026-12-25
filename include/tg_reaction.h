@@ -12,6 +12,9 @@ typedef struct tg_reaction {
     unsigned char emoji[3];
     unsigned char count[4];
     unsigned char chosen;
+#if defined(TG_GUI_DEVICES_APART)
+    unsigned char custom[8]; /* the document of a custom one, high first */
+#endif
 } tg_reaction;
 
 /* Who reacted lately (messageReactions' recent_reactions), at most three,
@@ -32,11 +35,39 @@ typedef struct tg_reactions {
    reacted (can_see_list: getMessageReactionsList may be asked). */
 #define TG_REACTIONS_MIN 1U
 #define TG_REACTIONS_NAMED 2U
+#define TG_REACTIONS_TAGS 4U /* they are the tags of a saved message */
 
 unsigned long tg_reaction_codepoint(const tg_reaction *reaction);
 unsigned long tg_reaction_count(const tg_reaction *reaction);
 void tg_reaction_set(tg_reaction *reaction, unsigned long cp,
                      unsigned long count, int chosen);
+#if defined(TG_GUI_DEVICES_APART)
+/* The custom emoji it is, 0 = it is a plain one. */
+/* The one paid for with Stars has this for both halves of its number. */
+#define TG_REACTION_PAID_ID 0xffffffffUL
+int tg_reaction_paid(const tg_reaction *reaction);
+int tg_reaction_custom(const tg_reaction *reaction, unsigned long *id_hi,
+                       unsigned long *id_lo);
+void tg_reaction_custom_set(tg_reaction *reaction, unsigned long id_hi,
+                            unsigned long id_lo);
+/* The same emoji, however many times. Two unknown ones are not. */
+int tg_reaction_same(const tg_reaction *a, const tg_reaction *b);
+/* An account with Premium gives up to three: `what` goes among the user's
+   own of a message, or comes off them; the oldest leaves for a fourth. How
+   many there are in out (room for three), and whether it was taken off. */
+#define TG_REACTION_OWN_MAX 3
+int tg_reaction_own_with(const tg_reactions *reactions,
+                         const tg_reaction *what, int most, tg_reaction *out,
+                         int *off);
+#endif
+#if defined(TG_GUI_DEVICES_APART)
+/* A tag of Saved Messages, its name in UTF-8. */
+#define TG_MTPROTO_SAVED_TAGS_MAX 48
+typedef struct tg_mtproto_saved_tag {
+    tg_reaction what;
+    char title[52]; /* 12 letters at the most */
+} tg_mtproto_saved_tag;
+#endif
 unsigned long tg_reaction_parse_emoji(const char *text);
 unsigned long tg_reaction_default(int index);
 const char *tg_reaction_name(int index);
@@ -76,6 +107,13 @@ typedef struct tg_reactions_allowed {
     int mode;
     int count;
     unsigned long cps[TG_REACTION_ALLOWED_MAX];
+#if defined(TG_GUI_DEVICES_APART)
+    int most; /* different ones a post may have, 0 = not said */
+    int paid; /* those paid with Stars: 1 no, 2 yes; 0 = left as it is */
+#endif
 } tg_reactions_allowed;
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_REACTION_POST_MAX 11 /* as many as Telegram ever takes */
+#endif
 
 #endif

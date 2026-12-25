@@ -1,0 +1,1081 @@
+Amigram for MorphOS
+===================
+User manual
+
+Version: beta 0.9.2
+
+A native Telegram client for MorphOS, written from scratch on the MTProto
+protocol, with a MUI window laid out as Telegram Desktop has it. You sign
+in with a normal Telegram account. It uses the Telegram API and is part of
+the Telegram ecosystem, but it is not made by Telegram.
+
+This manual opens from the program: "Help" in the menu at the top left,
+"Help..." in the menu bar, the HELP key or Amiga+H, in the language the
+program speaks. It is in the drawer Manual, one for each of the twelve
+languages and in three forms: Manual-EN.guide (AmigaGuide, the one that
+opens), Manual-EN.txt (plain text) and Manual-EN.html (with the pictures
+in the text, for a browser).
+
+[picture main.png: The window: folders, list, chat]
+
+What it needs
+-------------
+- MorphOS 3.20 or later, on a G4 or a G5.
+- MorphOS's TCP/IP stack connected to the Internet.
+- MUI, which MorphOS has. Nothing else has to be installed: what plays
+  voice messages, songs and films is inside the program.
+- A Telegram account. The surest way to make one is the official app on a
+  phone.
+- AHI with its unit 0 set up, to hear sounds, and an input chosen for the
+  same unit, to record voice messages.
+
+Installing
+----------
+Unpack the archive on a hard disk and open the icon Amigram-MUI in the
+drawer Amigram-MUI. Do not use it from RAM:, which a reboot empties, your
+login included.
+
+Amigram can update itself: see "Updates" in "Settings". By hand, put the
+new program, and the drawers Catalogs and Manual, over the old ones. What
+belongs to your account is in other files (see
+"Files on the disk") and is to be left alone.
+
+To remove it log out first ("Log out" in the menu), then delete the drawer.
+Nothing is written elsewhere but the files you download, which go in the
+drawer you chose.
+
+First start
+-----------
+Signing in with the QR code
+- The window shows a QR code. On your phone open Telegram, go to Settings
+  > Devices > Link Desktop Device and point the phone at the code: the
+  login goes through by itself. The code changes now and then, and the
+  window draws it again.
+
+Signing in with your number
+- Press "Log in by phone number" and type the number in international
+  form, for example +39 333 1234567.
+- Telegram sends a code: if you are signed in elsewhere it arrives there,
+  in Telegram's service chat, and not by SMS. The window says where it
+  went, and after a wait can ask for it to be sent in another way.
+
+Cloud password
+- If the account has two-step verification, the window asks for its
+  password. "Forgot password?" mails a code to the recovery address: with
+  that code you are in and the password is removed. Set a new one in
+  Settings > Privacy.
+
+A new account
+- A number without an account can make one from here: the code, Telegram's
+  terms, first and last name. Telegram does not always send that code to
+  programs other than its own.
+
+After the login
+- The login is kept in telegram-auth.bin, in the program's drawer, and is
+  not asked for again. That file is worth as much as your account: give it
+  to nobody, and do not use a copy of it on two computers. Telegram closes
+  for good a session that it sees in two places at once.
+- If you need a proxy to connect, the shield on these pages leads to its
+  settings.
+
+The window
+----------
+Its parts
+- On the left the column of the folders, with how many chats each has
+  unread. The three lines of the main menu are on top.
+- Then the chat list, with the "Search" field over it and, when somebody
+  has some, the row of the stories.
+- In the middle the open chat: its header, the pinned message, the
+  messages, the line you write in.
+- Under the chat's name you read what somebody does there now: types,
+  records a voice message, sends a photo or a file, chooses a sticker.
+- On the right, when you open it, the third column with what there is to
+  know about the chat.
+- The line between the list and the chat is moved with the mouse. Window
+  and line are where you left them at the next start.
+
+The buttons of the header
+- The lens searches the open chat.
+- The button with the small frame opens and closes the third column.
+- The three dots open the chat's menu.
+- The mouse resting on a button shows its name.
+
+[picture chat-menu.png: The chat's menu]
+
+The main menu
+- The three lines at the top left open it: my profile, new group, new
+  channel, contacts, calls, saved messages, downloads, archived chats,
+  settings, night mode, help, support development, about, log out and quit.
+- "Downloads" lists the latest files you saved that are still on the disk.
+  A click shows the message a file came with; the right button also opens
+  the file or its drawer.
+- The arrow beside your name shows the other accounts and "Add account".
+
+[picture menu.png: The main menu]
+
+The menu bar
+- The right mouse button opens it at the top of the screen, where the
+  pointer is not on something with a menu of its own.
+- Amigram for MorphOS: Iconify (Amiga+I), Settings (Amiga+T), MUI, Help
+  (Amiga+H), Support development, About, My profile, Devices, Privacy,
+  Log out, Quit (Amiga+Q).
+- Edit: Undo (Amiga+Z), Redo (Amiga+Y), Cut (Amiga+X), Copy (Amiga+C),
+  Paste (Amiga+V), Select all (Amiga+A), Find in chat (Amiga+F), Find in
+  all chats (Amiga+G), Pinned messages.
+- Chats: Saved Messages (Amiga+0), Contacts, Archived chats, Next folder
+  (Amiga+.) and Previous folder (Amiga+,), New group, New channel, Send
+  file (Amiga+O), Insert emoji (Amiga+E).
+- "MUI..." opens the program's MUI preferences.
+
+[picture menubar.png: The menu bar]
+
+Iconifying
+- "Iconify" leaves only the icon: the program stays connected and tells
+  you of new messages. A double click on the icon brings the window back.
+
+The chat list
+-------------
+What a row shows
+- The picture, the name, the time and the beginning of the last message,
+  with who wrote it in groups and "You:" before your own.
+- The ticks of your own messages: one = sent, two = read. A clock = on its
+  way.
+- How many messages are unread, in grey when the chat is muted, and an "@"
+  when somebody mentioned you.
+- The green dot of who is online, the seal of who is verified, the emoji
+  status or the star of who has Premium.
+- "Draft:" when you left a text unsent. Drafts are on your other devices
+  too.
+- In groups with topics, the latest topics with their icons.
+
+A chat's menu
+- The right button on the row opens it: pin or unpin, archive, mark as
+  read or unread, mute, add to a folder, block, leave or delete, according
+  to the kind of chat.
+- "Mute..." asks for how long: an hour, eight hours, until you unmute, or
+  another time in days, hours and minutes.
+- "Sound..." chooses what is heard for that chat: the usual sound, nothing,
+  or a sound file of yours. "Nothing" holds on your other devices too.
+- Pinned chats are dragged to change their order, inside a folder too; the
+  order holds on your other devices as well.
+
+Archive
+- An archived chat leaves the list for "Archived chats", the row at the
+  top (or Ctrl+9). "Back to chats" or ESC return to the list.
+- The right button on the row marks the whole archive as read, or takes the
+  row out of the list and leaves the archive to the main menu alone. To
+  have it back open the archive and use the right button on its title.
+
+Contacts and calls
+- Contacts (Ctrl+J) lists yours; a click opens the chat. A person's menu
+  adds them to your contacts, changes their name there or takes them out.
+- In the three dots of a contact's chat: "Set profile photo" gives them
+  a picture that only you see, "Reset to original photo" takes it away,
+  "Suggest profile photo" sends them one to use. When somebody suggests
+  one to you, a click on it asks whether to use it or see it large.
+- "New contact", in the main menu and over the list of contacts, adds
+  somebody by telephone number, and says so when the number is not on
+  Telegram.
+- "Calls" lists the account's calls. Amigram makes none.
+
+Folders
+-------
+Using them
+- A click on a folder in the column shows only its chats.
+  Ctrl+Shift+Up/Down go from one to the other.
+- Drag a chat from the list onto a folder to add it: the one under the
+  mouse lights up, and a tick shows where the chat is already. Dropped on
+  "New folder", at the foot, it starts one with that chat in it. ESC, or
+  dropping it elsewhere, does nothing.
+- To take it out: the right button on the chat, "Add to folder", and a
+  click on the folder with the tick.
+- Drag the folders in the column to change their order.
+- The menu of the right button: edit folder, add chats, mark as read (it
+  asks first; on "All chats" it is every chat), mute or unmute all, share,
+  move, delete. Deleting a folder does not touch its chats.
+
+[picture folders.png: A folder's menu]
+
+Making and changing them
+- "Edit" at the foot of the column, or Settings > Folders, opens the list.
+  "Create new folder" makes one.
+- A folder has a name, the kinds of chats it includes (contacts,
+  non-contacts, groups, channels, bots), the chats chosen one by one, and
+  what it leaves out: muted, read or archived ones, or certain chats.
+- Nothing goes to Telegram before "Save".
+
+[picture set-folders.png: The folders, in the settings]
+
+Colours and tags
+- With Telegram Premium a folder can have a colour, and "Show folder tags"
+  puts under each chat the coloured names of the folders it is in.
+
+Sharing them
+- A folder made only of chosen chats can be shared with a link, shown as a
+  QR code too: whoever opens it gets the folder and may join its chats. A
+  link of somebody else opens with a click, and you choose which chats to
+  take.
+
+Searching
+---------
+The field at the top
+- Type in "Search" (Ctrl+K): first your chats, then the people and public
+  channels of Telegram, then the messages of all the chats. A click on a
+  message shows it where it is.
+- With nothing typed you see the people you write to most and the last
+  chats opened from a search; "Clear" forgets the latter, and "Suggest
+  frequent contacts" in the privacy settings turns the former off.
+
+In one chat
+- The lens in the header, or Ctrl+F, searches the open chat alone. The "x"
+  beside the chat's name widens the search to all of them.
+- In a group, "Messages from ..." in the menu of a message or of a member
+  lists what that person wrote; words typed in "Search" then look only
+  there.
+
+[picture search.png: Searching in a chat]
+
+Hashtags
+- A click on a #hashtag, or a search that begins with "#", offers three
+  places: this chat, your messages, the channels' public posts.
+
+A date
+- "Go to date" in the three dots, or a click on the date between the
+  messages, opens a calendar. The days with photos or videos show one. A
+  click goes to the first message of that day.
+
+[picture calendar.png: The calendar]
+
+Reading messages
+----------------
+Moving about
+- The wheel and the bar scroll. At the top the older messages come by
+  themselves. The round button at the bottom right goes to the newest
+  message and says how many have come; the one with "@" over it goes to
+  the next mention, the heart to the next message of yours that has a new
+  reaction, and the one with a poll to the next poll of yours somebody
+  voted in. The right button on any of these marks them all as read.
+- The pinned message is under the header: a click goes to it, and the next
+  click to the one before. The pin at the right lists them all. The right
+  button on it unpins that message, or all of them.
+
+When somebody you do not know writes
+- A strip under the header lets you add them to your contacts, or block
+  them: a box asks whether to report spam and to delete the chat too. In
+  a group or a channel that looks like spam it reports it and leaves. The
+  cross hides the strip for good.
+- At the start of the chat a card says what Telegram tells of them: the
+  country of their number, since when they are on Telegram, the groups
+  you have in common (a click lists them), and when they last changed
+  their name or picture.
+
+What it says of itself
+- By the time of a post: how many saw it (the mouse still on the number
+  also says how often it was shared) and who signed it.
+- "via @bot" by a name: the message was written with that bot. A click
+  puts the bot into the message line.
+
+A message's menu
+- The right button on the message opens it. On top the reactions, then:
+  reply, edit, pin, copy text, copy selected text, translate, forward to,
+  forward to Saved Messages, message who wrote it, who read, who reacted,
+  download, open, show in drawer, save photo, copy picture, copy the file
+  name, select, report, delete. Only the lines that make sense for that
+  message are there.
+- "Delete" asks, in a chat with one person, whether for them too. In
+  groups the messages of others can only be hidden, unless you are an
+  admin: then, with the message, you can report it as spam, delete all
+  that person wrote and ban them.
+
+[picture message-menu.png: A message's menu]
+
+Replying quickly
+- A double click beside the words of a message replies to it (or reacts:
+  see Settings > Writing). Ctrl+Up and Ctrl+Down choose the message to
+  reply to without the mouse.
+- A click on what a reply quotes goes to the message quoted.
+- "Reply in another chat": the right button on the strip over the line you
+  write in, then the chat. In a channel where you cannot write it is in the
+  message's menu.
+
+Selecting
+- Drag over the words to select them; a double click on a word takes it.
+  With a part selected, "Reply" quotes only that.
+- Dragging past the edge of the message, or "Select" in the menu, takes
+  whole messages, to be forwarded, copied or deleted together. ESC gives
+  up.
+
+Reactions
+- A click on a reaction gives it or takes it back. The arrow in the menu
+  shows them all. With Premium you can give up to three, and use custom
+  emoji.
+- In Saved Messages, with Premium, reactions are tags: a click shows the
+  messages that have it, the right button gives it a name.
+
+Translating
+- "Translate" in a message's menu. With Premium a strip under the header
+  offers to translate the whole chat, and "Show original" goes back.
+- "Summarize", in the menu of the long messages Telegram offers it for,
+  tells one in few words.
+- Settings > Do not translate: the languages you read already, for which
+  no translation is offered.
+
+Links
+- A link to a chat, a message, a folder or a proxy of Telegram opens in
+  Amigram. The others go to the system's browser.
+- An invite link shows whose it is before you join; where the admins let in
+  who asks, the button sends the request. A link to a set of stickers or
+  emoji opens it in the panel.
+- While you write a link, the strip over the line shows its preview. The
+  right button on the strip puts it over the text, or takes it off.
+- A preview with "Instant View" is read inside the program, in the chat's
+  place, with pictures and links.
+
+Reporting
+- "Report" sends a message, a group or a channel to Telegram's moderators,
+  with the reason you choose. It asks before sending.
+
+Writing
+-------
+The line you write in
+- RETURN sends, Shift+RETURN starts a new line. A text longer than one
+  message goes as several.
+- Ctrl+S puts aside what you are writing and empties the line; Ctrl+S on
+  the empty line brings it back. Each chat has its own.
+- "@" opens the list of the people to mention. "/" that of the commands, in
+  a chat with a bot. "#" that of the hashtags you have used: TAB or a click
+  puts one in, the x beside it forgets it.
+
+Styles
+- Select some text and use the right button, or: Ctrl+B bold, Ctrl+I
+  italic, Ctrl+U underline, Ctrl+Shift+X strikethrough, Ctrl+Shift+M code,
+  Ctrl+Shift+P spoiler, Ctrl+K link, Ctrl+Shift+. quote, Ctrl+Shift+N
+  clear formatting.
+- With "Markdown formatting" on you can type them: **bold**, __italic__,
+  ++underline++, ~~strikethrough~~, `code`, ||spoiler||, the words of a
+  link as [words](https://address), and three backticks before and after a
+  block of code. A line that begins with "> " is a quote: it goes in a box
+  of its own.
+
+Writing as a channel of yours
+- In the groups that allow it, the round picture before the paperclip tells
+  as whom you write there. Press it to choose: yourself, the group (an admin
+  who stays anonymous) or one of your channels, which needs Premium.
+  Telegram remembers it, group by group, on your other devices too.
+
+The Send button
+- The right button on Send offers: without sound, later (choose the day
+  and the time: it goes even with the computer off), with an animated
+  effect in private chats, and with Premium "Translate to...", which
+  translates the text before it is sent. "Rewrite" corrects its mistakes,
+  adds emoji or puts it in one of Telegram's styles; "Show original", in the
+  same menu, or Ctrl+Z brings back what you wrote.
+- "Scheduled messages" in the three dots lists those that wait: each can
+  be sent now or deleted.
+
+Editing
+- "Edit" in the menu of a message of yours brings it back into the line.
+  The picture or file of a message can be changed too: a click on the
+  small picture over the line chooses another.
+
+Emoji, stickers and GIFs
+------------------------
+The panel
+- The smiley beside the line opens it. It has three tabs: Emoji, Stickers
+  and GIFs, each with its search field. The strip at the foot has the
+  kinds of emoji and your packs.
+- A click on a sticker or a GIF sends it. ESC closes the panel.
+- Hands and people have six skin tones: the first click on one shows them,
+  and the one you choose is used from then on. The right button shows them
+  again.
+- With "Emoticons become emoji", :) and the like turn by themselves.
+- An emoji written alone brings up stickers for it: a click sends one, or
+  the down key and RETURN; RETURN alone sends the emoji. Settings, by the
+  rows about writing, turns this off.
+
+[picture emoji.png: The emoji panel]
+
+[picture stickers.png: The sticker panel]
+
+[picture gifs.png: The GIF panel]
+
+Keeping and removing
+- The right button on a sticker, in the chat or in the panel, puts it
+  among your favourites or takes it out, and in the chat opens its set,
+  which you can add. On a GIF it saves or removes it.
+- Custom emoji are sent with Premium; without it, only in Saved Messages.
+- Animated stickers and emoji move in the chat, unless you turn them off.
+- The gear at the end of the strip opens "Manage sticker sets", or
+  "Custom emoji sets" from the emoji. "My sets": the cross removes a set
+  and "Undo" puts it back; the right button moves it up or down, on all
+  your devices. "Trending": the ones Telegram recommends, to add.
+  "Archived": the ones put aside, to have back. A click on a set opens it
+  in the panel.
+
+Photos, files and more
+----------------------
+Sending
+- The paperclip opens: File, Poll, Checklist, Location, Contact, Dice.
+  Ctrl+O chooses a file at once.
+- You can also drop icons on the window, up to thirty files together, or
+  paste a picture from the clipboard.
+- A window shows what is about to go, with its caption. "Compress the
+  images" sends them as photos; without it they go as files, untouched.
+  The right button on Send works here too.
+- When it is a single picture, a click on it opens it to be cut, with the
+  corners or the sides, and turned; the file on your disk is not touched.
+- "Caption over the picture" puts the words before the photo. For a
+  message already sent: edit it, then the right button on the strip over
+  the line.
+- In a chat with a person, "Destroys itself" under a single photo or video
+  lets it be seen once, or for 3, 10 or 30 seconds, and then it goes away
+  on both sides. It cannot be scheduled.
+- Several photos together make an album, ten at most in each. A file can
+  be of up to 250 MiB.
+- While a file goes, the strip over the line says how far it is and stops
+  it.
+
+[picture attach.png: The paperclip's menu]
+
+Receiving
+- A click on a file downloads it to the download drawer; another click
+  opens it. Before a program is run you are always asked: do it only if
+  you trust who sent it.
+- Settings > Photos and emoji > Automatic media download: for private
+  chats, groups and channels you decide whether photos come by themselves
+  and up to how many MB files do.
+
+[picture media.png: Automatic download]
+
+The viewer
+- A click on a photo shows it on the whole screen. The left and right
+  arrows, or the wheel, go to the others; Ctrl+wheel or "+" and "-" zoom,
+  "0" goes back to the right size, dragging moves about. At the foot it is
+  saved, forwarded or turned by a quarter (the R key). At the top it is
+  copied to the clipboard for other programs (Ctrl+C), found in the chat or
+  deleted. ESC or a click close it.
+- A click on the picture in the third column shows it there too, and the
+  arrows go through the ones that person, group or channel had before.
+
+[picture viewer.png: The viewer]
+
+Videos
+- MP4 and WebM (H.264, HEVC, VP9) are shown inside the program, and begin
+  while they are still arriving. The space bar holds and goes on, left and
+  right jump five seconds, up and down change the volume, Ctrl+left/right
+  go to the next video, ESC closes.
+- GIFs move by themselves in the chat.
+- Video messages are round. Those already here move without their sound; a
+  click shows them on the whole screen, sound included.
+- When a link's preview has a video or a GIF, a click on its picture plays
+  it; a click beside it opens the link.
+- A photo or a video to be seen once is covered and says so: a click opens
+  it, and once you close it it is gone. The same goes for voice and video
+  messages that are played once. They are neither saved nor forwarded.
+
+[picture video.png: A video]
+
+Music and voice messages
+- MP3, Ogg Vorbis and FLAC songs and voice messages are heard in the
+  program. The line under a song's title, or a voice message's wave, is
+  pressed or dragged to move about. Music goes on while you look at
+  another chat; the strip over the chat stops it.
+- With a song the strip also has the one before and the next of the chat,
+  a random order and the repeat: of all of them, or (with a 1 inside) of
+  that one alone.
+- The "1x" button of the strip plays at 1.5 or 2 times the speed, with the
+  voices as high as before. Voice messages and music each remember theirs.
+- The dot by the length of a voice message says that nobody has played it
+  yet. It goes when you listen, on another device too.
+- With Premium the button beside the wave writes out what a voice message
+  says.
+- Everything else goes to the program chosen in Settings > Window and
+  files > Media player.
+
+Recording a voice message
+- The microphone beside the line, or Ctrl+R, begins. Then you send it or
+  cancel. It uses the input chosen for unit 0 in the AHI preferences: if
+  no sound comes in, the program says so.
+- The two bars at the right make a pause, the microphone goes on. In a chat
+  with a person the "1" beside them lets the message be heard only once.
+
+Polls
+- Question, answers, anonymous or public votes, several answers, a quiz
+  with its right answer and the explanation. You vote with a click. The
+  message's menu takes a vote back, shows who voted in public polls and
+  stops a poll of yours.
+- "More options" while making one: the others can add answers (not in a
+  quiz, and only with public votes), the vote cannot be changed, answers in
+  a random order for each person, a time limit from one hour to three days
+  and the results only at the end. The poll says how long is left, and has
+  "Add an answer" where that is allowed.
+
+[picture poll.png: Making a poll]
+
+Checklists
+- A list of tasks that you, and the others if you like, tick with a click.
+  Making one needs Premium; ticking does not. The chat says which task was
+  done, and by whom.
+
+[picture checklist.png: Making a checklist]
+
+Locations
+- Type the name of a place and press "Search": Amigram asks OpenStreetMap,
+  and a click on what it finds sends it. Or type latitude and longitude.
+  Nothing is asked of OpenStreetMap before "Search". A click on a location
+  you received opens the map in the browser.
+
+[picture place.png: Looking for a place]
+
+Contacts and dice
+- "Contact" sends a person's name and number. "Dice" throws a die, darts,
+  a basketball, a football, a bowling ball or a slot machine: Telegram
+  decides the result.
+
+Gifts, giveaways and fact checks
+- A gift says how long it lasts, its words and its code; a giveaway says
+  which channels to follow and when the winners are chosen. "Fact check"
+  under a message opens what the checkers wrote about it.
+
+Stories
+-------
+- The row over the list shows who has some: a coloured ring = to be seen,
+  grey = seen. A click opens the stories on the whole screen.
+- A click at either side or the arrows go on and back, Ctrl+arrows go to
+  another person, the space bar holds, ESC closes. Who posted a story
+  sees that you watched it, as with any client.
+- "Reply..." or Return: type the answer there, Return sends it, ESC gives
+  it up; the reactions are over it. The heart sends one at once. What a
+  channel posts is answered in its chat.
+- The link at the top copies the address of the story, if it has one.
+- Under a story of your own is how many saw it: a click shows who.
+- "New story" in the main menu posts a picture for 24 hours: a caption, if
+  only your contacts see it, if it stays on your profile afterwards. A
+  picture that is not as long and narrow gets dark bands. No videos.
+- The stories left on a profile open from the third column.
+- "Show stories" in Settings > Photos and emoji takes the row away.
+
+The third column
+----------------
+- The button in the header opens it: picture, description, number,
+  username, link, notifications.
+- Of a person there are also the birthday, their channel, the other user
+  names and, for a shop, the hours and the place. "Edit contact" has a
+  note that only you see, and "Share contact" in the three dots sends their
+  card to the chat you choose. "Auto-delete" there makes the new messages
+  go after a day, a week or a month, for both of you.
+- "QR code" shows the link of whoever has a public name, for a phone to
+  read.
+- Below, what the chat holds by kind and by month: pinned messages,
+  photos, videos, files, music, links, voice messages, GIFs. A click shows
+  the thing or its message; the glass at the top looks for words among
+  them. The right button shows one in the chat, forwards or deletes it, or
+  selects it: the next clicks then select others.
+- A group has its members, with their role and tag; the right button on
+  one opens what you can do with them. The rest of them come as the list is
+  scrolled, and the glass beside "Members" looks for one by name. A person
+  has the groups in common, a bot and a channel those like it.
+- Saved Messages has the chats its messages come from.
+- "Gifts": those a person or a channel shows, with the price in Stars, or
+  the number of a unique one. A click says who gave it, when, and what
+  was written with it. Gifts cannot be bought or sent from here.
+- A person's playlist: a click opens the songs, a click on one plays it.
+  The strip over the chat holds it, ends it, or goes to the next one while
+  that page is open.
+
+[picture info.png: The third column]
+
+Groups and channels
+-------------------
+Making one
+- "New group" or "New channel" in the main menu: name, description, then
+  the people.
+
+Managing it
+- "Manage group" (or channel) in the three dots, for who is an admin: name
+  and description, picture with the choice of its square, type and public
+  link, discussion group, reactions, permissions, slow mode, auto-delete,
+  topics, signatures, look and colours. The owner also decides whether
+  who comes in sees what was written before, is approved first, or must be
+  a member to write, and whether messages can be saved and forwarded.
+  A small group must become a supergroup for a public link, topics, slow
+  mode or its history shown to who comes in: the program asks first, and
+  the chat goes on in the new one.
+- A channel can have a new group made for its discussion. The group shows
+  its linked channel, and an admin who may pin can unlink it from there.
+- Invite links: with a name, until a date, for a number of people, with
+  approval, and as a QR code. A click on one shares it, changes it, tells
+  who joined with it or revokes it. The revoked ones have their own page,
+  and the owner sees the links of the other admins. Join requests: one by
+  one or all together.
+- The members, or a channel's subscribers, with a search by name, to add
+  people and to remove one; a group of 100 members or more can hide them.
+- Administrators with their rights, those for topics, stories, direct
+  messages and tags included, restricted and removed members, the
+  recent actions of the last two days with their filters. Over the
+  administrators is the filter against spam, for groups of 100 members or
+  more. "Restrict someone", over the restricted, finds a member by name,
+  or with "@name" someone who is not in the group.
+- The owner can pass the ownership to an admin; Telegram asks for the
+  two-step password.
+
+The members
+- The right button on a member: remove, keep out for a time, restrict,
+  make admin, edit the tag that everyone sees beside the name. Your own
+  tag is changed from your own row, if the group allows it.
+- "Make admin", "Admin rights" and "Restrict" open a page with what that
+  person may do, to be saved. A restriction lasts a day, a week, for ever
+  or until a date you write.
+
+Topics
+- A group with topics shows them in the list's place, with the other chats
+  beside them as pictures alone: a click opens one, the pointer held on it
+  tells its name, and the right button has its menu. The arrow over the
+  topics, a folder or the lens goes back to the list. "New topic" is in the
+  three dots; the right button on a topic pins or mutes it, copies its link,
+  and for those who may changes its name and its icon, closes, opens again
+  or deletes it. "View as messages", in the three dots, shows all the topics
+  as one chat.
+
+[picture topics.png: The topics of a group]
+
+Channels
+- Under a post "Comments" opens the discussion. "Statistics", in the three
+  dots for the channels that have them and in a post's menu, shows the
+  numbers and the graphs; a click on a name turns its line on or off.
+- "Boost", in the three dots of channels and large groups, shows the
+  level reached and what the next one takes, and copies the link to boost
+  it. With Telegram Premium it gives a boost, or moves one from another
+  chat, which can be done once a day.
+
+Communities
+- The menu of a chat that is in one gathers it in its community or shows
+  it apart; an admin makes one, adds chats and accepts requests.
+- The menu of the community's own row, or of the line over its chats,
+  renames it, sets who can add chats and, for its owner, deletes it.
+
+Bots
+----
+- "Start" begins. The button beside the line lists the commands or opens
+  the bot's page. The buttons under a message are pressed with a click.
+- Bots' apps and games open in the browser, after a question: who made
+  them may know who you are.
+- "@name" of a bot and some words in the line you write in search with the
+  bot: what it finds comes up over the line, and a click sends one.
+- There are no payments to bots.
+
+Exporting a chat
+----------------
+- "Export chat history" in the three dots. Choose photos, videos, voice
+  messages and files, the largest size of a file, the days, and the
+  format: HTML to read in a browser or JSON for programs. Then the drawer.
+- The strip over the line says how far it is and stops it; what was read
+  stays.
+- A file of 512 MB or more is not saved. A chat whose content is protected
+  is not exported. A group that became a supergroup lacks the part before.
+
+Settings
+--------
+They open from the main menu, with Ctrl+, or with Amiga+T. ESC or the arrow
+go back a page.
+
+[picture settings.png: The settings]
+
+My profile
+- First and last name, bio, username, birthday and personal channel. "Set
+  profile photo" chooses a picture and the square to keep; "Delete
+  profile photo" takes it away, and the one before it shows again.
+- "Emoji status", beside your name, until you change it or for an hour to
+  a week, and "Name colour": both need Telegram Premium.
+
+New messages
+- Notifications: none, the number in the title, the number and a pop-up,
+  or the pop-up with the text.
+- Notices through MagicBeacon: hands them to MorphOS's own notices.
+- Beep, the sound's file and the pause between two sounds.
+- "Count the muted chats too": whether they are in the numbers on the
+  folders at the left.
+- "Contact joined Telegram": a notice when somebody of your address book
+  arrives; Telegram keeps the choice for all your devices.
+- Exceptions for private chats, groups and channels: those muted or that
+  always notify, to be changed or removed.
+
+[picture set-notices.png: New messages]
+
+Photos and emoji
+- Sticker pictures, the limit of the cache (25, 50, 100, 250, 500 MB or
+  none), emoticons, previews in the list, the chats' pictures, link
+  previews, automatic download, stories.
+- "Local storage" says what is kept on the disk: pictures of people and
+  chats, photos, animated stickers and emoji, GIFs. A click on one frees
+  its space, "Clear all" that of all of them.
+- Theme: Light, Dark, Grey as Workbench 3.1, Blue as Workbench 1.3. An
+  accent colour for the first two.
+- "Chat background" opens the gallery of Telegram's wallpapers: colours,
+  patterns and pictures. A click shows one with two messages before it,
+  "Blurred" puts a picture out of focus, "Apply" takes it for all chats.
+  "Choose from file" does the same with a picture of yours, "Use the
+  default background" goes back. A private chat can have one of its own:
+  "Set wallpaper" in its three dots, for you alone or, with Telegram
+  Premium, for the other person too. "Remove wallpaper" there takes it
+  away. "Change colours", just below, gives the chat one of Telegram's
+  themes, the colours of its messages and what is behind them, for both of
+  you; "No theme" takes it away.
+- "Animations": whether stickers, emoji, the effects of the messages and
+  GIFs move, each by a switch of its own. What does not stands still on its
+  first picture; a GIF or an effect still plays when you click it. On a
+  slow computer they are worth turning off.
+- "Large emoji": emoji alone in a message are shown large. "Loop animated
+  stickers": off, a sticker moves once each time it comes in sight.
+  "Manage sticker sets" and "Custom emoji sets": the same as the panel's
+  gear.
+
+[picture set-pictures.png: Photos and emoji]
+
+[picture wallpapers.png: The gallery of the backgrounds]
+
+[picture wallpaper.png: A background before it is applied]
+
+[picture themes.png: The themes of a chat]
+
+[picture theme-light.png: The light theme]
+
+[picture theme-31.png: The grey theme, Workbench 3.1]
+
+[picture theme-13.png: The blue theme, Workbench 1.3]
+
+Writing
+- Markdown formatting, and whether others see when you type, record a voice
+  message or choose a sticker.
+- "Send with": RETURN, or Ctrl+RETURN, and then RETURN starts a new line.
+- "Double click on a message": a reply, or the quick reaction. You choose
+  which one, and it holds on your other devices too.
+
+Window and files
+- The download drawer and the external media player.
+
+ARexx
+- The port, the permission to send and the scripts (see "ARexx").
+
+[picture set-arexx.png: ARexx, in the settings]
+
+Privacy
+- Blocked, connected websites, two-step verification, passcode,
+  auto-delete of new chats.
+- Who sees your number, last seen, photo, bio, birthday, who finds you by
+  your number, who may call you, invite you to groups, send you voice
+  messages, and whether your forwarded messages lead to you. Each one:
+  everybody, my contacts or nobody, and the people always or never
+  allowed.
+- "Who writes to me": everybody, or only your contacts and who has Premium;
+  Telegram may ask you for Premium to choose the second. "Hide read time":
+  others do not see when you read their messages, nor you when they read
+  yours.
+- "New chats from unknown users" can go to the archive muted, where
+  Telegram offers it. "Always keep archived": a new message does not take
+  a chat out of the archive, for all the chats that are not muted or only
+  for those in a folder.
+- "Another time..." in the menu of auto-delete, here and in a group's
+  settings, takes any number of days up to a year.
+- "Show 18+ content", where Telegram leaves the choice to you.
+- Suggested frequent contacts, payment info to be cleared, and after how
+  long an unused account is deleted.
+
+[picture set-privacy.png: Privacy]
+
+Two-step verification
+- The password asked of who signs in on a new device, with its hint and
+  the recovery email.
+- "Forgot password?", under it, mails a code to the recovery email that
+  takes the password away at once, or asks Telegram to take it away after
+  7 days. Until then the row says how long is left, and a click on it
+  cancels the request.
+- Login email: there if the sign-in codes come by email. It changes the
+  address, with a code sent to the new one.
+
+Passcode
+- Amigram asks for it when it starts, and Ctrl+L locks the window at once.
+  It guards the window, it does not encrypt the files on the disk. If you
+  forget it, delete data/telegram-passcode.txt.
+- "Auto-lock if away for" does the same by itself after a minute, five
+  minutes, an hour or five hours without a key or the mouse in the window.
+  Not while a video plays or a chat is exported. A locked window receives
+  nothing until you unlock it.
+
+Devices
+- Where your account is open: end one session or all the others. A click
+  on this device gives it a name. Under each: its address, the country
+  and when it was last used.
+- "End old sessions by themselves": after a week to a year unused.
+
+Connection type
+- The proxies: SOCKS5, HTTP and MTProto. A click uses one, the right
+  button edits it, copies its link or deletes it. A t.me/proxy or
+  t.me/socks link opens with a click too, after a question. Whoever runs a
+  proxy sees your address, not your messages.
+- Secrets that begin with "ee" do not work here. An HTTP proxy has no link
+  to share. The search for places does not go through an MTProto proxy.
+
+[picture set-proxy.png: The connection type]
+
+Language
+- Amigram speaks the language chosen in MorphOS's Locale preferences:
+  there are eleven beside English (dansk, deutsch, espanol, francais,
+  italiano, nederlands, norsk, polski, portugues, suomi, svenska).
+  "Language" fetches the newest translation from the program's channel.
+
+Updates
+- "Check for updates": once a day Amigram looks whether a newer version is
+  announced in the program's channel. The channel is public, @amigram1: you
+  need not join it. Switched off and on again, it looks at once.
+- A newer version is offered. "Update" fetches it, and the window says how
+  far it is. It is installed only if its author has signed it; the version
+  you had stays as Amigram-MUI.old, and the translation into your language
+  comes too. Then it asks whether to start again.
+- "Install updates by themselves" leaves out the first question.
+- While a newer version waits, "About" in the main menu has the "Update"
+  button.
+- This manual is not updated that way: it comes with the archive.
+
+Telegram Business
+- What an account with Telegram Premium shows and sends to who writes to
+  it, and how each of these is set now: location, business hours, greeting
+  message, away message and intro. Without Premium the page shows them all
+  the same, but Telegram takes no changes.
+- "Business hours": the switch, the seven days and the time zone. A click
+  on a day makes it closed, open 24 hours, or gives it one or more times,
+  written as 09:00; a closing time after midnight is as good, until 06:00.
+  Nothing is sent before "Save".
+- "Location": the address, and if you like the point on the map, looked
+  for by name or written as coordinates.
+- Who opens your page sees them, and so do you in the column beside Saved
+  Messages: "Open now", or in how long it opens, the week, the address. A
+  click on an address opens it on a map in the browser.
+- "Quick replies": messages kept under a short name. Add one with its name
+  and a text; on its page you add more messages, take one out, change the
+  name, move it up or down, or delete it all. In a private chat type "/"
+  and the first letters, then choose it from the list: its messages are
+  sent at once. Only texts on one line can be written here; pictures and
+  the like, added with another program, are shown and sent all the same.
+- "Greeting message": sent by Telegram to who writes to you for the first
+  time, or after 7, 14, 21 or 28 days of silence. "Away message": sent
+  always, outside of the business hours, or from one moment to another
+  chosen on the calendar, and if you like only when you are offline. Both
+  go to all private chats but some, or only to those you choose, by kind
+  or one by one. Create the message on the page, then press "Save".
+- "Links to chat": short links that open a chat with you, with a first
+  message already written if you like, a name for yourself and how many
+  times each was clicked. Press one to copy, change or delete it. A text
+  of several lines or with emoji that this Amiga cannot write is shown
+  and kept, but not changed here.
+- "Custom intro": the title and the message people see in the empty chat
+  before they write to you. The sticker is chosen with another program; it
+  stays when you change the texts, and can be removed here.
+
+Log
+- The last hundred things the program has done, with their times. "Copy
+  text" puts them on the clipboard: useful to report a problem, once you
+  have read them over.
+
+Keyboard shortcuts
+------------------
+F1 shows the list. In Settings > Keyboard shortcuts a click on a line waits
+for its new keys; Backspace leaves it without, ESC leaves all as it was,
+and a line at the foot puts the first keys back.
+
+[picture set-keys.png: The shortcuts]
+
+The keys it starts with
+- F1            the list of the shortcuts
+- HELP          this manual
+- Ctrl+F        find in the chat
+- Ctrl+K        find in all chats (a link, when text is selected)
+- Ctrl+J        contacts
+- Ctrl+0        saved messages
+- Ctrl+9        archived chats
+- Ctrl+1...8    folders, or pinned chats when there are no folders
+- Alt+Down/Up   next / previous chat (Ctrl+Tab and Ctrl+PageDown too)
+- Ctrl+Alt+Home/End   first / last chat of the list
+- Ctrl+Shift+Down/Up   next / previous folder
+- Ctrl+\        the chat's menu
+- Ctrl+Up/Down  reply to the message before / after
+- Ctrl+O        send a file
+- Ctrl+R        record a voice message
+- Ctrl+S        put the text aside, or bring it back
+- Ctrl+,        settings
+- Ctrl+L        lock with the passcode
+- Ctrl+M        iconify
+- Ctrl+Q        quit
+- ESC           close, cancel or go back
+Without keys until you give them some: mark as read, archive the chat, the
+scheduled messages, send without sound, send later.
+
+Several accounts
+----------------
+- "Add account", under your name in the main menu, opens another one: up
+  to six. One at a time: going to another starts the program again, and
+  only the one in use gets notices.
+- The first account uses the files of the program's drawer, the others
+  their own drawer accounts/2, accounts/3 and so on.
+- "Log out" ends the session at Telegram and removes that account's files
+  from the computer. Downloads and settings stay.
+
+ARexx
+-----
+The program has an ARexx port named AMIGRAM (AMIGRAM.1 for a second copy).
+For example, from a Shell:
+
+    rx "address AMIGRAM 'SHOW'"
+
+Commands
+- SHOW and HIDE: bring the window up or iconify it. QUIT ends the program.
+- OPEN name: opens the chat with that name, or the first that begins with
+  it or contains it.
+- CHAT: the name of the open chat. CHATS: the list, a line for each chat,
+  with its name, a TAB and the unread ones.
+- UNREAD: how many are unread in all; UNREAD name for one chat.
+- LAST: the open chat's last message, who wrote it, a TAB and the text.
+  MESSAGES "chat" n: the last n of a chat (10 if you do not say; without a
+  name, the open chat).
+- NEWS: the last news told. CONTACTS: your contacts.
+- SEND "chat" text: sends a message. SENDFILE "chat" "file": sends a file.
+  The name must be the whole one, in quotes if it has spaces.
+- MARKREAD "chat": marks it as read.
+- STATUS: ONLINE, OFFLINE or LOGIN. VERSION: the version. HELP: the
+  commands.
+
+Results
+- Those that answer with a text put it in RESULT: the script needs
+  "options results".
+- RC 0 = done, 5 = no chat of that name, 10 = wrong command or sending not
+  allowed, 20 = Telegram not reached.
+- Sending is off until you switch on "Scripts may send messages":
+  otherwise any program could write in your place.
+
+Scripts for events
+- In Settings > ARexx choose a script for new messages, the start, the
+  loss of the connection, its return and the end.
+- That for new messages gets the chat's name, the others a word: START,
+  OFFLINE, ONLINE, QUIT. It speaks to AMIGRAM without ADDRESS. An example
+  that keeps a diary:
+
+      /* news.rexx */
+      options results
+      parse arg chat
+      'NEWS'
+      parse var result . '09'x text
+      f = 'RAM:news.log'
+      if ~open('l', f, 'A') then call open('l', f, 'W')
+      call writeln('l', chat ':' text)
+      call close('l')
+
+- RexxMast must be running.
+
+Files on the disk
+-----------------
+In the program's drawer
+- telegram-auth.bin: your login. Give it to nobody.
+- data: the chat list, settings and keys. These are private too:
+  telegram-auth-dc and telegram-future-tokens as much as the login.
+- avatars and photos: the pictures already seen. "Local storage"
+  removes them, and they come back when they are needed.
+- downloads: the files you downloaded, unless you chose another drawer.
+- accounts: the other accounts.
+- Catalogs: the translations. Manual: this manual.
+- Amigram-MUI.old: the version before the last update. If the new one does
+  not work, delete Amigram-MUI and give this one its name.
+
+A spare copy
+- To move Amigram to another disk copy the whole drawer, then use one copy
+  only. On another computer a new login is better.
+
+Telegram Premium
+----------------
+Amigram does not sell Premium. If the account has it, you find here: the
+folders' colours and tags, the translation of whole chats and before
+sending, voice messages written out, custom emoji, more reactions on a
+message, tags in Saved Messages, checklists, the effects kept for it,
+longer captions, the privacy options kept for it.
+A click on a t.me/giftcode link says what it gives, from whom and to whom;
+it is used only if you then press "Use the link".
+
+When something is wrong
+-----------------------
+It does not connect
+- See whether other programs reach the network, then the computer's date
+  and time. The line under the list and the page "Connection type" say
+  whether it is a proxy's fault. The Log says the rest.
+
+"Telegram has closed this session"
+- The same telegram-auth.bin was used in two places, or the session was
+  ended from another device. Sign in again: the old file stays as
+  telegram-auth-closed.bin.
+
+Nothing is heard
+- Try a sound from the AHI preferences, unit 0. That is the one Amigram
+  uses.
+
+The voice message recorded is silent
+- In the AHI preferences, unit 0, choose the input and its level.
+
+A video does not start
+- Kinds other than those listed go to the player chosen in the settings.
+  A very large video can be too much for a G4.
+
+The texts are in English
+- Choose the language in the Locale preferences and see that the drawer
+  Catalogs is beside the program. After an update some texts stay the old
+  ones until you reboot the computer: MorphOS keeps a translation it has
+  opened in memory.
+
+"Help" shows the shortcuts
+- The drawer Manual is not beside the program.
+
+What is missing
+---------------
+- Calls and video calls, secret chats, video stories, payments, recorded
+  video messages, a video in a frame over the other windows, the direct
+  messages of a channel (they are mostly to be paid for).
+- Statistics cannot be zoomed. An Instant View article shows only a
+  picture of its videos.
+
+Your privacy
+------------
+Amigram speaks only to Telegram's servers, with two exceptions that you
+choose: OpenStreetMap when you look for a place, and the browser when you
+open a link. It gathers and sends no statistics. In the pictures of your
+screen that you publish cover numbers, codes and private messages.
+
+Support development
+-------------------
+Amigram is a non-commercial project. If you like it and want to help its
+development:
+
+    Patreon         https://www.patreon.com/c/kaffeine1
+    GitHub Sponsors https://github.com/sponsors/kaffeine1
+    Ko-fi           https://ko-fi.com/kaffeine1
+
+They are also in "Support development", the red line with the heart in the
+main menu, and in the menu bar: a click on a card opens its page in the
+browser. Contributions are voluntary: nothing is needed to use the
+program.
+
+[picture support.png: Support development]
+
+Thanks and licences
+-------------------
+Amigram is by Michele Dipace.
+
+Thanks to Enrico Vidale of ACube Systems for his tireless and fruitful
+testing, and to the testers who try it on real hardware and tell what they
+find.
+
+[picture about.png: About Amigram]
+
+The program is free software under the GNU GPL, version 3 or later: the
+text is in the file LICENSE. The drawer Licences has those of what it
+contains: FFmpeg (LGPL 2.1 or later), libopus (BSD), the Noto emoji (Apache
+2.0 and OFL 1.1). Maps and places: (C) OpenStreetMap contributors.
+
+Sources, reports and new versions:
+https://github.com/kaffeine1/telegram-amiga

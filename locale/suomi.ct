@@ -204,6 +204,9 @@ Nimetään aihetta uudelleen...
 MSG_ST_COULD_NOT_CHANGE_THE_TOPIC
 Aihetta ei voitu muuttaa (verkko?)
 ; Could not change the topic (network?)
+MSG_ST_TOPIC_ICON_WHICH
+Valitse kuvake tai oma emoji.
+; Choose one of the icons or a custom emoji.
 MSG_ST_TOPIC_RENAMED
 Aihe nimetty uudelleen
 ; Topic renamed
@@ -1553,6 +1556,9 @@ Nyt yhteystiedoissasi
 MSG_ST_RENAMED_IN_YOUR_CONTACTS
 Nimetty uudelleen yhteystiedoissasi
 ; Renamed in your contacts
+MSG_ST_NOTE_NOT_SAVED
+Muistiinpanoa ei tallennettu
+; The note was not saved
 MSG_ST_NO_LONGER_IN_YOUR_CONTACTS
 Ei enää yhteystiedoissasi
 ; No longer in your contacts
@@ -2007,6 +2013,9 @@ Poista|Peruuta
 MSG_RQ_PASSCODE
 Pääsykoodi
 ; Passcode
+MSG_X_AUTO_LOCK
+Automaattinen lukitus
+; Auto-lock if away for
 MSG_RQ_PASSCODE_BUTTONS
 Vaihda...|Poista|Peruuta
 ; Change...|Take away|Cancel
@@ -2321,6 +2330,9 @@ Etunimi
 MSG_W_LAST_NAME
 Sukunimi
 ; Last name
+MSG_X_NOTE_YOURS
+Muistiinpano, näkyy vain sinulle
+; Note, only visible to you
 MSG_W_BIO
 Esittely
 ; Bio
@@ -2450,6 +2462,24 @@ Pysyä nimettömänä
 MSG_W_A_ADMINS
 Tehdä muita ylläpitäjiä
 ; Make other admins
+MSG_X_A_STORY_POST
+Julkaista tarinoita
+; Post stories
+MSG_X_A_STORY_EDIT
+Muokata muiden tarinoita
+; Edit others' stories
+MSG_X_A_STORY_DELETE
+Poistaa muiden tarinoita
+; Delete others' stories
+MSG_X_A_DIRECT
+Hallita suoria viestejä
+; Manage direct messages
+MSG_X_A_RANKS
+Muokata jäsenten tunnisteita
+; Edit members' tags
+MSG_X_A_WELCOME
+Hallita tervetuloviestejä
+; Manage welcome messages
 MSG_W_ADMIN_TITLE_INFO
 Titteli nimen vieressä (voi jäädä tyhjäksi)
 ; A title beside the name (may stay empty)
@@ -2981,6 +3011,12 @@ Esittely
 MSG_W_PK_BIRTHDAY
 Syntymäpäivä
 ; Birthday
+MSG_X_BIRTHDAY_TODAY
+Syntymäpäivä tänään
+; Birthday today
+MSG_X_YEARS_OLD
+%lu vuotta
+; %lu years old
 MSG_W_PK_FORWARDS
 Välitetyt viestit
 ; Forwarded messages
@@ -2996,6 +3032,36 @@ Kutsut ryhmiin
 MSG_W_PK_VOICE
 Ääniviestit
 ; Voice messages
+MSG_X_WHO_WRITES
+Kuka kirjoittaa minulle
+; Who writes to me
+MSG_X_HIDE_READ
+Piilota lukuaika
+; Hide read time
+MSG_X_NEW_UNKNOWN
+Uudet keskustelut tuntemattomilta
+; New chats from unknown users
+MSG_X_ARCHIVE_NEW
+Arkistoi ja vaimenna
+; Archive and mute
+MSG_X_KEEP_ARCHIVED
+Pidä aina arkistossa
+; Always keep archived
+MSG_X_KEEP_UNMUTED
+Vaimentamattomat keskustelut
+; Unmuted chats
+MSG_X_KEEP_FOLDERS
+Kansioiden keskustelut
+; Chats from folders
+MSG_X_SENSITIVE
+Arkaluonteinen sisältö
+; Sensitive content
+MSG_X_SHOW_ADULT
+Näytä K18-sisältö
+; Show 18+ content
+MSG_X_OLD_SESSIONS
+Päätä vanhat istunnot itsestään
+; End old sessions by themselves
 MSG_W_PK_TTL
 Tilin poistaminen
 ; Deleting the account
@@ -3005,6 +3071,9 @@ Kaikki
 MSG_W_PV_CONTACTS
 Yhteystietoni
 ; My contacts
+MSG_X_PV_PREMIUM
+Yhteystiedot ja Premium
+; Contacts and Premium
 MSG_W_PV_NOBODY
 Ei kukaan
 ; Nobody
@@ -3204,12 +3273,30 @@ Esittely
 MSG_W_PF_USERNAME
 Käyttäjänimi
 ; Username
+MSG_X_ALSO
+myös
+; also
 MSG_W_PF_BIRTHDAY
 Syntymäpäivä
 ; Birthday
 MSG_W_PF_CHANNEL
 Oma kanava
 ; Personal channel
+MSG_X_BUSINESS_HOURS
+Aukioloajat
+; Business hours
+MSG_X_OPEN_NOW
+Nyt avoinna
+; Open now
+MSG_X_CLOSED_NOW
+Nyt suljettu
+; Closed now
+MSG_X_DAY_CLOSED
+suljettu
+; closed
+MSG_X_DAY_WHOLE
+avoinna 24 tuntia
+; open 24 hours
 MSG_W_PF_COLOR
 Nimen väri
 ; Name colour
@@ -3420,9 +3507,18 @@ Avaa
 MSG_G_SHOW_IN_DRAWER
 Näytä laatikossa
 ; Show in drawer
+MSG_X_SHOW_IN_CHAT
+Näytä keskustelussa
+; Show in chat
 MSG_G_DOWNLOAD
 Lataa
 ; Download
+MSG_X_DOWNLOADS
+Lataukset
+; Downloads
+MSG_X_NO_DOWNLOADS
+Lataamasi tiedostot näkyvät täällä
+; The files you download are listed here
 MSG_G_SAVE_PHOTO_AS
 Tallenna kuva...
 ; Save photo as...
@@ -3753,6 +3849,15 @@ botti
 MSG_SET_SHOW_WHEN_I_TYPE
 Näytä muille, kun kirjoitan
 ; Show others when I type
+MSG_X_SEND_WITH
+Lähetä näppäimellä
+; Send with
+MSG_X_TWICE
+Viestin kaksoisnapsautus
+; Double click on a message
+MSG_X_QUICK_REACTION
+Pikareaktio
+; Quick reaction
 MSG_G_WHO_READ
 Kuka luki...
 ; Who read...
@@ -3774,6 +3879,9 @@ Kommentit...
 MSG_G_1_COMMENT
 1 kommentti
 ; 1 comment
+MSG_M_VIA
+botilla %s
+; via %s
 MSG_G_D_COMMENTS
 %lu kommenttia
 ; %lu comments
@@ -3822,6 +3930,357 @@ Avaa keskustelu
 MSG_G_MESSAGE_NAME
 Kirjoita: %s
 ; Message %s
+MSG_M_PUT_IN
+Lisätty: %s
+; Added to %s
+MSG_M_CLEAR
+Tyhjennä historia
+; Clear history
+MSG_M_CLEAR_ASK_S
+Poistetaanko kaikki viestit keskustelusta "%s"? Keskustelu jää listaan.
+; Delete all the messages of "%s"? The chat stays in the list.
+MSG_M_CLEAR_ALL_S
+Poistetaanko kaikki viestit kanavasta "%s" kaikilta? Kanava jää.
+; Delete all the messages of "%s" for everyone? The channel stays.
+MSG_M_CLEAR_SAVED
+Poistetaanko kaikki tallennetut viestit? Niitä ei saa takaisin.
+; Delete all your saved messages? They cannot be brought back.
+MSG_M_COPY_LINK_MESSAGE
+Kopioi viestin linkki
+; Copy message link
+MSG_M_COPY_LINK_POST
+Kopioi julkaisun linkki
+; Copy post link
+MSG_M_SAVE_PHOTO
+Tallenna kuva
+; Save photo
+MSG_M_FORWARDS_D
+%d välitettyä viestiä
+; %d forwarded messages
+MSG_M_NO_SENDERS
+Ilman lähettäjien nimiä
+; Without the senders' names
+MSG_M_HIDE_SENDERS
+Piilota lähettäjien nimet
+; Hide senders' names
+MSG_M_SHOW_SENDERS
+Näytä lähettäjien nimet
+; Show senders' names
+MSG_M_HIDE_CAPTIONS
+Piilota kuvatekstit
+; Hide captions
+MSG_M_SHOW_CAPTIONS
+Näytä kuvatekstit
+; Show captions
+MSG_M_OTHER_CHAT
+Vaihda vastaanottaja
+; Change recipient
+MSG_M_NO_FORWARD
+Älä välitä
+; Do not forward
+MSG_M_LINK_PREVIEW
+Linkin esikatselu
+; Link preview
+MSG_M_WHEN_ONLINE
+Kun paikalla
+; When they are online
+MSG_M_SEND_ONLINE
+Lähetä, kun paikalla
+; Send when online
+MSG_M_SEND_NOW
+Lähetä nyt
+; Send now
+MSG_M_RESCHEDULE
+Vaihda aikaa
+; Reschedule
+MSG_M_GROUP_FILES
+Ryhmitä tiedostot
+; Group the files
+MSG_M_SPOILER_PHOTOS
+Piilota napsautukseen asti
+; Hide until clicked
+MSG_M_SAVE_PICKED
+Tallenna tiedostot
+; Save the files
+MSG_M_QUOTE
+Lainaus
+; Quote
+MSG_M_PLAIN_TEXT
+Poista muotoilu
+; Clear formatting
+MSG_M_TRANSLATE_PART
+Käännä valinta
+; Translate selected
+MSG_M_REPLY_ELSEWHERE
+Vastaa toisessa chatissa
+; Reply in another chat
+MSG_M_VOICE_ONCE
+Kuunneltavissa kerran
+; Can be played once
+MSG_M_POLL_MORE
+Lisää asetuksia
+; More options
+MSG_M_POLL_ADD
+Muut voivat lisätä vastauksia
+; Others can add answers
+MSG_M_POLL_KEEP
+Äänen voi muuttaa
+; The vote can be changed
+MSG_M_POLL_SHUFFLE
+Vastaukset satunnaisessa järjestyksessä
+; Answers in random order
+MSG_M_POLL_OPEN
+Ei aikarajaa
+; No time limit
+MSG_M_POLL_HIDE
+Tulokset vasta lopussa
+; Results only at the end
+MSG_M_POLL_LEFT
+Aikaa jäljellä: %s
+; Time left: %s
+MSG_M_POLL_AFTER
+Tulokset näkyvät, kun kysely päättyy
+; The results come when the poll ends
+MSG_M_POLL_OPTION
+Lisää vastaus
+; Add an answer
+MSG_M_COPY_IMAGE
+Kopioi kuva
+; Copy picture
+MSG_M_TIMER_S
+Itsetuho: %s
+; Destroys itself: %s
+MSG_M_TIMER_NO
+ei koskaan
+; never
+MSG_M_TIMER_LATER
+Itsestään tuhoutuvaa ei voi ajastaa.
+; What destroys itself cannot be scheduled.
+MSG_M_FROM_S
+Viestit: %s
+; Messages from %s
+MSG_M_SUGGEST_STICKERS
+Ehdota tarroja emojille
+; Suggest stickers for an emoji
+MSG_M_UNPIN_ALL
+Irrota kaikki viestit
+; Unpin all messages
+MSG_M_UNPIN_ALL_ASK
+Irrotetaanko kaikki tämän keskustelun viestit?
+; Unpin all the messages of this chat?
+MSG_M_UNPIN_ANSWERS
+Irrota|Peruuta
+; Unpin|Cancel
+MSG_M_READ_ALL_ASK
+Merkitäänkö kaikki nämä keskustelut luetuiksi? Tätä ei voi perua.
+; Mark all these chats as read? This cannot be undone.
+MSG_M_READ_ANSWERS
+Merkitse luetuiksi|Peruuta
+; Mark as read|Cancel
+MSG_M_FIRST_CHAT
+Ensimmäinen keskustelu
+; First chat
+MSG_M_LAST_CHAT
+Viimeinen keskustelu
+; Last chat
+MSG_M_ARCHIVE_CHAT
+Arkistoi keskustelu
+; Archive the chat
+MSG_M_REWRITE
+Kirjoita uudelleen
+; Rewrite
+MSG_M_FIX_TEXT
+Korjaa virheet
+; Correct mistakes
+MSG_M_ADD_EMOJI
+Lisää emojeja
+; Add emoji
+MSG_M_SUMMARY
+Tiivistä
+; Summarize
+MSG_M_REWRITE_LONG
+Teksti on liian pitkä uudelleenkirjoitettavaksi
+; The text is too long to be rewritten
+MSG_M_SEND_AS
+Lähetä viestit nimellä...
+; Send messages as...
+MSG_M_SENT_AS
+Viestisi lähtevät täällä nimellä %s
+; Your messages here go as %s
+MSG_M_SEND_AS_PREMIUM
+Kanavanasi kirjoittaminen vaatii Telegram Premiumin.
+; Writing as one of your channels needs Telegram Premium.
+MSG_M_TO_VOTES
+Seuraavaan ääneen kyselyissäsi
+; To the next vote in your polls
+MSG_M_READ_VOTES
+Merkitse kaikki äänet luetuiksi
+; Mark all votes as read
+MSG_M_COPY_FILE_NAME
+Kopioi tiedoston nimi
+; Copy the file name
+MSG_M_ARCHIVE_TO_MENU
+Siirrä päävalikkoon
+; Move to the main menu
+MSG_M_ARCHIVE_TO_LIST
+Siirrä keskusteluluetteloon
+; Move to the chat list
+MSG_M_ARCHIVE_MOVED
+Arkisto on nyt päävalikossa. Palauta se luetteloon avaamalla se ja napsauttamalla otsikkoa hiiren oikealla.
+; The Archive is in the main menu now. To have it back in the list open it and right-click its title.
+MSG_M_GIFT_LINK
+Lahjalinkki
+; Gift link
+MSG_M_GIFT_FOR
+Tämä linkki antaa Telegram Premiumin ajaksi: %s.
+; This link gives Telegram Premium for %s.
+MSG_M_GIFT_FROM
+Lähettäjä: %s
+; From: %s
+MSG_M_GIFT_TO
+Saaja: %s
+; To: %s
+MSG_M_GIFT_USED
+Se käytettiin %s.
+; It was used on %s.
+MSG_M_GIFT_ANSWERS
+Käytä linkkiä|Peruuta
+; Use the link|Cancel
+MSG_M_GIFT_DONE
+Telegram Premium on nyt käytössä.
+; Telegram Premium is active now.
+MSG_M_GIFT_GONE
+Tämä lahjalinkki ei ole enää voimassa
+; This gift link is not valid any more
+MSG_M_CAPTION_OVER
+Kuvateksti kuvan yläpuolelle
+; Caption over the picture
+MSG_M_WORDS_UP
+Siirrä kuvateksti ylös
+; Move the caption up
+MSG_M_WORDS_DOWN
+Siirrä kuvateksti alas
+; Move the caption down
+MSG_M_PAGE_UP
+Esikatselu tekstin yläpuolelle
+; Preview over the text
+MSG_M_PAGE_DOWN
+Esikatselu tekstin alapuolelle
+; Preview under the text
+MSG_M_PAGE_NONE
+Ei esikatselua
+; No preview
+MSG_M_TONE_S
+Mitä kuuluu, kun %s lähettää viestin. Nyt: %s.
+; What is heard for the messages of %s. Now: %s.
+MSG_M_TONE_USUAL
+tavallinen ääni
+; the usual sound
+MSG_M_TONE_NONE
+ei mitään
+; nothing
+MSG_M_TONE_ANSWERS
+Tavallinen ääni|Ei mitään|Tiedosto...|Peruuta
+; Usual sound|Nothing|A file...|Cancel
+MSG_M_RESET
+Salasanan nollaus
+; Password reset
+MSG_M_RESET_IN_S
+jäljellä %s
+; in %s
+MSG_M_RESET_READY
+valmis
+; ready
+MSG_M_RESET_Q
+Jos et muista salasanaa, Telegram voi poistaa sen 7 päivän kuluttua. Siihen asti voit muuttaa mielesi. Pyydetäänkö?
+; If you do not remember the password, Telegram can take it away after 7 days. Until then you can change your mind. Ask for it?
+MSG_M_RESET_ANSWERS
+Nollaa|Peruuta
+; Reset|Cancel
+MSG_M_RESET_STOP_Q
+Perutaanko salasanan nollaus? Uusi kestää taas 7 päivää.
+; Cancel the reset of the password? A new one will take another 7 days.
+MSG_M_RESET_STOP_ANSWERS
+Peru nollaus|Takaisin
+; Cancel reset|Back
+MSG_M_RESET_NOW_Q
+7 päivää on kulunut. Poistetaanko salasana nyt?
+; The 7 days are over. Take the password away now?
+MSG_M_RESET_LATER_S
+Peruit nollauksen hiljattain. Odota %s ennen uutta pyyntöä.
+; You cancelled a reset a short time ago. Wait %s before asking again.
+MSG_M_RECOVER_Q
+Koodi voidaan lähettää palautusosoitteeseesi: se poistaa salasanan heti. Jos et pääse siihen osoitteeseen, Telegram voi poistaa sen 7 päivän kuluttua.
+; A code can be sent to your recovery email: it takes the password away at once. If you cannot read that address, Telegram can take it away after 7 days.
+MSG_M_RECOVER_ANSWERS
+Lähetä koodi|Nollaa 7 päivän päästä|Peruuta
+; Email a code|Reset in 7 days|Cancel
+MSG_M_RECOVER_NOTE_S
+Kirjoita osoitteeseen %s lähetetty koodi: salasana poistetaan.
+; Type the code sent to %s: the password will be taken away.
+MSG_M_LOGIN_MAIL
+Kirjautumisosoite
+; Login email
+MSG_M_LOGIN_MAIL_NOTE
+Kirjautumiskoodit tulevat tähän osoitteeseen eivätkä tekstiviestinä. Käytä osoitetta, jota voit lukea.
+; The sign-in codes will come to this address and not by SMS. Use one that you can read.
+MSG_M_LOGIN_MAIL_CODE_S
+Kirjoita osoitteeseen %s lähetetty koodi.
+; Type the code sent to %s.
+MSG_M_LOGIN_MAIL_NEW
+Uusi osoite
+; New address
+MSG_M_LOGIN_MAIL_SET
+Kirjautumisosoite vaihdettiin.
+; The login email was changed.
+MSG_M_BOOST
+Tehosta
+; Boost
+MSG_M_BOOST_LEVEL
+Taso %lu, tehostuksia: %lu
+; Level %lu, boosts: %lu
+MSG_M_BOOST_MORE
+Puuttuu seuraavasta tasosta: %lu
+; Missing for the next level: %lu
+MSG_M_BOOST_TOP
+Korkein taso on saavutettu.
+; It is at the highest level.
+MSG_M_BOOST_OWN
+Sinun antamiasi: %d
+; Given by you: %d
+MSG_M_BOOST_ANSWERS
+Tehosta|Kopioi linkki|Sulje
+; Boost|Copy link|Close
+MSG_M_BOOST_MOVE_S
+Tehostuksesi on nyt täällä: %s. Siirretäänkö se tänne?
+; Your boost is now with %s. Move it here?
+MSG_M_BOOST_MOVE_ANSWERS
+Siirrä|Peruuta
+; Move|Cancel
+MSG_M_BOOST_WAIT_S
+Tehostuksen voi siirtää kerran päivässä. Odota %s.
+; A boost can be moved once a day. Wait %s.
+MSG_M_BOOST_NONE
+Sinulla ei ole enää tehostuksia annettavana. Ne kuuluvat Telegram Premiumiin.
+; You have no other boost to give. Boosts come with Telegram Premium.
+MSG_X_ROOM
+Paikallinen tallennustila
+; Local storage
+MSG_X_ROOM_FACES
+Ihmisten ja keskustelujen kuvat
+; Pictures of people and chats
+MSG_X_ROOM_MOVES
+Animoidut tarrat ja emojit
+; Animated stickers and emoji
+MSG_X_ROOM_ALL
+Tyhjennä kaikki
+; Clear all
+MSG_X_ROOM_NOTE
+Napsauta riviä vapauttaaksesi sen tilan. Kaikki säilyy Telegramissa ja ladataan tarvittaessa uudelleen.
+; Click one to free its space. Everything stays on Telegram and is loaded again when it is needed.
+MSG_X_UPDATE_OFFER
+Amigram %s on julkaistu: sinulla on %s.\n\nPäivitetäänkö nyt? Asennus tehdään vain, jos tekijä on allekirjoittanut sen, ja tämä versio säilyy nimellä Amigram.old.
+; Amigram %s is out: you have %s.\n\nUpdate now? It is installed only if its author signed it, and this version is kept as Amigram.old.
 MSG_G_FOLDER_BAND
 Kansio: %s
 ; Folder: %s
@@ -4497,6 +4956,36 @@ MSG_S_IS_TYPING
 MSG_S_SOMEONE_IS_TYPING
 joku kirjoittaa...
 ; someone is typing...
+MSG_S_DOES_VIDEO
+%s kuvaa videota...
+; %s is recording a video...
+MSG_S_DOES_VIDEO_UP
+%s lähettää videota...
+; %s is sending a video...
+MSG_S_DOES_VOICE
+%s äänittää ääniviestiä...
+; %s is recording a voice message...
+MSG_S_DOES_VOICE_UP
+%s lähettää ääniviestiä...
+; %s is sending a voice message...
+MSG_S_DOES_ROUND
+%s kuvaa videoviestiä...
+; %s is recording a video message...
+MSG_S_DOES_ROUND_UP
+%s lähettää videoviestiä...
+; %s is sending a video message...
+MSG_S_DOES_PHOTO
+%s lähettää kuvaa...
+; %s is sending a photo...
+MSG_S_DOES_FILE
+%s lähettää tiedostoa...
+; %s is sending a file...
+MSG_S_DOES_STICKER
+%s valitsee tarraa...
+; %s is choosing a sticker...
+MSG_S_DOES_GAME
+%s pelaa peliä...
+; %s is playing a game...
 MSG_S_A_MESSAGE_FURTHER_UP
 ylempänä oleva viesti
 ; a message further up
@@ -6114,6 +6603,9 @@ Poistetaan kuvaa...
 MSG_ST_PICTURE_TAKEN_AWAY
 Kuva poistettu
 ; Picture taken away
+MSG_ST_X_NO_FACE
+Profiilikuvaa ei ole
+; There is no profile photo
 MSG_ST_NOTHING_CHANGED
 Ei muutosta: se oli jo niin
 ; Nothing changed: it was already so
@@ -6420,6 +6912,9 @@ Yhteystieto lähetetty
 MSG_ST_WRITE_A_PHONE
 Kirjoita numero numeroina, + ensin
 ; Write the number in digits, + first
+MSG_ST_NOT_ON_TELEGRAM
+Numero ei ole vielä Telegramissa
+; That number is not on Telegram yet
 MSG_W_MENU_GO_TO_DATE
 Siirry päivämäärään...
 ; Go to date...
@@ -6686,6 +7181,33 @@ MSG_ST_S_OUT_OF_EVERY_CHAT
 MSG_G_MAKE_COMMUNITY
 Tee siitä yhteisö...
 ; Make a community from it...
+MSG_X_COMMUNITY_RENAME
+Nimeä yhteisö uudelleen
+; Rename the community
+MSG_X_COMMUNITY_WHO
+Kuka voi lisätä keskusteluja...
+; Who can add chats...
+MSG_X_COMMUNITY_WHO_S
+Kuka voi lisätä keskusteluja yhteisöön %s?\n\nJos vain ylläpitäjät voivat, jäsenten ehdottamat keskustelut odottavat heidän hyväksyntäänsä.\n\nNyt: %s
+; Who can add chats to %s?\n\nIf only the admins can, the chats that members suggest wait for their approval.\n\nNow: %s
+MSG_X_COMMUNITY_WHO_ANSWERS
+Kaikki jäsenet|Vain ylläpitäjät|Peruuta
+; All members|Only admins|Cancel
+MSG_X_COMMUNITY_NOW_ALL
+kaikki jäsenet lisäävät keskusteluja
+; all members add chats
+MSG_X_COMMUNITY_NOW_ADMINS
+vain ylläpitäjät lisäävät keskusteluja
+; only the admins add chats
+MSG_X_COMMUNITY_DELETE
+Poista yhteisö...
+; Delete the community...
+MSG_X_COMMUNITY_DELETE_S
+Poistetaanko yhteisö %s pysyvästi?\n\nSen keskustelut säilyvät, kukin omanaan.
+; Delete the community %s for good?\n\nIts chats stay, each on its own.
+MSG_ST_X_COMMUNITY_GONE
+Yhteisö poistettu
+; Community deleted
 MSG_W_NEW_COMMUNITY
 Uusi yhteisö
 ; New community
@@ -6716,6 +7238,9 @@ Profiilin väri: %s
 MSG_W_LOOK_STATUS_S
 Emojitila: %s
 ; Emoji status: %s
+MSG_X_UNTIL_CHANGED
+Kunnes vaihdan sen
+; Until I change it
 MSG_W_LOOK_WALLPAPER_S
 Taustakuva: %s
 ; Wallpaper: %s
@@ -6882,6 +7407,774 @@ Ei Opus-dekooderia: annettu Workbenchille
 MSG_RQ_MANUAL_OK
 Ohjekirja|OK
 ; Manual|OK
+MSG_M_NEXT
+Seuraava
+; Next
+MSG_M_BY_PHONE
+Kirjaudu puhelinnumerolla
+; Log in by phone number
+MSG_M_BY_QR
+Kirjaudu QR-koodilla
+; Log in by QR code
+MSG_M_FORGOT
+Unohditko salasanan?
+; Forgot password?
+MSG_M_HAVE_PASSWORD
+Takaisin salasanaan
+; Back to the password
+MSG_M_PASSWORD_GOES
+Koodilla pilvisalasana poistetaan
+; With the code the cloud password is removed
+MSG_M_SEND_CODE
+Lähetä koodi %.24s
+; Send the code %.24s
+MSG_M_SEND_CODE_IN
+Lähetä koodi %.24s (%lu s)
+; Send the code %.24s (in %lu s)
+MSG_M_REPLY_TO
+Vastaus: %.60s
+; Reply to %.60s
+MSG_M_EDITING
+Muokkaa viestiä
+; Edit message
+MSG_M_MEMBERS
+%lu jäsentä
+; %lu members
+MSG_M_MEMBER_ONE
+1 jäsen
+; 1 member
+MSG_M_SUBSCRIBERS
+%lu tilaajaa
+; %lu subscribers
+MSG_M_SUBSCRIBER_ONE
+1 tilaaja
+; 1 subscriber
+MSG_M_ONLINE
+%s, %lu paikalla
+; %s, %lu online
+MSG_M_USER_INFO
+Käyttäjän tiedot
+; User info
+MSG_M_GROUP_INFO
+Ryhmän tiedot
+; Group info
+MSG_M_CHANNEL_INFO
+Kanavan tiedot
+; Channel info
+MSG_M_LINK
+Linkki
+; Link
+MSG_M_RECENT
+Äskettäin käytetyt
+; Recently used
+MSG_M_EMOJI
+Emoji
+; Emoji
+MSG_M_CAPTION
+Lisää kuvateksti...
+; Add a caption...
+MSG_M_COMPRESS
+Pakkaa kuvat
+; Compress the images
+MSG_M_CROP_HINT
+Rajaa tai käännä kuva napsauttamalla sitä
+; Click the picture to crop or turn it
+MSG_M_SEND_FILES
+Lähetä tiedostoja
+; Send files
+MSG_M_UNDO
+Kumoa
+; Undo
+MSG_M_REDO
+Tee uudelleen
+; Redo
+MSG_M_SELECT_ALL
+Valitse kaikki
+; Select all
+MSG_M_DEVICE_END
+Lopetetaanko tämä istunto?\n\n%s\n\nLaite kirjataan ulos Telegramista.
+; End this session?\n\n%s\n\nThat device is logged out of Telegram.
+MSG_M_END_CANCEL
+Lopeta|Peruuta
+; End it|Cancel
+MSG_M_END_OTHERS
+Lopeta kaikki muut istunnot
+; End all other sessions
+MSG_ST_M_SESSION_ENDED
+Istunto lopetettu.
+; Session ended.
+MSG_M_IF_AWAY
+Jos poissa
+; If away for
+MSG_M_UNBLOCK_S
+Poistetaanko esto: %.80s?
+; Unblock %.80s?
+MSG_M_SITE_OUT_S
+Kirjaudutaanko ulos: %.63s?
+; Log out of %.63s?
+MSG_M_SITES_OUT
+Kirjaudu ulos kaikilta sivustoilta
+; Log out of every website
+MSG_M_EMAIL_CODE
+sähköpostikoodi
+; email code
+MSG_M_NO_SOUND_IN
+Ääntä ei tule: katso AHI-asetukset, yksikkö 0
+; No sound comes in: see the AHI preferences, unit 0
+MSG_M_NO_VOICE_FILE
+Ääniviestiä ei voitu tallentaa: T:
+; The voice message could not be saved in T:
+MSG_M_START
+ALOITA
+; START
+MSG_M_NIGHT
+Yötila
+; Night mode
+MSG_M_CHAT_WALL
+Keskustelujen tausta
+; Chat background
+MSG_M_NO_WALL
+Kuvaa ei voi lukea.
+; This picture cannot be read.
+MSG_M_QUIET
+Lähetä ilman ääntä
+; Send without sound
+MSG_M_LATER
+Ajastetut viestit
+; Scheduled messages
+MSG_M_COPY_PART
+Kopioi valittu teksti
+; Copy selected text
+MSG_M_ADD_CONTACT
+Lisää yhteystietoihin
+; Add to contacts
+MSG_X_NEW_CONTACT
+Uusi yhteystieto
+; New contact
+MSG_M_MANAGE_GROUP
+Hallitse ryhmää
+; Manage group
+MSG_M_MANAGE_CHANNEL
+Hallitse kanavaa
+; Manage channel
+MSG_M_DELETE_GROUP
+Poista ryhmä
+; Delete group
+MSG_M_DELETE_CHANNEL
+Poista kanava
+; Delete channel
+MSG_M_DELETE_CHAT_ASK
+Poistetaanko %.80s ja kaikki sen viestit kaikilta?\n\nTätä ei voi perua.
+; Delete %.80s, with all its messages, for everyone in it?\n\nThis cannot be undone.
+MSG_M_DELETED_S
+%s on poistettu
+; %s is deleted
+MSG_M_EDIT_CONTACT
+Muokkaa yhteystietoa
+; Edit contact
+MSG_X_SHARE_CONTACT
+Jaa yhteystieto
+; Share contact
+MSG_M_DROP_CONTACT
+Poista yhteystieto
+; Delete contact
+MSG_M_SHARE_PHONE
+Jaa puhelinnumeroni
+; Share my phone number
+MSG_M_QUESTION
+Esitä kysymys
+; Ask a question
+MSG_M_ANONYMOUS
+Nimetön äänestys
+; Anonymous voting
+MSG_M_TAKE_AWAY
+Ota pois
+; Take it away
+MSG_M_RESTRICT_S_S
+%s saa vain lukea: %s, aika:
+; %s may only read in %s, for:
+MSG_M_QUIZ_WHY
+Selitys (väärän vastauksen jälkeen)
+; Explanation (shown after a wrong answer)
+MSG_M_FOUND_CHATS
+Yleiset hakutulokset
+; Global search results
+MSG_M_FOUND_WORDS
+Viestit
+; Messages
+MSG_M_FOUND_MORE
+Näytä lisää
+; Show more
+MSG_M_FOUND_LESS
+Näytä vähemmän
+; Show less
+MSG_M_COPY_PICKS
+Kopioi tekstinä
+; Copy as text
+MSG_M_DISCARD
+Poistutaanko tallentamatta kansion muutoksia?
+; Leave without saving the changes to the folder?
+MSG_M_FOLDER_NAME
+Kansion nimi
+; Folder name
+MSG_M_TO_FOLDER
+Lisää kansioon
+; Add to folder
+MSG_M_NEW_FOLDER
+Uusi kansio
+; New folder
+MSG_M_EDIT_FOLDER
+Muokkaa kansiota
+; Edit folder
+MSG_M_EDIT_FOLDERS
+Muokkaa kansioita
+; Edit folders
+MSG_M_ADD_CHATS
+Lisää keskusteluja
+; Add chats
+MSG_M_MOVE_UP
+Siirrä ylös
+; Move up
+MSG_M_MOVE_DOWN
+Siirrä alas
+; Move down
+MSG_M_DELETE_FOLDER
+Poista kansio
+; Delete folder
+MSG_M_SHARE_FOLDER
+Jaa kansio
+; Share folder
+MSG_M_MUTE_ALL
+Mykistä kaikki
+; Mute all
+MSG_M_UNMUTE_ALL
+Poista mykistykset
+; Unmute all
+MSG_M_FOLDER_ADDED
+Kansio lisätty
+; Folder added
+MSG_M_FOLDERS
+Kansiot
+; Folders
+MSG_M_CREATE_FOLDER
+Luo uusi kansio
+; Create new folder
+MSG_M_FOLDER_IN
+Kansion keskustelut
+; Included chats
+MSG_M_FOLDER_OUT
+Pois jätetyt keskustelut
+; Excluded chats
+MSG_M_FOLDER_ADD_OUT
+Jätä keskusteluja pois
+; Add chats to exclude
+MSG_M_CHAT_TYPES
+Keskustelutyypit
+; Chat types
+MSG_M_CHAT_ONE
+1 keskustelu
+; 1 chat
+MSG_M_CHAT_N
+%d keskustelua
+; %d chats
+MSG_M_REMOVE
+Poista
+; Remove
+MSG_M_CHAT_ELSEWHERE
+Keskustelu listasi ulkopuolelta
+; A chat not in your list
+MSG_M_AND_MORE_D
+Ja %d muuta
+; And %d more
+MSG_ST_M_FOLDER_EMPTY
+Lisää keskustelu tai keskustelutyyppi.
+; Please add a chat or a chat type to the folder.
+MSG_ST_M_FOLDER_NO_NAME
+Anna kansiolle nimi.
+; Please give the folder a name.
+MSG_ST_M_FOLDERS_MANY
+Telegram ei ota enempää kansioita.
+; Telegram takes no more folders on this account.
+MSG_ST_M_FOLDER_BIG
+Tätä kansiota ei voi muuttaa täällä.
+; This folder cannot be changed here.
+MSG_ST_M_FOLDER_FULL
+Kansioon ei mahdu enempää keskusteluja.
+; The folder takes no more chats.
+MSG_M_FOLDER_DELETE_ASK
+Poistetaanko kansio %.40s?\n\nSen keskustelut pysyvät paikoillaan.
+; Delete the folder %.40s?\n\nIts chats stay where they are.
+MSG_M_KIND_CONTACTS
+Yhteystiedot
+; Contacts
+MSG_M_KIND_OTHERS
+Muut henkilöt
+; Non-contacts
+MSG_M_KIND_GROUPS
+Ryhmät
+; Groups
+MSG_M_KIND_CHANNELS
+Kanavat
+; Channels
+MSG_M_KIND_BOTS
+Botit
+; Bots
+MSG_M_KIND_MUTED
+Mykistetyt
+; Muted
+MSG_M_KIND_READ
+Luetut
+; Read
+MSG_M_KIND_ARCHIVED
+Arkistoidut
+; Archived
+MSG_M_NAME_ABOUT
+Nimi ja kuvaus
+; Name and description
+MSG_M_PICTURE
+Kuva
+; Picture
+MSG_M_TYPE
+Tyyppi
+; Type
+MSG_X_HISTORY_NEW_S
+Historia uusille: %s
+; History for new members: %s
+MSG_X_HISTORY_CHOICES
+Näkyvissä|Piilotettu|Peruuta
+; Visible|Hidden|Cancel
+MSG_X_NO_SAVING
+Rajoita sisällön tallennusta
+; Restrict saving content
+MSG_X_APPROVE_MEMBERS
+Hyväksy uudet jäsenet
+; Approve new members
+MSG_X_APPROVE_SUBS
+Hyväksy uudet tilaajat
+; Approve new subscribers
+MSG_X_ONLY_MEMBERS
+Vain jäsenet voivat kirjoittaa
+; Only members may write
+MSG_X_HIDE_MEMBERS
+Piilota jäsenet
+; Hide members
+MSG_X_ANTISPAM
+Tehokas roskapostinesto
+; Aggressive anti-spam
+MSG_ST_X_FEW_MEMBERS
+Vain vähintään 100 jäsenen ryhmille
+; Only for groups of 100 members or more
+MSG_X_APPROVE_LINKS
+Vaaditaanko hyväksyntä myös nykyisillä kutsulinkeillä?
+; Shall the invite links there are ask for approval, too?
+MSG_X_APPROVE_LINKS_ANSWERS
+Kyllä|Ei|Peruuta
+; Apply|Don't apply|Cancel
+MSG_X_GROW_ASK
+Tätä varten ryhmästä on tehtävä pysyvästi superryhmä. Keskustelu jatkuu siellä. Tähänastiset viestit jäävät vanhaan ryhmään, jonka löydät nimellä hakemalla.
+; For this the group must become a supergroup, for good. The chat goes on there. The messages until now stay in the old group, which a search by its name finds.
+MSG_X_GROW_ANSWERS
+Jatka|Peruuta
+; Go on|Cancel
+MSG_X_LINKED
+Linkitetty kanava
+; Linked channel
+MSG_X_LINKED_ABOUT
+Sen uudet julkaisut tulevat ryhmään
+; Its new posts come into the group
+MSG_X_UNLINK
+Poista kanavan linkitys
+; Unlink channel
+MSG_X_UNLINK_ASK
+Poistetaanko kanavan linkitys tähän ryhmään?\n\nMolemmat säilyvät ennallaan.
+; Unlink the channel from this group?\n\nBoth stay as they are.
+MSG_X_NEW_TALK
+Luo uusi ryhmä
+; Create a new group
+MSG_ST_X_NOT_LINKED
+Ryhmä luotiin, mutta sitä ei linkitetty
+; The group is made, but not linked
+MSG_M_ADMINS
+Ylläpitäjät
+; Administrators
+MSG_M_RESTRICTED
+Rajoitetut jäsenet
+; Restricted members
+MSG_M_REMOVED
+Poistetut jäsenet
+; Removed members
+MSG_X_SUBSCRIBERS
+Tilaajat
+; Subscribers
+MSG_M_NEW_LINK
+Luo uusi linkki
+; Create a new link
+MSG_X_LINKS_REVOKED
+Kumotut linkit
+; Revoked links
+MSG_X_LINKS_OTHERS
+Muiden ylläpitäjien linkit
+; Links of other admins
+MSG_X_LINKS_NONE
+Ei linkkejä
+; No links here
+MSG_X_LINK_EDIT
+Muokkaa linkkiä
+; Edit link
+MSG_X_LINK_JOINED
+Ketkä liittyivät
+; Who joined
+MSG_X_LINK_NOBODY
+Kukaan ei ole vielä liittynyt
+; No one joined yet
+MSG_X_LINK_SHARE
+Jaa linkki
+; Share link
+MSG_X_LINK_NAME
+Nimi ylläpitäjille
+; Name for the admins
+MSG_X_LINK_DELETE_ASK_S
+Poistetaanko kumottu linkki %s?
+; Delete the revoked link %s?
+MSG_X_LINKS_DELETE
+Poista kaikki kumotut linkit
+; Delete all the revoked links
+MSG_X_LINKS_DELETE_ASK
+Poistetaanko kaikki kumotut linkit? Niitä ei saa takaisin.
+; Delete all the revoked links? They cannot be brought back.
+MSG_X_OTHER_DATE
+Muu päivä...
+; Another date...
+MSG_X_UNTIL_WHEN
+Asti: 28/11, 28/11 21:30 tai 21:30
+; Until 28/11, 28/11 21:30 or 21:30
+MSG_X_OTHER_NUMBER
+Muu määrä...
+; Another number...
+MSG_ST_X_HOW_MANY
+Kirjoita luku väliltä 1-99999
+; Write a number from 1 to 99999
+MSG_M_COPY_LINK
+Kopioi linkki
+; Copy link
+MSG_M_QR
+QR-koodi
+; QR code
+MSG_M_NEW_ADMIN
+Lisää ylläpitäjä
+; Add an administrator
+MSG_X_LIMIT_NEW
+Rajoita jotakuta
+; Restrict someone
+MSG_X_LIMIT_ANYONE
+@nimi löytää myös ryhmän ulkopuoliset
+; @name also finds who is not here
+MSG_X_NOT_IN_GROUP
+ei ryhmässä
+; not in the group
+MSG_M_SEEK_NAME
+Etsi nimellä
+; Search by name
+MSG_M_ALL_ADMINS
+Kukaan muu ei voi olla se
+; Nobody else can be made one
+MSG_M_WORKS_FOR
+Voimassa
+; It works for
+MSG_M_MAY_JOIN
+Montako voi liittyä
+; People who may join
+MSG_M_APPROVES
+Ylläpitäjä hyväksyy jokaisen
+; An admin approves each one
+MSG_M_LIMITS_LAST
+Rajoitus kestää
+; The limits last
+MSG_M_TITLE
+Nimike
+; Title
+MSG_M_TALK_ASK
+Keskustellaanko julkaisuista: %.80s?
+; Discuss the posts in %.80s?
+MSG_M_LINK_CANCEL
+Liitä|Peruuta
+; Link|Cancel
+MSG_M_NO_TALK_ASK
+Irrotetaanko keskusteluryhmä?\n\nRyhmä pysyy ennallaan.
+; Take the discussion group away?\n\nThe group stays as it is.
+MSG_M_UNLINK_CANCEL
+Irrota|Peruuta
+; Unlink|Cancel
+MSG_ST_M_GONE
+Sitä ei enää ole.
+; That is no longer there.
+MSG_M_ALWAYS
+Salli aina
+; Always allow
+MSG_M_NEVER
+Älä salli koskaan
+; Never allow
+MSG_M_ADD_PEOPLE
+Lisää henkilöitä
+; Add people
+MSG_M_NO_EXCEPTIONS
+Poista kaikki poikkeukset
+; Remove every exception
+MSG_M_NO_EXCEPTIONS_ASK
+Poistetaanko kaikki poikkeukset?
+; Remove every exception?
+MSG_M_WALL_OFF
+Käytä oletustaustaa
+; Use the default background
+MSG_M_SET_FACE
+Aseta profiilikuva
+; Set profile photo
+MSG_X_FACE_DELETE
+Poista profiilikuva
+; Delete profile photo
+MSG_X_FACE_DELETE_Q
+Poistetaanko nykyinen kuva?
+; Delete the photo you have now?
+MSG_M_DELETE_LINK
+Poista linkki
+; Delete link
+MSG_M_DELETE_LINK_ASK
+Poistetaanko linkki?\n\nKukaan ei voi enää lisätä kansiota sillä.
+; Delete this link?\n\nNobody can add the folder with it any more.
+MSG_M_SHARE_INFO
+Linkin avaaja saa tämän kansion ja voi liittyä sen keskusteluihin.
+; Whoever opens the link gets this folder and may join its chats.
+MSG_M_ADD_FOLDER
+Lisää kansio
+; Add folder
+MSG_M_ASK_TO_JOIN
+Pyydä liittymistä
+; Request to join
+MSG_M_INVITE_GROUP_ASKS
+Ryhmään pääsee vasta, kun ylläpitäjät ovat hyväksyneet pyynnön.
+; This group takes new members only after its admins have approved them.
+MSG_M_INVITE_CHANNEL_ASKS
+Kanavalle pääsee vasta, kun ylläpitäjät ovat hyväksyneet pyynnön.
+; This channel takes new subscribers only after its admins have approved them.
+MSG_M_INVITE_PAID
+Linkki vaatii kuukausimaksun Telegram-tähtinä: liity Telegramin omalla sovelluksella.
+; This link asks for a monthly payment in Telegram Stars: join with one of Telegram's own apps.
+MSG_M_ASKED_TO_JOIN
+Sinut lisätään heti, kun ylläpitäjä hyväksyy pyyntösi.
+; You will be added as soon as an admin approves your request.
+MSG_ST_M_FOLDER_HERE
+Sinulla on jo tämä kansio
+; You already have this folder
+MSG_ST_M_FOLDER_DEAD
+Kansiolinkki ei enää toimi
+; This folder link no longer works
+MSG_ST_M_INVITE_DEAD
+Kutsulinkki ei kelpaa tai on vanhentunut
+; This invite link is invalid or has expired
+MSG_ST_M_POST_FAR
+Et ole sen viestin keskustelussa
+; You are not in the chat of that message
+MSG_ST_M_SET_UNKNOWN
+Sellaista tarra- tai emojipakettia ei ole
+; There is no such set of stickers or emoji
+MSG_ST_M_CHOOSE_ONE
+Valitse vähintään yksi keskustelu
+; Choose at least one chat
+MSG_M_NONE_TO_SHARE
+Ei jaettavia ryhmiä tai kanavia
+; No groups or channels to share in it
+MSG_ST_M_SHARE_ADMIN
+Vain ylläpitäjä voi jakaa yhden näistä
+; Only an admin can share one of these
+MSG_ST_M_NO_MORE
+Telegram ei salli enempää
+; Telegram allows no more of them
+MSG_M_UNREAD
+Lukemattomat viestit
+; Unread messages
+MSG_M_TOPICS
+Aiheet
+; Topics
+MSG_M_DELETE_TOPIC
+Poista aihe
+; Delete topic
+MSG_X_TOPIC_ICON
+Vaihda kuvake...
+; Change the icon...
+MSG_X_TOPIC_NO_ICON
+Poista kuvake
+; Remove the icon
+MSG_X_VIEW_MESSAGES
+Näytä viesteinä
+; View as messages
+MSG_X_VIEW_TOPICS
+Näytä aiheina
+; View as topics
+MSG_DV_WEEKDAYS
+ma ti ke to pe la su
+; Mon Tue Wed Thu Fri Sat Sun
+MSG_K_SHORTCUTS
+Pikanäppäimet
+; Keyboard shortcuts
+MSG_K_INFO
+Napsauta riviä ja paina uudet näppäimet. Askelpalautin poistaa ne.
+; Click a line and press its new keys. Backspace leaves it without any.
+MSG_K_PRESS
+Paina näppäimiä
+; Press the keys
+MSG_K_DEFAULTS
+Palauta oletukset
+; Restore the defaults
+MSG_K_NEXT_CHAT
+Seuraava keskustelu
+; Next chat
+MSG_K_PREV_CHAT
+Edellinen keskustelu
+; Previous chat
+MSG_K_CHAT_MENU
+Keskustelun valikko
+; Menu of the chat
+MSG_K_REPLY_OLDER
+Vastaa vanhempaan viestiin
+; Reply to an older message
+MSG_K_REPLY_NEWER
+Vastaa uudempaan viestiin
+; Reply to a newer message
+MSG_K_RECORD
+Nauhoita ääniviesti
+; Record a voice message
+MSG_K_ASIDE
+Siirrä teksti sivuun tai palauta se
+; Put the text aside, or back
+MSG_K_LOCK
+Lukitse pääsykoodilla
+; Lock with the passcode
+MSG_K_FOLDERS
+Kansiot tai kiinnitetyt keskustelut
+; Folders, or pinned chats
+MSG_K_BOLD
+Lihavointi
+; Bold
+MSG_K_ITALIC
+Kursivointi
+; Italic
+MSG_K_UNDERLINE
+Alleviivaus
+; Underline
+MSG_K_STRIKE
+Yliviivaus
+; Strikethrough
+MSG_K_CODE
+Koodi
+; Code
+MSG_K_SPOILER
+Spoileri
+; Spoiler
+MSG_K_LINK
+Linkki
+; Link
+MSG_ST_K_NOT_THESE
+Näppäimillä on jo käyttö tekstissä
+; These keys already have a use in the text
+MSG_ST_K_NOT_SAVED
+Pikanäppäimiä ei voitu tallentaa
+; Could not save the shortcuts
+MSG_ST_K_NO_CODE
+Aseta ensin pääsykoodi
+; Set a passcode first
+MSG_K_MAIN_MENU
+Päävalikko
+; Main menu
+MSG_K_DETAILS
+Keskustelun tiedot
+; Details of the chat
+MSG_K_EMOJI
+Emojit, tarrat ja GIFit
+; Emoji, stickers and GIFs
+MSG_K_NEWEST
+Uusimpaan viestiin
+; To the newest message
+MSG_K_MENTION
+Seuraavaan mainintaan
+; To the next mention
+MSG_W_BEACON
+Ilmoitukset MagicBeaconilla
+; Notices through MagicBeacon
+MSG_E_PEOPLE
+Hymiöt ja ihmiset
+; Smileys and people
+MSG_E_NATURE
+Eläimet ja luonto
+; Animals and nature
+MSG_E_FOOD
+Ruoka ja juoma
+; Food and drink
+MSG_E_TRAVEL
+Matkailu ja paikat
+; Travel and places
+MSG_E_ACTIVITY
+Aktiviteetit
+; Activities
+MSG_E_OBJECTS
+Esineet
+; Objects
+MSG_E_SYMBOLS
+Symbolit ja liput
+; Symbols and flags
+MSG_X_NO_WORDS
+Siitä ei löytynyt sanoja.
+; No words were found in it.
+MSG_X_TRANSLATE_CHAT
+Käännä suomeksi
+; Translate to English
+MSG_X_SHOW_ORIGINAL
+Näytä alkuperäinen
+; Show original
+MSG_X_FOLDER_COLOR
+Kansion väri
+; Folder color
+MSG_X_NO_TAG
+Ei tunnistetta
+; No tag
+MSG_X_FOLDER_TAGS
+Näytä kansioiden tunnisteet
+; Show folder tags
+; Filter by tag
+MSG_X_TAG_FILTER
+Suodata tunnisteella
+; Tag name
+MSG_X_TAG_NAME
+Tunnisteen nimi
+; Add name
+MSG_X_TAG_ADD_NAME
+Lisää nimi
+; Edit name
+MSG_X_TAG_EDIT_NAME
+Muokkaa nimeä
+; Remove tag
+MSG_X_TAG_REMOVE
+Poista tunniste
+; in %s
+MSG_X_DATE_IN
+%s jäljellä
+; %s ago
+MSG_X_DATE_AGO
+%s sitten
+; %lu months
+MSG_X_MONTHS
+%lu kuukautta
+; 1 year
+MSG_X_YEAR_1
+1 vuosi
+; %lu years
+MSG_X_YEARS
+%lu vuotta
+; Custom emoji need Telegram Premium.
+MSG_ST_X_EMOJI_PREMIUM
+Omat emojit vaativat Premiumin.
+; Read: %s
+MSG_X_READ_WHEN
+Luettu: %s
 MSG_SET_SCRIPT_AT_START
 Skripti käynnistyessä...
 ; Script at start...
@@ -6903,6 +8196,39 @@ Se skripti ajetaan
 MSG_ST_NO_SCRIPT_WILL_RUN
 Mitään skriptiä ei ajeta
 ; No script will run
+MSG_X_ACCENT
+Korostusväri
+; Accent color
+MSG_X_UNFAVOURITE
+Poista suosikeista
+; Remove from favourites
+MSG_X_GIF_KEEP
+Tallenna GIF-kuviin
+; Save to GIFs
+MSG_X_GIF_DROP
+Poista GIF-kuvista
+; Remove from GIFs
+MSG_X_SET_ADD
+Lisää tarrat
+; Add stickers
+MSG_X_SET_DROP
+Poista tämä paketti
+; Remove this set
+MSG_ST_X_SET_ADDED
+Tarrat lisätty
+; Stickers added
+MSG_ST_X_SET_GONE
+Tarrat poistettu
+; Stickers removed
+MSG_X_STICKER_SET
+Näytä tarrapaketti
+; View sticker set
+MSG_X_FAVOURITE
+Lisää suosikkeihin
+; Add to favourites
+MSG_ST_X_GIF_KEPT
+GIF tallennettu
+; GIF saved
 MSG_S_LBL_LIVE_LOCATION_S
 [Live-sijainti %s]
 ; [Live location %s]
@@ -6930,9 +8256,125 @@ MSG_S_LBL_PAID_MEDIA
 MSG_S_LBL_VIDEO_STREAM
 [Suora lähetys]
 ; [Live stream]
+MSG_X_AUTO_DELETE
+Poista viestit automaattisesti
+; Auto-delete messages
+MSG_X_OTHER_TIME
+Muu aika...
+; Another time...
+MSG_X_DAYS_HINT
+Päiviä, 1-365
+; Days, from 1 to 365
+MSG_X_TOP_PEERS
+Ehdota usein käytettyjä
+; Suggest frequent contacts
+MSG_X_TOP_PEERS_Q
+Telegram unohtaa, kenelle kirjoitat eniten ja mitä inline-botteja käytät. Poistetaanko ehdotukset käytöstä?
+; Telegram will forget whom you write to most and which inline bots you use. Turn the suggestions off?
+MSG_X_TURN_OFF_CANCEL
+Poista käytöstä|Peruuta
+; Turn off|Cancel
+MSG_X_PAYMENT
+Tyhjennä maksutiedot
+; Clear payment info
+MSG_X_PAYMENT_NOTE
+Telegram unohtaa tässä valitut tiedot. Jo tehdyt maksut eivät muutu.
+; Telegram forgets what is ticked here. Payments already made do not change.
+MSG_X_PAYMENT_CARDS
+Maksutavat
+; Payment methods
+MSG_X_PAYMENT_PLACES
+Toimitustiedot
+; Shipping info
+MSG_ST_X_PAYMENT_CLEARED
+Maksutiedot tyhjennetty
+; Payment info cleared
+MSG_X_CLEAR
+Tyhjennä
+; Clear
+MSG_X_DEVICE_RENAME
+Nimeä tämä laite uudelleen
+; Rename this device
+MSG_X_DEVICE_NOTE_S
+Nimi, jonka muut laitteesi näkevät. Tyhjänä se on %s.
+; The name your other devices see. Empty, it is %s.
+MSG_ST_X_DEVICE_NOT_SAVED
+Nimeä ei voitu tallentaa
+; The name could not be saved
+MSG_X_BIRTHDAY_HINT
+Syntymäpäivä (PP.KK.VVVV)
+; Birthday (DD.MM.YYYY)
+MSG_X_DONE
+Valmis
+; Done
+MSG_X_CHECKLIST
+Tarkistuslista
+; Checklist
+MSG_X_TODO_DONE
+%lu / %lu valmiina
+; %lu of %lu completed
+MSG_X_NEW_CHECKLIST
+Uusi tarkistuslista
+; New checklist
+MSG_X_CHECKLIST_TITLE
+Otsikko
+; Title
+MSG_X_CHECKLIST_ITEM
+Tehtävä
+; Task
+MSG_X_OTHERS_ADD
+Muut voivat lisätä tehtäviä
+; Allow others to add tasks
+MSG_X_OTHERS_MARK
+Muut voivat merkitä valmiiksi
+; Allow others to mark as done
+MSG_ST_X_CHECKLIST_SENT
+Tarkistuslista lähetetty
+; Checklist sent
+MSG_RQ_CLEAR_PICTURES
+Poistetaanko Telegramista ladatut kuvat?\n\
+\n\
+Näkyvissä olevat jäävät, muut ladataan\n\
+uudelleen, kun niitä tarvitaan.
+; Delete the pictures loaded from Telegram?
+MSG_X_LEAVE_TONGUES
+Älä käännä
+; Do not translate
 MSG_SET_SCRIPT_OFFLINE
 Skripti yhteyden katketessa...
 ; Script when offline...
+MSG_M_REACTS_MOST
+Reaktioita enintään julkaisua kohti
+; Maximum reactions per post
+MSG_M_REACTS_PAID
+Maksulliset reaktiot
+; Paid reactions
+MSG_G_MEMBER_TAG
+Muokkaa tunnistetta...
+; Edit tag...
+MSG_M_TAG_NOTE
+Kaikki ryhmässä näkevät sen nimen vieressä.
+; Everyone in the group sees it beside the name.
+MSG_ST_TAG_CHANGED
+Tunniste muutettu.
+; Tag changed.
+MSG_M_SIMILAR_BOTS
+Samankaltaisia botteja
+; Similar bots
+MSG_X_SIMILAR_CHANNELS
+Samankaltaisia kanavia
+; Similar channels
+MSG_X_TASKS_ADD
+Lisää tehtäviä...
+; Add tasks...
+MSG_ST_X_TASKS_CLOSED
+Tähän listaan ei voi lisätä tehtäviä
+; This list takes no more tasks
+MSG_X_BOT_PAGE
+Botti avaa tämän sivun selaimessasi. Sen\n\
+tekijät saavat tietää Telegram-nimesi ja id:si:\n\
+\n
+; The bot opens this page in your browser. Its
 MSG_SV_STAR_1
 1 Tähti
 ; 1 Star
@@ -7023,3 +8465,1026 @@ Botti luotiin
 MSG_SV_WALLET_ASK
 Pyyntö yhdistää lompakko
 ; A request to connect a wallet
+MSG_X_PRIVATE_CHATS
+Yksityiset keskustelut
+; Private chats
+MSG_X_ALWAYS_ON
+Ilmoita aina
+; Always notify
+MSG_X_MUTED_UNTIL_S
+Mykistetty %s asti
+; Muted until %s
+MSG_X_MUTE_1H
+Mykistä 1 tunniksi
+; Mute for 1 hour
+MSG_X_MUTE_8H
+Mykistä 8 tunniksi
+; Mute for 8 hours
+MSG_X_MUTE_EVER
+Mykistä pysyvästi
+; Mute forever
+MSG_X_MUTE_ANOTHER
+Muu aika...
+; For another time...
+MSG_X_MUTE_FOR
+Mykistä ajaksi...
+; Mute for...
+MSG_X_DAYS
+Päivää
+; Days
+MSG_X_HOURS
+Tuntia
+; Hours
+MSG_X_MINUTES
+Minuuttia
+; Minutes
+MSG_X_MUTE_SPAN
+Minuutista 365 päivään
+; From one minute to 365 days
+MSG_X_EXCEPT_REMOVE
+Poista tämä poikkeus
+; Remove this exception
+MSG_X_EXCEPT_NONE
+Kaikki keskustelut noudattavat yleisiä asetuksia
+; Every chat follows the general settings
+MSG_X_JOINED
+Yhteystieto liittyi Telegramiin
+; Contact joined Telegram
+MSG_X_COUNT_MUTED
+Laske myös vaimennetut
+; Count the muted chats too
+MSG_X_RECENT
+Viimeisimmät
+; Recent
+MSG_X_THIS_CHAT
+Tämä keskustelu
+; This chat
+MSG_X_MY_MESSAGES
+Omat viestit
+; My messages
+MSG_X_PUBLIC_POSTS
+Julkiset julkaisut
+; Public posts
+MSG_X_REPORT
+Ilmoita
+; Report
+MSG_X_REPORT_SPAM
+Ilmianna roskaposti
+; Report spam
+MSG_X_DELETE_ALL_FROM_S
+Poista kaikki: %s
+; Delete all from %s
+MSG_X_BAN_S
+Estä %s
+; Ban %s
+MSG_X_REPORT_ASK_S
+Ilmoitetaanko tästä Telegramin valvojille syyllä "%s"?
+; Report this to the Telegram moderators as "%s"?
+MSG_X_REPORT_ANSWERS
+Ilmoita|Peru
+; Report|Cancel
+MSG_X_REPORT_NOTE
+Kerro valvojille, mikä on vialla.
+; Tell the moderators what is wrong.
+MSG_X_REPORT_COMMENT
+Kommentti
+; Comment
+MSG_X_REPORT_MAY
+Kommentti (valinnainen)
+; Comment (optional)
+MSG_X_REPORT_DONE
+Kiitos: valvojat tutkivat ilmoituksesi.
+; Thank you: the moderators will look at your report.
+MSG_X_REPORT_WHICH
+Ilmoita jostakin viestistä viestin valikosta.
+; Report one of its messages, from the message's menu.
+MSG_X_GIVE_CHANNEL
+Siirrä kanavan omistajuus
+; Transfer channel ownership
+MSG_X_GIVE_GROUP
+Siirrä ryhmän omistajuus
+; Transfer group ownership
+MSG_X_GIVE_ASK_S
+Kaikki omistajan oikeudet siirtyvät: %s. Et ole enää omistaja: uusi omistaja voi poistaa oikeutesi tai jopa estää sinut.
+; All the owner's rights go to %s. You will not be the owner any more: the new one may take your rights away, or even ban you.
+MSG_X_GIVE_ANSWERS
+Vaihda omistaja|Peru
+; Change owner|Cancel
+MSG_X_GIVE_WHEN
+Tämä onnistuu vain, kun kaksivaiheinen vahvistus on ollut käytössä yli 7 päivää ja tämä laite on kirjautunut yli 24 tuntia sitten. Yritä myöhemmin.
+; This can be done only when two-step verification has been on for more than 7 days, and this device logged in more than 24 hours ago. Please come back later.
+MSG_X_GIVE_PASSWORD
+Viimeistele siirto kirjoittamalla kaksivaiheisen vahvistuksen salasana.
+; Enter your two-step password to complete the transfer.
+MSG_X_KEY_PASSWORD
+Vahvista kirjoittamalla kaksivaiheisen vahvistuksen salasanasi. Botti ei näe sitä.
+; Enter your two-step password to confirm. The bot does not see it.
+MSG_X_KEY_NO_PASSWORD
+Tämä painike vaatii, että kaksivaiheinen vahvistus on käytössä.
+; This button needs two-step verification to be on.
+MSG_X_GIVE_DONE_S
+Omistaja on nyt %s.
+; The owner is now %s.
+MSG_X_SHOW_FACES
+Näytä keskustelujen kuvat
+; Show the pictures of the chats
+MSG_X_LOAD_PHOTOS
+Lataa kuvat automaattisesti
+; Load photos by themselves
+MSG_X_SHOW_PAGES
+Näytä linkkien esikatselut
+; Show link previews
+MSG_G_STICKERS_LU
+Tarroja: %lu
+; Stickers: %lu
+MSG_M_MY_STORY
+Oma tarina
+; My Story
+MSG_SET_STORIES
+Näytä tarinat
+; Show stories
+MSG_M_STORY_REPLY
+Vastaa...
+; Reply...
+MSG_ST_STORY_GONE
+Tarina ei ole enää saatavilla
+; This story is no longer available
+MSG_M_STORY_OTHER
+Tarinaa ei voi näyttää täällä
+; This story cannot be shown here
+MSG_M_STORY_ONE
+1 tarina
+; 1 story
+MSG_M_STORY_MANY
+%lu tarinaa
+; %lu stories
+MSG_M_STORIES
+Tarinat
+; Stories
+MSG_M_JUST_NOW
+juuri nyt
+; just now
+MSG_M_MINUTE_AGO
+1 minuutti sitten
+; 1 minute ago
+MSG_M_MINUTES_AGO
+%lu minuuttia sitten
+; %lu minutes ago
+MSG_M_HOUR_AGO
+1 tunti sitten
+; 1 hour ago
+MSG_M_HOURS_AGO
+%lu tuntia sitten
+; %lu hours ago
+MSG_M_CLOSE_FRIENDS
+Läheiset ystävät
+; Close friends
+MSG_ST_STORY_FAILED
+Tarinaa ei voitu ladata
+; Could not load this story
+MSG_M_STORY_VIEW
+Katso tarina
+; View story
+MSG_M_STORY_VIEW_ONE
+1 katselu
+; 1 view
+MSG_M_STORY_VIEW_MANY
+%lu katselua
+; %lu views
+MSG_M_STORY_VIEW_NONE
+Ei vielä katseluja
+; No views yet
+MSG_M_STORY_WHO
+Kuka näki tarinan
+; Who saw the story
+MSG_ST_STORY_ANSWERED
+Viesti lähetetty
+; Message sent
+MSG_M_STORY_NEW
+Uusi tarina
+; New story
+MSG_M_STORY_NOTE
+Kuva näkyy 24 tuntia ja katoaa sitten itsestään.
+; The picture is up for 24 hours, then it goes away by itself.
+MSG_M_STORY_CONTACTS
+Vain yhteystiedoilleni
+; Only for my contacts
+MSG_M_STORY_KEEP
+Säilytä profiilissani
+; Keep it on my profile
+MSG_M_STORY_POST
+Julkaise
+; Post
+MSG_ST_STORY_POSTED
+Tarinasi on julkaistu
+; Your story is up
+MSG_M_EXPORT
+Vie keskusteluhistoria
+; Export chat history
+MSG_M_EXPORT_MOST
+Suurin tiedosto, Mt
+; Largest file, in MB
+MSG_M_EXPORT_FROM
+Alkaen päivästä (24.12.2026)
+; From the day (24.12.2026)
+MSG_M_EXPORT_UNTIL
+Päivään asti (24.12.2026)
+; To the day (24.12.2026)
+MSG_M_EXPORT_FORMAT
+Muoto
+; Format
+MSG_M_EXPORT_HTML
+HTML, luettavaksi
+; HTML, to read
+MSG_M_EXPORT_JSON
+JSON, ohjelmille
+; JSON, for programs
+MSG_ST_EXPORT_PROTECTED
+Tämän keskustelun sisältö on suojattu
+; This chat's content is protected
+MSG_ST_EXPORTING_LU
+Viedään: %lu viestiä
+; Exporting: %lu messages
+MSG_ST_EXPORTED_LU
+Keskustelu viety: %lu viestiä
+; Chat exported: %lu messages
+MSG_ST_EXPORT_STOPPED
+Vienti pysäytetty: luettu on tallessa
+; Export stopped: what was read is kept
+MSG_ST_EXPORT_NO_ROOM
+Tuohon laatikkoon ei voitu kirjoittaa
+; Could not write in that drawer
+MSG_ST_EXPORT_DATE
+Kirjoita päivä muodossa 24.12.2026
+; Write the day as 24.12.2026
+MSG_S_EXPORT_LEFT_OUT
+ei tallennettu tähän vientiin
+; not saved in this export
+MSG_S_EXPORT_REPLY
+Vastaus tähän viestiin
+; In reply to this message
+MSG_M_STATS
+Tilastot
+; Statistics
+MSG_M_STATS_OVERVIEW
+Yleiskatsaus
+; Overview
+MSG_M_STATS_FOLLOWERS
+Seuraajat
+; Followers
+MSG_M_STATS_VIEWS
+Katselut julkaisua kohti
+; Views per post
+MSG_M_STATS_SHARES
+Jaot julkaisua kohti
+; Shares per post
+MSG_M_STATS_REACTIONS
+Reaktiot julkaisua kohti
+; Reactions per post
+MSG_M_STATS_STORY_VIEWS
+Katselut tarinaa kohti
+; Views per story
+MSG_M_TIP_VIEWS
+Näyttökertoja: %s
+; Views: %s
+MSG_M_TIP_SHARES
+Jakoja: %s
+; Shares: %s
+MSG_M_VIEW_TURN
+Kierrä
+; Rotate
+MSG_M_VIEW_GO
+Siirry viestiin
+; Go to message
+MSG_M_ONCE
+Näytä kerran
+; View once
+MSG_M_ONCE_SEEN
+Tämän voi nähdä vain kerran.
+; This can only be seen once.
+MSG_M_ONCE_HEARD
+Tämän viestin voi toistaa vain kerran.
+; This message can only be played once.
+MSG_M_GONE_PHOTO
+Vanhentunut kuva
+; Expired photo
+MSG_M_GONE_VIDEO
+Vanhentunut video
+; Expired video
+MSG_M_GONE_VOICE
+Ääniviesti vanhentunut
+; Voice message expired
+MSG_M_GONE_ROUND
+Videoviesti vanhentunut
+; Video message expired
+MSG_M_PREMIUM_FOR
+Telegram Premium: %s
+; Telegram Premium for %s
+MSG_M_PRIZE
+Voitit palkinnon arvonnassa
+; You won a prize in a giveaway
+MSG_M_TASK_DONE
+%s merkitsi tehdyksi: %s
+; %s marked %s as done
+MSG_M_TASK_DONE_YOU
+Merkitsit tehdyksi: %s
+; You marked %s as done
+MSG_M_TASK_UNDONE
+%s merkitsi tekemättömäksi: %s
+; %s marked %s as not done
+MSG_M_TASK_UNDONE_YOU
+Merkitsit tekemättömäksi: %s
+; You marked %s as not done
+MSG_M_TASK_ADDED
+%s lisäsi luetteloon: %s
+; %s added %s to the list
+MSG_M_TASK_ADDED_YOU
+Lisäsit luetteloon: %s
+; You added %s to the list
+MSG_M_TASK_ONE
+tehtävä
+; a task
+MSG_M_TASKS
+%lu tehtävää
+; %lu tasks
+MSG_M_UNSUPPORTED
+Tämä Amigram-versio ei osaa näyttää tätä viestiä.
+; This version of Amigram cannot show this message.
+MSG_M_GIVEAWAY_FROM
+Seuraajille: %s
+; For those who follow: %s
+MSG_M_GIVEAWAY_WHEN
+Voittajat arvotaan %s
+; Winners are chosen on %s
+MSG_M_FACT
+Faktantarkistus
+; Fact check
+MSG_M_FACT_BY
+Tämän selvennyksen antoi faktantarkistaja, jonka maasi (%s) hallitus on valinnut torjumaan väärää tietoa.
+; This clarification comes from a fact checking agency chosen by the government of your country (%s) to fight misinformation.
+MSG_M_TO_LOVED
+Seuraavaan reaktioon
+; To the next reaction
+MSG_M_READ_NAMED
+Merkitse maininnat luetuiksi
+; Mark all mentions as read
+MSG_M_READ_LOVED
+Merkitse reaktiot luetuiksi
+; Mark all reactions as read
+MSG_M_HEAR_PACE
+Toistonopeus
+; Playback speed
+MSG_M_HEAR_PREV
+Edellinen kappale
+; Previous song
+MSG_M_HEAR_NEXT
+Seuraava kappale
+; Next song
+MSG_M_HEAR_SHUFFLE
+Satunnainen järjestys
+; Shuffle
+MSG_M_HEAR_ALL
+Toista kaikkia
+; Repeat all
+MSG_M_HEAR_ONE
+Toista tätä kappaletta
+; Repeat this song
+MSG_M_HEAR_ONCE
+Älä toista
+; Do not repeat
+MSG_M_STATS_STORY_SHARES
+Jaot tarinaa kohti
+; Shares per story
+MSG_M_STATS_STORY_REACTS
+Reaktiot tarinaa kohti
+; Reactions per story
+MSG_M_STATS_NOTIFY
+Ilmoitukset päällä
+; Enabled notifications
+MSG_M_STATS_VIEWERS
+Lukevat jäsenet
+; Viewing members
+MSG_M_STATS_POSTERS
+Kirjoittavat jäsenet
+; Posting members
+MSG_M_STATS_GROWTH
+Kasvu
+; Growth
+MSG_M_STATS_HOURS
+Vilkkaimmat tunnit
+; Top hours
+MSG_M_STATS_INTERACTIONS
+Vuorovaikutus
+; Interactions
+MSG_M_STATS_INSTANT
+Instant View -vuorovaikutus
+; Instant View interactions
+MSG_M_STATS_SOURCES
+Katselut lähteittäin
+; Views by source
+MSG_M_STATS_ARRIVALS
+Uudet lähteittäin
+; New arrivals by source
+MSG_M_STATS_LANGUAGES
+Kielet
+; Languages
+MSG_M_STATS_STORY_INTER
+Vuorovaikutus tarinoiden kanssa
+; Story interactions
+MSG_M_STATS_STORY_EMOTION
+Reaktiot tarinoihin
+; Story reactions
+MSG_M_STATS_WEEKDAYS
+Vilkkaimmat viikonpäivät
+; Top days of the week
+MSG_M_STATS_ACTIONS
+Toiminnot
+; Actions
+MSG_M_STATS_NONE
+Ei vielä tarpeeksi tietoja
+; Not enough data yet
+MSG_ST_STATS_LOADING
+Ladataan tilastoja...
+; Loading the statistics...
+MSG_M_PROXY
+Yhteystyyppi
+; Connection type
+MSG_M_PROXY_USE
+Käytä välityspalvelinta
+; Use a proxy
+MSG_M_PROXY_ADD
+Lisää välityspalvelin
+; Add a proxy
+MSG_M_PROXY_SERVER
+Palvelin
+; Server
+MSG_M_PROXY_PORT
+Portti
+; Port
+MSG_M_PROXY_SECRET
+Salaisuus
+; Secret
+MSG_M_PROXY_ONLINE
+paikalla, %lu ms
+; online, %lu ms
+MSG_M_PROXY_TRYING
+yhdistetään...
+; connecting...
+MSG_M_PROXY_AWAY
+ei käytettävissä
+; not available
+MSG_M_PROXY_NONE
+ei välityspalvelinta
+; no proxy
+MSG_M_PROXY_THIS
+Käytä tätä
+; Use this one
+MSG_M_PROXY_COPY
+Kopioi linkki
+; Copy its link
+MSG_M_PROXY_HINT
+Napsautus ottaa välityspalvelimen käyttöön. Oikealla painikkeella muokkaat sitä, kopioit linkin tai poistat sen.
+; A click uses a proxy. The right button edits it, copies its link or deletes it.
+MSG_M_PROXY_ASK
+Yhdistetäänkö Telegramiin tämän välityspalvelimen kautta?\n\n%s\n\nSen ylläpitäjä näkee osoitteesi, ei viestejäsi.
+; Connect to Telegram through this proxy?\n\n%s\n\nWhoever runs it sees your address, not your messages.
+MSG_M_PROXY_BUTTONS
+Yhdistä|Peruuta
+; Connect|Cancel
+MSG_ST_PROXY_BAD_LINK
+Tämä välityspalvelimen linkki ei kelpaa
+; This link to a proxy is not right
+MSG_ST_PROXY_HIDDEN
+\"ee\"-alkuiset salaisuudet eivät toimi täällä
+; Secrets that begin with \"ee\" do not work here
+MSG_ST_PROXY_SERVER
+Tarkista palvelin ja portti
+; Check the server and the port
+MSG_ST_PROXY_SECRET
+Tämä salaisuus ei kelpaa
+; This secret is not right
+MSG_ST_PROXY_FULL
+Uudelle välityspalvelimelle ei ole tilaa
+; There is no room for another proxy
+MSG_ST_PROXY_WHY_NAME
+Välityspalvelimen nimeä ei tunneta
+; The proxy's name is not known
+MSG_ST_PROXY_WHY_AWAY
+Välityspalvelin ei vastaa
+; The proxy does not answer
+MSG_ST_PROXY_WHY_PASSWORD
+Välityspalvelin hylkää nimen tai salasanan
+; The proxy refuses the name or the password
+MSG_ST_PROXY_WHY_REFUSED
+Välityspalvelin ei tavoita Telegramia
+; The proxy cannot reach Telegram
+MSG_ST_PROXY_WHY_OTHER
+Siellä ei vastaa tällainen välityspalvelin
+; No proxy of this kind answers there
+MSG_ST_PROXY_WHY_SILENT
+Välityspalvelimen läpi ei tule mitään
+; Nothing comes through the proxy
+MSG_ST_PROXY_STOPPED
+Ei yhteyttä
+; Not connected
+MSG_ST_PROXY_CONNECTING
+Yhdistetään välityspalvelimeen...
+; Connecting to the proxy...
+MSG_M_PROXY_TIP
+Yhteys välityspalvelimen kautta
+; Connected through a proxy
+MSG_M_PROXY_DELETE
+Poistetaanko tämä välityspalvelin?
+; Delete this proxy?
+MSG_W_REPLACE_FILE
+Korvaa tiedosto
+; Replace the file
+MSG_ST_FILE_REPLACED
+Tiedosto korvattu
+; File replaced
+MSG_W_SEND_EFFECT
+Lähetä tällä tehosteella
+; Send with this effect
+MSG_ST_EFFECT_PREMIUM
+Tämä tehoste vaatii Telegram Premiumin.
+; This effect needs Telegram Premium.
+MSG_X_AUTO_LOADS
+Median automaattinen lataus
+; Automatic media download
+MSG_X_ANIMATIONS
+Animaatiot
+; Animations
+MSG_X_MOVE_STICKERS
+Animoidut tarrat
+; Animated stickers
+MSG_X_MOVE_EMOJI
+Animoidut emojit
+; Animated emoji
+MSG_X_MOVE_EFFECTS
+Viestien tehosteet
+; Effects of the messages
+MSG_X_LOG
+Loki
+; Log
+MSG_X_LOG_AGAIN
+Päivitä
+; Refresh
+MSG_X_UP_TO_MB
+enintään %d Mt
+; up to %d MB
+MSG_W_TRANSLATE_TO
+Käännä kielelle...
+; Translate to...
+MSG_ST_TRANSLATE_TOO_LONG
+Liian pitkä käännettäväksi kerralla
+; Too long to be translated in one go
+MSG_X_PICK_A_CHAT
+Valitse keskustelu aloittaaksesi kirjoittamisen
+; Select a chat to start messaging
+MSG_X_PHOTO_OF
+Kuva %lu/%lu
+; Photo %lu of %lu
+MSG_X_BROADCAST
+Lähetä viesti kaikille...
+; Broadcast a message...
+MSG_W_PLACE_NOTE
+Paikka, jota haetaan OpenStreetMapista, tai leveys- ja pituusaste:
+; A place to search for on OpenStreetMap, or latitude and longitude:
+MSG_ST_PLACE_NONE
+Paikkaa ei löytynyt
+; No such place was found
+MSG_ST_PLACE_SILENT
+OpenStreetMapiin ei saatu yhteyttä
+; OpenStreetMap could not be reached
+MSG_W_ADD_ACCOUNT
+Lisää tili
+; Add account
+MSG_X_NOT_CONTACT
+Ei yhteystieto
+; Not a contact
+MSG_X_REGISTERED
+Rekisteröity
+; Registration
+MSG_X_COMMON_GROUPS
+Yhteiset ryhmät
+; Common groups
+MSG_X_NOT_OFFICIAL
+Ei virallinen tili
+; Not an official account
+MSG_X_NAME_CHANGED_S
+Käyttäjä vaihtoi nimensä %s
+; User updated name %s
+MSG_X_PHOTO_CHANGED_S
+Käyttäjä vaihtoi kuvansa %s
+; User updated photo %s
+MSG_X_HOUR_LESS
+alle tunti sitten
+; less than an hour ago
+MSG_X_DAY_AGO
+1 päivä sitten
+; 1 day ago
+MSG_X_DAYS_AGO
+%lu päivää sitten
+; %lu days ago
+MSG_X_MONTHS_AGO
+%lu kuukautta sitten
+; %lu months ago
+MSG_X_BLOCK_USER
+Estä käyttäjä
+; Block user
+MSG_X_SPAM_LEAVE
+Ilmoita roskapostista ja poistu
+; Report spam and leave
+MSG_X_SPAM_GROUP
+Haluatko varmasti ilmoittaa tämän ryhmän roskapostista?
+; Are you sure you want to report this group for spam?
+MSG_X_SPAM_CHANNEL
+Haluatko varmasti ilmoittaa roskapostista tällä kanavalla?
+; Are you sure you want to report spam in this channel?
+MSG_X_BLOCK_S
+Estä %s
+; Block %s
+MSG_X_BLOCK_ASK_S
+Haluatko estää käyttäjää %s lähettämästä sinulle viestejä ja soittamasta sinulle Telegramissa?
+; Do you want to block %s from messaging and calling you on Telegram?
+MSG_X_DELETE_THIS_CHAT
+Poista tämä keskustelu
+; Delete this chat
+MSG_X_BLOCKED_S
+%s on nyt estetty
+; %s is now blocked
+MSG_X_SHARE_ASK_S
+Haluatko jakaa puhelinnumerosi käyttäjälle %s?
+; Do you want to share your phone number with %s?
+MSG_X_SHARE_DONE_S
+%s näkee nyt puhelinnumerosi.
+; %s can now see your phone number.
+MSG_X_SHARE_ANSWERS
+Jaa|Peruuta
+; Share|Cancel
+MSG_X_NOT_SPAM
+Ei roskapostia
+; Not spam
+MSG_X_SPAM_MARKED
+Tämä viesti merkittiin automaattisesti roskapostiksi.
+; This message was automatically marked as spam.
+MSG_X_SPAM_NOTED
+Selvä! Keskustelu siirrettiin päälistallesi.
+; Noted! The chat was moved to your main list.
+MSG_X_ADD_S
+Lisää %s yhteystietoihin
+; Add %s to contacts
+MSG_X_PHOTO_SUGGEST
+Ehdota profiilikuvaa
+; Suggest profile photo
+MSG_X_PHOTO_RESET
+Palauta alkuperäinen kuva
+; Reset to original photo
+MSG_X_PHOTO_SUGGEST_S
+Voit ehdottaa käyttäjälle %s tätä kuvaa Telegram-profiiliin.
+; You can suggest %s to set this photo for their Telegram profile.
+MSG_X_PHOTO_SET_S
+Vain sinä näet tämän kuvan, ja se korvaa kuvat, jotka %s itse asettaa.
+; Only you will see this photo and it will replace any photo %s sets for themselves.
+MSG_X_PHOTO_RESET_S
+Palautetaanko käyttäjän %s alkuperäinen kuva?
+; Are you sure you want to reset the photo of %s to the original?
+MSG_X_PHOTO_SUGGEST_GO
+Ehdota|Peruuta
+; Suggest|Cancel
+MSG_X_PHOTO_SET_GO
+Aseta kuva|Peruuta
+; Set photo|Cancel
+MSG_X_PHOTO_RESET_GO
+Palauta|Peruuta
+; Reset|Cancel
+MSG_X_PHOTO_VIEW
+Näytä kuva
+; View photo
+MSG_X_PHOTO_TAKE_GO
+Käytä|Näytä kuva|Peruuta
+; Use it|View photo|Cancel
+MSG_X_PHOTO_TAKE
+Haluatko käyttää sitä Telegram-profiilisi kuvana?
+; Do you want to use it as the photo of your Telegram profile?
+MSG_X_PHOTO_SENT
+Kuvaa ehdotettu
+; Photo suggested
+MSG_X_GIFTS
+Lahjat
+; Gifts
+MSG_X_GIFT
+Lahja
+; Gift
+MSG_X_GIFT_FROM
+Lähettäjä: %s
+; From: %s
+MSG_X_GIFT_HIDDEN
+Piilotettu käyttäjä
+; Hidden user
+MSG_X_GIFT_DATE
+Päivämäärä: %s
+; Date: %s
+MSG_X_GIFT_VALUE
+Arvo: %s
+; Value: %s
+MSG_X_GIFT_MODEL
+Malli: %s
+; Model: %s
+MSG_X_GIFT_SYMBOL
+Symboli: %s
+; Symbol: %s
+MSG_X_GIFT_GROUND
+Tausta: %s
+; Backdrop: %s
+MSG_X_GIFT_OF
+1/%s
+; 1 of %s
+MSG_X_PLAYLIST
+Soittolista
+; Playlist
+MSG_M_BIZ_TITLE
+Telegram Business
+; Telegram Business
+MSG_M_BIZ_ABOUT
+Tee tilistäsi yrityssivu näillä lisätoiminnoilla.
+; Turn your account into a business page with these additional features.
+MSG_M_BIZ_PREMIUM
+Kaikki tämä vaatii Telegram Premiumin: ilman sitä Telegram ei hyväksy muutoksia täällä.
+; All of this needs Telegram Premium: without it Telegram takes no changes here.
+MSG_M_BIZ_HELLO
+Tervehdysviesti
+; Greeting message
+MSG_M_BIZ_AWAY
+Poissaoloviesti
+; Away message
+MSG_M_BIZ_INTRO
+Oma esittely
+; Custom intro
+MSG_M_BIZ_OPENS_IN
+Suljettu, vielä %s
+; Closed, opens in %s
+MSG_M_BIZ_DAYS
+Maanantai Tiistai Keskiviikko Torstai Perjantai Lauantai Sunnuntai
+; Monday Tuesday Wednesday Thursday Friday Saturday Sunday
+MSG_M_BIZ_HOURS_SHOW
+Näytä aukioloajat
+; Show business hours
+MSG_M_BIZ_HOURS_NOTE
+Ota käyttöön, niin asiakkaasi näkevät aukioloaikasi.
+; Turn this on to show your opening hours to your customers.
+MSG_M_BIZ_ZONE
+Aikavyöhyke
+; Time zone
+MSG_M_BIZ_OPENING
+Avaamisaika
+; Opening time
+MSG_M_BIZ_CLOSING
+Sulkemisaika
+; Closing time
+MSG_M_BIZ_HOURS_ADD
+Lisää aikaväli
+; Add a set of hours
+MSG_M_BIZ_TIME_NOTE
+Kirjoita ajat muodossa 09:00. Avaamista aiempi sulkemisaika on seuraavana päivänä, klo 06:00 asti.
+; Write the times as 09:00. A closing time before the opening time is on the next day, until 06:00.
+MSG_M_BIZ_NO_DAY
+Pidä auki ainakin yhtenä päivänä tai poista ajat käytöstä.
+; Open at least one day, or turn the hours off.
+MSG_M_BIZ_TIME_BAD
+Nämä eivät ole kaksi kellonaikaa.
+; Those are no two times of a day.
+MSG_M_BIZ_TIMES_MANY
+Telegram hyväksyy enintään %d aukioloaikaa viikossa.
+; Telegram takes no more than %d opening times in a week.
+MSG_M_BIZ_PLACE_NOTE
+Näytä yrityksesi sijainti tililläsi.
+; Display the location of your business on your account.
+MSG_M_BIZ_ADDRESS
+Osoite
+; Address
+MSG_M_BIZ_MAP
+Aseta sijainti kartalle
+; Set location on map
+MSG_M_BIZ_NO_ADDRESS
+Kirjoita myös osoite.
+; Write the address too.
+MSG_M_BIZ_REPLIES
+Pikavastaukset
+; Quick replies
+MSG_M_BIZ_REPLIES_NOTE
+Lyhyen nimen alle tallennettuja viestejä. Kirjoita yksityisessä keskustelussa "/" ja nimen ensimmäiset kirjaimet ja valitse se: ne lähetetään heti.
+; Messages kept under a short name. In a private chat type "/" and the first letters of the name, and choose it: they are sent at once.
+MSG_M_BIZ_REPLY_ADD
+Lisää pikavastaus
+; Add quick reply
+MSG_M_BIZ_REPLY_NEW
+Uusi pikavastaus
+; New quick reply
+MSG_M_BIZ_SHORTCUT
+Pikanimi
+; Shortcut
+MSG_M_BIZ_SHORTCUT_EDIT
+Muokkaa pikanimeä
+; Edit shortcut
+MSG_M_BIZ_SHORTCUT_NOTE
+Kirjaimia, numeroita ja "_", enintään 32.
+; Letters, digits and "_", 32 at the most.
+MSG_M_BIZ_SHORTCUT_USED
+Tämä pikanimi on jo käytössä.
+; This shortcut is already used.
+MSG_M_BIZ_REPLY_DELETE
+Poista pikavastaus
+; Delete quick reply
+MSG_M_BIZ_REPLY_SURE
+Poistetaanko tämä pikavastaus ja kaikki sen viestit?
+; Delete this quick reply with all its messages?
+MSG_M_BIZ_NOTE_ADD
+Lisää viesti
+; Add a message
+MSG_M_BIZ_NOTE_EMPTY
+Kirjoita viesti.
+; Write the message.
+MSG_M_BIZ_HELLO_SEND
+Lähetä tervehdysviesti
+; Send greeting message
+MSG_M_BIZ_AWAY_SEND
+Lähetä poissaoloviesti
+; Send away message
+MSG_M_BIZ_HELLO_NEW
+Luo tervehdysviesti
+; Create a greeting message
+MSG_M_BIZ_AWAY_NEW
+Luo poissaoloviesti
+; Create an away message
+MSG_M_BIZ_HELLO_NOTE
+Tervehdi asiakkaita, kun he kirjoittavat ensimmäisen kerran tai hiljaisen jakson jälkeen.
+; Greet customers when they write to you the first time, or after a period of no activity.
+MSG_M_BIZ_AWAY_NOTE
+Vastaa automaattisesti viestillä, kun olet poissa.
+; Answer with a message by itself when you are away.
+MSG_M_BIZ_SCHEDULE
+Aikataulu
+; Schedule
+MSG_M_BIZ_ALWAYS
+Lähetä aina
+; Always send
+MSG_M_BIZ_OUTSIDE
+Aukioloaikojen ulkopuolella
+; Outside of business hours
+MSG_M_BIZ_CUSTOM
+Oma aikataulu
+; Custom schedule
+MSG_M_BIZ_START
+Alkaa
+; Start time
+MSG_M_BIZ_END
+Päättyy
+; End time
+MSG_M_BIZ_OFFLINE
+Vain offline-tilassa
+; Only if offline
+MSG_M_BIZ_OFFLINE_NOTE
+Poissaoloviestiä ei lähetetä, jos olit äskettäin paikalla.
+; No away message is sent if you were online a short while ago.
+MSG_M_BIZ_WHO
+Vastaanottajat
+; Recipients
+MSG_M_BIZ_WHO_EXCEPT
+Kaikki yksityiset keskustelut paitsi:
+; All private chats except:
+MSG_M_BIZ_WHO_ONLY
+Vain valitut keskustelut:
+; Only selected chats:
+MSG_M_BIZ_WHO_OLD
+Olemassa olevat keskustelut
+; Existing chats
+MSG_M_BIZ_WHO_NEW
+Uudet keskustelut
+; New chats
+MSG_M_BIZ_SILENCE
+Hiljaisen jakson pituus
+; Period of no activity
+MSG_M_BIZ_NO_WHO
+Valitse ainakin yksi vastaanottaja.
+; Choose at least one recipient.
+MSG_M_BIZ_NO_NOTE
+Luo viesti ensin.
+; Create the message first.
+MSG_M_BIZ_BAD_SPAN
+Lopun on oltava alun jälkeen.
+; The end must come after the start.
+MSG_M_BIZ_LINKS
+Linkit keskusteluun
+; Links to chat
+MSG_M_BIZ_LINKS_NOTE
+Anna asiakkaille lyhyitä linkkejä, jotka avaavat keskustelun kanssasi, ja ehdota heidän ensimmäistä viestiään.
+; Give your customers short links that start a chat with you, and suggest the first message they send you.
+MSG_M_BIZ_LINK_NEW
+Luo linkki keskusteluun
+; Create a link to chat
+MSG_M_BIZ_CLICKS
+Napsautuksia: %lu
+; Clicks: %lu
+MSG_M_BIZ_LINK_TEXT
+Valmis viesti
+; Preset message
+MSG_M_BIZ_LINK_NAME
+Linkin nimi (valinnainen)
+; Link name (optional)
+MSG_M_BIZ_LINK_SURE
+Poistetaanko tämä linkki? Se lakkaa toimimasta.
+; Delete this link to chat? It will no longer work.
+MSG_M_BIZ_INTRO_NOTE
+Otsikko ja viesti, jotka näkyvät ennen keskustelun aloittamista kanssasi.
+; The title and the message people see before they start a chat with you.
+MSG_M_BIZ_INTRO_RESET
+Palauta oletus
+; Reset to default
+MSG_X_MANAGE_SETS
+Hallitse tarrapaketteja
+; Manage sticker sets
+MSG_X_MANAGE_EMOJI
+Omien emojien paketit
+; Custom emoji sets
+MSG_X_SETS_MINE
+Omat paketit
+; My sets
+MSG_X_SETS_TRENDING
+Suositut
+; Trending
+MSG_X_SETS_ARCHIVED
+Arkistoidut
+; Archived
+MSG_X_SET_HERE
+Lisätty
+; Added
+MSG_X_SETS_NONE
+Täällä ei ole vielä paketteja
+; No sets here yet
+MSG_X_EMOJI_LU
+Emojeja: %lu
+; Emoji: %lu
+MSG_X_LARGE_EMOJI
+Suuret emojit
+; Large emoji
+MSG_X_LOOP_STICKERS
+Toista animoituja tarroja
+; Loop animated stickers
+MSG_X_SET_REMOVED
+Poistettu
+; Removed
+MSG_X_SETS_MADE_ROOM
+Käyttämättömiä paketteja arkistoitiin tilan tekemiseksi.
+; Some sets you did not use were archived to make room.
+MSG_X_WALL_CHOOSE
+Valitse taustakuva
+; Choose a wallpaper
+MSG_X_WALL_FILE
+Valitse tiedostosta
+; Choose from file
+MSG_X_WALL_PREVIEW
+Taustakuvan esikatselu
+; Wallpaper preview
+MSG_X_WALL_BLUR
+Sumennettu
+; Blurred
+MSG_X_WALL_APPLY
+Käytä
+; Apply
+MSG_X_WALL_FOR_ME
+Käytä minulle
+; Apply for me
+MSG_X_WALL_FOR_BOTH
+Käytä minulle ja: %s
+; Apply for me and %s
+MSG_X_WALL_SET
+Aseta taustakuva
+; Set wallpaper
+MSG_X_WALL_REMOVE
+Poista taustakuva
+; Remove wallpaper
+MSG_X_WALL_TRY_1
+Käytä taustakuvaa tässä keskustelussa.
+; Apply the wallpaper in this chat.
+MSG_X_WALL_TRY_2
+Näyttää hyvältä.
+; Looks good.
+MSG_X_WALL_PREMIUM
+Taustakuva molemmille vaatii Telegram Premiumin.
+; A wallpaper for both needs Telegram Premium.
+MSG_X_WALL_LOADING
+Ladataan taustakuvaa...
+; Loading the wallpaper...
+MSG_X_THEME_CHANGE
+Vaihda värit
+; Change colours
+MSG_X_THEME_NONE
+Ei teemaa
+; No theme
+MSG_X_THEME_SELECT
+Valitse teema
+; Select theme
+MSG_X_THEME_APPLY
+Käytä teemaa
+; Apply theme

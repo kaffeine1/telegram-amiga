@@ -7,8 +7,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 # Writing another front end
 
 The window client is built on Intuition and GadTools, on purpose: it needs
-nothing installed and runs on every Amiga system. A client on ReAction,
-MUI or another toolkit is possible beside it, on the same Telegram code.
+nothing installed and runs on every Amiga system. The MUI client for
+MorphOS stands beside it (see the end of this page), and one on ReAction
+or another toolkit can too, on the same Telegram code.
 This page says where the cut is and what you get for free.
 
 ## The pieces
@@ -20,6 +21,7 @@ This page says where the cut is and what you get for free.
 | Layout, hit testing, scrolling, text wrap | `tg_gui.c` | no |
 | Drawing on a RastPort: text, emoji, avatars, photos, stickers, skins | `tg_gui_draw.c`, `tg_gui_draw.h` | no |
 | Clipboard | `tg_gui_clip.c`, `tg_gui_clip.h` | no |
+| Opening a saved file, playing it, keeping a photo | `tg_gui_open.c`, `tg_gui_open.h` | no |
 | Settings read from `data/` | `tg_gui_frontend_load_prefs()` | no |
 | Window, menus, dialogs, keyboard, event loop | your file | **yes** |
 
@@ -138,3 +140,23 @@ and the actions behind the settings. For now, read them there.
   end linked into it.
 - If you publish your own client, give it a name of its own, so that
   reports reach the right place.
+
+## The MUI client
+
+`frontends/mui` is Amigram for MorphOS, a program of its own. It takes the
+Telegram side from `tg_gui_session.h` and nothing of the shared layout and
+drawing: it draws by itself in one MUI class (`amui.c`), and the files
+beside it know nothing of MUI, so that `host_preview.c` can test and draw
+them on a PC.
+
+What only it needs in the shared code is compiled with
+`TG_GUI_DEVICES_APART` and `TG_GUI_SEARCH_APART`; without them nothing of
+it is in the other programs. Its version is in `include/tg_version_mui.h`,
+and its texts stand between `;;mui` and `;;all` in `locale/amigram.cd`.
+
+```sh
+sh scripts/mui-ffmpeg.sh    # FFmpeg's decoders, once
+sh scripts/mui-morphos.sh   # build/amui/Amigram, for MorphOS
+sh scripts/mui-preview.sh   # the tests and the pictures, on a PC
+sh scripts/mui-package.sh   # the drawer and the archive
+```

@@ -149,7 +149,7 @@ static __inline ULONG tg_gui_cgx_write_pixel_array(
 #define tg_gui_cgx_write_pixel_array WritePixelArray
 #endif
 
-static int tg_gui_amiga_open_cybergraphics(void)
+int tg_gui_amiga_open_cybergraphics(void)
 {
     if (CyberGfxBase != 0) {
         return 1;
@@ -192,7 +192,7 @@ void tg_gui_amiga_close_cybergraphics(void)
     tg_gui_cgx_open_attempted = 0;
 }
 #else
-static int tg_gui_amiga_open_cybergraphics(void)
+int tg_gui_amiga_open_cybergraphics(void)
 {
     return 0;
 }
@@ -1774,10 +1774,19 @@ static void tg_gui_av_release_pool(struct ColorMap *cmap)
 
 /* Drops the cached pen grid for one peer so the next paint rebuilds it from
    the freshest source (called after a successful avatar download). */
+unsigned long tg_gui_draw_pictures_gen = 0UL;
+unsigned long tg_gui_draw_avatars_hi[TG_GUI_DRAW_AVATARS];
+unsigned long tg_gui_draw_avatars_lo[TG_GUI_DRAW_AVATARS];
+unsigned long tg_gui_draw_avatars_gen = 0UL;
+
 void tg_gui_window_avatar_invalidate(unsigned long id_hi, unsigned long id_lo)
 {
     int i;
 
+    i = (int)(tg_gui_draw_avatars_gen % TG_GUI_DRAW_AVATARS);
+    tg_gui_draw_avatars_hi[i] = id_hi;
+    tg_gui_draw_avatars_lo[i] = id_lo;
+    ++tg_gui_draw_avatars_gen;
     for (i = 0; i < TG_GUI_AV_SLOTS; ++i) {
         if (tg_gui_av_slots[i].state != 0 &&
             tg_gui_av_slots[i].id_hi == id_hi &&
@@ -2533,6 +2542,11 @@ static int tg_gui_photo_visible_mark(unsigned long id_hi,
 
 
 tg_gui_photo_cache_manager tg_gui_photo_disk_cache;
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_GUI_PHOTO_CACHE_STAYS(i) \
+    tg_gui_window_picture_in_sight(tg_gui_photo_disk_cache.meta[i].name)
+#define TG_GUI_PHOTO_CACHE_DATES_PER_TICK 4
+#endif
 
 static int tg_gui_photo_cache_hex8(const char *text, unsigned long *value)
 {
@@ -2656,12 +2670,38 @@ static int tg_gui_photo_cache_reserve(int need)
     return 1;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+/* Used now. The file is told too, a little later, so that the next run
+   knows; once a day is enough. */
+static void tg_gui_photo_cache_date(int at, unsigned long file_days)
+{
+    tg_gui_photo_cache_item *item = &tg_gui_photo_disk_cache.items[at];
+    struct DateStamp now;
+
+    DateStamp(&now);
+    item->days = (unsigned long)now.ds_Days;
+    item->minutes = (unsigned long)now.ds_Minute;
+    item->ticks = (unsigned long)now.ds_Tick;
+    if (file_days < item->days) {
+        tg_gui_photo_disk_cache.meta[at].dated = 1;
+        tg_gui_photo_disk_cache.dates = 1;
+    }
+}
+#endif
+
 static int tg_gui_photo_cache_upsert(const char *name, unsigned long bytes,
                                      const struct DateStamp *stamp)
 {
     int at;
     tg_gui_photo_cache_item *item;
     tg_gui_photo_cache_meta *meta;
+#if defined(TG_GUI_DEVICES_APART)
+    int early = 0; /* it was shown before the scan came to it */
+
+    if (name != 0 && tg_gui_window_picture_drawer(name) == 0) {
+        return 1; /* somebody else's: not counted, never deleted */
+    }
+#endif
 
     if (name == 0 || name[0] == '\0' ||
         strlen(name) >= TG_GUI_PHOTO_CACHE_NAME_MAX) {
@@ -2690,6 +2730,9 @@ static int tg_gui_photo_cache_upsert(const char *name, unsigned long bytes,
     }
     item = &tg_gui_photo_disk_cache.items[at];
     meta = &tg_gui_photo_disk_cache.meta[at];
+#if defined(TG_GUI_DEVICES_APART)
+    early = item->bytes == 0UL && item->days != 0UL;
+#endif
     item->bytes = bytes;
     item->days = stamp != 0 ? (unsigned long)stamp->ds_Days : 0UL;
     item->minutes = stamp != 0 ? (unsigned long)stamp->ds_Minute : 0UL;
@@ -2697,6 +2740,11 @@ static int tg_gui_photo_cache_upsert(const char *name, unsigned long bytes,
     item->protected_entry = 0;
     item->remove = 0;
     meta->delete_failures = 0;
+#if defined(TG_GUI_DEVICES_APART)
+    if (early) {
+        tg_gui_photo_cache_date(at, item->days);
+    }
+#endif
     tg_gui_photo_disk_cache.total_bytes += (unsigned long long)bytes;
     if (tg_gui_photo_disk_cache.scan_complete &&
         tg_gui_photo_disk_cache.limit_bytes != 0ULL &&
@@ -2738,6 +2786,24 @@ static void tg_gui_photo_cache_scan_finish(void)
         UnLock(tg_gui_photo_disk_cache.directory);
         tg_gui_photo_disk_cache.directory = (BPTR)0;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (!tg_gui_photo_disk_cache.avatars &&
+        !tg_gui_photo_disk_cache.scan_failed) {
+        tg_gui_photo_disk_cache.avatars = 1;
+        tg_gui_photo_disk_cache.directory =
+            Lock((CONST_STRPTR)"avatars", ACCESS_READ);
+        if (tg_gui_photo_disk_cache.directory != (BPTR)0) {
+            if (TG_GUI_DOS_EXAMINE(tg_gui_photo_disk_cache.directory,
+                                   &tg_gui_photo_disk_cache.fib) &&
+                tg_gui_photo_disk_cache.fib.fib_DirEntryType >= 0) {
+                return; /* the next ticks read it */
+            }
+            UnLock(tg_gui_photo_disk_cache.directory);
+            tg_gui_photo_disk_cache.directory = (BPTR)0;
+            tg_gui_photo_disk_cache.scan_failed = 1;
+        }
+    }
+#endif
     tg_gui_photo_disk_cache.scan_complete = 1;
     if (!tg_gui_photo_disk_cache.scan_failed &&
         tg_gui_photo_disk_cache.limit_bytes != 0ULL &&
@@ -2827,6 +2893,16 @@ void tg_gui_window_clear_drawer(const char *drawer)
         }
     }
     FreeDosObject(DOS_FIB, fib);
+#if defined(TG_GUI_DEVICES_APART)
+    for (rounds = tg_gui_photo_disk_cache.count - 1; rounds >= 0; --rounds) {
+        const char *of = tg_gui_window_picture_drawer(
+            tg_gui_photo_disk_cache.meta[rounds].name);
+
+        if (of != 0 && strcmp(of, drawer) == 0) {
+            tg_gui_photo_cache_remove_at(rounds);
+        }
+    }
+#endif
 }
 
 void tg_gui_photo_cache_end(void)
@@ -2848,6 +2924,13 @@ void tg_gui_window_photo_cache_file_changed(const char *path)
     struct FileInfoBlock fib;
     const char *name;
 
+#if defined(TG_GUI_DEVICES_APART)
+    if (path == 0 || strncmp(path, "avatars/", 8UL) != 0) {
+        ++tg_gui_draw_pictures_gen; /* the avatars have their own */
+    }
+#else
+    ++tg_gui_draw_pictures_gen;
+#endif
     if (!tg_gui_photo_disk_cache.active || path == 0) {
         return;
     }
@@ -2879,6 +2962,75 @@ void tg_gui_window_photo_cache_file_removed(const char *path)
     }
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+void tg_gui_window_photo_cache_file_used(const char *path)
+{
+    static struct DateStamp none;
+    const char *name;
+    const char *drawer;
+    int at;
+
+    if (!tg_gui_photo_disk_cache.active || path == 0) {
+        return;
+    }
+    name = tg_gui_photo_cache_basename(path);
+    drawer = tg_gui_window_picture_drawer(name);
+    if (drawer == 0 || strncmp(path, drawer, strlen(drawer)) != 0 ||
+        path[strlen(drawer)] != '/') {
+        return; /* a file of the user's own */
+    }
+    at = tg_gui_photo_cache_find(name);
+    if (at < 0) {
+        if (tg_gui_photo_disk_cache.scan_complete ||
+            !tg_gui_photo_cache_upsert(name, 0UL, &none) ||
+            (at = tg_gui_photo_cache_find(name)) < 0) {
+            return;
+        }
+        tg_gui_photo_disk_cache.items[at].days = ~0UL; /* not known yet */
+    }
+    tg_gui_photo_cache_date(at, tg_gui_photo_disk_cache.items[at].days);
+}
+
+/* A few files a turn get the date they were used. */
+static void tg_gui_photo_cache_dates_tick(void)
+{
+    int done = 0;
+    int i;
+
+    for (i = 0; i < tg_gui_photo_disk_cache.count; ++i) {
+        tg_gui_photo_cache_meta *meta = &tg_gui_photo_disk_cache.meta[i];
+        const tg_gui_photo_cache_item *item =
+            &tg_gui_photo_disk_cache.items[i];
+        struct DateStamp stamp;
+        char path[144];
+
+        if (!meta->dated) {
+            continue;
+        }
+        if (done == TG_GUI_PHOTO_CACHE_DATES_PER_TICK) {
+            return;
+        }
+        ++done;
+        meta->dated = 0;
+        stamp.ds_Days = (LONG)item->days;
+        stamp.ds_Minute = (LONG)item->minutes;
+        stamp.ds_Tick = (LONG)item->ticks;
+        sprintf(path, "%s/%s", tg_gui_window_picture_drawer(meta->name),
+                meta->name);
+        (void)SetFileDate((CONST_STRPTR)path, &stamp);
+    }
+    tg_gui_photo_disk_cache.dates = 0;
+}
+
+int tg_gui_photo_cache_used_kb(unsigned long *kb)
+{
+    *kb = (unsigned long)(tg_gui_photo_disk_cache.total_bytes / 1024ULL);
+    return tg_gui_photo_disk_cache.active &&
+           tg_gui_photo_disk_cache.scan_complete &&
+           !tg_gui_photo_disk_cache.scan_failed;
+}
+#endif
+
 static void tg_gui_photo_cache_visibility_changed(void)
 {
     if (tg_gui_photo_disk_cache.active &&
@@ -2896,6 +3048,9 @@ int tg_gui_photo_cache_pending(void)
 {
     return tg_gui_photo_disk_cache.active &&
            (!tg_gui_photo_disk_cache.scan_complete ||
+#if defined(TG_GUI_DEVICES_APART)
+            tg_gui_photo_disk_cache.dates ||
+#endif
             tg_gui_photo_disk_cache.prune_pending ||
             tg_gui_photo_disk_cache.clear_pending);
 }
@@ -2930,10 +3085,35 @@ static int tg_gui_photo_cache_delete_entry(int at)
     if (at < 0 || at >= tg_gui_photo_disk_cache.count) {
         return 0;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    {
+        const char *name = tg_gui_photo_disk_cache.meta[at].name;
+        const char *drawer = tg_gui_window_picture_drawer(name);
+        unsigned long hi;
+        unsigned long lo;
+
+        if (drawer == 0) {
+            return 1;
+        }
+        sprintf(path, "%s/%s", drawer, name);
+        if (remove(path) == 0) {
+            if (strcmp(drawer, "avatars") == 0 &&
+                strcmp(name + strlen(name) - 4U, ".jpg") == 0 &&
+                tg_gui_photo_cache_hex8(name + 4, &hi) &&
+                tg_gui_photo_cache_hex8(name + 12, &lo)) {
+                strcpy(path + strlen(path) - 4U, ".pid"); /* its number */
+                (void)remove(path);
+                tg_gui_session_avatar_gone(hi, lo);
+            }
+            return 1;
+        }
+    }
+#else
     sprintf(path, "photos/%s", tg_gui_photo_disk_cache.meta[at].name);
     if (remove(path) == 0) {
         return 1;
     }
+#endif
     /* A file may have disappeared outside the client after the one startup
        scan. Treat that as already removed instead of retaining stale bytes. */
     {
@@ -2997,6 +3177,21 @@ static int tg_gui_photo_cache_prune_tick(const tg_gui_photo_viewer *viewer)
         tg_gui_photo_disk_cache.items, tg_gui_photo_disk_cache.count,
         tg_gui_photo_disk_cache.limit_bytes,
         TG_GUI_PHOTO_CACHE_DELETE_PER_TICK, &planned);
+#if defined(TG_GUI_DEVICES_APART)
+    /* only those chosen are looked for in the window; another plan without
+       the ones that stay */
+    for (i = 0; i < tg_gui_photo_disk_cache.count; ++i) {
+        if (tg_gui_photo_disk_cache.items[i].remove &&
+            TG_GUI_PHOTO_CACHE_STAYS(i)) {
+            tg_gui_photo_disk_cache.items[i].protected_entry = 1;
+            (void)tg_gui_photo_cache_prune_plan(
+                tg_gui_photo_disk_cache.items, tg_gui_photo_disk_cache.count,
+                tg_gui_photo_disk_cache.limit_bytes,
+                TG_GUI_PHOTO_CACHE_DELETE_PER_TICK, &planned);
+            i = -1;
+        }
+    }
+#endif
     if (planned == 0UL) {
         tg_gui_photo_disk_cache.prune_pending = 0;
         return 0;
@@ -3124,6 +3319,11 @@ static int tg_gui_photo_cache_clear_tick(tg_gui_state *state)
     int deleted;
     int i;
     int retryable;
+#if defined(TG_GUI_DEVICES_APART)
+    int left = 0;
+#else
+#define left tg_gui_photo_disk_cache.count
+#endif
 
     if (!tg_gui_photo_disk_cache.clear_pending ||
         !tg_gui_photo_disk_cache.scan_complete) {
@@ -3135,6 +3335,12 @@ static int tg_gui_photo_cache_clear_tick(tg_gui_state *state)
            deleted < TG_GUI_PHOTO_CACHE_DELETE_PER_TICK) {
         unsigned long bytes;
 
+#if defined(TG_GUI_DEVICES_APART)
+        if (TG_GUI_PHOTO_CACHE_STAYS(i)) {
+            ++i;
+            continue;
+        }
+#endif
         bytes = tg_gui_photo_disk_cache.items[i].bytes;
         if (tg_gui_photo_cache_delete_entry(i)) {
             ++tg_gui_photo_disk_cache.clear_files;
@@ -3148,17 +3354,23 @@ static int tg_gui_photo_cache_clear_tick(tg_gui_state *state)
     }
     retryable = 0;
     for (i = 0; i < tg_gui_photo_disk_cache.count; ++i) {
+#if defined(TG_GUI_DEVICES_APART)
+        if (TG_GUI_PHOTO_CACHE_STAYS(i)) {
+            continue;
+        }
+        ++left;
+#endif
         if (tg_gui_photo_disk_cache.meta[i].delete_failures < 3U) {
             retryable = 1;
             break;
         }
     }
-    if (tg_gui_photo_disk_cache.count == 0 || !retryable) {
+    if (left == 0 || !retryable) {
         char line[64];
 
         if (tg_gui_photo_disk_cache.scan_failed) {
             tg_gui_window_copy(line, sizeof(line), TG_STR(MSG_ST_PHOTO_CACHE_CLEAR_INCOMPLETE_DIRECTORY));
-        } else if (tg_gui_photo_disk_cache.count == 0) {
+        } else if (left == 0) {
             unsigned long mb;
             unsigned long tenth;
             unsigned long long remain;
@@ -3177,7 +3389,7 @@ static int tg_gui_photo_cache_clear_tick(tg_gui_state *state)
                     tg_gui_photo_disk_cache.clear_files, mb, tenth);
         } else {
             tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_PHOTO_CACHE_CLEAR_INCOMPLETE_D),
-                    tg_gui_photo_disk_cache.count);
+                    left);
         }
         tg_gui_window_copy(state->status, sizeof(state->status), line);
         tg_gui_photo_disk_cache.clear_pending = 0;
@@ -3191,6 +3403,9 @@ static int tg_gui_photo_cache_clear_tick(tg_gui_state *state)
     }
     return 0;
 }
+#if !defined(TG_GUI_DEVICES_APART)
+#undef left
+#endif
 
 int tg_gui_photo_cache_maintenance_tick(
     tg_gui_state *state, const tg_gui_photo_viewer *viewer)
@@ -3201,6 +3416,11 @@ int tg_gui_photo_cache_maintenance_tick(
     if (!tg_gui_photo_disk_cache.scan_complete) {
         (void)tg_gui_photo_cache_scan_tick();
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_photo_disk_cache.dates) {
+        tg_gui_photo_cache_dates_tick();
+    }
+#endif
     if (tg_gui_photo_disk_cache.clear_pending) {
         status_changed = tg_gui_photo_cache_clear_tick(state);
     } else {

@@ -323,7 +323,13 @@ const char *tg_update_lane(void)
 #if defined(__amigaos4__)
     return "os4";
 #elif defined(__MORPHOS__) || defined(__MORPHOS)
+#ifdef TG_GUI_DEVICES_APART
+    /* The MUI front end is a program of its own: it must never be handed
+       the one with the Intuition window. */
+    return "morphos-mui";
+#else
     return "morphos";
+#endif
 #elif defined(__AROS__) && defined(__aarch64__)
     /* AROS for ARM changed struct Task on 2026-11-23: tc_SpinLock went
        from its end, every struct Process field after it moved, and a
@@ -365,8 +371,12 @@ void tg_update_manifest_name(const char *version, char *out,
         return;
     }
     out[0] = '\0';
-    if (version != 0 && strlen(version) + 24U < out_size) {
+    if (version != 0 && strlen(version) + 32U < out_size) {
+#ifdef TG_GUI_DEVICES_APART
+        sprintf(out, "Amigram-MorphOS-update-%s.txt", version);
+#else
         sprintf(out, "Amigram-update-%s.txt", version);
+#endif
     }
 }
 
@@ -506,7 +516,11 @@ int tg_update_self_test(void)
         return 2;
     }
     tg_update_manifest_name("0.7", text, 40UL);
+#ifdef TG_GUI_DEVICES_APART
+    if (strcmp(text, "Amigram-MorphOS-update-0.7.txt") != 0) {
+#else
     if (strcmp(text, "Amigram-update-0.7.txt") != 0) {
+#endif
         puts("update self-test: manifest name wrong");
         return 2;
     }

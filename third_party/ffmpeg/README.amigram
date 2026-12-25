@@ -1,0 +1,12 @@
+libavcodec and libavutil of FFmpeg 8.0.1, under the GNU Lesser General
+Public License, version 2.1 or later (COPYING.LGPLv2.1).
+
+Only the MUI program for MorphOS has them: the decoders of H.264, HEVC,
+VP9, WebP, AAC, MP3, Vorbis and FLAC. Nothing of FFmpeg is changed, and
+none of its parts under the GPL or a nonfree licence is built. The sources
+are not in this repository:
+
+  https://ffmpeg.org/releases/ffmpeg-8.0.1.tar.xz
+
+scripts/mui-ffmpeg.sh has the options they are configured with, and
+scripts/mui-morphos.sh links the program with the two libraries again.

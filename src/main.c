@@ -20,7 +20,7 @@
 __attribute__((used))
 #endif
 static const char tg_amiga_ver_tag[] =
-    "$VER: " TG_APP_NAME " " TG_VERSION " (" TG_VERSION_DATE ")";
+    "$VER: " TG_VER_NAME " " TG_VERSION " (" TG_VERSION_DATE ")";
 #include "tg_platform.h"
 
 /* AmigaDOS scans this application-level cookie before entering main(). Keep it

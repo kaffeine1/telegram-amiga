@@ -28,7 +28,11 @@
 #else
 #ifndef TG_MTPROTO_ENCRYPTED_BODY_MAX /* overridable here too: a host sanitizer
                                          run can wear the 68000 profile */
+#if defined(TG_GUI_DEVICES_APART) /* the message effects: 195 KB packed */
+#define TG_MTPROTO_ENCRYPTED_BODY_MAX 262144U
+#else
 #define TG_MTPROTO_ENCRYPTED_BODY_MAX 139264U
+#endif
 #endif
 #endif
 

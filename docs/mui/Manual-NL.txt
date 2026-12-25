@@ -1,0 +1,1155 @@
+Amigram for MorphOS
+===================
+Gebruikershandleiding
+
+Versie: beta 0.9.2
+
+Een native Telegram-client voor MorphOS, vanaf nul geschreven op basis van
+het MTProto-protocol, met een MUI-venster dat is ingedeeld zoals dat van
+Telegram Desktop. Je logt in met een gewoon Telegram-account. Amigram
+gebruikt de Telegram-API en hoort bij het Telegram-ecosysteem, maar is niet
+gemaakt door Telegram.
+
+Deze handleiding open je vanuit het programma: "Help" in het menu
+linksboven, "Help..." in de menubalk, de toets HELP of Amiga+H, in de taal
+die het programma spreekt. Ze staat in de lade Manual, één voor elk van de
+twaalf talen en in drie vormen: Manual-NL.guide (AmigaGuide, de vorm die
+opengaat), Manual-NL.txt (platte tekst) en Manual-NL.html (met de
+afbeeldingen in de tekst, voor een browser).
+
+[picture main.png: Het venster: mappen, lijst, chat]
+
+Wat het nodig heeft
+-------------------
+- MorphOS 3.20 of nieuwer, op een G4 of een G5.
+- De TCP/IP-stack van MorphOS, verbonden met het internet.
+- MUI, dat bij MorphOS hoort. Verder hoeft er niets geïnstalleerd te worden:
+  wat spraakberichten, nummers en films afspeelt, zit in het programma.
+- Een Telegram-account. De zekerste manier om er een te maken is de
+  officiële app op een telefoon.
+- AHI met unit 0 ingesteld, om geluid te horen, en een ingang gekozen voor
+  dezelfde unit, om spraakberichten op te nemen.
+
+Installeren
+-----------
+Pak het archief uit op een harde schijf en open het icoon Amigram-MUI in de
+lade Amigram-MUI. Gebruik het niet vanuit RAM:, want dat wordt bij een
+herstart geleegd, je login inbegrepen.
+
+Amigram kan zichzelf bijwerken: zie "Updates" onder "Instellingen". Met de
+hand zet je het nieuwe programma en de laden Catalogs en Manual over de oude
+heen. Wat bij je account hoort, staat in andere bestanden (zie
+"Bestanden op de schijf") en moet je met rust laten.
+
+Wil je het verwijderen, log dan eerst uit ("Uitloggen" in het menu) en
+verwijder daarna de lade. Er wordt nergens anders iets geschreven, behalve
+de bestanden die je downloadt: die gaan naar de lade die je hebt gekozen.
+
+Eerste start
+------------
+Inloggen met de QR-code
+- Het venster toont een QR-code. Open Telegram op je telefoon, ga naar
+  Instellingen > Apparaten > Desktop koppelen en richt de telefoon op de
+  code: het inloggen gaat vanzelf. De code verandert af en toe, en het
+  venster tekent hem dan opnieuw.
+
+Inloggen met je nummer
+- Druk op "Inloggen met telefoonnummer" en typ het nummer in internationale
+  vorm, bijvoorbeeld +39 333 1234567.
+- Telegram stuurt een code: ben je elders ingelogd, dan komt hij daar aan,
+  in de servicechat van Telegram, en niet per sms. Het venster zegt waar hij
+  heen is gegaan en kan na een wachttijd vragen om hem op een andere manier
+  te sturen.
+
+Cloudwachtwoord
+- Heeft het account verificatie in twee stappen, dan vraagt het venster om
+  het wachtwoord daarvan. "Wachtwoord vergeten?" mailt een code naar het
+  hersteladres: met die code ben je binnen en is het wachtwoord verwijderd.
+  Stel een nieuw in bij Instellingen > Privacy.
+
+Een nieuw account
+- Een nummer zonder account kan er hier een maken: de code, de voorwaarden
+  van Telegram, voor- en achternaam. Telegram stuurt die code niet altijd
+  naar programma's die niet van Telegram zelf zijn.
+
+Na het inloggen
+- De login wordt bewaard in telegram-auth.bin, in de lade van het programma,
+  en er wordt niet opnieuw om gevraagd. Dat bestand is evenveel waard als je
+  account: geef het aan niemand, en gebruik geen kopie ervan op twee
+  computers. Telegram sluit een sessie die het op twee plaatsen tegelijk
+  ziet voorgoed.
+- Heb je een proxy nodig om verbinding te maken, dan leidt het schild op
+  deze pagina's naar de instellingen ervan.
+
+Het venster
+-----------
+De onderdelen
+- Links de kolom met de mappen, met hoeveel ongelezen chats elk ervan heeft.
+  De drie streepjes van het hoofdmenu staan bovenaan.
+- Dan de chatlijst, met het veld "Zoeken" erboven en, als iemand er heeft,
+  de rij met verhalen.
+- In het midden de open chat: de kop, het vastgezette bericht, de berichten,
+  de regel waarin je schrijft.
+- Onder de naam van de chat lees je wat iemand daar op dit moment doet:
+  typt, een spraakbericht opneemt, een foto of een bestand verstuurt, een
+  sticker kiest.
+- Rechts, als je hem opent, de derde kolom met wat er over de chat te weten
+  valt.
+- De lijn tussen de lijst en de chat versleep je met de muis. Venster en
+  lijn staan bij de volgende start waar je ze hebt gelaten.
+
+De knoppen in de kop
+- Het vergrootglas zoekt in de open chat.
+- De knop met het kleine kader opent en sluit de derde kolom.
+- De drie puntjes openen het menu van de chat.
+- Laat je de muis op een knop rusten, dan verschijnt de naam ervan.
+
+[picture chat-menu.png: Het menu van de chat]
+
+Het hoofdmenu
+- De drie streepjes linksboven openen het: mijn profiel, nieuwe groep, nieuw
+  kanaal, contacten, gesprekken, opgeslagen berichten, downloads,
+  gearchiveerde chats, instellingen, nachtmodus, help, ontwikkeling steunen,
+  over Amigram, uitloggen en stoppen.
+- "Downloads" toont de laatste bestanden die je hebt opgeslagen en die nog
+  op de schijf staan. Een klik toont het bericht waar een bestand bij
+  hoorde; de rechterknop opent ook het bestand of de lade ervan.
+- Het pijltje naast je naam toont de andere accounts en "Account toevoegen".
+
+[picture menu.png: Het hoofdmenu]
+
+De menubalk
+- De rechtermuisknop opent hem bovenaan het scherm, als de aanwijzer niet op
+  iets staat dat een eigen menu heeft.
+- Amigram for MorphOS: Iconiseren (Amiga+I), Instellingen (Amiga+T), MUI,
+  Help (Amiga+H), Ontwikkeling steunen, Over Amigram, Mijn profiel,
+  Apparaten, Privacy, Uitloggen, Stoppen (Amiga+Q).
+- Bewerken: Ongedaan maken (Amiga+Z), Opnieuw (Amiga+Y), Knippen (Amiga+X),
+  Kopiëren (Amiga+C), Plakken (Amiga+V), Alles selecteren (Amiga+A), Zoeken
+  in chat (Amiga+F), Zoeken in alle chats (Amiga+G), Vastgezette berichten.
+- Chats: Opgeslagen berichten (Amiga+0), Contacten, Gearchiveerde chats,
+  Volgende map (Amiga+.) en Vorige map (Amiga+,), Nieuwe groep, Nieuw
+  kanaal, Bestand versturen (Amiga+O), Emoji invoegen (Amiga+E).
+- "MUI..." opent de MUI-voorkeuren van het programma.
+
+[picture menubar.png: De menubalk]
+
+Iconiseren
+- "Iconiseren" laat alleen het icoon over: het programma blijft verbonden en
+  meldt je nieuwe berichten. Een dubbelklik op het icoon brengt het venster
+  terug.
+
+De chatlijst
+------------
+Wat een rij toont
+- De afbeelding, de naam, de tijd en het begin van het laatste bericht, met
+  wie het schreef in groepen en "Jij:" voor je eigen berichten.
+- De vinkjes van je eigen berichten: één = verstuurd, twee = gelezen. Een
+  klokje = onderweg.
+- Hoeveel berichten ongelezen zijn, in grijs als de chat gedempt is, en een
+  "@" als iemand je heeft vermeld.
+- De groene stip van wie online is, het zegel van wie geverifieerd is, de
+  emojistatus of de ster van wie Premium heeft.
+- "Concept:" als je een tekst niet hebt verstuurd. Concepten staan ook op je
+  andere apparaten.
+- In groepen met onderwerpen de laatste onderwerpen met hun iconen.
+
+Het menu van een chat
+- De rechterknop op de rij opent het: vastzetten of losmaken, archiveren,
+  markeren als gelezen of ongelezen, dempen, aan een map toevoegen,
+  blokkeren, verlaten of verwijderen, al naargelang het soort chat.
+- "Dempen..." vraagt voor hoe lang: een uur, acht uur, tot je het opheft, of
+  een andere tijd in dagen, uren en minuten.
+- "Geluid..." kiest wat je voor die chat hoort: het gewone geluid, niets, of
+  een geluidsbestand van jezelf. "Niets" geldt ook op je andere apparaten.
+- Vastgezette chats sleep je in een andere volgorde, ook binnen een map; de
+  volgorde geldt ook op je andere apparaten.
+
+Archief
+- Een gearchiveerde chat gaat van de lijst naar "Gearchiveerde chats", de
+  rij bovenaan (of Ctrl+9). "Terug naar chats" of ESC brengen je terug naar
+  de lijst.
+- De rechterknop op de rij markeert het hele archief als gelezen, of haalt
+  de rij uit de lijst en laat het archief alleen in het hoofdmenu staan. Wil
+  je hem terug, open dan het archief en gebruik de rechterknop op de titel.
+
+Contacten en gesprekken
+- Contacten (Ctrl+J) toont je contacten; een klik opent de chat. Het menu
+  van een persoon voegt die toe aan je contacten, wijzigt daar de naam of
+  haalt de persoon eruit.
+- In de drie puntjes van de chat met een contact: "Profielfoto instellen"
+  geeft die persoon een foto die alleen jij ziet,
+  "Oorspronkelijke foto herstellen" haalt hem weer weg,
+  "Profielfoto voorstellen" stuurt er een om te gebruiken. Stelt iemand jou
+  er een voor, dan vraagt een klik erop of je hem wilt gebruiken of groot
+  wilt zien.
+- "Nieuw contact", in het hoofdmenu en boven de lijst met contacten, voegt
+  iemand toe via het telefoonnummer, en zegt het als het nummer niet op
+  Telegram zit.
+- "Gesprekken" toont de gesprekken van het account. Amigram kan zelf niet
+  bellen.
+
+Mappen
+------
+Mappen gebruiken
+- Een klik op een map in de kolom toont alleen de chats daarin.
+  Ctrl+Shift+Up/Down gaan van de ene naar de andere.
+- Sleep een chat uit de lijst naar een map om hem toe te voegen: de map
+  onder de muis licht op, en een vinkje toont waar de chat al in zit. Laat
+  je hem los op "Nieuwe map", onderaan, dan begint er een met die chat erin.
+  ESC, of elders loslaten, doet niets.
+- Om hem eruit te halen: de rechterknop op de chat, "Aan map toevoegen", en
+  een klik op de map met het vinkje.
+- Sleep de mappen in de kolom om hun volgorde te wijzigen.
+- Het menu van de rechterknop: map bewerken, chats toevoegen, markeren als
+  gelezen (het vraagt het eerst; bij "Alle chats" is dat elke chat), alles
+  dempen of het dempen opheffen, delen, verplaatsen, verwijderen. Een map
+  verwijderen laat de chats erin ongemoeid.
+
+[picture folders.png: Het menu van een map]
+
+Mappen maken en wijzigen
+- "Bewerken" onderaan de kolom, of Instellingen > Mappen, opent de lijst.
+  "Nieuwe map maken" maakt er een.
+- Een map heeft een naam, de soorten chats die hij bevat (contacten,
+  niet-contacten, groepen, kanalen, bots), de chats die één voor één zijn
+  gekozen, en wat hij weglaat: gedempte, gelezen of gearchiveerde, of
+  bepaalde chats.
+- Vóór "Opslaan" gaat er niets naar Telegram.
+
+[picture set-folders.png: De mappen, in de instellingen]
+
+Kleuren en labels
+- Met Telegram Premium kan een map een kleur hebben, en "Maplabels tonen"
+  zet onder elke chat de gekleurde namen van de mappen waar hij in zit.
+
+Mappen delen
+- Een map die alleen uit gekozen chats bestaat, kun je delen met een link,
+  die ook als QR-code wordt getoond: wie hem opent, krijgt de map en kan lid
+  worden van de chats. Een link van iemand anders open je met een klik, en
+  je kiest welke chats je overneemt.
+
+Zoeken
+------
+Het veld bovenaan
+- Typ in "Zoeken" (Ctrl+K): eerst je chats, dan de personen en openbare
+  kanalen van Telegram, dan de berichten van alle chats. Een klik op een
+  bericht toont het op zijn plaats.
+- Heb je niets getypt, dan zie je de personen aan wie je het meest schrijft
+  en de laatste chats die je vanuit een zoekopdracht hebt geopend; "Wissen"
+  vergeet die laatste, en "Veelgebruikte contacten tonen" in de
+  privacy-instellingen zet de eerste uit.
+
+In één chat
+- Het vergrootglas in de kop, of Ctrl+F, zoekt alleen in de open chat. De
+  "x" naast de naam van de chat breidt het zoeken uit tot alle chats.
+- In een groep toont "Berichten van ..." in het menu van een bericht of van
+  een lid wat die persoon heeft geschreven; woorden die je in "Zoeken" typt,
+  worden dan alleen daar gezocht.
+
+[picture search.png: Zoeken in een chat]
+
+Hashtags
+- Een klik op een #hashtag, of een zoekopdracht die met "#" begint, biedt
+  drie plaatsen: deze chat, jouw berichten, de openbare berichten van de
+  kanalen.
+
+Een datum
+- "Naar datum gaan" in de drie puntjes, of een klik op de datum tussen de
+  berichten, opent een kalender. De dagen met foto's of video's tonen er
+  een. Een klik gaat naar het eerste bericht van die dag.
+
+[picture calendar.png: De kalender]
+
+Berichten lezen
+---------------
+Je verplaatsen
+- Met het wiel en de schuifbalk scrol je. Bovenaan komen de oudere berichten
+  vanzelf. De ronde knop rechtsonder gaat naar het nieuwste bericht en zegt
+  hoeveel er zijn gekomen; die met "@" erboven gaat naar de volgende
+  vermelding, het hartje naar je volgende bericht met een nieuwe reactie, en
+  die met een peiling naar je volgende peiling waarin iemand heeft gestemd.
+  De rechterknop op elk daarvan markeert alles als gelezen.
+- Het vastgezette bericht staat onder de kop: een klik gaat ernaartoe, en de
+  volgende klik naar het bericht ervoor. De punaise rechts toont ze
+  allemaal. De rechterknop erop maakt dat bericht los, of allemaal.
+
+Als een onbekende je schrijft
+- Met een strook onder de kop kun je de persoon toevoegen aan je contacten
+  of blokkeren: een venster vraagt of je ook spam wilt melden en de chat
+  wilt verwijderen. In een groep of kanaal dat op spam lijkt, meldt de
+  strook dat en verlaat je de groep of het kanaal. Het kruisje verbergt de
+  strook voorgoed.
+- Aan het begin van de chat zegt een kaart wat Telegram over de persoon
+  vertelt: het land van het nummer, sinds wanneer die op Telegram zit, de
+  groepen die jullie delen (een klik toont ze), en wanneer naam of foto voor
+  het laatst is gewijzigd.
+
+Wat het bericht over zichzelf zegt
+- Bij de tijd van een kanaalbericht: hoeveel mensen het hebben gezien (laat
+  je de muis op het getal rusten, dan zie je ook hoe vaak het is gedeeld) en
+  wie het heeft ondertekend.
+- "via @bot" bij een naam: het bericht is met die bot geschreven. Een klik
+  zet de bot in de berichtregel.
+
+Het menu van een bericht
+- De rechterknop op het bericht opent het. Bovenaan de reacties, dan:
+  antwoorden, bewerken, vastzetten, tekst kopiëren, geselecteerde tekst
+  kopiëren, vertalen, doorsturen naar, doorsturen naar Opgeslagen berichten,
+  de schrijver een bericht sturen, wie las, wie reageerde, downloaden,
+  openen, toon in lade, foto opslaan, afbeelding kopiëren, bestandsnaam
+  kopiëren, selecteren, rapporteren, verwijderen. Alleen de regels die bij
+  dat bericht zinvol zijn, staan er.
+- "Verwijderen" vraagt, in een chat met één persoon, of het ook voor die
+  ander moet. In groepen kun je berichten van anderen alleen verbergen,
+  tenzij je beheerder bent: dan kun je samen met het bericht spam melden,
+  alles verwijderen wat die persoon heeft geschreven en de persoon
+  verbannen.
+
+[picture message-menu.png: Het menu van een bericht]
+
+Snel antwoorden
+- Een dubbelklik naast de woorden van een bericht beantwoordt het (of geeft
+  een reactie: zie Instellingen > Schrijven). Ctrl+Up en Ctrl+Down kiezen
+  zonder muis het bericht dat je beantwoordt.
+- Een klik op wat een antwoord citeert, gaat naar het geciteerde bericht.
+- "In andere chat antwoorden": de rechterknop op de strook boven de regel
+  waarin je schrijft, dan de chat. In een kanaal waar je niet kunt schrijven
+  staat het in het menu van het bericht.
+
+Selecteren
+- Sleep over de woorden om ze te selecteren; een dubbelklik op een woord
+  neemt dat woord. Is er een deel geselecteerd, dan citeert "Beantwoorden"
+  alleen dat.
+- Slepen tot voorbij de rand van het bericht, of "Selecteren" in het menu,
+  neemt hele berichten, om ze samen door te sturen, te kopiëren of te
+  verwijderen. ESC breekt af.
+
+Reacties
+- Een klik op een reactie geeft hem of neemt hem terug. Het pijltje in het
+  menu toont ze allemaal. Met Premium kun je er tot drie geven, en eigen
+  emoji gebruiken.
+- In Opgeslagen berichten zijn reacties met Premium labels: een klik toont
+  de berichten met dat label, de rechterknop geeft het een naam.
+
+Vertalen
+- "Vertalen" in het menu van een bericht. Met Premium biedt een strook onder
+  de kop aan de hele chat te vertalen, en "Origineel tonen" gaat terug.
+- "Samenvatten", in het menu van de lange berichten waarvoor Telegram het
+  aanbiedt, geeft er een in weinig woorden weer.
+- Instellingen > Niet vertalen: de talen die je al leest, waarvoor geen
+  vertaling wordt aangeboden.
+
+Links
+- Een link naar een chat, een bericht, een map of een proxy van Telegram
+  gaat open in Amigram. De andere gaan naar de browser van het systeem.
+- Een uitnodigingslink toont van wie hij is voordat je lid wordt; waar de
+  beheerders beslissen wie erin mag, stuurt de knop het verzoek. Een link
+  naar een pakket stickers of emoji opent het in het paneel.
+- Terwijl je een link schrijft, toont de strook boven de regel het voorbeeld
+  ervan. De rechterknop op de strook zet het boven de tekst, of haalt het
+  weg.
+- Een voorbeeld met "Instant View" lees je in het programma, op de plaats
+  van de chat, met afbeeldingen en links.
+
+Rapporteren
+- "Rapporteren" stuurt een bericht, een groep of een kanaal naar de
+  moderators van Telegram, met de reden die je kiest. Het vraagt het voordat
+  het iets verstuurt.
+
+Schrijven
+---------
+De regel waarin je schrijft
+- RETURN verstuurt, Shift+RETURN begint een nieuwe regel. Een tekst die
+  langer is dan één bericht gaat als meerdere berichten weg.
+- Ctrl+S legt opzij wat je aan het schrijven bent en maakt de regel leeg;
+  Ctrl+S op de lege regel haalt het terug. Elke chat heeft zijn eigen tekst.
+- "@" opent de lijst met personen die je kunt vermelden. "/" die met de
+  opdrachten, in een chat met een bot. "#" die met de hashtags die je hebt
+  gebruikt: TAB of een klik voegt er een in, de x ernaast vergeet hem.
+
+Opmaak
+- Selecteer tekst en gebruik de rechterknop, of: Ctrl+B vet, Ctrl+I cursief,
+  Ctrl+U onderstreept, Ctrl+Shift+X doorgehaald, Ctrl+Shift+M code,
+  Ctrl+Shift+P spoiler, Ctrl+K link, Ctrl+Shift+. citaat, Ctrl+Shift+N
+  opmaak wissen.
+- Met "Markdown-opmaak" aan kun je ze typen: **vet**, __cursief__,
+  ++onderstreept++, ~~doorgehaald~~, `code`, ||spoiler||, de woorden van een
+  link als [woorden](https://adres), en drie backticks voor en na een blok
+  code. Een regel die met "> " begint, is een citaat: die komt in een eigen
+  kader.
+
+Schrijven als een kanaal van jou
+- In de groepen die het toestaan zegt de ronde afbeelding voor de paperclip
+  als wie je daar schrijft. Druk erop om te kiezen: jezelf, de groep (een
+  beheerder die anoniem blijft) of een van je kanalen, waarvoor Premium
+  nodig is. Telegram onthoudt het, groep voor groep, ook op je andere
+  apparaten.
+
+De knop Versturen
+- De rechterknop op Versturen biedt: zonder geluid, later (kies de dag en de
+  tijd: het gaat zelfs weg als de computer uit staat), met een bewegend
+  effect in privéchats, en met Premium "Vertalen naar...", dat de tekst
+  vertaalt voordat hij wordt verstuurd. "Herschrijven" verbetert de fouten,
+  voegt emoji toe of zet de tekst om in een van de stijlen van Telegram;
+  "Origineel tonen", in hetzelfde menu, of Ctrl+Z haalt terug wat je had
+  geschreven.
+- "Geplande berichten" in de drie puntjes toont de berichten die wachten:
+  elk kan nu worden verstuurd of verwijderd.
+
+Bewerken
+- "Bewerken" in het menu van een bericht van jou haalt het terug in de
+  regel. Ook de afbeelding of het bestand van een bericht kun je wijzigen:
+  een klik op de kleine afbeelding boven de regel kiest een andere.
+
+Emoji, stickers en GIF's
+------------------------
+Het paneel
+- De smiley naast de regel opent het. Het heeft drie tabbladen: Emoji,
+  Stickers en GIF's, elk met een eigen zoekveld. De strook onderaan bevat de
+  soorten emoji en je pakketten.
+- Een klik op een sticker of een GIF verstuurt hem. ESC sluit het paneel.
+- Handen en personen hebben zes huidtinten: de eerste klik erop toont ze, en
+  de tint die je kiest, wordt vanaf dan gebruikt. De rechterknop toont ze
+  opnieuw.
+- Met "Emoticons worden emoji" veranderen :) en dergelijke vanzelf.
+- Een emoji die alleen staat, roept er stickers bij op: een klik verstuurt
+  er een, of de pijltoets omlaag en RETURN; RETURN alleen verstuurt de
+  emoji. In de instellingen, bij de rijen over het schrijven, zet je dit
+  uit.
+
+[picture emoji.png: Het emojipaneel]
+
+[picture stickers.png: Het stickerpaneel]
+
+[picture gifs.png: Het GIF-paneel]
+
+Bewaren en verwijderen
+- De rechterknop op een sticker, in de chat of in het paneel, zet hem bij je
+  favorieten of haalt hem eruit, en opent in de chat zijn pakket, dat je
+  kunt toevoegen. Bij een GIF bewaart of verwijdert hij die.
+- Eigen emoji verstuur je met Premium; zonder Premium alleen in Opgeslagen
+  berichten.
+- Bewegende stickers en emoji bewegen in de chat, tenzij je ze uitzet.
+- Het tandwiel aan het eind van de strook opent "Stickerpakketten beheren",
+  of vanuit de emoji "Pakketten met eigen emoji". "Mijn pakketten": het
+  kruisje verwijdert een pakket en "Ongedaan maken" zet het terug; de
+  rechterknop verplaatst het omhoog of omlaag, op al je apparaten.
+  "Populair": de pakketten die Telegram aanbeveelt, om toe te voegen.
+  "Gearchiveerd": de pakketten die opzij zijn gelegd, om terug te halen. Een
+  klik op een pakket opent het in het paneel.
+
+Foto's, bestanden en meer
+-------------------------
+Versturen
+- De paperclip opent: Bestand, Peiling, Checklist, Locatie, Contact,
+  Dobbelsteen. Ctrl+O kiest meteen een bestand.
+- Je kunt ook iconen op het venster laten vallen, tot dertig bestanden
+  tegelijk, of een afbeelding uit het klembord plakken.
+- Een venster toont wat er gaat worden verstuurd, met het bijschrift.
+  "Afbeeldingen comprimeren" verstuurt ze als foto's; zonder dat gaan ze als
+  bestanden, onaangeroerd. De rechterknop op Versturen werkt ook hier.
+- Is het één afbeelding, dan opent een klik hem om hem bij te snijden, aan
+  de hoeken of de zijden, en te draaien; het bestand op je schijf wordt niet
+  aangeraakt.
+- "Bijschrift boven de afbeelding" zet de woorden voor de foto. Bij een
+  bericht dat al is verstuurd: bewerk het, dan de rechterknop op de strook
+  boven de regel.
+- In een chat met een persoon zorgt "Zelfvernietiging" onder één foto of
+  video ervoor dat die één keer te zien is, of 3, 10 of 30 seconden, en
+  daarna aan beide kanten verdwijnt. Plannen kan niet.
+- Meerdere foto's samen vormen een album, met hoogstens tien in elk. Een
+  bestand mag tot 250 MiB groot zijn.
+- Terwijl een bestand wordt verstuurd, zegt de strook boven de regel hoe ver
+  het is, en kun je het daar stoppen.
+
+[picture attach.png: Het menu van de paperclip]
+
+Ontvangen
+- Een klik op een bestand downloadt het naar de downloadlade; nog een klik
+  opent het. Voordat een programma wordt gestart, wordt het je altijd
+  gevraagd: doe het alleen als je de afzender vertrouwt.
+- Instellingen > Foto's en emoji > Media automatisch downloaden: voor
+  privéchats, groepen en kanalen bepaal je of foto's vanzelf komen en tot
+  hoeveel MB bestanden dat doen.
+
+[picture media.png: Automatisch downloaden]
+
+De viewer
+- Een klik op een foto toont hem op het hele scherm. De pijlen links en
+  rechts, of het wiel, gaan naar de andere; Ctrl+wiel of "+" en "-" zoomen,
+  "0" gaat terug naar de juiste grootte, slepen verschuift het beeld.
+  Onderaan sla je hem op, stuur je hem door of draai je hem een kwartslag
+  (de toets R). Bovenaan kopieer je hem naar het klembord voor andere
+  programma's (Ctrl+C), zoek je hem op in de chat of verwijder je hem. ESC
+  of een klik sluiten hem.
+- Een klik op de afbeelding in de derde kolom toont haar daar ook, en de
+  pijlen gaan langs de afbeeldingen die die persoon, die groep of dat kanaal
+  eerder had.
+
+[picture viewer.png: De viewer]
+
+Video's
+- MP4 en WebM (H.264, HEVC, VP9) worden in het programma getoond en beginnen
+  terwijl ze nog binnenkomen. De spatiebalk houdt ze stil en gaat verder,
+  links en rechts springen vijf seconden, omhoog en omlaag wijzigen het
+  volume, Ctrl+links/rechts gaan naar de volgende video, ESC sluit.
+- GIF's bewegen vanzelf in de chat.
+- Videoberichten zijn rond. De berichten die er al zijn, bewegen zonder
+  geluid; een klik toont ze op het hele scherm, met geluid.
+- Heeft het voorbeeld van een link een video of een GIF, dan speelt een klik
+  op de afbeelding die af; een klik ernaast opent de link.
+- Een foto of video die maar één keer te zien is, is afgedekt en zegt dat:
+  een klik opent hem, en zodra je hem sluit is hij weg. Hetzelfde geldt voor
+  spraak- en videoberichten die maar één keer worden afgespeeld. Ze worden
+  niet opgeslagen en niet doorgestuurd.
+
+[picture video.png: Een video]
+
+Muziek en spraakberichten
+- Nummers in MP3, Ogg Vorbis en FLAC en spraakberichten hoor je in het
+  programma. Op de lijn onder de titel van een nummer, of de golf van een
+  spraakbericht, druk of sleep je om je erin te verplaatsen. Muziek gaat
+  door terwijl je naar een andere chat kijkt; de strook boven de chat stopt
+  haar.
+- Bij een nummer heeft de strook ook het vorige en het volgende van de chat,
+  een willekeurige volgorde en herhalen: van allemaal, of (met een 1 erin)
+  alleen van dat ene.
+- De knop "1x" van de strook speelt af op 1,5 of 2 keer de snelheid, met de
+  stemmen even hoog als eerst. Spraakberichten en muziek onthouden elk hun
+  eigen snelheid.
+- De stip bij de lengte van een spraakbericht zegt dat nog niemand het heeft
+  afgespeeld. Hij verdwijnt als je luistert, ook op een ander apparaat.
+- Met Premium schrijft de knop naast de golf uit wat een spraakbericht zegt.
+- Al het andere gaat naar het programma dat is gekozen in Instellingen >
+  Venster en bestanden > Mediaspeler.
+
+Een spraakbericht opnemen
+- De microfoon naast de regel, of Ctrl+R, begint. Daarna verstuur of
+  annuleer je het. De ingang die in de AHI-voorkeuren voor unit 0 is
+  gekozen, wordt gebruikt: komt er geen geluid binnen, dan zegt het
+  programma dat.
+- De twee streepjes rechts pauzeren, de microfoon gaat verder. In een chat
+  met een persoon zorgt de "1" ernaast ervoor dat het bericht maar één keer
+  te horen is.
+
+Peilingen
+- Vraag, antwoorden, anonieme of openbare stemmen, meerdere antwoorden, een
+  quiz met het juiste antwoord en de uitleg. Je stemt met een klik. Het menu
+  van het bericht trekt een stem in, toont wie er heeft gestemd in openbare
+  peilingen en stopt een peiling van jou.
+- "Meer opties" tijdens het maken: de anderen kunnen antwoorden toevoegen
+  (niet in een quiz, en alleen met openbare stemmen), de stem kan niet
+  worden gewijzigd, antwoorden in een willekeurige volgorde voor elke
+  persoon, een tijdslimiet van een uur tot drie dagen en de resultaten pas
+  aan het eind. De peiling zegt hoelang er nog is, en heeft
+  "Antwoord toevoegen" waar dat mag.
+
+[picture poll.png: Een peiling maken]
+
+Checklists
+- Een lijst met taken die jij, en de anderen als je wilt, met een klik
+  afvinkt. Om er een te maken is Premium nodig, om af te vinken niet. De
+  chat zegt welke taak is gedaan, en door wie.
+
+[picture checklist.png: Een checklist maken]
+
+Locaties
+- Typ de naam van een plaats en druk op "Zoeken": Amigram vraagt het aan
+  OpenStreetMap, en een klik op wat het vindt verstuurt het. Of typ breedte
+  en lengte. Vóór "Zoeken" wordt er niets aan OpenStreetMap gevraagd. Een
+  klik op een locatie die je hebt ontvangen, opent de kaart in de browser.
+
+[picture place.png: Een plaats zoeken]
+
+Contacten en dobbelstenen
+- "Contact" verstuurt de naam en het nummer van een persoon. "Dobbelsteen"
+  gooit een dobbelsteen, darts, een basketbal, een voetbal, een bowlingbal,
+  of laat een gokkast draaien: Telegram bepaalt de uitslag.
+
+Cadeaus, winacties en feitencontroles
+- Een cadeau zegt hoelang het geldt, de woorden erbij en de code; een
+  winactie zegt welke kanalen je moet volgen en wanneer de winnaars worden
+  gekozen. "Feitencontrole" onder een bericht opent wat de controleurs
+  erover hebben geschreven.
+
+Verhalen
+--------
+- De rij boven de lijst toont wie er heeft: een gekleurde ring = nog te
+  zien, grijs = gezien. Een klik opent de verhalen op het hele scherm.
+- Een klik aan een van beide kanten of de pijlen gaan verder en terug,
+  Ctrl+pijlen gaan naar een andere persoon, de spatiebalk houdt stil, ESC
+  sluit. Wie een verhaal heeft geplaatst, ziet dat je het hebt bekeken,
+  zoals bij elke client.
+- "Antwoorden..." of Return: typ daar het antwoord, Return verstuurt het,
+  ESC geeft het op; de reacties staan erboven. Het hartje verstuurt er
+  meteen een. Wat een kanaal plaatst, beantwoord je in de chat van dat
+  kanaal.
+- De link bovenaan kopieert het adres van het verhaal, als het er een heeft.
+- Onder een verhaal van jezelf staat hoeveel mensen het hebben gezien: een
+  klik toont wie.
+- "Nieuw verhaal" in het hoofdmenu plaatst een afbeelding voor 24 uur: een
+  bijschrift, of alleen je contacten het zien, of het daarna in je profiel
+  blijft. Een afbeelding die niet zo lang en smal is, krijgt donkere randen.
+  Geen video's.
+- De verhalen die in een profiel zijn gebleven, open je vanuit de derde
+  kolom.
+- "Verhalen tonen" in Instellingen > Foto's en emoji haalt de rij weg.
+
+De derde kolom
+--------------
+- De knop in de kop opent hem: afbeelding, beschrijving, nummer,
+  gebruikersnaam, link, meldingen.
+- Bij een persoon staan ook de verjaardag, diens kanaal, de andere
+  gebruikersnamen en, bij een winkel, de openingstijden en de plaats.
+  "Contact bewerken" heeft een notitie die alleen jij ziet, en
+  "Contact delen" in de drie puntjes stuurt de kaart van de persoon naar de
+  chat die je kiest. "Auto-wissen" laat daar de nieuwe berichten na een dag,
+  een week of een maand verdwijnen, voor jullie beiden.
+- "QR-code" toont de link van wie een openbare naam heeft, zodat een
+  telefoon die kan lezen.
+- Daaronder wat de chat bevat, per soort en per maand: vastgezette
+  berichten, foto's, video's, bestanden, muziek, links, spraakberichten,
+  GIF's. Een klik toont het onderdeel of het bericht ervan; het vergrootglas
+  bovenaan zoekt er woorden in. De rechterknop toont er een in de chat,
+  stuurt het door of verwijdert het, of selecteert het: de volgende klikken
+  selecteren er dan meer.
+- Een groep heeft zijn leden, met hun rol en label; de rechterknop op een
+  lid opent wat je ermee kunt doen. De rest komt terwijl je door de lijst
+  scrolt, en het vergrootglas naast "Leden" zoekt er een op naam. Een
+  persoon heeft de gedeelde groepen, een bot en een kanaal vergelijkbare.
+- Opgeslagen berichten heeft de chats waar de berichten vandaan komen.
+- "Cadeaus": die een persoon of een kanaal toont, met de prijs in sterren,
+  of het nummer van een uniek cadeau. Een klik zegt wie het gaf, wanneer, en
+  wat erbij werd geschreven. Cadeaus kun je hier niet kopen of versturen.
+- De afspeellijst van een persoon: een klik opent de nummers, een klik op
+  een ervan speelt het af. De strook boven de chat houdt het stil, beëindigt
+  het of gaat naar het volgende zolang die pagina open is.
+
+[picture info.png: De derde kolom]
+
+Groepen en kanalen
+------------------
+Er een maken
+- "Nieuwe groep" of "Nieuw kanaal" in het hoofdmenu: naam, beschrijving, dan
+  de personen.
+
+Beheren
+- "Groep beheren" (of kanaal) in de drie puntjes, voor wie beheerder is:
+  naam en beschrijving, afbeelding met de keuze van het vierkant, soort en
+  openbare link, discussiegroep, reacties, rechten, langzame modus,
+  auto-wissen, onderwerpen, handtekeningen, uiterlijk en kleuren. De
+  eigenaar bepaalt ook of wie erbij komt ziet wat er eerder is geschreven,
+  eerst wordt goedgekeurd, of lid moet zijn om te schrijven, en of berichten
+  kunnen worden opgeslagen en doorgestuurd. Een kleine groep moet een
+  supergroep worden voor een openbare link, onderwerpen, langzame modus of
+  het tonen van de geschiedenis aan wie erbij komt: het programma vraagt het
+  eerst, en de chat gaat verder in de nieuwe.
+- Voor de discussie van een kanaal kun je een nieuwe groep laten maken. De
+  groep toont het gekoppelde kanaal, en een beheerder die mag vastzetten kan
+  het daar loskoppelen.
+- Uitnodigingslinks: met een naam, tot een datum, voor een aantal personen,
+  met goedkeuring, en als QR-code. Een klik op een link deelt hem, wijzigt
+  hem, zegt wie ermee lid is geworden of trekt hem in. De ingetrokken links
+  hebben hun eigen pagina, en de eigenaar ziet de links van de andere
+  beheerders. Verzoeken om lid te worden: één voor één of allemaal tegelijk.
+- De leden, of de abonnees van een kanaal, met een zoekfunctie op naam, om
+  personen toe te voegen en er een te verwijderen; een groep met 100 of meer
+  leden kan ze verbergen.
+- Beheerders met hun rechten, inclusief die voor onderwerpen, verhalen,
+  directe berichten en labels, beperkte en verwijderde leden, de recente
+  acties van de laatste twee dagen met hun filters. Boven de beheerders
+  staat het filter tegen spam, voor groepen met 100 of meer leden.
+  "Iemand beperken", boven de beperkte leden, zoekt een lid op naam, of met
+  "@name" iemand die niet in de groep zit.
+- De eigenaar kan het eigendom overdragen aan een beheerder; Telegram vraagt
+  om het wachtwoord voor de verificatie in twee stappen.
+
+De leden
+- De rechterknop op een lid: verwijderen, een tijd buiten houden, beperken,
+  beheerder maken, het label bewerken dat iedereen naast de naam ziet. Je
+  eigen label wijzig je op je eigen rij, als de groep het toestaat.
+- "Beheerder maken", "Beheerdersrechten" en "Beperken" openen een pagina met
+  wat die persoon mag doen, om op te slaan. Een beperking geldt een dag, een
+  week, voor altijd of tot een datum die je opschrijft.
+
+Onderwerpen
+- Een groep met onderwerpen toont die op de plaats van de lijst, met de
+  andere chats ernaast als alleen afbeeldingen: een klik opent er een, de
+  stilstaande aanwijzer zegt de naam en de rechterknop opent het menu. De
+  pijl boven de onderwerpen, een map of het vergrootglas gaat terug naar de
+  lijst. "Nieuw onderwerp" staat in de drie puntjes; de rechterknop op een
+  onderwerp zet het vast of dempt het, kopieert de link ervan, en wijzigt
+  voor wie dat mag de naam en het icoon, sluit het, heropent het of
+  verwijdert het. "Als berichten tonen", in de drie puntjes, toont alle
+  onderwerpen als één chat.
+
+[picture topics.png: De onderwerpen van een groep]
+
+Kanalen
+- Onder een kanaalbericht opent "Reacties" de discussie. "Statistieken", in
+  de drie puntjes van de kanalen die ze hebben en in het menu van een
+  kanaalbericht, toont de cijfers en de grafieken; een klik op een naam zet
+  de bijbehorende lijn aan of uit.
+- "Boost", in de drie puntjes van kanalen en grote groepen, toont het
+  bereikte niveau en wat het volgende vergt, en kopieert de link om te
+  boosten. Met Telegram Premium geeft het een boost, of verplaatst er een
+  uit een andere chat, wat één keer per dag kan.
+
+Community's
+- Het menu van een chat die in een community zit, brengt hem daarin onder of
+  toont hem apart; een beheerder maakt er een, voegt chats toe en accepteert
+  verzoeken.
+- Het menu van de rij van de community zelf, of van de regel boven haar
+  chats, hernoemt haar, bepaalt wie chats kan toevoegen en verwijdert haar,
+  als je de eigenaar bent.
+
+Bots
+----
+- "STARTEN" begint. De knop naast de regel toont de opdrachten of opent de
+  pagina van de bot. Op de knoppen onder een bericht druk je met een klik.
+- De apps en spellen van bots gaan open in de browser, na een vraag: wie ze
+  maakte, weet misschien wie je bent.
+- "@name" van een bot en enkele woorden in de regel waarin je schrijft
+  zoeken met de bot: wat die vindt, verschijnt boven de regel, en een klik
+  verstuurt er een.
+- Er zijn geen betalingen aan bots.
+
+Een chat exporteren
+-------------------
+- "Chatgeschiedenis exporteren" in de drie puntjes. Kies foto's, video's,
+  spraakberichten en bestanden, de maximale grootte van een bestand, de
+  dagen en het formaat: HTML om in een browser te lezen of JSON voor
+  programma's. Dan de lade.
+- De strook boven de regel zegt hoe ver het is en stopt het; wat gelezen is,
+  blijft.
+- Een bestand van 512 MB of meer wordt niet opgeslagen. Een chat waarvan de
+  inhoud beschermd is, wordt niet geëxporteerd. Bij een groep die een
+  supergroep is geworden, ontbreekt het deel ervoor.
+
+Instellingen
+------------
+Ze openen vanuit het hoofdmenu, met Ctrl+, of met Amiga+T. ESC of het
+pijltje gaan een pagina terug.
+
+[picture settings.png: De instellingen]
+
+Mijn profiel
+- Voor- en achternaam, bio, gebruikersnaam, verjaardag en persoonlijk
+  kanaal. "Profielfoto instellen" kiest een afbeelding en het vierkant dat
+  je houdt; "Profielfoto verwijderen" haalt hem weg, en de vorige is weer te
+  zien.
+- "Emojistatus", naast je naam, tot je hem wijzigt of voor een uur tot een
+  week, en "Naamkleur": voor allebei is Telegram Premium nodig.
+
+Nieuwe berichten
+- Meldingen: geen, het aantal in de titel, het aantal en een pop-up, of de
+  pop-up met de tekst.
+- Meldingen via MagicBeacon: geeft ze door aan de eigen meldingen van
+  MorphOS.
+- Piep, het bestand van het geluid en de pauze tussen twee geluiden.
+- "Gedempte chats ook meetellen": of ze meetellen in de getallen op de
+  mappen links.
+- "Contact zit nu op Telegram": een melding als iemand uit je adresboek
+  erbij komt; Telegram onthoudt de keuze voor al je apparaten.
+- Uitzonderingen voor privéchats, groepen en kanalen: die gedempt zijn of
+  altijd melden, om te wijzigen of te verwijderen.
+
+[picture set-notices.png: Nieuwe berichten]
+
+Foto's en emoji
+- Stickerplaatjes, de limiet van de cache (25, 50, 100, 250, 500 MB of
+  geen), emoticons, voorbeelden in de lijst, de afbeeldingen van de chats,
+  linkvoorbeelden, automatisch downloaden, verhalen.
+- "Lokale opslag" zegt wat op de schijf wordt bewaard: afbeeldingen van
+  personen en chats, foto's, bewegende stickers en emoji, GIF's. Een klik op
+  een daarvan maakt de ruimte vrij, "Alles wissen" die van allemaal.
+- Thema: Licht, Donker, Grijs als Workbench 3.1, Blauw als Workbench 1.3.
+  Een accentkleur voor de eerste twee.
+- "Chatachtergrond" opent de galerij met de achtergronden van Telegram:
+  kleuren, patronen en afbeeldingen. Een klik toont er een met twee
+  berichten ervoor, "Vervaagd" maakt een afbeelding onscherp, "Toepassen"
+  neemt hem voor alle chats. "Kies uit een bestand" doet hetzelfde met een
+  afbeelding van jezelf, "Standaardachtergrond gebruiken" gaat terug. Een
+  privéchat kan een eigen achtergrond hebben: "Achtergrond instellen" in de
+  drie puntjes, alleen voor jou of, met Telegram Premium, ook voor de ander.
+  "Achtergrond verwijderen" haalt hem daar weer weg. "Kleuren wijzigen", net
+  eronder, geeft de chat een van de thema's van Telegram, de kleuren van de
+  berichten en wat erachter zit, voor jullie beiden; "Geen thema" haalt het
+  weg.
+- "Animaties": of stickers, emoji, de berichteffecten en GIF's bewegen, elk
+  met een eigen schakelaar. Wat niet beweegt, staat stil op zijn eerste
+  beeld; een GIF of een effect speelt nog wel als je erop klikt. Op een
+  trage computer is het de moeite waard ze uit te zetten.
+- "Grote emoji": emoji die alleen in een bericht staan, worden groot
+  getoond. "Bewegende stickers herhalen": staat het uit, dan beweegt een
+  sticker één keer telkens als hij in beeld komt. "Stickerpakketten beheren"
+  en "Pakketten met eigen emoji": hetzelfde als het tandwiel van het paneel.
+
+[picture set-pictures.png: Foto's en emoji]
+
+[picture wallpapers.png: De galerij met de achtergronden]
+
+[picture wallpaper.png: Een achtergrond voordat hij wordt toegepast]
+
+[picture themes.png: De thema's van een chat]
+
+[picture theme-light.png: Het lichte thema]
+
+[picture theme-31.png: Het grijze thema, Workbench 3.1]
+
+[picture theme-13.png: Het blauwe thema, Workbench 1.3]
+
+Schrijven
+- Markdown-opmaak, en of anderen zien dat je typt, een spraakbericht opneemt
+  of een sticker kiest.
+- "Versturen met": RETURN, of Ctrl+RETURN, en dan begint RETURN een nieuwe
+  regel.
+- "Dubbelklik op een bericht": een antwoord, of de snelle reactie. Je kiest
+  welke, en die geldt ook op je andere apparaten.
+
+Venster en bestanden
+- De downloadlade en de externe mediaspeler.
+
+ARexx
+- De poort, de toestemming om te versturen en de scripts (zie "ARexx").
+
+[picture set-arexx.png: ARexx, in de instellingen]
+
+Privacy
+- Geblokkeerd, verbonden websites, verificatie in twee stappen,
+  toegangscode, auto-wissen van nieuwe chats.
+- Wie je nummer, laatst gezien, foto, bio en verjaardag ziet, wie je vindt
+  via je nummer, wie je mag bellen, in groepen mag uitnodigen en
+  spraakberichten mag sturen, en of je doorgestuurde berichten naar jou
+  leiden. Voor elk: iedereen, mijn contacten of niemand, en de personen die
+  het altijd of nooit mogen.
+- "Wie mij schrijft": iedereen, of alleen je contacten en wie Premium heeft;
+  Telegram kan je om Premium vragen om het tweede te kiezen.
+  "Leestijd verbergen": anderen zien niet wanneer je hun berichten leest, en
+  jij niet wanneer zij de jouwe lezen.
+- "Nieuwe chats van onbekenden" kunnen gedempt naar het archief gaan, waar
+  Telegram dat aanbiedt. "Altijd in het archief houden": een nieuw bericht
+  haalt een chat niet uit het archief, voor alle chats die niet gedempt zijn
+  of alleen voor die in een map.
+- "Andere tijd..." in het menu van auto-wissen, hier en in de instellingen
+  van een groep, neemt elk aantal dagen tot een jaar.
+- "18+-inhoud tonen", waar Telegram de keuze aan jou laat.
+- Voorgestelde veelgebruikte contacten, betaalgegevens om te wissen, en na
+  hoelang een ongebruikt account wordt verwijderd.
+
+[picture set-privacy.png: Privacy]
+
+Verificatie in twee stappen
+- Het wachtwoord dat wordt gevraagd aan wie inlogt op een nieuw apparaat,
+  met de hint en de herstel-e-mail.
+- "Wachtwoord vergeten?", eronder, mailt een code naar de herstel-e-mail die
+  het wachtwoord meteen verwijdert, of vraagt Telegram het na 7 dagen te
+  verwijderen. Tot dan zegt de rij hoelang het nog duurt, en een klik erop
+  annuleert het verzoek.
+- Inlog-e-mail: aanwezig als de inlogcodes per e-mail komen. Hiermee wijzig
+  je het adres, met een code die naar het nieuwe wordt gestuurd.
+
+Toegangscode
+- Amigram vraagt erom bij het starten, en Ctrl+L vergrendelt het venster
+  meteen. Hij bewaakt het venster, hij versleutelt de bestanden op de schijf
+  niet. Ben je hem vergeten, verwijder dan data/telegram-passcode.txt.
+- "Automatisch vergrendelen na" doet hetzelfde vanzelf na een minuut, vijf
+  minuten, een uur of vijf uur zonder toets of muis in het venster. Niet
+  terwijl een video speelt of een chat wordt geëxporteerd. Een vergrendeld
+  venster ontvangt niets tot je het ontgrendelt.
+
+Apparaten
+- Waar je account open is: beëindig één sessie of alle andere. Een klik op
+  dit apparaat geeft het een naam. Onder elk: het adres, het land en wanneer
+  het voor het laatst is gebruikt.
+- "Oude sessies vanzelf beëindigen": na een week tot een jaar zonder
+  gebruik.
+
+Verbindingstype
+- De proxy's: SOCKS5, HTTP en MTProto. Een klik gebruikt er een, de
+  rechterknop bewerkt hem, kopieert de link of verwijdert hem. Ook een link
+  t.me/proxy of t.me/socks open je met een klik, na een vraag. Wie een proxy
+  beheert, ziet je adres, niet je berichten.
+- Geheimen die met "ee" beginnen, werken hier niet. Een HTTP-proxy heeft
+  geen link om te delen. Het zoeken naar plaatsen gaat niet via een
+  MTProto-proxy.
+
+[picture set-proxy.png: Het verbindingstype]
+
+Taal
+- Amigram spreekt de taal die in de Locale-voorkeuren van MorphOS is
+  gekozen: er zijn er elf naast Engels (dansk, deutsch, espanol, francais,
+  italiano, nederlands, norsk, polski, portugues, suomi, svenska). "Taal"
+  haalt de nieuwste vertaling op uit het kanaal van het programma.
+
+Updates
+- "Zoeken naar updates": één keer per dag kijkt Amigram of er in het kanaal
+  van het programma een nieuwere versie is aangekondigd. Het kanaal is
+  openbaar, @amigram1: je hoeft er geen lid van te zijn. Zet je het uit en
+  weer aan, dan kijkt het meteen.
+- Een nieuwere versie wordt aangeboden. "Bijwerken" haalt hem op, en het
+  venster zegt hoe ver het is. Hij wordt alleen geïnstalleerd als de auteur
+  hem heeft ondertekend; de versie die je had, blijft staan als
+  Amigram-MUI.old, en de vertaling in jouw taal komt mee. Daarna wordt
+  gevraagd of er opnieuw moet worden gestart.
+- "Updates zelf installeren" laat de eerste vraag weg.
+- Zolang een nieuwere versie wacht, heeft "Over Amigram" in het hoofdmenu de
+  knop "Bijwerken".
+- Deze handleiding wordt niet op die manier bijgewerkt: ze komt met het
+  archief.
+
+Telegram Business
+- Wat een account met Telegram Premium toont en stuurt aan wie eraan
+  schrijft, en hoe elk daarvan nu is ingesteld: locatie, openingstijden,
+  begroetingsbericht, afwezigheidsbericht en introductie. Zonder Premium
+  toont de pagina ze toch allemaal, maar Telegram neemt geen wijzigingen
+  aan.
+- "Openingstijden": de schakelaar, de zeven dagen en de tijdzone. Een klik
+  op een dag maakt hem gesloten, 24 uur open, of geeft hem een of meer
+  tijden, geschreven als 09:00; een sluitingstijd na middernacht mag ook,
+  tot 06:00. Vóór "Opslaan" wordt niets verstuurd.
+- "Locatie": het adres, en als je wilt het punt op de kaart, op naam gezocht
+  of als coördinaten geschreven.
+- Wie je pagina opent, ziet ze, en jij ook in de kolom naast Opgeslagen
+  berichten: "Nu open", of over hoelang het opengaat, de week, het adres.
+  Een klik op een adres opent het op een kaart in de browser.
+- "Snelle antwoorden": berichten die onder een korte naam worden bewaard.
+  Voeg er een toe met de naam en een tekst; op de pagina ervan voeg je meer
+  berichten toe, haal je er een uit, wijzig je de naam, verplaats je het
+  omhoog of omlaag, of verwijder je alles. Typ in een privéchat "/" en de
+  eerste letters, en kies het dan uit de lijst: de berichten ervan worden
+  meteen verstuurd. Hier kun je alleen teksten van één regel schrijven;
+  afbeeldingen en dergelijke, met een ander programma toegevoegd, worden
+  toch getoond en verstuurd.
+- "Begroetingsbericht": door Telegram verstuurd aan wie je voor het eerst
+  schrijft, of na 7, 14, 21 of 28 dagen stilte. "Afwezigheidsbericht":
+  altijd verstuurd, buiten de openingstijden, of van het ene moment tot het
+  andere, op de kalender gekozen, en als je wilt alleen als je offline bent.
+  Beide gaan naar alle privéchats behalve sommige, of alleen naar die je
+  kiest, per soort of één voor één. Maak het bericht op de pagina en druk
+  dan op "Opslaan".
+- "Links naar chat": korte links die een chat met jou openen, als je wilt
+  met een eerste bericht dat al geschreven is, een naam voor jezelf en hoe
+  vaak er op elk is geklikt. Druk erop om hem te kopiëren, te wijzigen of te
+  verwijderen. Een tekst van meerdere regels of met emoji die deze Amiga
+  niet kan schrijven, wordt getoond en bewaard, maar hier niet gewijzigd.
+- "Eigen introductie": de titel en het bericht die mensen in de lege chat
+  zien voordat ze je schrijven. De sticker kies je met een ander programma;
+  hij blijft als je de teksten wijzigt, en kan hier worden verwijderd.
+
+Logboek
+- De laatste honderd dingen die het programma heeft gedaan, met de tijden.
+  "Tekst kopiëren" zet ze op het klembord: handig om een probleem te melden,
+  als je ze eerst hebt doorgelezen.
+
+Sneltoetsen
+-----------
+F1 toont de lijst. In Instellingen > Sneltoetsen wacht een klik op een regel
+op de nieuwe toetsen; Backspace laat de regel zonder, ESC laat alles zoals
+het was, en een regel onderaan zet de oorspronkelijke toetsen terug.
+
+[picture set-keys.png: De sneltoetsen]
+
+De toetsen waarmee het begint
+- F1            de lijst met sneltoetsen
+- HELP          deze handleiding
+- Ctrl+F        zoeken in de chat
+- Ctrl+K        zoeken in alle chats (een link, als er tekst is
+  geselecteerd)
+- Ctrl+J        contacten
+- Ctrl+0        opgeslagen berichten
+- Ctrl+9        gearchiveerde chats
+- Ctrl+1...8    mappen, of vastgezette chats als er geen mappen zijn
+- Alt+Down/Up   volgende / vorige chat (ook Ctrl+Tab en Ctrl+PageDown)
+- Ctrl+Alt+Home/End   eerste / laatste chat van de lijst
+- Ctrl+Shift+Down/Up   volgende / vorige map
+- Ctrl+\        het menu van de chat
+- Ctrl+Up/Down  het bericht ervoor / erna beantwoorden
+- Ctrl+O        een bestand versturen
+- Ctrl+R        een spraakbericht opnemen
+- Ctrl+S        de tekst opzijleggen of terughalen
+- Ctrl+,        instellingen
+- Ctrl+L        vergrendelen met de toegangscode
+- Ctrl+M        iconiseren
+- Ctrl+Q        stoppen
+- ESC           sluiten, annuleren of teruggaan
+Zonder toetsen tot je ze er geeft: markeren als gelezen, de chat archiveren,
+de geplande berichten, zonder geluid versturen, later versturen.
+
+Meerdere accounts
+-----------------
+- "Account toevoegen", onder je naam in het hoofdmenu, opent er nog een: tot
+  zes. Eén tegelijk: naar een ander gaan start het programma opnieuw, en
+  alleen het account in gebruik krijgt meldingen.
+- Het eerste account gebruikt de bestanden in de lade van het programma, de
+  andere hun eigen lade accounts/2, accounts/3 enzovoort.
+- "Uitloggen" beëindigt de sessie bij Telegram en verwijdert de bestanden
+  van dat account van de computer. Downloads en instellingen blijven.
+
+ARexx
+-----
+Het programma heeft een ARexx-poort met de naam AMIGRAM (AMIGRAM.1 voor een
+tweede exemplaar). Bijvoorbeeld vanuit een Shell:
+
+    rx "address AMIGRAM 'SHOW'"
+
+Opdrachten
+- SHOW en HIDE: het venster naar voren halen of iconiseren. QUIT beëindigt
+  het programma.
+- OPEN name: opent de chat met die naam, of de eerste die ermee begint of
+  hem bevat.
+- CHAT: de naam van de open chat. CHATS: de lijst, een regel voor elke chat,
+  met de naam, een TAB en de ongelezen berichten.
+- UNREAD: hoeveel er in totaal ongelezen zijn; UNREAD name voor één chat.
+- LAST: het laatste bericht van de open chat, wie het schreef, een TAB en de
+  tekst. MESSAGES "chat" n: de laatste n van een chat (10 als je niets
+  opgeeft; zonder naam de open chat).
+- NEWS: het laatst gemelde nieuws. CONTACTS: je contacten.
+- SEND "chat" text: verstuurt een bericht. SENDFILE "chat" "file": verstuurt
+  een bestand. De naam moet de volledige zijn, tussen aanhalingstekens als
+  er spaties in staan.
+- MARKREAD "chat": markeert hem als gelezen.
+- STATUS: ONLINE, OFFLINE of LOGIN. VERSION: de versie. HELP: de opdrachten.
+
+Resultaten
+- Opdrachten die met een tekst antwoorden, zetten die in RESULT: het script
+  heeft "options results" nodig.
+- RC 0 = gedaan, 5 = geen chat met die naam, 10 = verkeerde opdracht of
+  versturen niet toegestaan, 20 = Telegram niet bereikt.
+- Versturen staat uit tot je "Scripts mogen berichten sturen" aanzet: anders
+  zou elk programma in jouw plaats kunnen schrijven.
+
+Scripts voor gebeurtenissen
+- Kies in Instellingen > ARexx een script voor nieuwe berichten, de start,
+  het verlies van de verbinding, de terugkeer ervan en het einde.
+- Dat voor nieuwe berichten krijgt de naam van de chat, de andere een woord:
+  START, OFFLINE, ONLINE, QUIT. Het spreekt tot AMIGRAM zonder ADDRESS. Een
+  voorbeeld dat een dagboek bijhoudt:
+
+      /* news.rexx */
+      options results
+      parse arg chat
+      'NEWS'
+      parse var result . '09'x text
+      f = 'RAM:news.log'
+      if ~open('l', f, 'A') then call open('l', f, 'W')
+      call writeln('l', chat ':' text)
+      call close('l')
+
+- RexxMast moet draaien.
+
+Bestanden op de schijf
+----------------------
+In de lade van het programma
+- telegram-auth.bin: je login. Geef het aan niemand.
+- data: de chatlijst, instellingen en sleutels. Ook deze zijn privé:
+  telegram-auth-dc en telegram-future-tokens evenzeer als de login.
+- avatars en photos: de afbeeldingen die al zijn gezien. "Lokale opslag"
+  verwijdert ze, en ze komen terug als ze nodig zijn.
+- downloads: de bestanden die je hebt gedownload, tenzij je een andere lade
+  hebt gekozen.
+- accounts: de andere accounts.
+- Catalogs: de vertalingen. Manual: deze handleiding.
+- Amigram-MUI.old: de versie van vóór de laatste update. Werkt de nieuwe
+  niet, verwijder dan Amigram-MUI en geef deze die naam.
+
+Een reservekopie
+- Wil je Amigram naar een andere schijf verplaatsen, kopieer dan de hele
+  lade en gebruik daarna maar één van de twee. Op een andere computer is
+  opnieuw inloggen beter.
+
+Telegram Premium
+----------------
+Amigram verkoopt geen Premium. Heeft het account het, dan vind je hier: de
+kleuren en labels van de mappen, het vertalen van hele chats en vóór het
+versturen, uitgeschreven spraakberichten, eigen emoji, meer reacties op een
+bericht, labels in Opgeslagen berichten, checklists, de effecten die ervoor
+zijn voorbehouden, langere bijschriften, de privacy-opties die ervoor zijn
+voorbehouden.
+Een klik op een link t.me/giftcode zegt wat hij geeft, van wie en aan wie;
+hij wordt alleen gebruikt als je daarna op "Link gebruiken" drukt.
+
+Als er iets mis is
+------------------
+Het maakt geen verbinding
+- Kijk of andere programma's het netwerk bereiken, en daarna naar de datum
+  en tijd van de computer. De regel onder de lijst en de pagina
+  "Verbindingstype" zeggen of het aan een proxy ligt. Het logboek zegt de
+  rest.
+
+"Telegram heeft deze sessie gesloten"
+- Hetzelfde telegram-auth.bin is op twee plaatsen gebruikt, of de sessie is
+  vanaf een ander apparaat beëindigd. Log opnieuw in: het oude bestand
+  blijft staan als telegram-auth-closed.bin.
+
+Er is niets te horen
+- Probeer een geluid vanuit de AHI-voorkeuren, unit 0. Dat is de unit die
+  Amigram gebruikt.
+
+Het opgenomen spraakbericht is stil
+- Kies in de AHI-voorkeuren, unit 0, de ingang en het niveau ervan.
+
+Een video start niet
+- Andere soorten dan de genoemde gaan naar de speler die in de instellingen
+  is gekozen. Een heel grote video kan te veel zijn voor een G4.
+
+De teksten zijn in het Engels
+- Kies de taal in de Locale-voorkeuren en kijk of de lade Catalogs naast het
+  programma staat. Na een update blijven sommige teksten de oude tot je de
+  computer herstart: MorphOS houdt een vertaling die het heeft geopend in
+  het geheugen.
+
+"Help" toont de sneltoetsen
+- De lade Manual staat niet naast het programma.
+
+Wat er ontbreekt
+----------------
+- Gesprekken en videogesprekken, geheime chats, videoverhalen, betalingen,
+  het opnemen van videoberichten, een video in een kader boven de andere
+  vensters, de directe berichten van een kanaal (daar moet meestal voor
+  worden betaald).
+- Op statistieken kun je niet inzoomen. Een artikel in Instant View toont
+  van zijn video's alleen een afbeelding.
+
+Je privacy
+----------
+Amigram spreekt alleen met de servers van Telegram, met twee uitzonderingen
+die je zelf kiest: OpenStreetMap als je een plaats zoekt, en de browser als
+je een link opent. Het verzamelt en verstuurt geen statistieken. Bedek
+nummers, codes en privéberichten in de afbeeldingen van je scherm die je
+publiceert.
+
+Ontwikkeling steunen
+--------------------
+Amigram is een niet-commercieel project. Bevalt het je en wil je de
+ontwikkeling helpen:
+
+    Patreon         https://www.patreon.com/c/kaffeine1
+    GitHub Sponsors https://github.com/sponsors/kaffeine1
+    Ko-fi           https://ko-fi.com/kaffeine1
+
+Ze staan ook in "Ontwikkeling steunen", de rode regel met het hartje in het
+hoofdmenu, en in de menubalk: een klik op een kaart opent de pagina ervan in
+de browser. Bijdragen zijn vrijwillig: er is niets nodig om het programma te
+gebruiken.
+
+[picture support.png: Ontwikkeling steunen]
+
+Dank en licenties
+-----------------
+Amigram is van Michele Dipace.
+
+Dank aan Enrico Vidale van ACube Systems voor zijn onvermoeibare en
+vruchtbare tests, en aan de testers die het op echte hardware proberen en
+vertellen wat ze vinden.
+
+[picture about.png: Over Amigram]
+
+Het programma is vrije software onder de GNU GPL, versie 3 of later: de
+tekst staat in het bestand LICENSE. De lade Licences bevat die van wat erin
+zit: FFmpeg (LGPL 2.1 of later), libopus (BSD), de Noto-emoji (Apache 2.0 en
+OFL 1.1). Kaarten en plaatsen: (C) OpenStreetMap contributors.
+
+Broncode, meldingen en nieuwe versies:
+https://github.com/kaffeine1/telegram-amiga

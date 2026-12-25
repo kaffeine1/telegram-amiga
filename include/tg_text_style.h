@@ -18,12 +18,18 @@
 #define TG_TEXT_MARKER_ITALIC '\035'
 #define TG_TEXT_MARKER_CODE   '\036'
 #define TG_TEXT_MARKER_STRIKE '\037'
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_TEXT_MARKER_QUOTE  '\026' /* around whole lines, in a box */
+#define TG_TEXT_MARKER_FIRST TG_TEXT_MARKER_QUOTE
+#else
+#define TG_TEXT_MARKER_FIRST TG_TEXT_MARKER_UNDERLINE
+#endif
 #define TG_TEXT_IS_MARKER(c) (((unsigned long)(c) >= \
                               (unsigned long)TG_TEXT_MARKER_BOLD && \
                               (unsigned long)(c) <= \
                               (unsigned long)TG_TEXT_MARKER_STRIKE) || \
                              ((unsigned long)(c) >= \
-                              (unsigned long)TG_TEXT_MARKER_UNDERLINE && \
+                              (unsigned long)TG_TEXT_MARKER_FIRST && \
                               (unsigned long)(c) <= \
                               (unsigned long)TG_TEXT_MARKER_SPOILER))
 /* The two marks of a link with a text of its own print nothing: the "[1]"
@@ -32,6 +38,7 @@
 #define TG_TEXT_MARKER_SILENT(c) \
     ((unsigned long)(c) == (unsigned long)TG_TEXT_MARKER_LINK || \
      (unsigned long)(c) == (unsigned long)TG_TEXT_MARKER_NOTE || \
+     (unsigned long)(c) == (unsigned long)TG_TEXT_MARKER_FIRST || \
      (unsigned long)(c) == (unsigned long)TG_TEXT_MARKER_UNDERLINE)
 /* Only call for a marker that is not silent. The console keeps its
    historical visible output; a spoiler stands between two bars there. */

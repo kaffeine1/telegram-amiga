@@ -8,10 +8,10 @@ The text keeps its shape: a title underlined with '=', sections
 underlined with '-', and inside a section short headings followed by
 '- ' items. Each section becomes a node linked from the contents on the
 first page; a section with headings gets a node per heading too. The
-bytes go through as they are (the manuals are Latin-1); '@' and '\\'
+bytes go through as they are (Latin-1, or the character set named last); '@' and '\\'
 are escaped, the only two characters AmigaGuide reads in plain text.
 
-usage: txt2guide.py <manual.txt> <manual.guide> [contents-label]
+usage: txt2guide.py <manual.txt> <manual.guide> [contents-label [charset]]
 """
 import re
 import sys
@@ -80,8 +80,9 @@ def main():
     if len(sys.argv) < 3:
         sys.stderr.write(__doc__)
         return 2
+    charset = sys.argv[4] if len(sys.argv) > 4 else 'latin-1'
     with open(sys.argv[1], 'rb') as f:
-        text = f.read().decode('latin-1').replace('\r\n', '\n')
+        text = f.read().decode(charset).replace('\r\n', '\n')
     contents = sys.argv[3] if len(sys.argv) > 3 else 'Contents'
     title, intro, sections = split(text)
     found = re.search(r'Versione?: *([0-9][0-9.]*)', text)  # EN or IT manual
@@ -142,7 +143,7 @@ def main():
             out += ['', link(head, name) + '  ' + link(contents, 'MAIN'),
                     '@endnode', '']
     with open(sys.argv[2], 'wb') as f:
-        f.write('\n'.join(out).encode('latin-1'))
+        f.write('\n'.join(out).encode(charset))
     return 0
 
 

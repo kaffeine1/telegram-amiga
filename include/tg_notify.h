@@ -123,6 +123,16 @@ unsigned long tg_voice_sigmask(void);
    (Reggae on MorphOS) learns of it here, since Wait clears it. */
 void tg_voice_woke(unsigned long signals);
 void tg_voice_shutdown(void);
+#if defined(__MORPHOS__)
+/* Of what plays through Reggae: it stands still, or goes on; there, in
+   thousandths of it; how much was heard and how long it is, in milliseconds
+   (0 when it does not say). */
+void tg_voice_hold(int on);
+int tg_voice_held(void);
+void tg_voice_seek(int permille);
+unsigned long tg_voice_heard_ms(void);
+unsigned long tg_voice_long_ms(void);
+#endif
 int tg_voice_self_test(void);         /* the ring, on any host */
 int tg_voice_file_is_opus(const char *path); /* Ogg Opus: a voice message */
 /* --voice-play <file>: the same player from the Shell, with its times

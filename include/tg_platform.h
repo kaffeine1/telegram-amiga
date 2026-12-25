@@ -295,6 +295,24 @@ void tg_platform_set_executable(const char *path);
  */
 int tg_platform_volume_free_kb(const char *path, unsigned long *free_kb);
 
+#if defined(TG_GUI_DEVICES_APART)
+/**
+ * A connection made without waiting for it (tg_proxy.c). resolve gives a
+ * name's IPv4 address and does wait; 0 = there is none. start begins, and
+ * the connection is open from then on for tg_platform_tcp_close(). started
+ * waits up to that many milliseconds: 1 = it is made, 0 = not yet, -1 = it
+ * is refused. wait does the same for something to read: 1 or 0.
+ */
+int tg_platform_tcp_resolve(const char *name, unsigned char address[4]);
+tg_net_status tg_platform_tcp_start(tg_net_connection *connection,
+                                    const unsigned char address[4],
+                                    unsigned int port);
+int tg_platform_tcp_started(tg_net_connection *connection,
+                            unsigned long milliseconds);
+int tg_platform_tcp_wait(tg_net_connection *connection,
+                         unsigned long milliseconds);
+#endif
+
 /**
  * Platform TCP connect implementation used by tg_net_connect().
  *

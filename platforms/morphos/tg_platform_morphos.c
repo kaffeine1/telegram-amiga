@@ -70,6 +70,10 @@ unsigned long __stack = 1048576UL;
 #include <workbench/startup.h>
 #include <proto/icon.h>
 #include <proto/wb.h>
+#if defined(TG_GUI_DEVICES_APART)
+#include <proto/openurl.h>
+struct Library *OpenURLBase = 0;
+#endif
 #endif
 #include "tg_platform.h"
 #include "tg_platform_common.h"
@@ -1064,6 +1068,111 @@ void tg_platform_tcp_close(tg_net_connection *connection)
        in-process CloseLibrary now happens in tg_platform_shutdown(). */
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+static void tg_platform_tcp_blocking(int sock, int on)
+{
+    long nonblock = !on;
+
+    (void)IoctlSocket(sock, FIONBIO, (char *)&nonblock);
+}
+
+int tg_platform_tcp_resolve(const char *name, unsigned char address[4])
+{
+    struct hostent *entry;
+
+    if (tg_platform_parse_ipv4(name, address)) {
+        return 1;
+    }
+    if (!tg_morphos_open_socket_library()) {
+        return 0;
+    }
+    entry = gethostbyname((const UBYTE *)name);
+    if (entry == 0 || entry->h_addr_list == 0 || entry->h_addr_list[0] == 0) {
+        return 0;
+    }
+    memcpy(address, entry->h_addr_list[0], 4);
+    return 1;
+}
+
+tg_net_status tg_platform_tcp_start(tg_net_connection *connection,
+                                    const unsigned char address[4],
+                                    unsigned int port)
+{
+    struct sockaddr_in to;
+    int sock;
+
+    if (!tg_morphos_open_socket_library()) {
+        return TG_NET_CONNECT_FAILED;
+    }
+    memset(&to, 0, sizeof(to));
+    to.sin_family = AF_INET;
+    to.sin_port = htons((unsigned short)port);
+    memcpy(&to.sin_addr, address, 4);
+    sock = (int)socket(AF_INET, SOCK_STREAM, 0);
+    if (sock < 0) {
+        return TG_NET_CONNECT_FAILED;
+    }
+    connection->platform_handle = sock;
+    connection->is_open = 1;
+    tg_platform_tcp_blocking(sock, 0);
+    if (connect(sock, (struct sockaddr *)&to, sizeof(to)) != 0) {
+        int error = errno;
+
+        if (error != EINPROGRESS && error != EWOULDBLOCK) {
+            tg_platform_tcp_close(connection);
+            return TG_NET_CONNECT_FAILED;
+        }
+    }
+    return TG_NET_OK;
+}
+
+static int tg_platform_tcp_look(int sock, int to_write,
+                                unsigned long milliseconds)
+{
+    fd_set fds;
+    struct timeval wait;
+
+    FD_ZERO(&fds);
+    FD_SET(sock, &fds);
+    wait.tv_sec = (long)(milliseconds / 1000UL);
+    wait.tv_usec = (long)(milliseconds % 1000UL) * 1000L;
+    return (int)WaitSelect(sock + 1, to_write ? 0 : &fds,
+                           to_write ? &fds : 0, 0, &wait, 0);
+}
+
+int tg_platform_tcp_wait(tg_net_connection *connection,
+                         unsigned long milliseconds)
+{
+    return connection->is_open &&
+           tg_platform_tcp_look((int)connection->platform_handle, 0,
+                                milliseconds) != 0;
+}
+
+int tg_platform_tcp_started(tg_net_connection *connection,
+                            unsigned long milliseconds)
+{
+    int sock = (int)connection->platform_handle;
+    int error = 0;
+    long size = sizeof(error);
+    int rc;
+
+    if (!connection->is_open) {
+        return -1;
+    }
+    rc = tg_platform_tcp_look(sock, 1, milliseconds);
+    if (rc == 0) {
+        return 0;
+    }
+    if (rc < 0 ||
+        getsockopt(sock, SOL_SOCKET, SO_ERROR, &error, &size) != 0 ||
+        error != 0) {
+        return -1;
+    }
+    tg_platform_tcp_blocking(sock, 1);
+    return 1;
+}
+#endif
+
 #if TG_ENABLE_TLS
 
 static void tg_morphos_openssl_init_once(void)
@@ -1901,6 +2010,29 @@ const char *tg_platform_console_drop_diag(void)
    shell command, synchronously with NIL: I/O (System() does not close the
    handles for us on the sync path). A missing command fails fast and the
    GUI falls back to copying the URL to the clipboard. */
+#if defined(TG_GUI_DEVICES_APART)
+/* With openurl.library, which takes a link of any length: the page of a
+   bot's program has the whole of who opens it in its address. */
+int tg_platform_open_url(const char *url)
+{
+    struct TagItem tags[3];
+    int ok;
+
+    if (url == 0 || url[0] == '\0' ||
+        (OpenURLBase = OpenLibrary((CONST_STRPTR)OPENURLNAME, 1UL)) == 0) {
+        return -1;
+    }
+    tags[0].ti_Tag = URL_Show;
+    tags[0].ti_Data = TRUE;
+    tags[1].ti_Tag = URL_BringToFront;
+    tags[1].ti_Data = TRUE;
+    tags[2].ti_Tag = TAG_DONE;
+    ok = URL_OpenA((STRPTR)url, tags) != 0UL;
+    CloseLibrary(OpenURLBase);
+    OpenURLBase = 0;
+    return ok ? 0 : -1;
+}
+#else
 int tg_platform_open_url(const char *url)
 {
     char cmd[320];
@@ -1942,6 +2074,7 @@ int tg_platform_open_url(const char *url)
     Close(nil_out);
     return rc;
 }
+#endif
 
 
 /* --- GUI drag-and-drop (0.0.8 punto 1e): same machinery, our own window ---

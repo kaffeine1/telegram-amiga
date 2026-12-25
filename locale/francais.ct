@@ -203,6 +203,9 @@ Renommage du sujet...
 MSG_ST_COULD_NOT_CHANGE_THE_TOPIC
 Sujet non modifié (réseau?)
 ; Could not change the topic (network?)
+MSG_ST_TOPIC_ICON_WHICH
+Choisis une icône ou un emoji personnalisé.
+; Choose one of the icons or a custom emoji.
 MSG_ST_TOPIC_RENAMED
 Sujet renommé
 ; Topic renamed
@@ -1552,6 +1555,9 @@ Ajouté à vos contacts
 MSG_ST_RENAMED_IN_YOUR_CONTACTS
 Renommé dans vos contacts
 ; Renamed in your contacts
+MSG_ST_NOTE_NOT_SAVED
+La note n'a pas été enregistrée
+; The note was not saved
 MSG_ST_NO_LONGER_IN_YOUR_CONTACTS
 N'est plus dans vos contacts
 ; No longer in your contacts
@@ -2006,6 +2012,9 @@ Retirer|Annuler
 MSG_RQ_PASSCODE
 Code d'accès
 ; Passcode
+MSG_X_AUTO_LOCK
+Verrouillage auto après
+; Auto-lock if away for
 MSG_RQ_PASSCODE_BUTTONS
 Modifier...|Retirer|Annuler
 ; Change...|Take away|Cancel
@@ -2320,6 +2329,9 @@ Prénom
 MSG_W_LAST_NAME
 Nom
 ; Last name
+MSG_X_NOTE_YOURS
+Note, visible par vous seul
+; Note, only visible to you
 MSG_W_BIO
 Bio
 ; Bio
@@ -2449,6 +2461,24 @@ Rester anonyme
 MSG_W_A_ADMINS
 Nommer d'autres admins
 ; Make other admins
+MSG_X_A_STORY_POST
+Publier des stories
+; Post stories
+MSG_X_A_STORY_EDIT
+Modifier les stories des autres
+; Edit others' stories
+MSG_X_A_STORY_DELETE
+Supprimer les stories des autres
+; Delete others' stories
+MSG_X_A_DIRECT
+Gérer les messages directs
+; Manage direct messages
+MSG_X_A_RANKS
+Modifier les étiquettes des membres
+; Edit members' tags
+MSG_X_A_WELCOME
+Gérer les messages de bienvenue
+; Manage welcome messages
 MSG_W_ADMIN_TITLE_INFO
 Un titre à côté du nom (peut rester vide)
 ; A title beside the name (may stay empty)
@@ -2980,6 +3010,12 @@ Bio
 MSG_W_PK_BIRTHDAY
 Anniversaire
 ; Birthday
+MSG_X_BIRTHDAY_TODAY
+Anniversaire aujourd'hui
+; Birthday today
+MSG_X_YEARS_OLD
+%lu ans
+; %lu years old
 MSG_W_PK_FORWARDS
 Messages transférés
 ; Forwarded messages
@@ -2995,6 +3031,36 @@ Invitations à des groupes
 MSG_W_PK_VOICE
 Messages vocaux
 ; Voice messages
+MSG_X_WHO_WRITES
+Qui m'écrit
+; Who writes to me
+MSG_X_HIDE_READ
+Masquer l'heure de lecture
+; Hide read time
+MSG_X_NEW_UNKNOWN
+Nouveaux chats d'inconnus
+; New chats from unknown users
+MSG_X_ARCHIVE_NEW
+Archiver et couper le son
+; Archive and mute
+MSG_X_KEEP_ARCHIVED
+Toujours garder archivés
+; Always keep archived
+MSG_X_KEEP_UNMUTED
+Chats avec le son
+; Unmuted chats
+MSG_X_KEEP_FOLDERS
+Chats des dossiers
+; Chats from folders
+MSG_X_SENSITIVE
+Contenu sensible
+; Sensitive content
+MSG_X_SHOW_ADULT
+Afficher le contenu 18+
+; Show 18+ content
+MSG_X_OLD_SESSIONS
+Fermer seules les vieilles sessions
+; End old sessions by themselves
 MSG_W_PK_TTL
 Suppression du compte
 ; Deleting the account
@@ -3004,6 +3070,9 @@ Tout le monde
 MSG_W_PV_CONTACTS
 Mes contacts
 ; My contacts
+MSG_X_PV_PREMIUM
+Contacts et Premium
+; Contacts and Premium
 MSG_W_PV_NOBODY
 Personne
 ; Nobody
@@ -3203,12 +3272,30 @@ Bio
 MSG_W_PF_USERNAME
 Identifiant
 ; Username
+MSG_X_ALSO
+aussi
+; also
 MSG_W_PF_BIRTHDAY
 Anniversaire
 ; Birthday
 MSG_W_PF_CHANNEL
 Canal personnel
 ; Personal channel
+MSG_X_BUSINESS_HOURS
+Horaires d'ouverture
+; Business hours
+MSG_X_OPEN_NOW
+Ouvert en ce moment
+; Open now
+MSG_X_CLOSED_NOW
+Fermé en ce moment
+; Closed now
+MSG_X_DAY_CLOSED
+fermé
+; closed
+MSG_X_DAY_WHOLE
+ouvert 24 h sur 24
+; open 24 hours
 MSG_W_PF_COLOR
 Couleur du nom
 ; Name colour
@@ -3419,9 +3506,18 @@ Ouvrir
 MSG_G_SHOW_IN_DRAWER
 Montrer le tiroir
 ; Show in drawer
+MSG_X_SHOW_IN_CHAT
+Afficher dans le chat
+; Show in chat
 MSG_G_DOWNLOAD
 Télécharger
 ; Download
+MSG_X_DOWNLOADS
+Téléchargements
+; Downloads
+MSG_X_NO_DOWNLOADS
+Les fichiers que vous téléchargez sont listés ici
+; The files you download are listed here
 MSG_G_SAVE_PHOTO_AS
 Enregistrer sous...
 ; Save photo as...
@@ -3752,6 +3848,15 @@ bot
 MSG_SET_SHOW_WHEN_I_TYPE
 Montrer quand j'écris
 ; Show others when I type
+MSG_X_SEND_WITH
+Envoyer avec
+; Send with
+MSG_X_TWICE
+Double clic sur un message
+; Double click on a message
+MSG_X_QUICK_REACTION
+Réaction rapide
+; Quick reaction
 MSG_G_WHO_READ
 Lecteurs...
 ; Who read...
@@ -3773,6 +3878,9 @@ Commentaires...
 MSG_G_1_COMMENT
 1 commentaire
 ; 1 comment
+MSG_M_VIA
+via %s
+; via %s
 MSG_G_D_COMMENTS
 %lu commentaires
 ; %lu comments
@@ -3821,6 +3929,357 @@ Ouvrir la discussion
 MSG_G_MESSAGE_NAME
 Écrire à %s
 ; Message %s
+MSG_M_PUT_IN
+Ajouté à %s
+; Added to %s
+MSG_M_CLEAR
+Effacer l'historique
+; Clear history
+MSG_M_CLEAR_ASK_S
+Supprimer tous les messages de "%s" ? La discussion reste dans la liste.
+; Delete all the messages of "%s"? The chat stays in the list.
+MSG_M_CLEAR_ALL_S
+Supprimer tous les messages de "%s" pour tout le monde ? Le canal reste.
+; Delete all the messages of "%s" for everyone? The channel stays.
+MSG_M_CLEAR_SAVED
+Supprimer tous vos messages enregistrés ? Ils seront perdus.
+; Delete all your saved messages? They cannot be brought back.
+MSG_M_COPY_LINK_MESSAGE
+Copier le lien du message
+; Copy message link
+MSG_M_COPY_LINK_POST
+Copier le lien de la publication
+; Copy post link
+MSG_M_SAVE_PHOTO
+Enregistrer la photo
+; Save photo
+MSG_M_FORWARDS_D
+%d messages transférés
+; %d forwarded messages
+MSG_M_NO_SENDERS
+Sans le nom des expéditeurs
+; Without the senders' names
+MSG_M_HIDE_SENDERS
+Masquer les expéditeurs
+; Hide senders' names
+MSG_M_SHOW_SENDERS
+Afficher les expéditeurs
+; Show senders' names
+MSG_M_HIDE_CAPTIONS
+Masquer les légendes
+; Hide captions
+MSG_M_SHOW_CAPTIONS
+Afficher les légendes
+; Show captions
+MSG_M_OTHER_CHAT
+Changer de destinataire
+; Change recipient
+MSG_M_NO_FORWARD
+Ne pas transférer
+; Do not forward
+MSG_M_LINK_PREVIEW
+Aperçu du lien
+; Link preview
+MSG_M_WHEN_ONLINE
+Une fois en ligne
+; When they are online
+MSG_M_SEND_ONLINE
+Envoyer une fois en ligne
+; Send when online
+MSG_M_SEND_NOW
+Envoyer maintenant
+; Send now
+MSG_M_RESCHEDULE
+Reprogrammer
+; Reschedule
+MSG_M_GROUP_FILES
+Grouper les fichiers
+; Group the files
+MSG_M_SPOILER_PHOTOS
+Masquer jusqu'au clic
+; Hide until clicked
+MSG_M_SAVE_PICKED
+Enregistrer les fichiers
+; Save the files
+MSG_M_QUOTE
+Citation
+; Quote
+MSG_M_PLAIN_TEXT
+Effacer la mise en forme
+; Clear formatting
+MSG_M_TRANSLATE_PART
+Traduire la sélection
+; Translate selected
+MSG_M_REPLY_ELSEWHERE
+Répondre dans une autre discussion
+; Reply in another chat
+MSG_M_VOICE_ONCE
+Lecture unique
+; Can be played once
+MSG_M_POLL_MORE
+Plus d'options
+; More options
+MSG_M_POLL_ADD
+Les autres peuvent ajouter des réponses
+; Others can add answers
+MSG_M_POLL_KEEP
+Le vote peut être modifié
+; The vote can be changed
+MSG_M_POLL_SHUFFLE
+Réponses dans un ordre aléatoire
+; Answers in random order
+MSG_M_POLL_OPEN
+Sans limite de temps
+; No time limit
+MSG_M_POLL_HIDE
+Résultats seulement à la fin
+; Results only at the end
+MSG_M_POLL_LEFT
+Temps restant : %s
+; Time left: %s
+MSG_M_POLL_AFTER
+Les résultats arrivent à la fin du sondage
+; The results come when the poll ends
+MSG_M_POLL_OPTION
+Ajouter une réponse
+; Add an answer
+MSG_M_COPY_IMAGE
+Copier l'image
+; Copy picture
+MSG_M_TIMER_S
+Autodestruction : %s
+; Destroys itself: %s
+MSG_M_TIMER_NO
+jamais
+; never
+MSG_M_TIMER_LATER
+Un média qui s'autodétruit ne peut pas être programmé.
+; What destroys itself cannot be scheduled.
+MSG_M_FROM_S
+Messages de %s
+; Messages from %s
+MSG_M_SUGGEST_STICKERS
+Suggérer des stickers pour un emoji
+; Suggest stickers for an emoji
+MSG_M_UNPIN_ALL
+Détacher tous les messages
+; Unpin all messages
+MSG_M_UNPIN_ALL_ASK
+Détacher tous les messages de cette discussion ?
+; Unpin all the messages of this chat?
+MSG_M_UNPIN_ANSWERS
+Détacher|Annuler
+; Unpin|Cancel
+MSG_M_READ_ALL_ASK
+Marquer toutes ces discussions comme lues ? C'est irréversible.
+; Mark all these chats as read? This cannot be undone.
+MSG_M_READ_ANSWERS
+Marquer comme lu|Annuler
+; Mark as read|Cancel
+MSG_M_FIRST_CHAT
+Première discussion
+; First chat
+MSG_M_LAST_CHAT
+Dernière discussion
+; Last chat
+MSG_M_ARCHIVE_CHAT
+Archiver la discussion
+; Archive the chat
+MSG_M_REWRITE
+Réécrire
+; Rewrite
+MSG_M_FIX_TEXT
+Corriger les fautes
+; Correct mistakes
+MSG_M_ADD_EMOJI
+Ajouter des emojis
+; Add emoji
+MSG_M_SUMMARY
+Résumer
+; Summarize
+MSG_M_REWRITE_LONG
+Le texte est trop long pour être réécrit
+; The text is too long to be rewritten
+MSG_M_SEND_AS
+Envoyer les messages en tant que...
+; Send messages as...
+MSG_M_SENT_AS
+Vos messages ici partent en tant que %s
+; Your messages here go as %s
+MSG_M_SEND_AS_PREMIUM
+Écrire en tant que l'un de vos canaux nécessite Telegram Premium.
+; Writing as one of your channels needs Telegram Premium.
+MSG_M_TO_VOTES
+Au prochain vote dans vos sondages
+; To the next vote in your polls
+MSG_M_READ_VOTES
+Marquer tous les votes comme lus
+; Mark all votes as read
+MSG_M_COPY_FILE_NAME
+Copier le nom du fichier
+; Copy the file name
+MSG_M_ARCHIVE_TO_MENU
+Déplacer vers le menu principal
+; Move to the main menu
+MSG_M_ARCHIVE_TO_LIST
+Déplacer vers la liste des discussions
+; Move to the chat list
+MSG_M_ARCHIVE_MOVED
+Les archives sont maintenant dans le menu principal. Pour les remettre dans la liste, ouvrez-les et faites un clic droit sur leur titre.
+; The Archive is in the main menu now. To have it back in the list open it and right-click its title.
+MSG_M_GIFT_LINK
+Lien cadeau
+; Gift link
+MSG_M_GIFT_FOR
+Ce lien offre Telegram Premium pour %s.
+; This link gives Telegram Premium for %s.
+MSG_M_GIFT_FROM
+De : %s
+; From: %s
+MSG_M_GIFT_TO
+À : %s
+; To: %s
+MSG_M_GIFT_USED
+Il a été utilisé le %s.
+; It was used on %s.
+MSG_M_GIFT_ANSWERS
+Utiliser le lien|Annuler
+; Use the link|Cancel
+MSG_M_GIFT_DONE
+Telegram Premium est maintenant actif.
+; Telegram Premium is active now.
+MSG_M_GIFT_GONE
+Ce lien cadeau n'est plus valable
+; This gift link is not valid any more
+MSG_M_CAPTION_OVER
+Légende au-dessus de l'image
+; Caption over the picture
+MSG_M_WORDS_UP
+Déplacer la légende en haut
+; Move the caption up
+MSG_M_WORDS_DOWN
+Déplacer la légende en bas
+; Move the caption down
+MSG_M_PAGE_UP
+Aperçu au-dessus du texte
+; Preview over the text
+MSG_M_PAGE_DOWN
+Aperçu sous le texte
+; Preview under the text
+MSG_M_PAGE_NONE
+Pas d'aperçu
+; No preview
+MSG_M_TONE_S
+Ce que l'on entend pour les messages de %s. Actuellement : %s.
+; What is heard for the messages of %s. Now: %s.
+MSG_M_TONE_USUAL
+le son habituel
+; the usual sound
+MSG_M_TONE_NONE
+rien
+; nothing
+MSG_M_TONE_ANSWERS
+Son habituel|Rien|Un fichier...|Annuler
+; Usual sound|Nothing|A file...|Cancel
+MSG_M_RESET
+Réinitialisation du mot de passe
+; Password reset
+MSG_M_RESET_IN_S
+dans %s
+; in %s
+MSG_M_RESET_READY
+prête
+; ready
+MSG_M_RESET_Q
+Si tu ne te souviens plus du mot de passe, Telegram peut le supprimer après 7 jours. D'ici là tu peux changer d'avis. Le demander ?
+; If you do not remember the password, Telegram can take it away after 7 days. Until then you can change your mind. Ask for it?
+MSG_M_RESET_ANSWERS
+Réinitialiser|Annuler
+; Reset|Cancel
+MSG_M_RESET_STOP_Q
+Annuler la réinitialisation du mot de passe ? Une nouvelle prendra encore 7 jours.
+; Cancel the reset of the password? A new one will take another 7 days.
+MSG_M_RESET_STOP_ANSWERS
+Ne pas réinitialiser|Retour
+; Cancel reset|Back
+MSG_M_RESET_NOW_Q
+Les 7 jours sont passés. Supprimer le mot de passe maintenant ?
+; The 7 days are over. Take the password away now?
+MSG_M_RESET_LATER_S
+Tu as annulé une réinitialisation il y a peu. Attends %s avant d'en redemander une.
+; You cancelled a reset a short time ago. Wait %s before asking again.
+MSG_M_RECOVER_Q
+Un code peut être envoyé à ton adresse de récupération : il supprime le mot de passe tout de suite. Si tu n'as plus accès à cette adresse, Telegram peut le supprimer après 7 jours.
+; A code can be sent to your recovery email: it takes the password away at once. If you cannot read that address, Telegram can take it away after 7 days.
+MSG_M_RECOVER_ANSWERS
+Envoyer un code|Réinitialiser dans 7 jours|Annuler
+; Email a code|Reset in 7 days|Cancel
+MSG_M_RECOVER_NOTE_S
+Écris le code envoyé à %s : le mot de passe sera supprimé.
+; Type the code sent to %s: the password will be taken away.
+MSG_M_LOGIN_MAIL
+E-mail de connexion
+; Login email
+MSG_M_LOGIN_MAIL_NOTE
+Les codes de connexion arriveront à cette adresse et non par SMS. Choisis-en une que tu peux lire.
+; The sign-in codes will come to this address and not by SMS. Use one that you can read.
+MSG_M_LOGIN_MAIL_CODE_S
+Écris le code envoyé à %s.
+; Type the code sent to %s.
+MSG_M_LOGIN_MAIL_NEW
+Nouvelle adresse
+; New address
+MSG_M_LOGIN_MAIL_SET
+L'e-mail de connexion a été changé.
+; The login email was changed.
+MSG_M_BOOST
+Booster
+; Boost
+MSG_M_BOOST_LEVEL
+Niveau %lu, boosts : %lu
+; Level %lu, boosts: %lu
+MSG_M_BOOST_MORE
+Manquants pour le niveau suivant : %lu
+; Missing for the next level: %lu
+MSG_M_BOOST_TOP
+Le niveau le plus haut est atteint.
+; It is at the highest level.
+MSG_M_BOOST_OWN
+Donnés par toi : %d
+; Given by you: %d
+MSG_M_BOOST_ANSWERS
+Booster|Copier le lien|Fermer
+; Boost|Copy link|Close
+MSG_M_BOOST_MOVE_S
+Ton boost est maintenant chez %s. Le déplacer ici ?
+; Your boost is now with %s. Move it here?
+MSG_M_BOOST_MOVE_ANSWERS
+Déplacer|Annuler
+; Move|Cancel
+MSG_M_BOOST_WAIT_S
+Un boost peut être déplacé une fois par jour. Attends %s.
+; A boost can be moved once a day. Wait %s.
+MSG_M_BOOST_NONE
+Tu n'as plus de boost à donner. Les boosts viennent avec Telegram Premium.
+; You have no other boost to give. Boosts come with Telegram Premium.
+MSG_X_ROOM
+Stockage local
+; Local storage
+MSG_X_ROOM_FACES
+Photos des personnes et des chats
+; Pictures of people and chats
+MSG_X_ROOM_MOVES
+Stickers et emojis animés
+; Animated stickers and emoji
+MSG_X_ROOM_ALL
+Tout effacer
+; Clear all
+MSG_X_ROOM_NOTE
+Clique sur une ligne pour libérer sa place. Tout reste sur Telegram et se recharge si besoin.
+; Click one to free its space. Everything stays on Telegram and is loaded again when it is needed.
+MSG_X_UPDATE_OFFER
+Amigram %s est sorti : vous avez %s.\n\nMettre à jour maintenant ? Rien n'est installé sans la signature de l'auteur, et cette version est gardée sous le nom Amigram.old.
+; Amigram %s is out: you have %s.\n\nUpdate now? It is installed only if its author signed it, and this version is kept as Amigram.old.
 MSG_G_FOLDER_BAND
 Dossier : %s
 ; Folder: %s
@@ -4496,6 +4955,36 @@ MSG_S_IS_TYPING
 MSG_S_SOMEONE_IS_TYPING
 quelqu'un écrit...
 ; someone is typing...
+MSG_S_DOES_VIDEO
+%s enregistre une vidéo...
+; %s is recording a video...
+MSG_S_DOES_VIDEO_UP
+%s envoie une vidéo...
+; %s is sending a video...
+MSG_S_DOES_VOICE
+%s enregistre un message vocal...
+; %s is recording a voice message...
+MSG_S_DOES_VOICE_UP
+%s envoie un message vocal...
+; %s is sending a voice message...
+MSG_S_DOES_ROUND
+%s enregistre un message vidéo...
+; %s is recording a video message...
+MSG_S_DOES_ROUND_UP
+%s envoie un message vidéo...
+; %s is sending a video message...
+MSG_S_DOES_PHOTO
+%s envoie une photo...
+; %s is sending a photo...
+MSG_S_DOES_FILE
+%s envoie un fichier...
+; %s is sending a file...
+MSG_S_DOES_STICKER
+%s choisit un sticker...
+; %s is choosing a sticker...
+MSG_S_DOES_GAME
+%s joue à un jeu...
+; %s is playing a game...
 MSG_S_A_MESSAGE_FURTHER_UP
 un message plus haut
 ; a message further up
@@ -6110,6 +6599,9 @@ Retrait de l'image...
 MSG_ST_PICTURE_TAKEN_AWAY
 Image retirée
 ; Picture taken away
+MSG_ST_X_NO_FACE
+Il n'y a pas de photo de profil
+; There is no profile photo
 MSG_ST_NOTHING_CHANGED
 Rien n'a changé: c'était déjà ainsi
 ; Nothing changed: it was already so
@@ -6416,6 +6908,9 @@ Contact envoyé
 MSG_ST_WRITE_A_PHONE
 Écrivez le numéro en chiffres, + d'abord
 ; Write the number in digits, + first
+MSG_ST_NOT_ON_TELEGRAM
+Ce numéro n'est pas encore sur Telegram
+; That number is not on Telegram yet
 MSG_W_MENU_GO_TO_DATE
 Aller à la date...
 ; Go to date...
@@ -6682,6 +7177,33 @@ MSG_ST_S_OUT_OF_EVERY_CHAT
 MSG_G_MAKE_COMMUNITY
 En faire une communauté...
 ; Make a community from it...
+MSG_X_COMMUNITY_RENAME
+Renommer la communauté
+; Rename the community
+MSG_X_COMMUNITY_WHO
+Qui peut ajouter des discussions...
+; Who can add chats...
+MSG_X_COMMUNITY_WHO_S
+Qui peut ajouter des discussions à %s ?\n\nSi seuls les admins le peuvent, celles que proposent les membres attendent leur approbation.\n\nMaintenant : %s
+; Who can add chats to %s?\n\nIf only the admins can, the chats that members suggest wait for their approval.\n\nNow: %s
+MSG_X_COMMUNITY_WHO_ANSWERS
+Tous les membres|Admins seulement|Annuler
+; All members|Only admins|Cancel
+MSG_X_COMMUNITY_NOW_ALL
+tous les membres ajoutent des discussions
+; all members add chats
+MSG_X_COMMUNITY_NOW_ADMINS
+seuls les admins ajoutent des discussions
+; only the admins add chats
+MSG_X_COMMUNITY_DELETE
+Supprimer la communauté...
+; Delete the community...
+MSG_X_COMMUNITY_DELETE_S
+Supprimer définitivement la communauté %s ?\n\nSes discussions restent, chacune de son côté.
+; Delete the community %s for good?\n\nIts chats stay, each on its own.
+MSG_ST_X_COMMUNITY_GONE
+Communauté supprimée
+; Community deleted
 MSG_W_NEW_COMMUNITY
 Nouvelle communauté
 ; New community
@@ -6712,6 +7234,9 @@ Couleur du profil : %s
 MSG_W_LOOK_STATUS_S
 Statut émoji : %s
 ; Emoji status: %s
+MSG_X_UNTIL_CHANGED
+Jusqu'à ce que je le change
+; Until I change it
 MSG_W_LOOK_WALLPAPER_S
 Fond d'écran : %s
 ; Wallpaper: %s
@@ -6878,6 +7403,774 @@ Aucun décodeur Opus : transmis au Workbench
 MSG_RQ_MANUAL_OK
 Manuel|OK
 ; Manual|OK
+MSG_M_NEXT
+Suivant
+; Next
+MSG_M_BY_PHONE
+Se connecter avec le numéro
+; Log in by phone number
+MSG_M_BY_QR
+Se connecter avec le code QR
+; Log in by QR code
+MSG_M_FORGOT
+Mot de passe oublié ?
+; Forgot password?
+MSG_M_HAVE_PASSWORD
+Revenir au mot de passe
+; Back to the password
+MSG_M_PASSWORD_GOES
+Avec le code, le mot de passe cloud est supprimé
+; With the code the cloud password is removed
+MSG_M_SEND_CODE
+Envoyer le code %.24s
+; Send the code %.24s
+MSG_M_SEND_CODE_IN
+Envoyer le code %.24s (dans %lu s)
+; Send the code %.24s (in %lu s)
+MSG_M_REPLY_TO
+Répondre à %.60s
+; Reply to %.60s
+MSG_M_EDITING
+Modifier le message
+; Edit message
+MSG_M_MEMBERS
+%lu membres
+; %lu members
+MSG_M_MEMBER_ONE
+1 membre
+; 1 member
+MSG_M_SUBSCRIBERS
+%lu abonnés
+; %lu subscribers
+MSG_M_SUBSCRIBER_ONE
+1 abonné
+; 1 subscriber
+MSG_M_ONLINE
+%s, %lu en ligne
+; %s, %lu online
+MSG_M_USER_INFO
+Infos utilisateur
+; User info
+MSG_M_GROUP_INFO
+Infos du groupe
+; Group info
+MSG_M_CHANNEL_INFO
+Infos du canal
+; Channel info
+MSG_M_LINK
+Lien
+; Link
+MSG_M_RECENT
+Utilisés récemment
+; Recently used
+MSG_M_EMOJI
+Emoji
+; Emoji
+MSG_M_CAPTION
+Ajouter une légende...
+; Add a caption...
+MSG_M_COMPRESS
+Compresser les images
+; Compress the images
+MSG_M_CROP_HINT
+Clique sur l'image pour la recadrer ou la tourner
+; Click the picture to crop or turn it
+MSG_M_SEND_FILES
+Envoyer des fichiers
+; Send files
+MSG_M_UNDO
+Annuler
+; Undo
+MSG_M_REDO
+Rétablir
+; Redo
+MSG_M_SELECT_ALL
+Tout sélectionner
+; Select all
+MSG_M_DEVICE_END
+Fermer cette session?\n\n%s\n\nCet appareil est déconnecté de Telegram.
+; End this session?\n\n%s\n\nThat device is logged out of Telegram.
+MSG_M_END_CANCEL
+Fermer|Annuler
+; End it|Cancel
+MSG_M_END_OTHERS
+Fermer toutes les autres sessions
+; End all other sessions
+MSG_ST_M_SESSION_ENDED
+Session fermée.
+; Session ended.
+MSG_M_IF_AWAY
+En cas d'absence de
+; If away for
+MSG_M_UNBLOCK_S
+Débloquer %.80s?
+; Unblock %.80s?
+MSG_M_SITE_OUT_S
+Se déconnecter de %.63s?
+; Log out of %.63s?
+MSG_M_SITES_OUT
+Se déconnecter de tous les sites
+; Log out of every website
+MSG_M_EMAIL_CODE
+code par e-mail
+; email code
+MSG_M_NO_SOUND_IN
+Aucun son n'arrive: voir les préférences AHI, unité 0
+; No sound comes in: see the AHI preferences, unit 0
+MSG_M_NO_VOICE_FILE
+Le message vocal n'a pas pu être enregistré dans T:
+; The voice message could not be saved in T:
+MSG_M_START
+DÉMARRER
+; START
+MSG_M_NIGHT
+Mode nuit
+; Night mode
+MSG_M_CHAT_WALL
+Fond des discussions
+; Chat background
+MSG_M_NO_WALL
+Cette image est illisible.
+; This picture cannot be read.
+MSG_M_QUIET
+Envoyer sans son
+; Send without sound
+MSG_M_LATER
+Messages programmés
+; Scheduled messages
+MSG_M_COPY_PART
+Copier le texte sélectionné
+; Copy selected text
+MSG_M_ADD_CONTACT
+Ajouter aux contacts
+; Add to contacts
+MSG_X_NEW_CONTACT
+Nouveau contact
+; New contact
+MSG_M_MANAGE_GROUP
+Gérer le groupe
+; Manage group
+MSG_M_MANAGE_CHANNEL
+Gérer le canal
+; Manage channel
+MSG_M_DELETE_GROUP
+Supprimer le groupe
+; Delete group
+MSG_M_DELETE_CHANNEL
+Supprimer le canal
+; Delete channel
+MSG_M_DELETE_CHAT_ASK
+Supprimer %.80s, avec tous ses messages, pour tous ceux qui en font partie?\n\nC'est irréversible.
+; Delete %.80s, with all its messages, for everyone in it?\n\nThis cannot be undone.
+MSG_M_DELETED_S
+%s est supprimé
+; %s is deleted
+MSG_M_EDIT_CONTACT
+Modifier le contact
+; Edit contact
+MSG_X_SHARE_CONTACT
+Partager le contact
+; Share contact
+MSG_M_DROP_CONTACT
+Supprimer le contact
+; Delete contact
+MSG_M_SHARE_PHONE
+Partager mon numéro
+; Share my phone number
+MSG_M_QUESTION
+Posez une question
+; Ask a question
+MSG_M_ANONYMOUS
+Vote anonyme
+; Anonymous voting
+MSG_M_TAKE_AWAY
+Retirer
+; Take it away
+MSG_M_RESTRICT_S_S
+%s peut seulement lire dans %s, pendant:
+; %s may only read in %s, for:
+MSG_M_QUIZ_WHY
+Explication (après une mauvaise réponse)
+; Explanation (shown after a wrong answer)
+MSG_M_FOUND_CHATS
+Résultats globaux
+; Global search results
+MSG_M_FOUND_WORDS
+Messages
+; Messages
+MSG_M_FOUND_MORE
+Afficher plus
+; Show more
+MSG_M_FOUND_LESS
+Afficher moins
+; Show less
+MSG_M_COPY_PICKS
+Copier en texte
+; Copy as text
+MSG_M_DISCARD
+Quitter sans enregistrer les changements du dossier?
+; Leave without saving the changes to the folder?
+MSG_M_FOLDER_NAME
+Nom du dossier
+; Folder name
+MSG_M_TO_FOLDER
+Ajouter au dossier
+; Add to folder
+MSG_M_NEW_FOLDER
+Nouveau dossier
+; New folder
+MSG_M_EDIT_FOLDER
+Modifier le dossier
+; Edit folder
+MSG_M_EDIT_FOLDERS
+Modifier les dossiers
+; Edit folders
+MSG_M_ADD_CHATS
+Ajouter des discussions
+; Add chats
+MSG_M_MOVE_UP
+Monter
+; Move up
+MSG_M_MOVE_DOWN
+Descendre
+; Move down
+MSG_M_DELETE_FOLDER
+Supprimer le dossier
+; Delete folder
+MSG_M_SHARE_FOLDER
+Partager le dossier
+; Share folder
+MSG_M_MUTE_ALL
+Tout mettre en sourdine
+; Mute all
+MSG_M_UNMUTE_ALL
+Tout réactiver
+; Unmute all
+MSG_M_FOLDER_ADDED
+Dossier ajouté
+; Folder added
+MSG_M_FOLDERS
+Dossiers
+; Folders
+MSG_M_CREATE_FOLDER
+Créer un dossier
+; Create new folder
+MSG_M_FOLDER_IN
+Discussions incluses
+; Included chats
+MSG_M_FOLDER_OUT
+Discussions exclues
+; Excluded chats
+MSG_M_FOLDER_ADD_OUT
+Exclure des discussions
+; Add chats to exclude
+MSG_M_CHAT_TYPES
+Types de discussion
+; Chat types
+MSG_M_CHAT_ONE
+1 discussion
+; 1 chat
+MSG_M_CHAT_N
+%d discussions
+; %d chats
+MSG_M_REMOVE
+Retirer
+; Remove
+MSG_M_CHAT_ELSEWHERE
+Une discussion hors de votre liste
+; A chat not in your list
+MSG_M_AND_MORE_D
+Et %d de plus
+; And %d more
+MSG_ST_M_FOLDER_EMPTY
+Ajoutez une discussion ou un type.
+; Please add a chat or a chat type to the folder.
+MSG_ST_M_FOLDER_NO_NAME
+Donnez un nom au dossier.
+; Please give the folder a name.
+MSG_ST_M_FOLDERS_MANY
+Telegram n'accepte plus de dossiers.
+; Telegram takes no more folders on this account.
+MSG_ST_M_FOLDER_BIG
+Ce dossier ne peut pas être modifié ici.
+; This folder cannot be changed here.
+MSG_ST_M_FOLDER_FULL
+Le dossier est plein.
+; The folder takes no more chats.
+MSG_M_FOLDER_DELETE_ASK
+Supprimer le dossier %.40s?\n\nSes discussions restent où elles sont.
+; Delete the folder %.40s?\n\nIts chats stay where they are.
+MSG_M_KIND_CONTACTS
+Contacts
+; Contacts
+MSG_M_KIND_OTHERS
+Hors contacts
+; Non-contacts
+MSG_M_KIND_GROUPS
+Groupes
+; Groups
+MSG_M_KIND_CHANNELS
+Canaux
+; Channels
+MSG_M_KIND_BOTS
+Bots
+; Bots
+MSG_M_KIND_MUTED
+En sourdine
+; Muted
+MSG_M_KIND_READ
+Lues
+; Read
+MSG_M_KIND_ARCHIVED
+Archivées
+; Archived
+MSG_M_NAME_ABOUT
+Nom et description
+; Name and description
+MSG_M_PICTURE
+Image
+; Picture
+MSG_M_TYPE
+Type
+; Type
+MSG_X_HISTORY_NEW_S
+Historique pour les nouveaux: %s
+; History for new members: %s
+MSG_X_HISTORY_CHOICES
+Visible|Masqué|Annuler
+; Visible|Hidden|Cancel
+MSG_X_NO_SAVING
+Interdire l'enregistrement
+; Restrict saving content
+MSG_X_APPROVE_MEMBERS
+Approuver les nouveaux membres
+; Approve new members
+MSG_X_APPROVE_SUBS
+Approuver les nouveaux abonnés
+; Approve new subscribers
+MSG_X_ONLY_MEMBERS
+Seuls les membres écrivent
+; Only members may write
+MSG_X_HIDE_MEMBERS
+Masquer les membres
+; Hide members
+MSG_X_ANTISPAM
+Antispam agressif
+; Aggressive anti-spam
+MSG_ST_X_FEW_MEMBERS
+Pour les groupes d'au moins 100 membres
+; Only for groups of 100 members or more
+MSG_X_APPROVE_LINKS
+Demander aussi l'approbation avec les liens d'invitation existants ?
+; Shall the invite links there are ask for approval, too?
+MSG_X_APPROVE_LINKS_ANSWERS
+Appliquer|Ne pas appliquer|Annuler
+; Apply|Don't apply|Cancel
+MSG_X_GROW_ASK
+Pour cela, le groupe doit devenir un supergroupe, définitivement. La discussion continue là. Les messages jusqu'ici restent dans l'ancien groupe, que tu trouves en cherchant son nom.
+; For this the group must become a supergroup, for good. The chat goes on there. The messages until now stay in the old group, which a search by its name finds.
+MSG_X_GROW_ANSWERS
+Continuer|Annuler
+; Go on|Cancel
+MSG_X_LINKED
+Canal lié
+; Linked channel
+MSG_X_LINKED_ABOUT
+Ses nouveaux posts arrivent dans le groupe
+; Its new posts come into the group
+MSG_X_UNLINK
+Dissocier le canal
+; Unlink channel
+MSG_X_UNLINK_ASK
+Dissocier le canal de ce groupe ?\n\nLes deux restent tels quels.
+; Unlink the channel from this group?\n\nBoth stay as they are.
+MSG_X_NEW_TALK
+Créer un nouveau groupe
+; Create a new group
+MSG_ST_X_NOT_LINKED
+Groupe créé, mais pas lié
+; The group is made, but not linked
+MSG_M_ADMINS
+Administrateurs
+; Administrators
+MSG_M_RESTRICTED
+Membres restreints
+; Restricted members
+MSG_M_REMOVED
+Membres exclus
+; Removed members
+MSG_X_SUBSCRIBERS
+Abonnés
+; Subscribers
+MSG_M_NEW_LINK
+Créer un nouveau lien
+; Create a new link
+MSG_X_LINKS_REVOKED
+Liens révoqués
+; Revoked links
+MSG_X_LINKS_OTHERS
+Liens des autres administrateurs
+; Links of other admins
+MSG_X_LINKS_NONE
+Aucun lien ici
+; No links here
+MSG_X_LINK_EDIT
+Modifier le lien
+; Edit link
+MSG_X_LINK_JOINED
+Qui a rejoint
+; Who joined
+MSG_X_LINK_NOBODY
+Personne n'a encore rejoint
+; No one joined yet
+MSG_X_LINK_SHARE
+Partager le lien
+; Share link
+MSG_X_LINK_NAME
+Nom pour les administrateurs
+; Name for the admins
+MSG_X_LINK_DELETE_ASK_S
+Supprimer le lien révoqué %s ?
+; Delete the revoked link %s?
+MSG_X_LINKS_DELETE
+Supprimer les liens révoqués
+; Delete all the revoked links
+MSG_X_LINKS_DELETE_ASK
+Supprimer tous les liens révoqués ? Ils ne reviendront pas.
+; Delete all the revoked links? They cannot be brought back.
+MSG_X_OTHER_DATE
+Une autre date...
+; Another date...
+MSG_X_UNTIL_WHEN
+Jusqu'au 28/11, 28/11 21:30 ou 21:30
+; Until 28/11, 28/11 21:30 or 21:30
+MSG_X_OTHER_NUMBER
+Un autre nombre...
+; Another number...
+MSG_ST_X_HOW_MANY
+Écrivez un nombre de 1 à 99999
+; Write a number from 1 to 99999
+MSG_M_COPY_LINK
+Copier le lien
+; Copy link
+MSG_M_QR
+Code QR
+; QR code
+MSG_M_NEW_ADMIN
+Ajouter un administrateur
+; Add an administrator
+MSG_X_LIMIT_NEW
+Restreindre quelqu'un
+; Restrict someone
+MSG_X_LIMIT_ANYONE
+@nom trouve aussi qui n'est pas ici
+; @name also finds who is not here
+MSG_X_NOT_IN_GROUP
+pas dans le groupe
+; not in the group
+MSG_M_SEEK_NAME
+Chercher par nom
+; Search by name
+MSG_M_ALL_ADMINS
+Personne d'autre ne peut l'être
+; Nobody else can be made one
+MSG_M_WORKS_FOR
+Valable pendant
+; It works for
+MSG_M_MAY_JOIN
+Personnes pouvant rejoindre
+; People who may join
+MSG_M_APPROVES
+Un admin approuve chacun
+; An admin approves each one
+MSG_M_LIMITS_LAST
+Les limites durent
+; The limits last
+MSG_M_TITLE
+Titre
+; Title
+MSG_M_TALK_ASK
+Discuter les posts dans %.80s?
+; Discuss the posts in %.80s?
+MSG_M_LINK_CANCEL
+Lier|Annuler
+; Link|Cancel
+MSG_M_NO_TALK_ASK
+Retirer le groupe de discussion?\n\nLe groupe reste tel quel.
+; Take the discussion group away?\n\nThe group stays as it is.
+MSG_M_UNLINK_CANCEL
+Délier|Annuler
+; Unlink|Cancel
+MSG_ST_M_GONE
+Cela n'existe plus.
+; That is no longer there.
+MSG_M_ALWAYS
+Toujours autoriser
+; Always allow
+MSG_M_NEVER
+Ne jamais autoriser
+; Never allow
+MSG_M_ADD_PEOPLE
+Ajouter des personnes
+; Add people
+MSG_M_NO_EXCEPTIONS
+Retirer toutes les exceptions
+; Remove every exception
+MSG_M_NO_EXCEPTIONS_ASK
+Retirer toutes les exceptions?
+; Remove every exception?
+MSG_M_WALL_OFF
+Utiliser le fond par défaut
+; Use the default background
+MSG_M_SET_FACE
+Choisir la photo de profil
+; Set profile photo
+MSG_X_FACE_DELETE
+Supprimer la photo de profil
+; Delete profile photo
+MSG_X_FACE_DELETE_Q
+Supprimer la photo actuelle ?
+; Delete the photo you have now?
+MSG_M_DELETE_LINK
+Supprimer le lien
+; Delete link
+MSG_M_DELETE_LINK_ASK
+Supprimer ce lien?\n\nPersonne ne pourra plus ajouter le dossier avec.
+; Delete this link?\n\nNobody can add the folder with it any more.
+MSG_M_SHARE_INFO
+Qui ouvre le lien reçoit ce dossier et peut rejoindre ses discussions.
+; Whoever opens the link gets this folder and may join its chats.
+MSG_M_ADD_FOLDER
+Ajouter
+; Add folder
+MSG_M_ASK_TO_JOIN
+Demander à rejoindre
+; Request to join
+MSG_M_INVITE_GROUP_ASKS
+Ce groupe n'accepte de nouveaux membres qu'après l'accord de ses administrateurs.
+; This group takes new members only after its admins have approved them.
+MSG_M_INVITE_CHANNEL_ASKS
+Ce canal n'accepte de nouveaux abonnés qu'après l'accord de ses administrateurs.
+; This channel takes new subscribers only after its admins have approved them.
+MSG_M_INVITE_PAID
+Ce lien demande un paiement mensuel en Telegram Stars : rejoignez-le avec une application de Telegram.
+; This link asks for a monthly payment in Telegram Stars: join with one of Telegram's own apps.
+MSG_M_ASKED_TO_JOIN
+Vous serez ajouté dès qu'un administrateur aura accepté votre demande.
+; You will be added as soon as an admin approves your request.
+MSG_ST_M_FOLDER_HERE
+Vous avez déjà ce dossier
+; You already have this folder
+MSG_ST_M_FOLDER_DEAD
+Ce lien de dossier ne marche plus
+; This folder link no longer works
+MSG_ST_M_INVITE_DEAD
+Lien d'invitation invalide ou expiré
+; This invite link is invalid or has expired
+MSG_ST_M_POST_FAR
+Vous n'êtes pas dans le chat de ce message
+; You are not in the chat of that message
+MSG_ST_M_SET_UNKNOWN
+Ce pack de stickers ou d'emoji n'existe pas
+; There is no such set of stickers or emoji
+MSG_ST_M_CHOOSE_ONE
+Choisissez au moins une discussion
+; Choose at least one chat
+MSG_M_NONE_TO_SHARE
+Aucun groupe ni canal à partager
+; No groups or channels to share in it
+MSG_ST_M_SHARE_ADMIN
+Seul un admin peut en partager une
+; Only an admin can share one of these
+MSG_ST_M_NO_MORE
+Telegram n'en permet pas plus
+; Telegram allows no more of them
+MSG_M_UNREAD
+Messages non lus
+; Unread messages
+MSG_M_TOPICS
+Sujets
+; Topics
+MSG_M_DELETE_TOPIC
+Supprimer le sujet
+; Delete topic
+MSG_X_TOPIC_ICON
+Changer l'icône...
+; Change the icon...
+MSG_X_TOPIC_NO_ICON
+Retirer l'icône
+; Remove the icon
+MSG_X_VIEW_MESSAGES
+Voir comme messages
+; View as messages
+MSG_X_VIEW_TOPICS
+Voir comme sujets
+; View as topics
+MSG_DV_WEEKDAYS
+lun mar mer jeu ven sam dim
+; Mon Tue Wed Thu Fri Sat Sun
+MSG_K_SHORTCUTS
+Raccourcis clavier
+; Keyboard shortcuts
+MSG_K_INFO
+Cliquez une ligne et appuyez sur les nouvelles touches. Retour arrière l'en prive.
+; Click a line and press its new keys. Backspace leaves it without any.
+MSG_K_PRESS
+Appuyez sur les touches
+; Press the keys
+MSG_K_DEFAULTS
+Rétablir les valeurs initiales
+; Restore the defaults
+MSG_K_NEXT_CHAT
+Discussion suivante
+; Next chat
+MSG_K_PREV_CHAT
+Discussion précédente
+; Previous chat
+MSG_K_CHAT_MENU
+Menu de la discussion
+; Menu of the chat
+MSG_K_REPLY_OLDER
+Répondre à un message plus ancien
+; Reply to an older message
+MSG_K_REPLY_NEWER
+Répondre à un message plus récent
+; Reply to a newer message
+MSG_K_RECORD
+Enregistrer un message vocal
+; Record a voice message
+MSG_K_ASIDE
+Mettre le texte de côté, ou le reprendre
+; Put the text aside, or back
+MSG_K_LOCK
+Verrouiller avec le code
+; Lock with the passcode
+MSG_K_FOLDERS
+Dossiers, ou discussions épinglées
+; Folders, or pinned chats
+MSG_K_BOLD
+Gras
+; Bold
+MSG_K_ITALIC
+Italique
+; Italic
+MSG_K_UNDERLINE
+Souligné
+; Underline
+MSG_K_STRIKE
+Barré
+; Strikethrough
+MSG_K_CODE
+Code
+; Code
+MSG_K_SPOILER
+Spoiler
+; Spoiler
+MSG_K_LINK
+Lien
+; Link
+MSG_ST_K_NOT_THESE
+Ces touches servent déjà dans le texte
+; These keys already have a use in the text
+MSG_ST_K_NOT_SAVED
+Raccourcis non enregistrés
+; Could not save the shortcuts
+MSG_ST_K_NO_CODE
+Définissez d'abord un code d'accès
+; Set a passcode first
+MSG_K_MAIN_MENU
+Menu principal
+; Main menu
+MSG_K_DETAILS
+Détails du chat
+; Details of the chat
+MSG_K_EMOJI
+Emojis, stickers et GIF
+; Emoji, stickers and GIFs
+MSG_K_NEWEST
+Au message le plus récent
+; To the newest message
+MSG_K_MENTION
+À la mention suivante
+; To the next mention
+MSG_W_BEACON
+Avis par MagicBeacon
+; Notices through MagicBeacon
+MSG_E_PEOPLE
+Émoticônes et personnes
+; Smileys and people
+MSG_E_NATURE
+Animaux et nature
+; Animals and nature
+MSG_E_FOOD
+Nourriture et boissons
+; Food and drink
+MSG_E_TRAVEL
+Voyages et lieux
+; Travel and places
+MSG_E_ACTIVITY
+Activités
+; Activities
+MSG_E_OBJECTS
+Objets
+; Objects
+MSG_E_SYMBOLS
+Symboles et drapeaux
+; Symbols and flags
+MSG_X_NO_WORDS
+Aucune parole n'y a été trouvée.
+; No words were found in it.
+MSG_X_TRANSLATE_CHAT
+Traduire en français
+; Translate to English
+MSG_X_SHOW_ORIGINAL
+Afficher l'original
+; Show original
+MSG_X_FOLDER_COLOR
+Couleur du dossier
+; Folder color
+MSG_X_NO_TAG
+Aucune étiquette
+; No tag
+MSG_X_FOLDER_TAGS
+Afficher les étiquettes de dossiers
+; Show folder tags
+; Filter by tag
+MSG_X_TAG_FILTER
+Filtrer par étiquette
+; Tag name
+MSG_X_TAG_NAME
+Nom de l'étiquette
+; Add name
+MSG_X_TAG_ADD_NAME
+Ajouter un nom
+; Edit name
+MSG_X_TAG_EDIT_NAME
+Modifier le nom
+; Remove tag
+MSG_X_TAG_REMOVE
+Retirer l'étiquette
+; in %s
+MSG_X_DATE_IN
+dans %s
+; %s ago
+MSG_X_DATE_AGO
+il y a %s
+; %lu months
+MSG_X_MONTHS
+%lu mois
+; 1 year
+MSG_X_YEAR_1
+1 an
+; %lu years
+MSG_X_YEARS
+%lu ans
+; Custom emoji need Telegram Premium.
+MSG_ST_X_EMOJI_PREMIUM
+Les emoji personnalisés demandent Premium.
+; Read: %s
+MSG_X_READ_WHEN
+Lu : %s
 MSG_SET_SCRIPT_AT_START
 Script au démarrage...
 ; Script at start...
@@ -6899,6 +8192,39 @@ Ce script sera lancé
 MSG_ST_NO_SCRIPT_WILL_RUN
 Aucun script ne sera lancé
 ; No script will run
+MSG_X_ACCENT
+Couleur d'accent
+; Accent color
+MSG_X_UNFAVOURITE
+Retirer des favoris
+; Remove from favourites
+MSG_X_GIF_KEEP
+Ajouter aux GIF
+; Save to GIFs
+MSG_X_GIF_DROP
+Retirer des GIF
+; Remove from GIFs
+MSG_X_SET_ADD
+Ajouter les stickers
+; Add stickers
+MSG_X_SET_DROP
+Retirer ce pack
+; Remove this set
+MSG_ST_X_SET_ADDED
+Stickers ajoutés
+; Stickers added
+MSG_ST_X_SET_GONE
+Stickers retirés
+; Stickers removed
+MSG_X_STICKER_SET
+Voir le pack de stickers
+; View sticker set
+MSG_X_FAVOURITE
+Ajouter aux favoris
+; Add to favourites
+MSG_ST_X_GIF_KEPT
+GIF enregistré
+; GIF saved
 MSG_S_LBL_LIVE_LOCATION_S
 [Position en direct %s]
 ; [Live location %s]
@@ -6926,9 +8252,126 @@ MSG_S_LBL_PAID_MEDIA
 MSG_S_LBL_VIDEO_STREAM
 [Direct]
 ; [Live stream]
+MSG_X_AUTO_DELETE
+Suppression auto des messages
+; Auto-delete messages
+MSG_X_OTHER_TIME
+Une autre durée...
+; Another time...
+MSG_X_DAYS_HINT
+Jours, de 1 à 365
+; Days, from 1 to 365
+MSG_X_TOP_PEERS
+Suggérer les contacts fréquents
+; Suggest frequent contacts
+MSG_X_TOP_PEERS_Q
+Telegram oubliera à qui vous écrivez le plus et quels bots intégrés vous utilisez. Désactiver les suggestions ?
+; Telegram will forget whom you write to most and which inline bots you use. Turn the suggestions off?
+MSG_X_TURN_OFF_CANCEL
+Désactiver|Annuler
+; Turn off|Cancel
+MSG_X_PAYMENT
+Effacer les infos de paiement
+; Clear payment info
+MSG_X_PAYMENT_NOTE
+Telegram oublie ce qui est coché ici. Les paiements déjà faits ne changent pas.
+; Telegram forgets what is ticked here. Payments already made do not change.
+MSG_X_PAYMENT_CARDS
+Moyens de paiement
+; Payment methods
+MSG_X_PAYMENT_PLACES
+Infos de livraison
+; Shipping info
+MSG_ST_X_PAYMENT_CLEARED
+Infos de paiement effacées
+; Payment info cleared
+MSG_X_CLEAR
+Effacer
+; Clear
+MSG_X_DEVICE_RENAME
+Renommer cet appareil
+; Rename this device
+MSG_X_DEVICE_NOTE_S
+Le nom que voient vos autres appareils. Vide, c'est %s.
+; The name your other devices see. Empty, it is %s.
+MSG_ST_X_DEVICE_NOT_SAVED
+Le nom n'a pas pu être enregistré
+; The name could not be saved
+MSG_X_BIRTHDAY_HINT
+Anniversaire (JJ.MM.AAAA)
+; Birthday (DD.MM.YYYY)
+MSG_X_DONE
+Terminé
+; Done
+MSG_X_CHECKLIST
+Liste
+; Checklist
+MSG_X_TODO_DONE
+%lu sur %lu terminées
+; %lu of %lu completed
+MSG_X_NEW_CHECKLIST
+Nouvelle liste
+; New checklist
+MSG_X_CHECKLIST_TITLE
+Titre
+; Title
+MSG_X_CHECKLIST_ITEM
+Tâche
+; Task
+MSG_X_OTHERS_ADD
+Les autres peuvent ajouter des tâches
+; Allow others to add tasks
+MSG_X_OTHERS_MARK
+Les autres peuvent les cocher
+; Allow others to mark as done
+MSG_ST_X_CHECKLIST_SENT
+Liste envoyée
+; Checklist sent
+MSG_RQ_CLEAR_PICTURES
+Supprimer les images chargées de Telegram ?\n\
+\n\
+Celles qui sont visibles restent, les autres\n\
+seront rechargées au besoin.
+; Delete the pictures loaded from Telegram?
+MSG_X_LEAVE_TONGUES
+Ne pas traduire
+; Do not translate
 MSG_SET_SCRIPT_OFFLINE
 Script à la perte de connexion...
 ; Script when offline...
+MSG_M_REACTS_MOST
+Réactions maximum par publication
+; Maximum reactions per post
+MSG_M_REACTS_PAID
+Réactions payantes
+; Paid reactions
+MSG_G_MEMBER_TAG
+Modifier l'étiquette...
+; Edit tag...
+MSG_M_TAG_NOTE
+Tout le groupe la voit à côté du nom.
+; Everyone in the group sees it beside the name.
+MSG_ST_TAG_CHANGED
+Étiquette modifiée.
+; Tag changed.
+MSG_M_SIMILAR_BOTS
+Bots similaires
+; Similar bots
+MSG_X_SIMILAR_CHANNELS
+Canaux similaires
+; Similar channels
+MSG_X_TASKS_ADD
+Ajouter des tâches...
+; Add tasks...
+MSG_ST_X_TASKS_CLOSED
+Cette liste n'accepte plus de tâches
+; This list takes no more tasks
+MSG_X_BOT_PAGE
+Le bot ouvre cette page dans votre navigateur.\n\
+Ses auteurs connaîtront votre nom et votre\n\
+identifiant Telegram :\n\
+\n
+; The bot opens this page in your browser. Its
 MSG_SV_STAR_1
 1 Étoile
 ; 1 Star
@@ -7019,3 +8462,1026 @@ Un bot a été créé
 MSG_SV_WALLET_ASK
 Demande de connexion d'un portefeuille
 ; A request to connect a wallet
+MSG_X_PRIVATE_CHATS
+Discussions privées
+; Private chats
+MSG_X_ALWAYS_ON
+Toujours avertir
+; Always notify
+MSG_X_MUTED_UNTIL_S
+En sourdine jusqu'à %s
+; Muted until %s
+MSG_X_MUTE_1H
+Sourdine pendant 1 heure
+; Mute for 1 hour
+MSG_X_MUTE_8H
+Sourdine pendant 8 heures
+; Mute for 8 hours
+MSG_X_MUTE_EVER
+Sourdine permanente
+; Mute forever
+MSG_X_MUTE_ANOTHER
+Autre durée...
+; For another time...
+MSG_X_MUTE_FOR
+Mettre en sourdine pour...
+; Mute for...
+MSG_X_DAYS
+Jours
+; Days
+MSG_X_HOURS
+Heures
+; Hours
+MSG_X_MINUTES
+Minutes
+; Minutes
+MSG_X_MUTE_SPAN
+D'une minute à 365 jours
+; From one minute to 365 days
+MSG_X_EXCEPT_REMOVE
+Retirer cette exception
+; Remove this exception
+MSG_X_EXCEPT_NONE
+Toutes les discussions suivent les réglages généraux
+; Every chat follows the general settings
+MSG_X_JOINED
+Un contact rejoint Telegram
+; Contact joined Telegram
+MSG_X_COUNT_MUTED
+Compter aussi les chats en sourdine
+; Count the muted chats too
+MSG_X_RECENT
+Récents
+; Recent
+MSG_X_THIS_CHAT
+Cette discussion
+; This chat
+MSG_X_MY_MESSAGES
+Mes messages
+; My messages
+MSG_X_PUBLIC_POSTS
+Publications publiques
+; Public posts
+MSG_X_REPORT
+Signaler
+; Report
+MSG_X_REPORT_SPAM
+Signaler comme spam
+; Report spam
+MSG_X_DELETE_ALL_FROM_S
+Tout supprimer de %s
+; Delete all from %s
+MSG_X_BAN_S
+Bannir %s
+; Ban %s
+MSG_X_REPORT_ASK_S
+Signaler ceci aux modérateurs de Telegram comme "%s" ?
+; Report this to the Telegram moderators as "%s"?
+MSG_X_REPORT_ANSWERS
+Signaler|Annuler
+; Report|Cancel
+MSG_X_REPORT_NOTE
+Dites aux modérateurs ce qui ne va pas.
+; Tell the moderators what is wrong.
+MSG_X_REPORT_COMMENT
+Commentaire
+; Comment
+MSG_X_REPORT_MAY
+Commentaire (facultatif)
+; Comment (optional)
+MSG_X_REPORT_DONE
+Merci : les modérateurs examineront votre signalement.
+; Thank you: the moderators will look at your report.
+MSG_X_REPORT_WHICH
+Signalez un de ses messages depuis le menu du message.
+; Report one of its messages, from the message's menu.
+MSG_X_GIVE_CHANNEL
+Transférer la propriété du canal
+; Transfer channel ownership
+MSG_X_GIVE_GROUP
+Transférer la propriété du groupe
+; Transfer group ownership
+MSG_X_GIVE_ASK_S
+Tous les droits du propriétaire passent à %s. Vous ne serez plus propriétaire : le nouveau pourra retirer vos droits, ou même vous bannir.
+; All the owner's rights go to %s. You will not be the owner any more: the new one may take your rights away, or even ban you.
+MSG_X_GIVE_ANSWERS
+Changer de propriétaire|Annuler
+; Change owner|Cancel
+MSG_X_GIVE_WHEN
+Ce n'est possible que si la vérification en deux étapes est active depuis plus de 7 jours et cet appareil connecté depuis plus de 24 heures. Revenez plus tard.
+; This can be done only when two-step verification has been on for more than 7 days, and this device logged in more than 24 hours ago. Please come back later.
+MSG_X_GIVE_PASSWORD
+Entrez votre mot de passe en deux étapes pour terminer le transfert.
+; Enter your two-step password to complete the transfer.
+MSG_X_KEY_PASSWORD
+Saisis ton mot de passe de vérification en deux étapes pour confirmer. Le bot ne le voit pas.
+; Enter your two-step password to confirm. The bot does not see it.
+MSG_X_KEY_NO_PASSWORD
+Ce bouton demande que la vérification en deux étapes soit activée.
+; This button needs two-step verification to be on.
+MSG_X_GIVE_DONE_S
+Le propriétaire est maintenant %s.
+; The owner is now %s.
+MSG_X_SHOW_FACES
+Afficher les photos des discussions
+; Show the pictures of the chats
+MSG_X_LOAD_PHOTOS
+Charger les photos automatiquement
+; Load photos by themselves
+MSG_X_SHOW_PAGES
+Afficher l'aperçu des liens
+; Show link previews
+MSG_G_STICKERS_LU
+Stickers : %lu
+; Stickers: %lu
+MSG_M_MY_STORY
+Ma story
+; My Story
+MSG_SET_STORIES
+Afficher les stories
+; Show stories
+MSG_M_STORY_REPLY
+Répondre...
+; Reply...
+MSG_ST_STORY_GONE
+Cette story n'est plus disponible
+; This story is no longer available
+MSG_M_STORY_OTHER
+Cette story ne peut pas être affichée ici
+; This story cannot be shown here
+MSG_M_STORY_ONE
+1 story
+; 1 story
+MSG_M_STORY_MANY
+%lu stories
+; %lu stories
+MSG_M_STORIES
+Stories
+; Stories
+MSG_M_JUST_NOW
+à l'instant
+; just now
+MSG_M_MINUTE_AGO
+il y a 1 minute
+; 1 minute ago
+MSG_M_MINUTES_AGO
+il y a %lu minutes
+; %lu minutes ago
+MSG_M_HOUR_AGO
+il y a 1 heure
+; 1 hour ago
+MSG_M_HOURS_AGO
+il y a %lu heures
+; %lu hours ago
+MSG_M_CLOSE_FRIENDS
+Amis proches
+; Close friends
+MSG_ST_STORY_FAILED
+Impossible de charger cette story
+; Could not load this story
+MSG_M_STORY_VIEW
+Voir la story
+; View story
+MSG_M_STORY_VIEW_ONE
+1 vue
+; 1 view
+MSG_M_STORY_VIEW_MANY
+%lu vues
+; %lu views
+MSG_M_STORY_VIEW_NONE
+Pas encore de vues
+; No views yet
+MSG_M_STORY_WHO
+Qui a vu la story
+; Who saw the story
+MSG_ST_STORY_ANSWERED
+Message envoyé
+; Message sent
+MSG_M_STORY_NEW
+Nouvelle story
+; New story
+MSG_M_STORY_NOTE
+L'image reste visible 24 heures, puis disparaît d'elle-même.
+; The picture is up for 24 hours, then it goes away by itself.
+MSG_M_STORY_CONTACTS
+Seulement pour mes contacts
+; Only for my contacts
+MSG_M_STORY_KEEP
+La garder sur mon profil
+; Keep it on my profile
+MSG_M_STORY_POST
+Publier
+; Post
+MSG_ST_STORY_POSTED
+Ta story est publiée
+; Your story is up
+MSG_M_EXPORT
+Exporter l'historique
+; Export chat history
+MSG_M_EXPORT_MOST
+Plus gros fichier, en Mo
+; Largest file, in MB
+MSG_M_EXPORT_FROM
+À partir du jour (24.12.2026)
+; From the day (24.12.2026)
+MSG_M_EXPORT_UNTIL
+Jusqu'au jour (24.12.2026)
+; To the day (24.12.2026)
+MSG_M_EXPORT_FORMAT
+Format
+; Format
+MSG_M_EXPORT_HTML
+HTML, pour lire
+; HTML, to read
+MSG_M_EXPORT_JSON
+JSON, pour les programmes
+; JSON, for programs
+MSG_ST_EXPORT_PROTECTED
+Le contenu de ce chat est protégé
+; This chat's content is protected
+MSG_ST_EXPORTING_LU
+Exportation : %lu messages
+; Exporting: %lu messages
+MSG_ST_EXPORTED_LU
+Chat exporté : %lu messages
+; Chat exported: %lu messages
+MSG_ST_EXPORT_STOPPED
+Export arrêté : ce qui a été lu est gardé
+; Export stopped: what was read is kept
+MSG_ST_EXPORT_NO_ROOM
+Impossible d'écrire dans ce tiroir
+; Could not write in that drawer
+MSG_ST_EXPORT_DATE
+Écrivez le jour ainsi : 24.12.2026
+; Write the day as 24.12.2026
+MSG_S_EXPORT_LEFT_OUT
+non enregistré dans cet export
+; not saved in this export
+MSG_S_EXPORT_REPLY
+En réponse à ce message
+; In reply to this message
+MSG_M_STATS
+Statistiques
+; Statistics
+MSG_M_STATS_OVERVIEW
+Aperçu
+; Overview
+MSG_M_STATS_FOLLOWERS
+Abonnés
+; Followers
+MSG_M_STATS_VIEWS
+Vues par publication
+; Views per post
+MSG_M_STATS_SHARES
+Partages par publication
+; Shares per post
+MSG_M_STATS_REACTIONS
+Réactions par publication
+; Reactions per post
+MSG_M_STATS_STORY_VIEWS
+Vues par story
+; Views per story
+MSG_M_TIP_VIEWS
+Vues : %s
+; Views: %s
+MSG_M_TIP_SHARES
+Partages : %s
+; Shares: %s
+MSG_M_VIEW_TURN
+Pivoter
+; Rotate
+MSG_M_VIEW_GO
+Aller au message
+; Go to message
+MSG_M_ONCE
+Voir une fois
+; View once
+MSG_M_ONCE_SEEN
+Ceci ne peut être vu qu'une fois.
+; This can only be seen once.
+MSG_M_ONCE_HEARD
+Ce message ne peut être lu qu'une fois.
+; This message can only be played once.
+MSG_M_GONE_PHOTO
+Photo expirée
+; Expired photo
+MSG_M_GONE_VIDEO
+Vidéo expirée
+; Expired video
+MSG_M_GONE_VOICE
+Message vocal expiré
+; Voice message expired
+MSG_M_GONE_ROUND
+Message vidéo expiré
+; Video message expired
+MSG_M_PREMIUM_FOR
+Telegram Premium pour %s
+; Telegram Premium for %s
+MSG_M_PRIZE
+Vous avez gagné un prix dans un concours
+; You won a prize in a giveaway
+MSG_M_TASK_DONE
+%s a coché %s
+; %s marked %s as done
+MSG_M_TASK_DONE_YOU
+Vous avez coché %s
+; You marked %s as done
+MSG_M_TASK_UNDONE
+%s a décoché %s
+; %s marked %s as not done
+MSG_M_TASK_UNDONE_YOU
+Vous avez décoché %s
+; You marked %s as not done
+MSG_M_TASK_ADDED
+%s a ajouté %s à la liste
+; %s added %s to the list
+MSG_M_TASK_ADDED_YOU
+Vous avez ajouté %s à la liste
+; You added %s to the list
+MSG_M_TASK_ONE
+une tâche
+; a task
+MSG_M_TASKS
+%lu tâches
+; %lu tasks
+MSG_M_UNSUPPORTED
+Cette version d'Amigram ne peut pas afficher ce message.
+; This version of Amigram cannot show this message.
+MSG_M_GIVEAWAY_FROM
+Pour ceux qui suivent : %s
+; For those who follow: %s
+MSG_M_GIVEAWAY_WHEN
+Tirage des gagnants le %s
+; Winners are chosen on %s
+MSG_M_FACT
+Vérification des faits
+; Fact check
+MSG_M_FACT_BY
+Cette précision vient d'une agence de vérification choisie par le gouvernement de votre pays (%s) contre la désinformation.
+; This clarification comes from a fact checking agency chosen by the government of your country (%s) to fight misinformation.
+MSG_M_TO_LOVED
+À la réaction suivante
+; To the next reaction
+MSG_M_READ_NAMED
+Marquer les mentions comme lues
+; Mark all mentions as read
+MSG_M_READ_LOVED
+Marquer les réactions comme lues
+; Mark all reactions as read
+MSG_M_HEAR_PACE
+Vitesse de lecture
+; Playback speed
+MSG_M_HEAR_PREV
+Morceau précédent
+; Previous song
+MSG_M_HEAR_NEXT
+Morceau suivant
+; Next song
+MSG_M_HEAR_SHUFFLE
+Ordre aléatoire
+; Shuffle
+MSG_M_HEAR_ALL
+Répéter tout
+; Repeat all
+MSG_M_HEAR_ONE
+Répéter ce morceau
+; Repeat this song
+MSG_M_HEAR_ONCE
+Ne pas répéter
+; Do not repeat
+MSG_M_STATS_STORY_SHARES
+Partages par story
+; Shares per story
+MSG_M_STATS_STORY_REACTS
+Réactions par story
+; Reactions per story
+MSG_M_STATS_NOTIFY
+Notifications activées
+; Enabled notifications
+MSG_M_STATS_VIEWERS
+Membres qui lisent
+; Viewing members
+MSG_M_STATS_POSTERS
+Membres qui écrivent
+; Posting members
+MSG_M_STATS_GROWTH
+Croissance
+; Growth
+MSG_M_STATS_HOURS
+Heures les plus actives
+; Top hours
+MSG_M_STATS_INTERACTIONS
+Interactions
+; Interactions
+MSG_M_STATS_INSTANT
+Interactions avec Instant View
+; Instant View interactions
+MSG_M_STATS_SOURCES
+Vues par source
+; Views by source
+MSG_M_STATS_ARRIVALS
+Nouveaux par source
+; New arrivals by source
+MSG_M_STATS_LANGUAGES
+Langues
+; Languages
+MSG_M_STATS_STORY_INTER
+Interactions avec les stories
+; Story interactions
+MSG_M_STATS_STORY_EMOTION
+Réactions aux stories
+; Story reactions
+MSG_M_STATS_WEEKDAYS
+Jours les plus actifs
+; Top days of the week
+MSG_M_STATS_ACTIONS
+Actions
+; Actions
+MSG_M_STATS_NONE
+Pas encore assez de données
+; Not enough data yet
+MSG_ST_STATS_LOADING
+Chargement des statistiques...
+; Loading the statistics...
+MSG_M_PROXY
+Type de connexion
+; Connection type
+MSG_M_PROXY_USE
+Utiliser un proxy
+; Use a proxy
+MSG_M_PROXY_ADD
+Ajouter un proxy
+; Add a proxy
+MSG_M_PROXY_SERVER
+Serveur
+; Server
+MSG_M_PROXY_PORT
+Port
+; Port
+MSG_M_PROXY_SECRET
+Secret
+; Secret
+MSG_M_PROXY_ONLINE
+en ligne, %lu ms
+; online, %lu ms
+MSG_M_PROXY_TRYING
+connexion...
+; connecting...
+MSG_M_PROXY_AWAY
+indisponible
+; not available
+MSG_M_PROXY_NONE
+aucun proxy
+; no proxy
+MSG_M_PROXY_THIS
+Utiliser celui-ci
+; Use this one
+MSG_M_PROXY_COPY
+Copier son lien
+; Copy its link
+MSG_M_PROXY_HINT
+Un clic utilise un proxy. Le bouton droit permet de le modifier, de copier son lien ou de le supprimer.
+; A click uses a proxy. The right button edits it, copies its link or deletes it.
+MSG_M_PROXY_ASK
+Se connecter à Telegram par ce proxy ?\n\n%s\n\nCelui qui le gère voit votre adresse, pas vos messages.
+; Connect to Telegram through this proxy?\n\n%s\n\nWhoever runs it sees your address, not your messages.
+MSG_M_PROXY_BUTTONS
+Se connecter|Annuler
+; Connect|Cancel
+MSG_ST_PROXY_BAD_LINK
+Ce lien vers un proxy n'est pas correct
+; This link to a proxy is not right
+MSG_ST_PROXY_HIDDEN
+Les secrets commençant par \"ee\" ne vont pas ici
+; Secrets that begin with \"ee\" do not work here
+MSG_ST_PROXY_SERVER
+Vérifiez le serveur et le port
+; Check the server and the port
+MSG_ST_PROXY_SECRET
+Ce secret n'est pas correct
+; This secret is not right
+MSG_ST_PROXY_FULL
+Il n'y a plus de place pour un autre proxy
+; There is no room for another proxy
+MSG_ST_PROXY_WHY_NAME
+Le nom du proxy est inconnu
+; The proxy's name is not known
+MSG_ST_PROXY_WHY_AWAY
+Le proxy ne répond pas
+; The proxy does not answer
+MSG_ST_PROXY_WHY_PASSWORD
+Le proxy refuse le nom ou le mot de passe
+; The proxy refuses the name or the password
+MSG_ST_PROXY_WHY_REFUSED
+Le proxy n'atteint pas Telegram
+; The proxy cannot reach Telegram
+MSG_ST_PROXY_WHY_OTHER
+Aucun proxy de ce type ne répond là
+; No proxy of this kind answers there
+MSG_ST_PROXY_WHY_SILENT
+Rien n'arrive par le proxy
+; Nothing comes through the proxy
+MSG_ST_PROXY_STOPPED
+Non connecté
+; Not connected
+MSG_ST_PROXY_CONNECTING
+Connexion au proxy...
+; Connecting to the proxy...
+MSG_M_PROXY_TIP
+Connecté par un proxy
+; Connected through a proxy
+MSG_M_PROXY_DELETE
+Supprimer ce proxy ?
+; Delete this proxy?
+MSG_W_REPLACE_FILE
+Remplacer le fichier
+; Replace the file
+MSG_ST_FILE_REPLACED
+Fichier remplacé
+; File replaced
+MSG_W_SEND_EFFECT
+Envoyer avec cet effet
+; Send with this effect
+MSG_ST_EFFECT_PREMIUM
+Cet effet demande Telegram Premium.
+; This effect needs Telegram Premium.
+MSG_X_AUTO_LOADS
+Téléchargement automatique
+; Automatic media download
+MSG_X_ANIMATIONS
+Animations
+; Animations
+MSG_X_MOVE_STICKERS
+Stickers animés
+; Animated stickers
+MSG_X_MOVE_EMOJI
+Emoji animés
+; Animated emoji
+MSG_X_MOVE_EFFECTS
+Effets des messages
+; Effects of the messages
+MSG_X_LOG
+Journal
+; Log
+MSG_X_LOG_AGAIN
+Actualiser
+; Refresh
+MSG_X_UP_TO_MB
+jusqu'à %d Mo
+; up to %d MB
+MSG_W_TRANSLATE_TO
+Traduire en...
+; Translate to...
+MSG_ST_TRANSLATE_TOO_LONG
+Trop long pour être traduit d'un coup
+; Too long to be translated in one go
+MSG_X_PICK_A_CHAT
+Choisissez un chat pour commencer à écrire
+; Select a chat to start messaging
+MSG_X_PHOTO_OF
+Photo %lu sur %lu
+; Photo %lu of %lu
+MSG_X_BROADCAST
+Diffuser un message...
+; Broadcast a message...
+MSG_W_PLACE_NOTE
+Un lieu à chercher sur OpenStreetMap, ou latitude et longitude :
+; A place to search for on OpenStreetMap, or latitude and longitude:
+MSG_ST_PLACE_NONE
+Aucun lieu trouvé
+; No such place was found
+MSG_ST_PLACE_SILENT
+OpenStreetMap est injoignable
+; OpenStreetMap could not be reached
+MSG_W_ADD_ACCOUNT
+Ajouter un compte
+; Add account
+MSG_X_NOT_CONTACT
+Pas un contact
+; Not a contact
+MSG_X_REGISTERED
+Inscription
+; Registration
+MSG_X_COMMON_GROUPS
+Groupes en commun
+; Common groups
+MSG_X_NOT_OFFICIAL
+Pas un compte officiel
+; Not an official account
+MSG_X_NAME_CHANGED_S
+L'utilisateur a changé de nom %s
+; User updated name %s
+MSG_X_PHOTO_CHANGED_S
+L'utilisateur a changé de photo %s
+; User updated photo %s
+MSG_X_HOUR_LESS
+il y a moins d'une heure
+; less than an hour ago
+MSG_X_DAY_AGO
+il y a 1 jour
+; 1 day ago
+MSG_X_DAYS_AGO
+il y a %lu jours
+; %lu days ago
+MSG_X_MONTHS_AGO
+il y a %lu mois
+; %lu months ago
+MSG_X_BLOCK_USER
+Bloquer l'utilisateur
+; Block user
+MSG_X_SPAM_LEAVE
+Signaler comme spam et quitter
+; Report spam and leave
+MSG_X_SPAM_GROUP
+Voulez-vous vraiment signaler ce groupe comme spam ?
+; Are you sure you want to report this group for spam?
+MSG_X_SPAM_CHANNEL
+Voulez-vous vraiment signaler du spam dans ce canal ?
+; Are you sure you want to report spam in this channel?
+MSG_X_BLOCK_S
+Bloquer %s
+; Block %s
+MSG_X_BLOCK_ASK_S
+Voulez-vous empêcher %s de vous écrire et de vous appeler sur Telegram ?
+; Do you want to block %s from messaging and calling you on Telegram?
+MSG_X_DELETE_THIS_CHAT
+Supprimer cet échange
+; Delete this chat
+MSG_X_BLOCKED_S
+%s est maintenant dans la liste des bloqués
+; %s is now blocked
+MSG_X_SHARE_ASK_S
+Voulez-vous partager votre numéro de téléphone avec %s ?
+; Do you want to share your phone number with %s?
+MSG_X_SHARE_DONE_S
+%s peut maintenant voir votre numéro de téléphone.
+; %s can now see your phone number.
+MSG_X_SHARE_ANSWERS
+Partager|Annuler
+; Share|Cancel
+MSG_X_NOT_SPAM
+Pas du spam
+; Not spam
+MSG_X_SPAM_MARKED
+Ce message a été marqué automatiquement comme spam.
+; This message was automatically marked as spam.
+MSG_X_SPAM_NOTED
+C'est noté ! L'échange est passé dans votre liste principale.
+; Noted! The chat was moved to your main list.
+MSG_X_ADD_S
+Ajouter %s aux contacts
+; Add %s to contacts
+MSG_X_PHOTO_SUGGEST
+Suggérer une photo de profil
+; Suggest profile photo
+MSG_X_PHOTO_RESET
+Rétablir la photo d'origine
+; Reset to original photo
+MSG_X_PHOTO_SUGGEST_S
+Vous pouvez suggérer à %s cette photo pour son profil Telegram.
+; You can suggest %s to set this photo for their Telegram profile.
+MSG_X_PHOTO_SET_S
+Vous seul verrez cette photo ; elle remplacera celles que %s choisit.
+; Only you will see this photo and it will replace any photo %s sets for themselves.
+MSG_X_PHOTO_RESET_S
+Voulez-vous vraiment rétablir la photo d'origine de %s ?
+; Are you sure you want to reset the photo of %s to the original?
+MSG_X_PHOTO_SUGGEST_GO
+Suggérer|Annuler
+; Suggest|Cancel
+MSG_X_PHOTO_SET_GO
+Choisir la photo|Annuler
+; Set photo|Cancel
+MSG_X_PHOTO_RESET_GO
+Rétablir|Annuler
+; Reset|Cancel
+MSG_X_PHOTO_VIEW
+Voir la photo
+; View photo
+MSG_X_PHOTO_TAKE_GO
+L'utiliser|Voir la photo|Annuler
+; Use it|View photo|Cancel
+MSG_X_PHOTO_TAKE
+Voulez-vous l'utiliser comme photo de votre profil Telegram ?
+; Do you want to use it as the photo of your Telegram profile?
+MSG_X_PHOTO_SENT
+Photo suggérée
+; Photo suggested
+MSG_X_GIFTS
+Cadeaux
+; Gifts
+MSG_X_GIFT
+Cadeau
+; Gift
+MSG_X_GIFT_FROM
+De : %s
+; From: %s
+MSG_X_GIFT_HIDDEN
+Utilisateur masqué
+; Hidden user
+MSG_X_GIFT_DATE
+Date : %s
+; Date: %s
+MSG_X_GIFT_VALUE
+Valeur : %s
+; Value: %s
+MSG_X_GIFT_MODEL
+Modèle : %s
+; Model: %s
+MSG_X_GIFT_SYMBOL
+Symbole : %s
+; Symbol: %s
+MSG_X_GIFT_GROUND
+Fond : %s
+; Backdrop: %s
+MSG_X_GIFT_OF
+1 sur %s
+; 1 of %s
+MSG_X_PLAYLIST
+Playlist
+; Playlist
+MSG_M_BIZ_TITLE
+Telegram Business
+; Telegram Business
+MSG_M_BIZ_ABOUT
+Faites de votre compte une page professionnelle avec ces fonctions supplémentaires.
+; Turn your account into a business page with these additional features.
+MSG_M_BIZ_PREMIUM
+Tout cela demande Telegram Premium : sans lui, Telegram n'accepte ici aucun changement.
+; All of this needs Telegram Premium: without it Telegram takes no changes here.
+MSG_M_BIZ_HELLO
+Message d'accueil
+; Greeting message
+MSG_M_BIZ_AWAY
+Message d'absence
+; Away message
+MSG_M_BIZ_INTRO
+Introduction personnalisée
+; Custom intro
+MSG_M_BIZ_OPENS_IN
+Fermé, ouvre dans %s
+; Closed, opens in %s
+MSG_M_BIZ_DAYS
+Lundi Mardi Mercredi Jeudi Vendredi Samedi Dimanche
+; Monday Tuesday Wednesday Thursday Friday Saturday Sunday
+MSG_M_BIZ_HOURS_SHOW
+Afficher les horaires d'ouverture
+; Show business hours
+MSG_M_BIZ_HOURS_NOTE
+Activez ceci pour montrer vos horaires d'ouverture à vos clients.
+; Turn this on to show your opening hours to your customers.
+MSG_M_BIZ_ZONE
+Fuseau horaire
+; Time zone
+MSG_M_BIZ_OPENING
+Heure d'ouverture
+; Opening time
+MSG_M_BIZ_CLOSING
+Heure de fermeture
+; Closing time
+MSG_M_BIZ_HOURS_ADD
+Ajouter une plage horaire
+; Add a set of hours
+MSG_M_BIZ_TIME_NOTE
+Écrivez les heures comme 09:00. Une fermeture avant l'ouverture est le lendemain, jusqu'à 06:00.
+; Write the times as 09:00. A closing time before the opening time is on the next day, until 06:00.
+MSG_M_BIZ_NO_DAY
+Ouvrez au moins un jour, ou désactivez les horaires.
+; Open at least one day, or turn the hours off.
+MSG_M_BIZ_TIME_BAD
+Ce ne sont pas deux heures d'une journée.
+; Those are no two times of a day.
+MSG_M_BIZ_TIMES_MANY
+Telegram n'accepte pas plus de %d plages par semaine.
+; Telegram takes no more than %d opening times in a week.
+MSG_M_BIZ_PLACE_NOTE
+Affichez le lieu de votre entreprise sur votre compte.
+; Display the location of your business on your account.
+MSG_M_BIZ_ADDRESS
+Adresse
+; Address
+MSG_M_BIZ_MAP
+Placer sur la carte
+; Set location on map
+MSG_M_BIZ_NO_ADDRESS
+Indiquez aussi l'adresse.
+; Write the address too.
+MSG_M_BIZ_REPLIES
+Réponses rapides
+; Quick replies
+MSG_M_BIZ_REPLIES_NOTE
+Des messages gardés sous un nom court. Dans une discussion privée, tapez "/" et les premières lettres du nom, puis choisissez-le : ils partent aussitôt.
+; Messages kept under a short name. In a private chat type "/" and the first letters of the name, and choose it: they are sent at once.
+MSG_M_BIZ_REPLY_ADD
+Ajouter une réponse rapide
+; Add quick reply
+MSG_M_BIZ_REPLY_NEW
+Nouvelle réponse rapide
+; New quick reply
+MSG_M_BIZ_SHORTCUT
+Raccourci
+; Shortcut
+MSG_M_BIZ_SHORTCUT_EDIT
+Modifier le raccourci
+; Edit shortcut
+MSG_M_BIZ_SHORTCUT_NOTE
+Lettres, chiffres et "_", 32 au plus.
+; Letters, digits and "_", 32 at the most.
+MSG_M_BIZ_SHORTCUT_USED
+Ce raccourci est déjà utilisé.
+; This shortcut is already used.
+MSG_M_BIZ_REPLY_DELETE
+Supprimer la réponse rapide
+; Delete quick reply
+MSG_M_BIZ_REPLY_SURE
+Supprimer cette réponse rapide avec tous ses messages ?
+; Delete this quick reply with all its messages?
+MSG_M_BIZ_NOTE_ADD
+Ajouter un message
+; Add a message
+MSG_M_BIZ_NOTE_EMPTY
+Écrivez le message.
+; Write the message.
+MSG_M_BIZ_HELLO_SEND
+Envoyer un message d'accueil
+; Send greeting message
+MSG_M_BIZ_AWAY_SEND
+Envoyer un message d'absence
+; Send away message
+MSG_M_BIZ_HELLO_NEW
+Créer un message d'accueil
+; Create a greeting message
+MSG_M_BIZ_AWAY_NEW
+Créer un message d'absence
+; Create an away message
+MSG_M_BIZ_HELLO_NOTE
+Accueillez les clients quand ils vous écrivent pour la première fois ou après une période d'inactivité.
+; Greet customers when they write to you the first time, or after a period of no activity.
+MSG_M_BIZ_AWAY_NOTE
+Répondez automatiquement par un message quand vous êtes absent.
+; Answer with a message by itself when you are away.
+MSG_M_BIZ_SCHEDULE
+Programmation
+; Schedule
+MSG_M_BIZ_ALWAYS
+Toujours envoyer
+; Always send
+MSG_M_BIZ_OUTSIDE
+En dehors des horaires
+; Outside of business hours
+MSG_M_BIZ_CUSTOM
+Programmation personnalisée
+; Custom schedule
+MSG_M_BIZ_START
+Début
+; Start time
+MSG_M_BIZ_END
+Fin
+; End time
+MSG_M_BIZ_OFFLINE
+Seulement hors ligne
+; Only if offline
+MSG_M_BIZ_OFFLINE_NOTE
+Aucun message d'absence n'est envoyé si vous étiez en ligne il y a peu.
+; No away message is sent if you were online a short while ago.
+MSG_M_BIZ_WHO
+Destinataires
+; Recipients
+MSG_M_BIZ_WHO_EXCEPT
+Toutes les discussions privées sauf :
+; All private chats except:
+MSG_M_BIZ_WHO_ONLY
+Seulement les discussions choisies :
+; Only selected chats:
+MSG_M_BIZ_WHO_OLD
+Discussions existantes
+; Existing chats
+MSG_M_BIZ_WHO_NEW
+Nouvelles discussions
+; New chats
+MSG_M_BIZ_SILENCE
+Période d'inactivité
+; Period of no activity
+MSG_M_BIZ_NO_WHO
+Choisissez au moins un destinataire.
+; Choose at least one recipient.
+MSG_M_BIZ_NO_NOTE
+Créez d'abord le message.
+; Create the message first.
+MSG_M_BIZ_BAD_SPAN
+La fin doit être après le début.
+; The end must come after the start.
+MSG_M_BIZ_LINKS
+Liens vers la discussion
+; Links to chat
+MSG_M_BIZ_LINKS_NOTE
+Donnez à vos clients des liens courts qui ouvrent une discussion avec vous, et suggérez leur premier message.
+; Give your customers short links that start a chat with you, and suggest the first message they send you.
+MSG_M_BIZ_LINK_NEW
+Créer un lien vers la discussion
+; Create a link to chat
+MSG_M_BIZ_CLICKS
+Clics : %lu
+; Clicks: %lu
+MSG_M_BIZ_LINK_TEXT
+Message prédéfini
+; Preset message
+MSG_M_BIZ_LINK_NAME
+Nom du lien (facultatif)
+; Link name (optional)
+MSG_M_BIZ_LINK_SURE
+Supprimer ce lien vers la discussion ? Il ne fonctionnera plus.
+; Delete this link to chat? It will no longer work.
+MSG_M_BIZ_INTRO_NOTE
+Le titre et le message que l'on voit avant de commencer une discussion avec vous.
+; The title and the message people see before they start a chat with you.
+MSG_M_BIZ_INTRO_RESET
+Rétablir par défaut
+; Reset to default
+MSG_X_MANAGE_SETS
+Gérer les packs de stickers
+; Manage sticker sets
+MSG_X_MANAGE_EMOJI
+Packs d'émojis personnalisés
+; Custom emoji sets
+MSG_X_SETS_MINE
+Mes packs
+; My sets
+MSG_X_SETS_TRENDING
+Tendances
+; Trending
+MSG_X_SETS_ARCHIVED
+Archivés
+; Archived
+MSG_X_SET_HERE
+Ajouté
+; Added
+MSG_X_SETS_NONE
+Aucun pack ici pour l'instant
+; No sets here yet
+MSG_X_EMOJI_LU
+Émojis : %lu
+; Emoji: %lu
+MSG_X_LARGE_EMOJI
+Grands émojis
+; Large emoji
+MSG_X_LOOP_STICKERS
+Répéter les stickers animés
+; Loop animated stickers
+MSG_X_SET_REMOVED
+Retiré
+; Removed
+MSG_X_SETS_MADE_ROOM
+Des packs inutilisés ont été archivés pour faire de la place.
+; Some sets you did not use were archived to make room.
+MSG_X_WALL_CHOOSE
+Choisir un fond
+; Choose a wallpaper
+MSG_X_WALL_FILE
+Choisir un fichier
+; Choose from file
+MSG_X_WALL_PREVIEW
+Aperçu du fond
+; Wallpaper preview
+MSG_X_WALL_BLUR
+Flou
+; Blurred
+MSG_X_WALL_APPLY
+Appliquer
+; Apply
+MSG_X_WALL_FOR_ME
+Appliquer pour moi
+; Apply for me
+MSG_X_WALL_FOR_BOTH
+Appliquer pour moi et %s
+; Apply for me and %s
+MSG_X_WALL_SET
+Définir le fond
+; Set wallpaper
+MSG_X_WALL_REMOVE
+Retirer le fond
+; Remove wallpaper
+MSG_X_WALL_TRY_1
+Applique le fond à cette discussion.
+; Apply the wallpaper in this chat.
+MSG_X_WALL_TRY_2
+C'est joli.
+; Looks good.
+MSG_X_WALL_PREMIUM
+Un fond pour les deux demande Telegram Premium.
+; A wallpaper for both needs Telegram Premium.
+MSG_X_WALL_LOADING
+Chargement du fond...
+; Loading the wallpaper...
+MSG_X_THEME_CHANGE
+Changer les couleurs
+; Change colours
+MSG_X_THEME_NONE
+Sans thème
+; No theme
+MSG_X_THEME_SELECT
+Choisir un thème
+; Select theme
+MSG_X_THEME_APPLY
+Appliquer le thème
+; Apply theme

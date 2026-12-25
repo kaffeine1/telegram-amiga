@@ -3,8 +3,15 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+#if defined(TG_GUI_DEVICES_APART)
+#include <time.h>
+#endif
+
 #include "tg_net.h"
 #include "tg_platform.h"
+#if defined(TG_GUI_DEVICES_APART)
+#include "tg_proxy.h"
+#endif
 #ifdef TG_DIAG_TRACE
 /* Field diagnosis (68000 lane): the gap between "session loaded" and the
    first history line covers DNS, connect, the first send and the first
@@ -155,6 +162,37 @@ int tg_net_break_requested(void)
     return tg_net_break_check != 0 && tg_net_break_check() != 0;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+static void (*tg_net_idle)(void) = 0;
+
+void tg_net_set_idle(void (*idle)(void))
+{
+    tg_net_idle = idle;
+}
+
+/* 1 = there is something to read, or it is the platform's to wait; 0 = not
+   within `seconds`. */
+static int tg_net_idled(tg_net_connection *connection, unsigned long seconds)
+{
+    time_t since = time(0);
+
+    while ((tg_net_idle != 0 || tg_proxy_unanswered(connection)) &&
+           tg_net_poll_readable(connection, 0, 0UL) == 0) {
+        time_t now = time(0);
+
+        if (now < since || (unsigned long)(now - since) >= seconds) {
+            return 0;
+        }
+        if (tg_proxy_unanswered(connection)) {
+            (void)tg_proxy_wait();
+        } else {
+            tg_net_idle();
+        }
+    }
+    return 1;
+}
+#endif
+
 /* The platform waits read the timeout at every call, 0 meaning their 30 s.
    A wait longer than TG_NET_BREAK_AFTER runs as one-second calls instead, so
    a requested break can end it; returns how many seconds the caller asked
@@ -193,6 +231,9 @@ void tg_net_connection_init(tg_net_connection *connection)
     if (connection != 0) {
         connection->platform_handle = -1;
         connection->is_open = 0;
+#if defined(TG_GUI_DEVICES_APART)
+        connection->link = 0;
+#endif
     }
 }
 
@@ -230,6 +271,12 @@ tg_net_status tg_net_connect(tg_net_connection *connection, const char *host, co
         }
         return TG_NET_CONNECT_FAILED;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_proxy_for(host)) {
+        return tg_proxy_connect(connection, host, port, error_buffer,
+                                error_buffer_size);
+    }
+#endif
     TG_NET_DIAG("connect begin", 0);
     {
         tg_net_status st;
@@ -274,6 +321,13 @@ tg_net_status tg_net_send(tg_net_connection *connection, const void *data,
         TG_XFER_START(TG_XFER_SEND_US);
         total = tg_net_steps_begin(&saved);
         do {
+#if defined(TG_GUI_DEVICES_APART)
+            if (connection->link != 0) {
+                st = tg_proxy_send(connection, data, byte_count, bytes_sent,
+                                   error_buffer, error_buffer_size);
+                continue;
+            }
+#endif
             st = tg_platform_tcp_send(connection, data, byte_count,
                                       bytes_sent, error_buffer,
                                       error_buffer_size);
@@ -310,6 +364,18 @@ tg_net_status tg_net_recv(tg_net_connection *connection, void *buffer,
         TG_XFER_START(TG_XFER_RECV_US);
         total = tg_net_steps_begin(&saved);
         do {
+#if defined(TG_GUI_DEVICES_APART)
+            if (!tg_net_idled(connection, total != 0UL ? 1UL : saved)) {
+                st = TG_NET_TIMEOUT;
+                continue;
+            }
+            if (connection->link != 0) {
+                st = tg_proxy_recv(connection, buffer, buffer_size,
+                                   bytes_received, error_buffer,
+                                   error_buffer_size);
+                continue;
+            }
+#endif
             st = tg_platform_tcp_recv(connection, buffer, buffer_size,
                                       bytes_received, error_buffer,
                                       error_buffer_size);
@@ -334,12 +400,22 @@ int tg_net_poll_readable(tg_net_connection *connection,
     if (connection == 0 || !connection->is_open) {
         return -1;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (connection->link != 0) {
+        return tg_proxy_poll(connection, error_buffer, error_buffer_size);
+    }
+#endif
     return tg_platform_tcp_poll_readable(connection, error_buffer,
                                          error_buffer_size);
 }
 
 void tg_net_close(tg_net_connection *connection)
 {
+#if defined(TG_GUI_DEVICES_APART)
+    if (connection != 0) {
+        tg_proxy_closed(connection);
+    }
+#endif
     if (connection != 0 && connection->is_open) {
         tg_platform_tcp_close(connection);
     }

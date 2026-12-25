@@ -1,0 +1,1190 @@
+Amigram for MorphOS
+===================
+Benutzerhandbuch
+
+Version: beta 0.9.2
+
+Ein nativer Telegram-Client für MorphOS, von Grund auf für das
+MTProto-Protokoll geschrieben, mit einem MUI-Fenster, das wie Telegram
+Desktop aufgeteilt ist. Du meldest dich mit einem normalen Telegram-Konto
+an. Amigram nutzt die Telegram-API und gehört zum Telegram-Ökosystem, wird
+aber nicht von Telegram entwickelt.
+
+Dieses Handbuch lässt sich aus dem Programm öffnen: "Hilfe" im Menü oben
+links, "Hilfe..." in der Menüleiste, die Taste HELP oder Amiga+H, und zwar
+in der Sprache, die das Programm spricht. Es liegt in der Schublade Manual,
+für jede der zwölf Sprachen eines und in drei Formen: Manual-DE.guide
+(AmigaGuide, das ist die Form, die sich öffnet), Manual-DE.txt (reiner Text)
+und Manual-DE.html (mit den Bildern im Text, für einen Browser).
+
+[picture main.png: Das Fenster: Ordner, Liste, Chat]
+
+Was es braucht
+--------------
+- MorphOS 3.20 oder neuer, auf einem G4 oder einem G5.
+- Den TCP/IP-Stack von MorphOS, mit dem Internet verbunden.
+- MUI, das MorphOS mitbringt. Sonst muss nichts installiert werden: Was
+  Sprachnachrichten, Lieder und Filme abspielt, steckt im Programm.
+- Ein Telegram-Konto. Am sichersten legst du es mit der offiziellen App auf
+  einem Telefon an.
+- AHI mit eingerichteter Unit 0, um Töne zu hören, und einen für dieselbe
+  Unit gewählten Eingang, um Sprachnachrichten aufzunehmen.
+
+Installation
+------------
+Entpacke das Archiv auf eine Festplatte und öffne das Piktogramm Amigram-MUI
+in der Schublade Amigram-MUI. Benutze es nicht aus RAM: heraus, denn das
+wird bei einem Neustart geleert, deine Anmeldung eingeschlossen.
+
+Amigram kann sich selbst aktualisieren: siehe "Updates" unter
+"Einstellungen". Von Hand geht es so: Kopiere das neue Programm und die
+Schubladen Catalogs und Manual über die alten. Was zu deinem Konto gehört,
+steht in anderen Dateien (siehe "Dateien auf der Festplatte") und bleibt
+unangetastet.
+
+Um es zu entfernen, melde dich zuerst ab ("Abmelden" im Menü) und lösche
+dann die Schublade. Nirgendwo sonst wird etwas geschrieben, außer den
+Dateien, die du herunterlädst: Sie kommen in die Schublade, die du gewählt
+hast.
+
+Erster Start
+------------
+Anmelden mit dem QR-Code
+- Das Fenster zeigt einen QR-Code. Öffne Telegram auf deinem Telefon, geh zu
+  Einstellungen > Geräte > Desktop-Gerät verbinden und richte das Telefon
+  auf den Code: Die Anmeldung läuft von selbst durch. Der Code ändert sich
+  ab und zu, und das Fenster zeichnet ihn neu.
+
+Anmelden mit deiner Nummer
+- Drücke "Mit der Telefonnummer anmelden" und tippe die Nummer in
+  internationaler Form ein, zum Beispiel +39 333 1234567.
+- Telegram sendet einen Code: Bist du anderswo angemeldet, kommt er dort an,
+  im Service-Chat von Telegram, und nicht per SMS. Das Fenster sagt, wohin
+  er gegangen ist, und kann ihn nach einer Wartezeit auf einem anderen Weg
+  anfordern.
+
+Cloud-Passwort
+- Hat das Konto die Bestätigung in zwei Schritten, fragt das Fenster nach
+  dem Passwort dafür. "Passwort vergessen?" mailt einen Code an die
+  Wiederherstellungsadresse: Mit diesem Code bist du drin, und das Passwort
+  ist entfernt. Lege unter Einstellungen > Privatsphäre ein neues fest.
+
+Ein neues Konto
+- Eine Nummer ohne Konto kann hier eines anlegen: der Code, die Bedingungen
+  von Telegram, Vor- und Nachname. Telegram sendet diesen Code nicht immer
+  an Programme, die nicht von Telegram selbst sind.
+
+Nach der Anmeldung
+- Die Anmeldung wird in telegram-auth.bin aufbewahrt, in der Schublade des
+  Programms, und nicht noch einmal verlangt. Diese Datei ist so viel wert
+  wie dein Konto: Gib sie niemandem, und benutze keine Kopie davon auf zwei
+  Computern. Telegram beendet eine Sitzung, die es an zwei Orten zugleich
+  sieht, für immer.
+- Brauchst du einen Proxy für die Verbindung, führt der Schild auf diesen
+  Seiten zu dessen Einstellungen.
+
+Das Fenster
+-----------
+Seine Teile
+- Links die Spalte der Ordner, mit der Zahl der ungelesenen Chats in jedem.
+  Ganz oben sind die drei Striche des Hauptmenüs.
+- Dann die Chatliste, darüber das Feld "Suchen" und, wenn jemand welche hat,
+  die Reihe der Storys.
+- In der Mitte der offene Chat: seine Kopfzeile, die angeheftete Nachricht,
+  die Nachrichten, die Zeile, in die du schreibst.
+- Unter dem Namen des Chats liest du, was jemand dort gerade tut: tippt,
+  nimmt eine Sprachnachricht auf, sendet ein Foto oder eine Datei, wählt
+  einen Sticker.
+- Rechts, wenn du sie öffnest, die dritte Spalte mit allem, was es über den
+  Chat zu wissen gibt.
+- Die Linie zwischen Liste und Chat lässt sich mit der Maus verschieben.
+  Fenster und Linie sind beim nächsten Start dort, wo du sie gelassen hast.
+
+Die Knöpfe der Kopfzeile
+- Die Lupe durchsucht den offenen Chat.
+- Der Knopf mit dem kleinen Rahmen öffnet und schließt die dritte Spalte.
+- Die drei Punkte öffnen das Menü des Chats.
+- Bleibt die Maus auf einem Knopf stehen, erscheint sein Name.
+
+[picture chat-menu.png: Das Menü des Chats]
+
+Das Hauptmenü
+- Die drei Striche oben links öffnen es: mein Profil, neue Gruppe, neuer
+  Kanal, Kontakte, Anrufe, gespeicherte Nachrichten, Downloads, archivierte
+  Chats, Einstellungen, Nachtmodus, Hilfe, Entwicklung unterstützen, Über,
+  abmelden und beenden.
+- "Downloads" führt die zuletzt gespeicherten Dateien auf, die noch auf der
+  Festplatte sind. Ein Klick zeigt die Nachricht, mit der eine Datei kam;
+  die rechte Taste öffnet auch die Datei oder ihre Schublade.
+- Der Pfeil neben deinem Namen zeigt die anderen Konten und
+  "Konto hinzufügen".
+
+[picture menu.png: Das Hauptmenü]
+
+Die Menüleiste
+- Die rechte Maustaste öffnet sie am oberen Bildschirmrand, sofern der
+  Zeiger nicht auf etwas steht, das ein eigenes Menü hat.
+- Amigram for MorphOS: Ikonifizieren (Amiga+I), Einstellungen (Amiga+T),
+  MUI, Hilfe (Amiga+H), Entwicklung unterstützen, Über, Mein Profil, Geräte,
+  Privatsphäre, Abmelden, Beenden (Amiga+Q).
+- Bearbeiten: Rückgängig (Amiga+Z), Wiederholen (Amiga+Y), Ausschneiden
+  (Amiga+X), Kopieren (Amiga+C), Einfügen (Amiga+V), Alles auswählen
+  (Amiga+A), Im Chat suchen (Amiga+F), In allen Chats suchen (Amiga+G),
+  Angeheftete Nachrichten.
+- Chats: Gespeicherte Nachrichten (Amiga+0), Kontakte, Archivierte Chats,
+  Nächster Ordner (Amiga+.) und Vorheriger Ordner (Amiga+,), Neue Gruppe,
+  Neuer Kanal, Datei senden (Amiga+O), Emoji einfügen (Amiga+E).
+- "MUI..." öffnet die MUI-Voreinstellungen des Programms.
+
+[picture menubar.png: Die Menüleiste]
+
+Ikonifizieren
+- "Ikonifizieren" lässt nur das Piktogramm übrig: Das Programm bleibt
+  verbunden und meldet dir neue Nachrichten. Ein Doppelklick auf das
+  Piktogramm holt das Fenster zurück.
+
+Die Chatliste
+-------------
+Was eine Zeile zeigt
+- Das Bild, den Namen, die Uhrzeit und den Anfang der letzten Nachricht, in
+  Gruppen mit dem, der sie geschrieben hat, und mit "Du:" vor deinen
+  eigenen.
+- Die Häkchen deiner eigenen Nachrichten: eines = gesendet, zwei = gelesen.
+  Eine Uhr = unterwegs.
+- Wie viele Nachrichten ungelesen sind, in Grau, wenn der Chat
+  stummgeschaltet ist, und ein "@", wenn dich jemand erwähnt hat.
+- Den grünen Punkt für alle, die online sind, das Siegel für alle, die
+  verifiziert sind, den Emoji-Status oder den Stern für alle, die Premium
+  haben.
+- "Entwurf:", wenn du einen Text nicht abgeschickt hast. Entwürfe sind auch
+  auf deinen anderen Geräten.
+- In Gruppen mit Themen die neuesten Themen mit ihren Symbolen.
+
+Das Menü eines Chats
+- Die rechte Taste auf der Zeile öffnet es: anheften oder lösen,
+  archivieren, als gelesen oder ungelesen markieren, stummschalten, zu einem
+  Ordner hinzufügen, blockieren, verlassen oder löschen, je nach Art des
+  Chats.
+- "Stummschalten..." fragt, für wie lange: eine Stunde, acht Stunden, bis du
+  den Ton wieder einschaltest, oder eine andere Zeit in Tagen, Stunden und
+  Minuten.
+- "Ton..." wählt, was bei diesem Chat zu hören ist: der übliche Ton, nichts
+  oder eine eigene Tondatei. "Nichts" gilt auch auf deinen anderen Geräten.
+- Angeheftete Chats ziehst du mit der Maus in eine andere Reihenfolge, auch
+  innerhalb eines Ordners; die Reihenfolge gilt auch auf deinen anderen
+  Geräten.
+
+Archiv
+- Ein archivierter Chat verlässt die Liste und kommt zu "Archivierte Chats",
+  der Zeile ganz oben (oder Ctrl+9). "Zurück zu den Chats" oder ESC führen
+  zur Liste zurück.
+- Die rechte Taste auf der Zeile markiert das ganze Archiv als gelesen oder
+  nimmt die Zeile aus der Liste, sodass das Archiv nur noch im Hauptmenü
+  steht. Um sie zurückzuholen, öffne das Archiv und benutze die rechte Taste
+  auf seinem Titel.
+
+Kontakte und Anrufe
+- Kontakte (Ctrl+J) zeigt deine Kontakte; ein Klick öffnet den Chat. Das
+  Menü einer Person fügt sie zu deinen Kontakten hinzu, ändert dort ihren
+  Namen oder nimmt sie heraus.
+- In den drei Punkten im Chat eines Kontakts: "Profilbild festlegen" gibt
+  der Person ein Bild, das nur du siehst, "Originalbild wiederherstellen"
+  nimmt es wieder weg, "Profilbild vorschlagen" sendet ihr eines zum
+  Verwenden. Schlägt dir jemand eines vor, fragt ein Klick darauf, ob du es
+  verwenden oder groß sehen willst.
+- "Neuer Kontakt", im Hauptmenü und über der Kontaktliste, fügt jemanden
+  über die Telefonnummer hinzu und sagt es, wenn die Nummer nicht bei
+  Telegram ist.
+- "Anrufe" führt die Anrufe des Kontos auf. Amigram selbst kann nicht
+  anrufen.
+
+Ordner
+------
+Ordner benutzen
+- Ein Klick auf einen Ordner in der Spalte zeigt nur seine Chats.
+  Ctrl+Shift+Up/Down wechseln von einem zum anderen.
+- Zieh einen Chat aus der Liste auf einen Ordner, um ihn hinzuzufügen: Der
+  Ordner unter der Maus leuchtet auf, und ein Häkchen zeigt, wo der Chat
+  schon ist. Lässt du ihn auf "Neuer Ordner" ganz unten los, entsteht ein
+  Ordner mit diesem Chat darin. ESC oder Loslassen an anderer Stelle bewirkt
+  nichts.
+- Um ihn herauszunehmen: die rechte Taste auf dem Chat,
+  "Zum Ordner hinzufügen" und ein Klick auf den Ordner mit dem Häkchen.
+- Zieh die Ordner in der Spalte, um ihre Reihenfolge zu ändern.
+- Das Menü der rechten Taste: Ordner bearbeiten, Chats hinzufügen, als
+  gelesen markieren (es fragt vorher; bei "Alle Chats" sind es sämtliche
+  Chats), alle stummschalten oder wieder einschalten, teilen, verschieben,
+  löschen. Das Löschen eines Ordners lässt seine Chats unberührt.
+
+[picture folders.png: Das Menü eines Ordners]
+
+Ordner erstellen und ändern
+- "Bearbeiten" am Fuß der Spalte oder Einstellungen > Ordner öffnet die
+  Liste. "Neuen Ordner erstellen" legt einen an.
+- Ein Ordner hat einen Namen, die Arten von Chats, die er enthält (Kontakte,
+  Nicht-Kontakte, Gruppen, Kanäle, Bots), die einzeln gewählten Chats und
+  das, was er auslässt: stummgeschaltete, gelesene oder archivierte oder
+  bestimmte Chats.
+- Vor "Speichern" geht nichts an Telegram.
+
+[picture set-folders.png: Die Ordner in den Einstellungen]
+
+Farben und Etiketten
+- Mit Telegram Premium kann ein Ordner eine Farbe haben, und
+  "Ordner-Etiketten zeigen" setzt unter jeden Chat die farbigen Namen der
+  Ordner, in denen er ist.
+
+Ordner teilen
+- Ein Ordner, der nur aus gewählten Chats besteht, lässt sich mit einem Link
+  teilen, der auch als QR-Code gezeigt wird: Wer ihn öffnet, bekommt den
+  Ordner und kann seinen Chats beitreten. Der Link von jemand anderem öffnet
+  sich mit einem Klick, und du wählst, welche Chats du übernimmst.
+
+Suchen
+------
+Das Feld ganz oben
+- Tippe in "Suchen" (Ctrl+K): zuerst kommen deine Chats, dann die Personen
+  und öffentlichen Kanäle von Telegram, dann die Nachrichten aller Chats.
+  Ein Klick auf eine Nachricht zeigt sie an ihrer Stelle.
+- Ist nichts getippt, siehst du die Personen, denen du am meisten schreibst,
+  und die letzten Chats, die du aus einer Suche geöffnet hast; "Löschen"
+  vergisst letztere, und "Häufige Kontakte vorschlagen" in den Einstellungen
+  zur Privatsphäre schaltet erstere aus.
+
+In einem Chat
+- Die Lupe in der Kopfzeile oder Ctrl+F durchsucht nur den offenen Chat. Das
+  "x" neben dem Namen des Chats weitet die Suche auf alle aus.
+- In einer Gruppe führt "Nachrichten von ..." im Menü einer Nachricht oder
+  eines Mitglieds auf, was diese Person geschrieben hat; Wörter, die du in
+  "Suchen" tippst, werden dann nur dort gesucht.
+
+[picture search.png: Suchen in einem Chat]
+
+Hashtags
+- Ein Klick auf einen #Hashtag oder eine Suche, die mit "#" beginnt, bietet
+  drei Orte an: diesen Chat, deine Nachrichten, die öffentlichen Beiträge
+  der Kanäle.
+
+Ein Datum
+- "Zu Datum springen" in den drei Punkten oder ein Klick auf das Datum
+  zwischen den Nachrichten öffnet einen Kalender. Tage mit Fotos oder Videos
+  zeigen eines davon. Ein Klick springt zur ersten Nachricht des Tages.
+
+[picture calendar.png: Der Kalender]
+
+Nachrichten lesen
+-----------------
+Sich bewegen
+- Mausrad und Rollbalken blättern. Oben angekommen, laden sich die älteren
+  Nachrichten von selbst. Der runde Knopf unten rechts springt zur neuesten
+  Nachricht und sagt, wie viele gekommen sind; der mit "@" darüber springt
+  zur nächsten Erwähnung, das Herz zu deiner nächsten Nachricht mit einer
+  neuen Reaktion, und der mit einer Umfrage zu deiner nächsten Umfrage, in
+  der jemand abgestimmt hat. Die rechte Taste auf jedem davon markiert alle
+  als gelesen.
+- Die angeheftete Nachricht steht unter der Kopfzeile: Ein Klick springt zu
+  ihr, der nächste Klick zu der davor. Die Nadel rechts führt alle auf. Die
+  rechte Taste darauf löst diese Nachricht oder alle.
+
+Wenn dir jemand Unbekanntes schreibt
+- Mit einer Leiste unter der Kopfzeile kannst du die Person zu deinen
+  Kontakten hinzufügen oder blockieren: Ein Fenster fragt, ob du auch Spam
+  melden und den Chat löschen willst. Sieht eine Gruppe oder ein Kanal nach
+  Spam aus, meldet die Leiste das, und du verlässt die Gruppe oder den
+  Kanal. Das Kreuz blendet die Leiste für immer aus.
+- Am Anfang des Chats sagt eine Karte, was Telegram über die Person
+  mitteilt: das Land ihrer Nummer, seit wann sie bei Telegram ist, die
+  gemeinsamen Gruppen (ein Klick führt sie auf) und wann sie zuletzt Namen
+  oder Bild geändert hat.
+
+Was die Nachricht über sich sagt
+- Neben der Uhrzeit eines Beitrags: wie viele ihn gesehen haben (bleibt die
+  Maus auf der Zahl stehen, sagt sie auch, wie oft er geteilt wurde) und wer
+  ihn signiert hat.
+- "via @bot" neben einem Namen: Die Nachricht wurde mit diesem Bot
+  geschrieben. Ein Klick setzt den Bot in die Schreibzeile.
+
+Das Menü einer Nachricht
+- Die rechte Taste auf der Nachricht öffnet es. Oben die Reaktionen, dann:
+  antworten, bearbeiten, anheften, Text kopieren, markierten Text kopieren,
+  übersetzen, weiterleiten an, an Gespeicherte Nachrichten weiterleiten, dem
+  Verfasser schreiben, wer gelesen hat, wer reagiert hat, herunterladen,
+  öffnen, in Schublade zeigen, Foto speichern, Bild kopieren, den Dateinamen
+  kopieren, auswählen, melden, löschen. Es stehen nur die Zeilen da, die für
+  diese Nachricht sinnvoll sind.
+- "Löschen" fragt im Chat mit einer Person, ob auch für sie. In Gruppen
+  lassen sich die Nachrichten anderer nur verbergen, es sei denn, du bist
+  Admin: Dann kannst du zusammen mit der Nachricht Spam melden, alles
+  löschen, was diese Person geschrieben hat, und sie sperren.
+
+[picture message-menu.png: Das Menü einer Nachricht]
+
+Schnell antworten
+- Ein Doppelklick neben die Wörter einer Nachricht antwortet darauf (oder
+  reagiert: siehe Einstellungen > Schreiben). Ctrl+Up und Ctrl+Down wählen
+  die Nachricht, auf die du antwortest, ohne Maus.
+- Ein Klick auf das, was eine Antwort zitiert, springt zur zitierten
+  Nachricht.
+- "In anderem Chat antworten": die rechte Taste auf der Leiste über der
+  Schreibzeile, dann der Chat. In einem Kanal, in dem du nicht schreiben
+  kannst, steht es im Menü der Nachricht.
+
+Auswählen
+- Zieh mit der Maus über die Wörter, um sie zu markieren; ein Doppelklick
+  auf ein Wort nimmt es. Ist ein Teil markiert, zitiert "Antworten" nur
+  diesen.
+- Ziehen über den Rand der Nachricht hinaus oder "Auswählen" im Menü nimmt
+  ganze Nachrichten, um sie zusammen weiterzuleiten, zu kopieren oder zu
+  löschen. ESC bricht ab.
+
+Reaktionen
+- Ein Klick auf eine Reaktion gibt sie oder nimmt sie zurück. Der Pfeil im
+  Menü zeigt alle. Mit Premium kannst du bis zu drei geben und eigene Emojis
+  benutzen.
+- In Gespeicherte Nachrichten sind Reaktionen mit Premium Tags: Ein Klick
+  zeigt die Nachrichten, die einen Tag haben, die rechte Taste gibt ihm
+  einen Namen.
+
+Übersetzen
+- "Übersetzen" im Menü einer Nachricht. Mit Premium bietet eine Leiste unter
+  der Kopfzeile an, den ganzen Chat zu übersetzen, und "Original anzeigen"
+  kehrt zurück.
+- "Zusammenfassen", im Menü der langen Nachrichten, für die Telegram es
+  anbietet, gibt eine davon in wenigen Worten wieder.
+- Einstellungen > Nicht übersetzen: die Sprachen, die du schon liest und für
+  die keine Übersetzung angeboten wird.
+
+Links
+- Ein Link zu einem Chat, einer Nachricht, einem Ordner oder einem Proxy von
+  Telegram öffnet sich in Amigram. Die anderen gehen an den Browser des
+  Systems.
+- Ein Einladungslink zeigt vor dem Beitreten, wohin er führt; wo die Admins
+  über Anfragen entscheiden, sendet der Knopf die Anfrage. Ein Link zu einem
+  Sticker- oder Emoji-Paket öffnet es im Panel.
+- Während du einen Link schreibst, zeigt die Leiste über der Zeile seine
+  Vorschau. Die rechte Taste auf der Leiste setzt sie über den Text oder
+  nimmt sie weg.
+- Eine Vorschau mit "Instant View" wird im Programm gelesen, an der Stelle
+  des Chats, mit Bildern und Links.
+
+Melden
+- "Melden" sendet eine Nachricht, eine Gruppe oder einen Kanal an die
+  Moderatoren von Telegram, mit dem Grund, den du wählst. Vor dem Senden
+  wird gefragt.
+
+Schreiben
+---------
+Die Schreibzeile
+- RETURN sendet, Shift+RETURN beginnt eine neue Zeile. Ein Text, der länger
+  ist als eine Nachricht, geht in mehreren hinaus.
+- Ctrl+S legt beiseite, was du gerade schreibst, und leert die Zeile; Ctrl+S
+  in der leeren Zeile holt es zurück. Jeder Chat hat seinen eigenen Text.
+- "@" öffnet die Liste der Personen, die du erwähnen kannst. "/" die der
+  Befehle, in einem Chat mit einem Bot. "#" die der Hashtags, die du benutzt
+  hast: TAB oder ein Klick setzt einen ein, das x daneben vergisst ihn.
+
+Formatierung
+- Markiere Text und benutze die rechte Taste oder: Ctrl+B fett, Ctrl+I
+  kursiv, Ctrl+U unterstrichen, Ctrl+Shift+X durchgestrichen, Ctrl+Shift+M
+  Code, Ctrl+Shift+P Spoiler, Ctrl+K Link, Ctrl+Shift+. Zitat, Ctrl+Shift+N
+  Formatierung entfernen.
+- Ist "Markdown-Formatierung" eingeschaltet, kannst du sie tippen: **fett**,
+  __kursiv__, ++unterstrichen++, ~~durchgestrichen~~, `Code`, ||Spoiler||,
+  die Wörter eines Links als [Wörter](https://adresse) und drei Backticks
+  vor und nach einem Codeblock. Eine Zeile, die mit "> " beginnt, ist ein
+  Zitat: Sie kommt in einen eigenen Kasten.
+
+Als einer deiner Kanäle schreiben
+- In den Gruppen, die es erlauben, sagt das runde Bild vor der Büroklammer,
+  als wer du dort schreibst. Drücke darauf, um zu wählen: du selbst, die
+  Gruppe (als Admin, der anonym bleibt) oder einer deiner Kanäle, wofür
+  Premium nötig ist. Telegram merkt es sich Gruppe für Gruppe, auch auf
+  deinen anderen Geräten.
+
+Der Knopf Senden
+- Die rechte Taste auf Senden bietet an: ohne Ton, später (wähle Tag und
+  Uhrzeit: Es geht auch bei ausgeschaltetem Computer hinaus), mit einem
+  animierten Effekt in privaten Chats und mit Premium "Übersetzen in...",
+  das den Text vor dem Senden übersetzt. "Umschreiben" verbessert die
+  Fehler, fügt Emojis hinzu oder bringt den Text in einen der Stile von
+  Telegram; "Original anzeigen" im selben Menü oder Ctrl+Z holt zurück, was
+  du geschrieben hattest.
+- "Geplante Nachrichten" in den drei Punkten führt die wartenden auf: Jede
+  lässt sich jetzt senden oder löschen.
+
+Bearbeiten
+- "Bearbeiten" im Menü einer deiner Nachrichten holt sie zurück in die
+  Zeile. Auch das Bild oder die Datei einer Nachricht lässt sich ändern: Ein
+  Klick auf das kleine Bild über der Zeile wählt ein anderes.
+
+Emojis, Sticker und GIFs
+------------------------
+Das Panel
+- Der Smiley neben der Zeile öffnet es. Es hat drei Reiter: Emoji, Sticker
+  und GIFs, jeder mit eigenem Suchfeld. Die Leiste am Fuß enthält die Arten
+  der Emojis und deine Pakete.
+- Ein Klick auf einen Sticker oder ein GIF sendet es. ESC schließt das
+  Panel.
+- Hände und Personen haben sechs Hauttöne: Der erste Klick auf ein solches
+  Emoji zeigt sie, und der gewählte wird von da an benutzt. Die rechte Taste
+  zeigt sie wieder.
+- Mit "Emoticons werden Emoji" verwandeln sich :) und ähnliche von selbst.
+- Ein allein geschriebenes Emoji ruft passende Sticker auf: Ein Klick sendet
+  einen, oder die Taste nach unten und RETURN; RETURN allein sendet das
+  Emoji. In den Einstellungen, bei den Zeilen zum Schreiben, lässt sich das
+  ausschalten.
+
+[picture emoji.png: Das Panel der Emojis]
+
+[picture stickers.png: Das Panel der Sticker]
+
+[picture gifs.png: Das Panel der GIFs]
+
+Behalten und entfernen
+- Die rechte Taste auf einem Sticker, im Chat oder im Panel, legt ihn zu
+  deinen Favoriten oder nimmt ihn heraus, und im Chat öffnet sie sein Paket,
+  das du hinzufügen kannst. Bei einem GIF speichert oder entfernt sie es.
+- Eigene Emojis sendest du mit Premium; ohne Premium nur in Gespeicherte
+  Nachrichten.
+- Animierte Sticker und Emojis bewegen sich im Chat, wenn du sie nicht
+  ausschaltest.
+- Das Zahnrad am Ende der Leiste öffnet "Stickerpakete verwalten" oder, von
+  den Emojis aus, "Pakete eigener Emojis". "Meine Pakete": Das Kreuz
+  entfernt ein Paket, und "Rückgängig" holt es zurück; die rechte Taste
+  verschiebt es nach oben oder unten, auf allen deinen Geräten. "Angesagt":
+  die Pakete, die Telegram empfiehlt, zum Hinzufügen. "Archiviert": die
+  beiseitegelegten, zum Zurückholen. Ein Klick auf ein Paket öffnet es im
+  Panel.
+
+Fotos, Dateien und mehr
+-----------------------
+Senden
+- Die Büroklammer öffnet: Datei, Umfrage, Checkliste, Standort, Kontakt,
+  Würfel. Ctrl+O wählt sofort eine Datei.
+- Du kannst auch Piktogramme auf das Fenster ziehen, bis zu dreißig Dateien
+  zusammen, oder ein Bild aus der Zwischenablage einfügen.
+- Ein Fenster zeigt, was gleich gesendet wird, mit seiner Beschriftung.
+  "Bilder komprimieren" sendet sie als Fotos; ohne das gehen sie als Dateien
+  hinaus, unverändert. Die rechte Taste auf Senden funktioniert auch hier.
+- Ist es ein einzelnes Bild, öffnet ein Klick es zum Zuschneiden, an den
+  Ecken oder Seiten, und zum Drehen; die Datei auf deiner Festplatte wird
+  nicht angetastet.
+- "Beschriftung über dem Bild" setzt die Worte vor das Foto. Bei einer schon
+  gesendeten Nachricht: Bearbeite sie, dann die rechte Taste auf der Leiste
+  über der Zeile.
+- Im Chat mit einer Person sorgt "Selbstzerstörung" unter einem einzelnen
+  Foto oder Video dafür, dass es einmal oder 3, 10 oder 30 Sekunden lang zu
+  sehen ist und dann auf beiden Seiten verschwindet. Es lässt sich nicht
+  planen.
+- Mehrere Fotos zusammen ergeben ein Album, höchstens zehn in jedem. Eine
+  Datei darf bis zu 250 MiB groß sein.
+- Während eine Datei hinausgeht, sagt die Leiste über der Zeile, wie weit
+  sie ist, und kann sie anhalten.
+
+[picture attach.png: Das Menü der Büroklammer]
+
+Empfangen
+- Ein Klick auf eine Datei lädt sie in die Download-Schublade herunter; ein
+  weiterer Klick öffnet sie. Bevor ein Programm gestartet wird, wirst du
+  immer gefragt: Tu es nur, wenn du dem Absender vertraust.
+- Einstellungen > Fotos und Emoji > Automatischer Mediendownload: Für
+  private Chats, Gruppen und Kanäle bestimmst du, ob Fotos von selbst kommen
+  und bis zu wie vielen MB Dateien es tun.
+
+[picture media.png: Automatischer Download]
+
+Der Betrachter
+- Ein Klick auf ein Foto zeigt es auf dem ganzen Bildschirm. Die Pfeile nach
+  links und rechts oder das Mausrad führen zu den anderen; Ctrl+Mausrad oder
+  "+" und "-" zoomen, "0" kehrt zur richtigen Größe zurück, Ziehen
+  verschiebt den Ausschnitt. Unten lässt es sich speichern, weiterleiten
+  oder um ein Viertel drehen (die Taste R). Oben lässt es sich für andere
+  Programme in die Zwischenablage kopieren (Ctrl+C), im Chat finden oder
+  löschen. ESC oder ein Klick schließen es.
+- Ein Klick auf das Bild in der dritten Spalte zeigt es ebenfalls dort, und
+  die Pfeile führen durch die Bilder, die diese Person, diese Gruppe oder
+  dieser Kanal vorher hatte.
+
+[picture viewer.png: Der Betrachter]
+
+Videos
+- MP4 und WebM (H.264, HEVC, VP9) werden im Programm gezeigt und beginnen,
+  während sie noch ankommen. Die Leertaste hält an und setzt fort, links und
+  rechts springen fünf Sekunden, hoch und runter ändern die Lautstärke,
+  Ctrl+links/rechts gehen zum nächsten Video, ESC schließt.
+- GIFs bewegen sich im Chat von selbst.
+- Videonachrichten sind rund. Die schon geladenen bewegen sich ohne Ton; ein
+  Klick zeigt sie auf dem ganzen Bildschirm, mit Ton.
+- Hat die Vorschau eines Links ein Video oder ein GIF, spielt ein Klick auf
+  das Bild es ab; ein Klick daneben öffnet den Link.
+- Ein Foto oder Video, das nur einmal zu sehen ist, ist verdeckt und sagt
+  es: Ein Klick öffnet es, und sobald du es schließt, ist es weg. Dasselbe
+  gilt für Sprach- und Videonachrichten, die nur einmal abgespielt werden.
+  Sie lassen sich weder speichern noch weiterleiten.
+
+[picture video.png: Ein Video]
+
+Musik und Sprachnachrichten
+- Lieder in MP3, Ogg Vorbis und FLAC und Sprachnachrichten hörst du im
+  Programm. Die Linie unter dem Titel eines Liedes oder die Welle einer
+  Sprachnachricht lässt sich anklicken oder ziehen, um die Stelle zu
+  wechseln. Musik läuft weiter, während du einen anderen Chat ansiehst; die
+  Leiste über dem Chat beendet sie.
+- Bei einem Lied hat die Leiste auch das vorherige und das nächste des
+  Chats, eine zufällige Reihenfolge und die Wiederholung: von allen oder
+  (mit einer 1 darin) nur von diesem.
+- Der Knopf "1x" der Leiste spielt mit 1,5- oder 2-facher Geschwindigkeit
+  ab, wobei die Stimmen so hoch bleiben wie zuvor. Sprachnachrichten und
+  Musik merken sich jeweils ihre eigene.
+- Der Punkt neben der Länge einer Sprachnachricht sagt, dass sie noch
+  niemand abgespielt hat. Er verschwindet, wenn du sie anhörst, auch auf
+  einem anderen Gerät.
+- Mit Premium schreibt der Knopf neben der Welle aus, was eine
+  Sprachnachricht sagt.
+- Alles andere geht an das Programm, das unter Einstellungen > Fenster und
+  Dateien > Mediaplayer gewählt ist.
+
+Eine Sprachnachricht aufnehmen
+- Das Mikrofon neben der Zeile oder Ctrl+R beginnt. Danach sendest du sie
+  oder brichst ab. Benutzt wird der Eingang, der in den AHI-Voreinstellungen
+  für Unit 0 gewählt ist: Kommt kein Ton herein, sagt das Programm es.
+- Die zwei Balken rechts machen eine Pause, das Mikrofon setzt fort. Im Chat
+  mit einer Person sorgt die "1" daneben dafür, dass die Nachricht nur
+  einmal zu hören ist.
+
+Umfragen
+- Frage, Antworten, anonyme oder öffentliche Stimmen, mehrere Antworten, ein
+  Quiz mit seiner richtigen Antwort und der Erklärung. Du stimmst mit einem
+  Klick ab. Das Menü der Nachricht nimmt eine Stimme zurück, zeigt bei
+  öffentlichen Umfragen, wer abgestimmt hat, und beendet eine Umfrage von
+  dir.
+- "Weitere Optionen" beim Erstellen: Die anderen können Antworten hinzufügen
+  (nicht in einem Quiz und nur bei öffentlichen Stimmen), die Stimme lässt
+  sich nicht ändern, Antworten in zufälliger Folge für jede Person, ein
+  Zeitlimit von einer Stunde bis drei Tagen und die Ergebnisse erst am Ende.
+  Die Umfrage sagt, wie viel Zeit bleibt, und hat "Antwort hinzufügen", wo
+  das erlaubt ist.
+
+[picture poll.png: Eine Umfrage erstellen]
+
+Checklisten
+- Eine Liste von Aufgaben, die du, und wenn du willst auch die anderen, mit
+  einem Klick abhakst. Zum Erstellen ist Premium nötig, zum Abhaken nicht.
+  Der Chat sagt, welche Aufgabe erledigt wurde und von wem.
+
+[picture checklist.png: Eine Checkliste erstellen]
+
+Standorte
+- Tippe den Namen eines Ortes und drücke "Suchen": Amigram fragt
+  OpenStreetMap, und ein Klick auf ein Ergebnis sendet es. Oder tippe Breite
+  und Länge. Vor "Suchen" wird OpenStreetMap nichts gefragt. Ein Klick auf
+  einen empfangenen Standort öffnet die Karte im Browser.
+
+[picture place.png: Einen Ort suchen]
+
+Kontakte und Würfel
+- "Kontakt" sendet Namen und Nummer einer Person. "Würfel" wirft einen
+  Würfel, Dartpfeile, einen Basketball, einen Fußball, eine Bowlingkugel
+  oder startet einen Spielautomaten: Über das Ergebnis entscheidet Telegram.
+
+Geschenke, Gewinnspiele, Faktenchecks
+- Ein Geschenk sagt, wie lange es gilt, seine Worte und seinen Code; ein
+  Gewinnspiel sagt, welchen Kanälen man folgen muss und wann die Gewinner
+  gezogen werden. "Faktencheck" unter einer Nachricht öffnet, was die Prüfer
+  dazu geschrieben haben.
+
+Storys
+------
+- Die Reihe über der Liste zeigt, wer welche hat: ein farbiger Ring = noch
+  zu sehen, grau = gesehen. Ein Klick öffnet die Storys auf dem ganzen
+  Bildschirm.
+- Ein Klick auf eine der Seiten oder die Pfeile gehen vor und zurück,
+  Ctrl+Pfeile gehen zu einer anderen Person, die Leertaste hält an, ESC
+  schließt. Wer eine Story veröffentlicht hat, sieht, dass du sie angesehen
+  hast, wie bei jedem Client.
+- "Antworten..." oder Return: Tippe die Antwort dort ein, Return sendet sie,
+  ESC verwirft sie; die Reaktionen stehen darüber. Das Herz sendet sofort
+  eine. Auf das, was ein Kanal veröffentlicht, antwortest du in dessen Chat.
+- Das Linksymbol oben kopiert die Adresse der Story, wenn sie eine hat.
+- Unter einer eigenen Story steht, wie viele sie gesehen haben: Ein Klick
+  zeigt, wer.
+- "Neue Story" im Hauptmenü veröffentlicht ein Bild für 24 Stunden: eine
+  Beschriftung, ob nur deine Kontakte sie sehen, ob sie danach in deinem
+  Profil bleibt. Ein Bild, das nicht so hoch und schmal ist, bekommt dunkle
+  Streifen. Keine Videos.
+- Die Storys, die in einem Profil geblieben sind, öffnen sich aus der
+  dritten Spalte.
+- "Storys anzeigen" unter Einstellungen > Fotos und Emoji nimmt die Reihe
+  weg.
+
+Die dritte Spalte
+-----------------
+- Der Knopf in der Kopfzeile öffnet sie: Bild, Beschreibung, Nummer,
+  Benutzername, Link, Benachrichtigungen.
+- Bei einer Person gibt es auch den Geburtstag, ihren Kanal, die weiteren
+  Benutzernamen und bei einem Geschäft die Öffnungszeiten und den Ort.
+  "Kontakt bearbeiten" hat eine Notiz, die nur du siehst, und
+  "Kontakt teilen" in den drei Punkten sendet die Karte der Person an den
+  Chat, den du wählst. "Automatisch löschen" lässt dort die neuen
+  Nachrichten nach einem Tag, einer Woche oder einem Monat verschwinden, für
+  euch beide.
+- "QR-Code" zeigt den Link von allen, die einen öffentlichen Namen haben,
+  zum Einlesen mit einem Telefon.
+- Darunter, was der Chat enthält, nach Art und Monat: angeheftete
+  Nachrichten, Fotos, Videos, Dateien, Musik, Links, Sprachnachrichten,
+  GIFs. Ein Klick zeigt die Sache oder ihre Nachricht; die Lupe oben sucht
+  Wörter darin. Die rechte Taste zeigt eine Sache im Chat, leitet sie
+  weiter, löscht sie oder wählt sie aus: Die nächsten Klicks wählen dann
+  weitere aus.
+- Eine Gruppe hat ihre Mitglieder, mit Rolle und Tag; die rechte Taste auf
+  einem davon öffnet, was du mit ihm tun kannst. Die übrigen kommen, während
+  du die Liste scrollst, und die Lupe neben "Mitglieder" sucht eines nach
+  Namen. Eine Person hat die gemeinsamen Gruppen, ein Bot und ein Kanal
+  ähnliche.
+- Gespeicherte Nachrichten hat die Chats, aus denen seine Nachrichten
+  stammen.
+- "Geschenke": die, die eine Person oder ein Kanal zeigt, mit dem Preis in
+  Sternen oder der Nummer eines einzigartigen. Ein Klick sagt, wer es
+  geschenkt hat, wann und was dazu geschrieben wurde. Geschenke lassen sich
+  von hier aus weder kaufen noch senden.
+- Die Playlist einer Person: Ein Klick öffnet die Lieder, ein Klick auf
+  eines spielt es ab. Die Leiste über dem Chat hält es an, beendet es oder
+  geht zum nächsten, solange diese Seite offen ist.
+
+[picture info.png: Die dritte Spalte]
+
+Gruppen und Kanäle
+------------------
+Erstellen
+- "Neue Gruppe" oder "Neuer Kanal" im Hauptmenü: Name, Beschreibung, dann
+  die Personen.
+
+Verwalten
+- "Gruppe verwalten" (oder Kanal) in den drei Punkten, für Admins: Name und
+  Beschreibung, Bild mit der Wahl des quadratischen Ausschnitts, Art und
+  öffentlicher Link, Diskussionsgruppe, Reaktionen, Berechtigungen,
+  langsamer Modus, automatisches Löschen, Themen, Signaturen, Aussehen und
+  Farben. Der Eigentümer bestimmt auch, ob neue Mitglieder sehen, was vorher
+  geschrieben wurde, ob sie erst genehmigt werden, ob man zum Schreiben
+  Mitglied sein muss und ob Nachrichten gespeichert und weitergeleitet
+  werden können. Für einen öffentlichen Link, Themen, den langsamen Modus
+  oder den für neue Mitglieder sichtbaren Verlauf muss eine kleine Gruppe
+  zur Supergruppe werden: Das Programm fragt vorher, und der Chat geht in
+  der neuen weiter.
+- Für einen Kanal lässt sich eine neue Gruppe für die Diskussion erstellen.
+  Die Gruppe zeigt ihren verknüpften Kanal, und ein Admin, der anheften
+  darf, kann die Verknüpfung von dort aus lösen.
+- Einladungslinks: mit einem Namen, bis zu einem Datum, für eine Anzahl von
+  Personen, mit Genehmigung und als QR-Code. Ein Klick auf einen teilt ihn,
+  ändert ihn, sagt, wer damit beigetreten ist, oder widerruft ihn. Die
+  widerrufenen haben eine eigene Seite, und der Eigentümer sieht die Links
+  der anderen Admins. Beitrittsanfragen: einzeln oder alle zusammen.
+- Die Mitglieder oder die Abonnenten eines Kanals, mit einer Suche nach
+  Namen, um Personen hinzuzufügen und eine zu entfernen; eine Gruppe mit 100
+  oder mehr Mitgliedern kann sie verbergen.
+- Administratoren mit ihren Rechten, einschließlich derer für Themen,
+  Storys, Direktnachrichten und Tags, eingeschränkte und entfernte
+  Mitglieder, die letzten Aktionen der vergangenen zwei Tage mit ihren
+  Filtern. Über den Administratoren steht der Spamschutz, für Gruppen mit
+  100 oder mehr Mitgliedern. "Jemanden einschränken", über den
+  eingeschränkten, findet ein Mitglied nach Namen oder mit "@name" jemanden,
+  der nicht in der Gruppe ist.
+- Der Eigentümer kann die Eigentümerrechte an einen Admin übertragen;
+  Telegram fragt nach dem Passwort der Bestätigung in zwei Schritten.
+
+Die Mitglieder
+- Die rechte Taste auf einem Mitglied: entfernen, für eine Zeit fernhalten,
+  einschränken, zum Admin ernennen, den Tag bearbeiten, den alle neben dem
+  Namen sehen. Deinen eigenen Tag änderst du in deiner eigenen Zeile, wenn
+  die Gruppe es erlaubt.
+- "Zum Admin ernennen", "Admin-Rechte" und "Einschränken" öffnen eine Seite
+  mit dem, was diese Person darf, zum Speichern. Eine Einschränkung gilt
+  einen Tag, eine Woche, für immer oder bis zu einem Datum, das du
+  einträgst.
+
+Themen
+- Eine Gruppe mit Themen zeigt sie an der Stelle der Liste, daneben die
+  anderen Chats nur als Bilder: ein Klick öffnet einen, der ruhende Zeiger
+  nennt seinen Namen, und die rechte Taste öffnet sein Menü. Der Pfeil über
+  den Themen, ein Ordner oder die Lupe führt zur Liste zurück. "Neues Thema"
+  steht in den drei Punkten; die rechte Taste auf einem Thema heftet es an
+  oder schaltet es stumm, kopiert seinen Link, und wer es darf, ändert damit
+  Namen und Symbol, schließt es, öffnet es wieder oder löscht es. "Als
+  Nachrichten anzeigen", in den drei Punkten, zeigt alle Themen als einen
+  Chat.
+
+[picture topics.png: Die Themen einer Gruppe]
+
+Kanäle
+- Unter einem Beitrag öffnet "Kommentare" die Diskussion. "Statistik", in
+  den drei Punkten der Kanäle, die eine haben, und im Menü eines Beitrags,
+  zeigt die Zahlen und Diagramme; ein Klick auf einen Namen schaltet seine
+  Linie ein oder aus.
+- "Boost", in den drei Punkten von Kanälen und großen Gruppen, zeigt die
+  erreichte Stufe und was die nächste verlangt und kopiert den Link zum
+  Boosten. Mit Telegram Premium gibt es einen Boost oder holt einen aus
+  einem anderen Chat herüber, was einmal am Tag geht.
+
+Communitys
+- Das Menü eines Chats, der in einer Community ist, ordnet ihn dort ein oder
+  zeigt ihn einzeln; ein Admin erstellt eine, fügt Chats hinzu und nimmt
+  Anfragen an.
+- Das Menü der Zeile der Community selbst oder der Zeile über ihren Chats
+  benennt sie um, legt fest, wer Chats hinzufügen kann, und löscht sie, wenn
+  du ihr Eigentümer bist.
+
+Bots
+----
+- "STARTEN" beginnt. Der Knopf neben der Zeile führt die Befehle auf oder
+  öffnet die Seite des Bots. Die Knöpfe unter einer Nachricht drückst du mit
+  einem Klick.
+- Apps und Spiele von Bots öffnen sich nach einer Rückfrage im Browser: Wer
+  sie gemacht hat, erfährt vielleicht, wer du bist.
+- "@name" eines Bots und einige Wörter in der Schreibzeile suchen mit dem
+  Bot: Was er findet, erscheint über der Zeile, und ein Klick sendet eines
+  davon.
+- Zahlungen an Bots gibt es nicht.
+
+Einen Chat exportieren
+----------------------
+- "Chatverlauf exportieren" in den drei Punkten. Wähle Fotos, Videos,
+  Sprachnachrichten und Dateien, die Höchstgröße einer Datei, die Tage und
+  das Format: HTML zum Lesen im Browser oder JSON für Programme. Dann die
+  Schublade.
+- Die Leiste über der Zeile sagt, wie weit der Export ist, und kann ihn
+  anhalten; was schon gelesen wurde, bleibt.
+- Eine Datei von 512 MB oder mehr wird nicht gespeichert. Ein Chat, dessen
+  Inhalt geschützt ist, wird nicht exportiert. Bei einer Gruppe, die zur
+  Supergruppe wurde, fehlt der Teil davor.
+
+Einstellungen
+-------------
+Sie öffnen sich aus dem Hauptmenü, mit Ctrl+, oder mit Amiga+T. ESC oder der
+Pfeil gehen eine Seite zurück.
+
+[picture settings.png: Die Einstellungen]
+
+Mein Profil
+- Vor- und Nachname, Bio, Benutzername, Geburtstag und persönlicher Kanal.
+  "Profilbild festlegen" wählt ein Bild und den quadratischen Ausschnitt;
+  "Profilbild löschen" nimmt es weg, und das vorige ist wieder zu sehen.
+- "Emoji-Status", neben deinem Namen, bis du ihn änderst oder für eine
+  Stunde bis eine Woche, und "Namensfarbe": Beide brauchen Telegram Premium.
+
+Neue Nachrichten
+- Benachrichtigungen: keine, die Anzahl im Titel, die Anzahl und ein Popup
+  oder das Popup mit dem Text.
+- Hinweise über MagicBeacon: übergibt sie den eigenen Hinweisen von MorphOS.
+- Ton, die Tondatei und die Pause zwischen zwei Tönen.
+- "Stummgeschaltete Chats mitzählen": ob sie in den Zahlen auf den Ordnern
+  links enthalten sind.
+- "Kontakt ist Telegram beigetreten": ein Hinweis, wenn jemand aus deinem
+  Adressbuch dazukommt; Telegram behält die Wahl für alle deine Geräte.
+- Ausnahmen für private Chats, Gruppen und Kanäle: die stummgeschalteten und
+  die, die immer benachrichtigen, zum Ändern oder Entfernen.
+
+[picture set-notices.png: Neue Nachrichten]
+
+Fotos und Emoji
+- Sticker-Bilder, die Grenze des Cache (25, 50, 100, 250, 500 MB oder
+  keine), Emoticons, Vorschau in der Liste, die Bilder der Chats,
+  Linkvorschauen, automatischer Download, Storys.
+- "Lokaler Speicher" sagt, was auf der Festplatte aufbewahrt wird: Bilder
+  von Personen und Chats, Fotos, animierte Sticker und Emojis, GIFs. Ein
+  Klick auf eines gibt seinen Platz frei, "Alles löschen" den von allen.
+- Design: Hell, Dunkel, Grau wie Workbench 3.1, Blau wie Workbench 1.3. Eine
+  Akzentfarbe für die ersten beiden.
+- "Chat-Hintergrund" öffnet die Galerie der Hintergründe von Telegram:
+  Farben, Muster und Bilder. Ein Klick zeigt einen mit zwei Nachrichten
+  davor, "Unscharf" macht ein Bild unscharf, "Anwenden" übernimmt ihn für
+  alle Chats. "Aus Datei wählen" macht dasselbe mit einem eigenen Bild,
+  "Standardhintergrund verwenden" kehrt zurück. Ein privater Chat kann einen
+  eigenen haben: "Hintergrund festlegen" in seinen drei Punkten, nur für
+  dich oder, mit Telegram Premium, auch für die andere Person.
+  "Hintergrund entfernen" nimmt ihn dort wieder weg. "Farben ändern", gleich
+  darunter, gibt dem Chat eines der Designs von Telegram, die Farben seiner
+  Nachrichten und das, was dahinter liegt, für euch beide; "Kein Design"
+  nimmt es weg.
+- "Animationen": ob sich Sticker, Emojis, Nachrichteneffekte und GIFs
+  bewegen, jedes mit eigenem Schalter. Was sich nicht bewegt, bleibt auf
+  seinem ersten Bild stehen; ein GIF oder ein Effekt spielt trotzdem, wenn
+  du es anklickst. Auf einem langsamen Computer lohnt es sich, sie
+  auszuschalten.
+- "Große Emojis": Emojis allein in einer Nachricht werden groß gezeigt.
+  "Animierte Sticker wiederholen": Ist es aus, bewegt sich ein Sticker jedes
+  Mal nur einmal, wenn er ins Bild kommt. "Stickerpakete verwalten" und
+  "Pakete eigener Emojis": dasselbe wie das Zahnrad des Panels.
+
+[picture set-pictures.png: Fotos und Emoji]
+
+[picture wallpapers.png: Die Galerie der Hintergründe]
+
+[picture wallpaper.png: Ein Hintergrund, bevor er angewendet wird]
+
+[picture themes.png: Die Designs eines Chats]
+
+[picture theme-light.png: Das helle Design]
+
+[picture theme-31.png: Das graue Design, Workbench 3.1]
+
+[picture theme-13.png: Das blaue Design, Workbench 1.3]
+
+Schreiben
+- Markdown-Formatierung, und ob andere sehen, wenn du tippst, eine
+  Sprachnachricht aufnimmst oder einen Sticker wählst.
+- "Senden mit": RETURN oder Ctrl+RETURN, und dann beginnt RETURN eine neue
+  Zeile.
+- "Doppelklick auf eine Nachricht": eine Antwort oder die schnelle Reaktion.
+  Du wählst, welche, und sie gilt auch auf deinen anderen Geräten.
+
+Fenster und Dateien
+- Die Download-Schublade und der externe Mediaplayer.
+
+ARexx
+- Der Port, die Erlaubnis zu senden und die Skripte (siehe "ARexx").
+
+[picture set-arexx.png: ARexx in den Einstellungen]
+
+Privatsphäre
+- Blockiert, verbundene Websites, Bestätigung in zwei Schritten, Passcode,
+  automatisches Löschen neuer Chats.
+- Wer deine Nummer, zuletzt online, Foto, Bio und Geburtstag sieht, wer dich
+  über deine Nummer findet, wer dich anrufen, in Gruppen einladen und dir
+  Sprachnachrichten senden darf und ob deine weitergeleiteten Nachrichten zu
+  dir führen. Jeweils: alle, meine Kontakte oder niemand, und die Personen,
+  die immer oder nie dürfen.
+- "Wer mir schreibt": alle oder nur deine Kontakte und wer Premium hat; für
+  die zweite Wahl verlangt Telegram vielleicht Premium von dir.
+  "Lesezeit verbergen": Andere sehen nicht, wann du ihre Nachrichten liest,
+  und du nicht, wann sie deine lesen.
+- "Neue Chats von Unbekannten" können stummgeschaltet ins Archiv gehen, wo
+  Telegram es anbietet. "Immer im Archiv lassen": Eine neue Nachricht holt
+  einen Chat nicht aus dem Archiv, und zwar für alle Chats, die nicht
+  stummgeschaltet sind, oder nur für die in einem Ordner.
+- "Andere Zeit..." im Menü des automatischen Löschens, hier und in den
+  Einstellungen einer Gruppe, nimmt jede Zahl von Tagen bis zu einem Jahr.
+- "Inhalte ab 18 zeigen", wo Telegram dir die Wahl lässt.
+- Vorgeschlagene häufige Kontakte, Zahlungsdaten zum Löschen und nach
+  welcher Zeit ein unbenutztes Konto gelöscht wird.
+
+[picture set-privacy.png: Privatsphäre]
+
+Bestätigung in zwei Schritten
+- Das Passwort, das bei der Anmeldung auf einem neuen Gerät verlangt wird,
+  mit seinem Hinweis und der Wiederherstellungs-E-Mail.
+- "Passwort vergessen?", darunter, mailt einen Code an die
+  Wiederherstellungs-E-Mail, der das Passwort sofort entfernt, oder bittet
+  Telegram, es nach 7 Tagen zu entfernen. Bis dahin sagt die Zeile, wie viel
+  Zeit bleibt, und ein Klick darauf nimmt die Bitte zurück.
+- Anmelde-E-Mail: vorhanden, wenn die Anmeldecodes per E-Mail kommen. Sie
+  ändert die Adresse, mit einem Code an die neue.
+
+Passcode
+- Amigram fragt beim Start danach, und Ctrl+L sperrt das Fenster sofort. Er
+  schützt das Fenster, er verschlüsselt nicht die Dateien auf der
+  Festplatte. Wenn du ihn vergisst, lösche data/telegram-passcode.txt.
+- "Automatisch sperren nach" tut dasselbe von selbst nach einer Minute, fünf
+  Minuten, einer Stunde oder fünf Stunden ohne Taste oder Maus im Fenster.
+  Nicht, während ein Video läuft oder ein Chat exportiert wird. Ein
+  gesperrtes Fenster empfängt nichts, bis du es entsperrst.
+
+Geräte
+- Wo dein Konto offen ist: Beende eine Sitzung oder alle anderen. Ein Klick
+  auf dieses Gerät gibt ihm einen Namen. Unter jedem: seine Adresse, das
+  Land und wann es zuletzt benutzt wurde.
+- "Alte Sitzungen selbst beenden": nach einer Woche bis einem Jahr ohne
+  Benutzung.
+
+Verbindungstyp
+- Die Proxys: SOCKS5, HTTP und MTProto. Ein Klick benutzt einen, die rechte
+  Taste bearbeitet ihn, kopiert seinen Link oder löscht ihn. Auch ein Link
+  t.me/proxy oder t.me/socks öffnet sich mit einem Klick, nach einer
+  Rückfrage. Wer einen Proxy betreibt, sieht deine Adresse, nicht deine
+  Nachrichten.
+- Geheimnisse, die mit "ee" beginnen, gehen hier nicht. Ein HTTP-Proxy hat
+  keinen Link zum Teilen. Die Suche nach Orten läuft nicht über einen
+  MTProto-Proxy.
+
+[picture set-proxy.png: Der Verbindungstyp]
+
+Sprache
+- Amigram spricht die Sprache, die in den Locale-Voreinstellungen von
+  MorphOS gewählt ist: Es gibt elf neben Englisch (dansk, deutsch, espanol,
+  francais, italiano, nederlands, norsk, polski, portugues, suomi, svenska).
+  "Sprache" holt die neueste Übersetzung aus dem Kanal des Programms.
+
+Updates
+- "Nach Updates suchen": Einmal am Tag sieht Amigram nach, ob im Kanal des
+  Programms eine neuere Version angekündigt ist. Der Kanal ist öffentlich,
+  @amigram1: Du musst ihm nicht beitreten. Aus- und wieder eingeschaltet,
+  sieht es sofort nach.
+- Eine neuere Version wird angeboten. "Aktualisieren" holt sie, und das
+  Fenster sagt, wie weit es ist. Installiert wird sie nur, wenn ihr Autor sie
+  signiert hat; die Version, die du hattest, bleibt als Amigram-MUI.old, und
+  die Übersetzung in deine Sprache kommt mit. Dann wird gefragt, ob neu
+  gestartet werden soll.
+- "Updates selbst installieren" lässt die erste Frage weg.
+- Solange eine neuere Version wartet, hat "Über" im Hauptmenü den Knopf
+  "Aktualisieren".
+- Dieses Handbuch wird so nicht aktualisiert: Es kommt mit dem Archiv.
+
+Telegram Business
+- Was ein Konto mit Telegram Premium allen zeigt und sendet, die ihm
+  schreiben, und wie jedes davon jetzt eingestellt ist: Standort,
+  Geschäftszeiten, Begrüßungsnachricht, Abwesenheitsnachricht und
+  Einleitung. Ohne Premium zeigt die Seite trotzdem alle, aber Telegram
+  nimmt keine Änderungen an.
+- "Geschäftszeiten": der Schalter, die sieben Tage und die Zeitzone. Ein
+  Klick auf einen Tag macht ihn geschlossen, 24 Stunden geöffnet oder gibt
+  ihm eine oder mehrere Zeiten, geschrieben wie 09:00; auch eine Schließzeit
+  nach Mitternacht geht, bis 06:00. Vor "Speichern" wird nichts gesendet.
+- "Standort": die Adresse und, wenn du willst, der Punkt auf der Karte, nach
+  Namen gesucht oder als Koordinaten geschrieben.
+- Wer deine Seite öffnet, sieht sie, und du auch in der Spalte neben
+  Gespeicherte Nachrichten: "Jetzt geöffnet" oder in welcher Zeit geöffnet
+  wird, die Woche, die Adresse. Ein Klick auf eine Adresse öffnet sie auf
+  einer Karte im Browser.
+- "Schnellantworten": Nachrichten, die unter einem kurzen Namen aufbewahrt
+  werden. Füge eine mit ihrem Namen und einem Text hinzu; auf ihrer Seite
+  fügst du weitere Nachrichten hinzu, nimmst eine heraus, änderst den Namen,
+  verschiebst sie nach oben oder unten oder löschst alles. Tippe in einem
+  privaten Chat "/" und die ersten Buchstaben, dann wähle sie aus der Liste:
+  Ihre Nachrichten werden sofort gesendet. Hier lassen sich nur einzeilige
+  Texte schreiben; Bilder und Ähnliches, mit einem anderen Programm
+  hinzugefügt, werden trotzdem gezeigt und gesendet.
+- "Begrüßungsnachricht": Telegram sendet sie an alle, die dir zum ersten Mal
+  schreiben oder nach 7, 14, 21 oder 28 Tagen Stille.
+  "Abwesenheitsnachricht": wird immer gesendet, außerhalb der
+  Geschäftszeiten oder von einem Zeitpunkt bis zu einem anderen, im Kalender
+  gewählt, und wenn du willst nur, wenn du offline bist. Beide gehen an alle
+  privaten Chats außer einigen oder nur an die, die du wählst, nach Art oder
+  einzeln. Erstelle die Nachricht auf der Seite, dann drücke "Speichern".
+- "Links zum Chat": kurze Links, die einen Chat mit dir öffnen, wenn du
+  willst mit einer schon geschriebenen ersten Nachricht, einem Namen für
+  dich selbst und der Angabe, wie oft jeder angeklickt wurde. Drücke auf
+  einen, um ihn zu kopieren, zu ändern oder zu löschen. Ein Text mit
+  mehreren Zeilen oder mit Emojis, die dieser Amiga nicht schreiben kann,
+  wird gezeigt und behalten, aber hier nicht geändert.
+- "Eigene Einleitung": der Titel und die Nachricht, die man im leeren Chat
+  sieht, bevor man dir schreibt. Der Sticker wird mit einem anderen Programm
+  gewählt; er bleibt, wenn du die Texte änderst, und lässt sich hier
+  entfernen.
+
+Protokoll
+- Die letzten hundert Dinge, die das Programm getan hat, mit ihren
+  Uhrzeiten. "Text kopieren" legt sie in die Zwischenablage: nützlich, um
+  ein Problem zu melden, sobald du sie durchgelesen hast.
+
+Tastenkürzel
+------------
+F1 zeigt die Liste. Unter Einstellungen > Tastenkürzel wartet ein Klick auf
+eine Zeile auf ihre neuen Tasten; Backspace lässt sie ohne, ESC lässt alles,
+wie es war, und eine Zeile am Fuß stellt die ursprünglichen Tasten wieder
+her.
+
+[picture set-keys.png: Die Tastenkürzel]
+
+Die Tasten am Anfang
+- F1            die Liste der Tastenkürzel
+- HELP          dieses Handbuch
+- Ctrl+F        im Chat suchen
+- Ctrl+K        in allen Chats suchen (ein Link, wenn Text markiert ist)
+- Ctrl+J        Kontakte
+- Ctrl+0        gespeicherte Nachrichten
+- Ctrl+9        archivierte Chats
+- Ctrl+1...8    Ordner, oder angeheftete Chats, wenn es keine Ordner gibt
+- Alt+Down/Up   nächster / voriger Chat (auch Ctrl+Tab und Ctrl+PageDown)
+- Ctrl+Alt+Home/End   erster / letzter Chat der Liste
+- Ctrl+Shift+Down/Up   nächster / voriger Ordner
+- Ctrl+\        das Menü des Chats
+- Ctrl+Up/Down  auf die Nachricht davor / danach antworten
+- Ctrl+O        eine Datei senden
+- Ctrl+R        eine Sprachnachricht aufnehmen
+- Ctrl+S        den Text beiseitelegen oder zurückholen
+- Ctrl+,        Einstellungen
+- Ctrl+L        mit dem Passcode sperren
+- Ctrl+M        ikonifizieren
+- Ctrl+Q        beenden
+- ESC           schließen, abbrechen oder zurückgehen
+Ohne Tasten, bis du ihnen welche gibst: als gelesen markieren, den Chat
+archivieren, die geplanten Nachrichten, ohne Ton senden, später senden.
+
+Mehrere Konten
+--------------
+- "Konto hinzufügen", unter deinem Namen im Hauptmenü, öffnet ein weiteres:
+  bis zu sechs. Immer nur eines zugleich: Der Wechsel zu einem anderen
+  startet das Programm neu, und nur das benutzte bekommt Benachrichtigungen.
+- Das erste Konto benutzt die Dateien in der Schublade des Programms, die
+  anderen ihre eigene Schublade accounts/2, accounts/3 und so weiter.
+- "Abmelden" beendet die Sitzung bei Telegram und entfernt die Dateien
+  dieses Kontos vom Computer. Downloads und Einstellungen bleiben.
+
+ARexx
+-----
+Das Programm hat einen ARexx-Port namens AMIGRAM (AMIGRAM.1 bei einer
+zweiten Kopie). Zum Beispiel aus einer Shell:
+
+    rx "address AMIGRAM 'SHOW'"
+
+Befehle
+- SHOW und HIDE: das Fenster hervorholen oder ikonifizieren. QUIT beendet
+  das Programm.
+- OPEN name: öffnet den Chat mit diesem Namen oder den ersten, der damit
+  beginnt oder ihn enthält.
+- CHAT: der Name des offenen Chats. CHATS: die Liste, eine Zeile für jeden
+  Chat, mit seinem Namen, einem TAB und den ungelesenen.
+- UNREAD: wie viele insgesamt ungelesen sind; UNREAD name für einen Chat.
+- LAST: die letzte Nachricht des offenen Chats, wer sie geschrieben hat, ein
+  TAB und der Text. MESSAGES "chat" n: die letzten n eines Chats (10, wenn
+  du nichts angibst; ohne Namen der offene Chat).
+- NEWS: die letzte gemeldete Neuigkeit. CONTACTS: deine Kontakte.
+- SEND "chat" text: sendet eine Nachricht. SENDFILE "chat" "file": sendet
+  eine Datei. Der Name muss vollständig sein, in Anführungszeichen, wenn er
+  Leerzeichen enthält.
+- MARKREAD "chat": markiert ihn als gelesen.
+- STATUS: ONLINE, OFFLINE oder LOGIN. VERSION: die Version. HELP: die
+  Befehle.
+
+Ergebnisse
+- Befehle, die mit einem Text antworten, legen ihn in RESULT ab: Das Skript
+  braucht "options results".
+- RC 0 = erledigt, 5 = kein Chat mit diesem Namen, 10 = falscher Befehl oder
+  Senden nicht erlaubt, 20 = Telegram nicht erreicht.
+- Das Senden ist aus, bis du "Skripte dürfen Nachrichten senden"
+  einschaltest: Sonst könnte jedes Programm an deiner Stelle schreiben.
+
+Skripte für Ereignisse
+- Wähle unter Einstellungen > ARexx ein Skript für neue Nachrichten, den
+  Start, den Verlust der Verbindung, ihre Rückkehr und das Ende.
+- Das für neue Nachrichten bekommt den Namen des Chats, die anderen ein
+  Wort: START, OFFLINE, ONLINE, QUIT. Es spricht mit AMIGRAM ohne ADDRESS.
+  Ein Beispiel, das ein Tagebuch führt:
+
+      /* news.rexx */
+      options results
+      parse arg chat
+      'NEWS'
+      parse var result . '09'x text
+      f = 'RAM:news.log'
+      if ~open('l', f, 'A') then call open('l', f, 'W')
+      call writeln('l', chat ':' text)
+      call close('l')
+
+- RexxMast muss laufen.
+
+Dateien auf der Festplatte
+--------------------------
+In der Schublade des Programms
+- telegram-auth.bin: deine Anmeldung. Gib sie niemandem.
+- data: die Chatliste, Einstellungen und Schlüssel. Auch sie sind privat:
+  telegram-auth-dc und telegram-future-tokens genauso wie die Anmeldung.
+- avatars und photos: die schon gesehenen Bilder. "Lokaler Speicher"
+  entfernt sie, und sie kommen zurück, wenn sie gebraucht werden.
+- downloads: die Dateien, die du heruntergeladen hast, wenn du keine andere
+  Schublade gewählt hast.
+- accounts: die anderen Konten.
+- Catalogs: die Übersetzungen. Manual: dieses Handbuch.
+- Amigram-MUI.old: die Version vor der letzten Aktualisierung. Wenn die neue
+  nicht funktioniert, lösche Amigram-MUI und gib dieser dessen Namen.
+
+Eine Sicherungskopie
+- Um Amigram auf eine andere Festplatte zu bringen, kopiere die ganze
+  Schublade und benutze dann nur eine der Kopien. Auf einem anderen Computer
+  ist eine neue Anmeldung besser.
+
+Telegram Premium
+----------------
+Amigram verkauft kein Premium. Wenn das Konto es hat, findest du hier:
+Farben und Etiketten der Ordner, die Übersetzung ganzer Chats und vor dem
+Senden, ausgeschriebene Sprachnachrichten, eigene Emojis, mehr Reaktionen
+auf eine Nachricht, Tags in Gespeicherte Nachrichten, Checklisten, die dafür
+vorbehaltenen Effekte, längere Beschriftungen, die dafür vorbehaltenen
+Optionen zur Privatsphäre.
+Ein Klick auf einen Link t.me/giftcode sagt, was er gibt, von wem und für
+wen; eingelöst wird er nur, wenn du danach "Link benutzen" drückst.
+
+Wenn etwas nicht stimmt
+-----------------------
+Es verbindet sich nicht
+- Sieh nach, ob andere Programme das Netz erreichen, dann nach Datum und
+  Uhrzeit des Computers. Die Zeile unter der Liste und die Seite
+  "Verbindungstyp" sagen, ob es an einem Proxy liegt. Das Protokoll sagt den
+  Rest.
+
+"Telegram hat diese Sitzung beendet"
+- Dieselbe telegram-auth.bin wurde an zwei Orten benutzt, oder die Sitzung
+  wurde von einem anderen Gerät beendet. Melde dich neu an: Die alte Datei
+  bleibt als telegram-auth-closed.bin.
+
+Es ist nichts zu hören
+- Probiere einen Ton aus den AHI-Voreinstellungen, Unit 0. Das ist die, die
+  Amigram benutzt.
+
+Die Sprachaufnahme ist stumm
+- Wähle in den AHI-Voreinstellungen, Unit 0, den Eingang und seinen Pegel.
+
+Ein Video startet nicht
+- Andere Arten als die genannten gehen an den Player, der in den
+  Einstellungen gewählt ist. Ein sehr großes Video kann für einen G4 zu viel
+  sein.
+
+Die Texte sind auf Englisch
+- Wähle die Sprache in den Locale-Voreinstellungen und sieh nach, ob die
+  Schublade Catalogs neben dem Programm liegt. Nach einer Aktualisierung
+  bleiben manche Texte die alten, bis du den Computer neu startest: MorphOS
+  behält eine Übersetzung, die es geöffnet hat, im Speicher.
+
+"Hilfe" zeigt die Tastenkürzel
+- Die Schublade Manual liegt nicht neben dem Programm.
+
+Was fehlt
+---------
+- Anrufe und Videoanrufe, geheime Chats, Video-Storys, Zahlungen, das
+  Aufnehmen von Videonachrichten, ein Video in einem Rahmen über den anderen
+  Fenstern, die Direktnachrichten eines Kanals (sie sind meist
+  kostenpflichtig).
+- Die Statistik lässt sich nicht vergrößern. Ein Artikel in Instant View
+  zeigt von seinen Videos nur ein Bild.
+
+Deine Privatsphäre
+------------------
+Amigram spricht nur mit den Servern von Telegram, mit zwei Ausnahmen, die du
+selbst wählst: OpenStreetMap, wenn du einen Ort suchst, und der Browser,
+wenn du einen Link öffnest. Es sammelt und sendet keine Statistiken.
+Verdecke auf Bildern deines Bildschirms, die du veröffentlichst, Nummern,
+Codes und private Nachrichten.
+
+Entwicklung unterstützen
+------------------------
+Amigram ist ein nicht kommerzielles Projekt. Wenn es dir gefällt und du bei
+seiner Entwicklung helfen willst:
+
+    Patreon         https://www.patreon.com/c/kaffeine1
+    GitHub Sponsors https://github.com/sponsors/kaffeine1
+    Ko-fi           https://ko-fi.com/kaffeine1
+
+Sie stehen auch unter "Entwicklung unterstützen", der roten Zeile mit dem
+Herz im Hauptmenü, und in der Menüleiste: Ein Klick auf eine Karte öffnet
+ihre Seite im Browser. Beiträge sind freiwillig: Um das Programm zu
+benutzen, ist nichts nötig.
+
+[picture support.png: Entwicklung unterstützen]
+
+Dank und Lizenzen
+-----------------
+Amigram ist von Michele Dipace.
+
+Danke an Enrico Vidale von ACube Systems für seine unermüdlichen, ergiebigen
+Tests und an die Tester, die es auf echter Hardware ausprobieren und
+erzählen, was sie finden.
+
+[picture about.png: Über Amigram]
+
+Das Programm ist freie Software unter der GNU GPL, Version 3 oder neuer: Der
+Text steht in der Datei LICENSE. Die Schublade Licences enthält die Lizenzen
+dessen, was darin steckt: FFmpeg (LGPL 2.1 oder neuer), libopus (BSD), die
+Noto-Emojis (Apache 2.0 und OFL 1.1). Karten und Orte: (C) OpenStreetMap
+contributors.
+
+Quellcode, Fehlermeldungen und neue Versionen:
+https://github.com/kaffeine1/telegram-amiga

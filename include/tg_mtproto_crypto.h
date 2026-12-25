@@ -52,6 +52,20 @@ void tg_mtproto_aes256_ige_decrypt(unsigned char *data,
                                    unsigned long length,
                                    const unsigned char key[32],
                                    const unsigned char iv[32]);
+#if defined(TG_GUI_DEVICES_APART)
+/* AES-256 in CTR mode, the counter big-endian over all 16 bytes. A stream
+   goes on from one call to the next; the same call does both ways. */
+typedef struct tg_mtproto_ctr {
+    unsigned int key[60];
+    unsigned char counter[16];
+    unsigned char stream[16];
+    unsigned int used; /* of `stream` */
+} tg_mtproto_ctr;
+void tg_mtproto_ctr_begin(tg_mtproto_ctr *ctr, const unsigned char key[32],
+                          const unsigned char iv[16]);
+void tg_mtproto_ctr_crypt(tg_mtproto_ctr *ctr, unsigned char *data,
+                          unsigned long length);
+#endif
 int tg_mtproto_crypto_self_test(void);
 int tg_mtproto_aes_self_test(void);
 int tg_mtproto_crypto_bench(FILE *stream);

@@ -35,6 +35,29 @@ static void tg_gui_driver_copy(char *dest, unsigned long size, const char *src)
     dest[i] = '\0';
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+/* The custom emoji whose character the text begins with, as a pair's index;
+   -1 = none. */
+static int tg_gui_own_match(const char *utf8, unsigned long *used)
+{
+    const unsigned char *p = (const unsigned char *)utf8;
+    unsigned long cp;
+
+    if (p[0] != 0xf3U || (p[1] & 0xc0U) != 0x80U ||
+        (p[2] & 0xc0U) != 0x80U || (p[3] & 0xc0U) != 0x80U) {
+        return -1;
+    }
+    cp = (3UL << 18) | ((unsigned long)(p[1] & 0x3fU) << 12) |
+         ((unsigned long)(p[2] & 0x3fU) << 6) | (unsigned long)(p[3] & 0x3fU);
+    if (cp < TG_MTPROTO_OWN_EMOJI_CP ||
+        tg_mtproto_own_emoji((int)(cp - TG_MTPROTO_OWN_EMOJI_CP), 0, 0) == 0) {
+        return -1;
+    }
+    *used = 4UL;
+    return (int)(TG_GUI_OWN_BASE + cp - TG_MTPROTO_OWN_EMOJI_CP);
+}
+#endif
+
 /* Engine rows carry raw UTF-8 (the console transcodes at print time). The GUI
    draws with the Amiga font (Latin-1), so copy text with a UTF-8 -> Latin-1
    transcode: codepoints < 256 map 1:1 (Italian accents render correctly),
@@ -62,6 +85,37 @@ static void tg_gui_driver_copy_latin1(char *dest, unsigned long size,
         int skip;
 
         skip = 0;
+#if defined(TG_GUI_DEVICES_APART)
+        /* The longest emoji that begins here: the first byte says whether
+           one can, a digit only before its key's frame. */
+        c = (unsigned char)src[i];
+        if (c >= 0xe2U || (c == 0xc2U && src[i + 1UL] != '\0' &&
+                           (unsigned char)src[i + 2UL] == 0xefU) ||
+            (c < 0x3aU && c >= 0x23U &&
+             (unsigned char)src[i + 1UL] >= 0xe2U)) {
+            unsigned long used = 0UL;
+            int index = tg_gui_own_match(src + i, &used);
+            char two[2];
+
+            if (index < 0) {
+                index = tg_gui_more_toned(src + i, &used);
+            }
+            if (index < 0) {
+                index = tg_gui_more_match(src + i, &used);
+            }
+
+            if (index >= 0 &&
+                tg_gui_emoji_encode((unsigned long)index, two)) {
+                if (o + 2UL >= size) {
+                    break;
+                }
+                dest[o++] = two[0];
+                dest[o++] = two[1];
+                i += used;
+                continue;
+            }
+        }
+#endif
         c = (unsigned char)src[i++];
         if (c < 0x80U) {
             cp = c;
@@ -321,13 +375,49 @@ static void tg_gui_driver_forward_text(tg_gui_message *message,
    sender and opening text, as the official clients do. */
 #define TG_GUI_REPLY_UNSEEN TG_STR(MSG_G_REPLY_TO_AN_EARLIER_MESSAGE)
 
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_message_by(const tg_gui_message *m)
+{
+    return (m->from_id_hi | m->from_id_lo) != 0UL && !m->is_own
+               ? m->from_user ? TG_GUI_BY_PERSON : TG_GUI_BY_CHANNEL
+           : m->is_own && !m->is_post ? TG_GUI_BY_ME
+                                      : TG_GUI_BY_CHAT;
+}
+#endif
+
+#if defined(TG_GUI_DEVICES_APART)
+static void tg_gui_driver_reply_name(tg_gui_message *reply,
+                                     const char *name);
+#endif
+
+/* `chat` is the open chat's name: who a channel's post is of. */
 static void tg_gui_driver_reply_from(tg_gui_message *reply,
-                                     const tg_gui_message *target)
+                                     const tg_gui_message *target,
+                                     const char *chat)
 {
     char body[TG_GUI_REPLY_MAX];
+    const char *sender = target->sender;
     unsigned long n;
     unsigned long i;
 
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_message_by(target) == TG_GUI_BY_CHAT &&
+        (sender[0] == '\0' || target->is_post)) {
+        sender = chat;
+    }
+    if (reply->reply_pending == 2U) { /* its words are there */
+        reply->reply_pending = 0U;
+        if (!target->is_system) {
+            tg_gui_driver_reply_name(reply, sender);
+        }
+        reply->reply_by = tg_gui_message_by(target);
+        reply->reply_by_hi = target->from_id_hi;
+        reply->reply_by_lo = target->from_id_lo;
+        return;
+    }
+#else
+    (void)chat;
+#endif
     tg_gui_strip_to_line(body, sizeof(body), target->text + target->fwd_len);
     for (i = 0UL; body[i] != '\0'; ++i) {
         if (body[i] == '\n' || body[i] == '\r' || body[i] == '\t') {
@@ -336,15 +426,18 @@ static void tg_gui_driver_reply_from(tg_gui_message *reply,
     }
     n = 0UL;
     reply->reply_text[0] = '\0';
-    if (target->sender[0] != '\0' && !target->is_system) {
+    if (sender[0] != '\0' && !target->is_system) {
         /* Half the line at most for the name; unit-safe cut. */
         tg_gui_strip_markers(reply->reply_text, sizeof(reply->reply_text) / 2UL,
-                             target->sender);
+                             sender);
         n = (unsigned long)strlen(reply->reply_text);
         if (body[0] != '\0' && n + 3UL < sizeof(reply->reply_text)) {
             reply->reply_text[n++] = ':';
             reply->reply_text[n++] = ' ';
             reply->reply_text[n] = '\0';
+#if defined(TG_GUI_DEVICES_APART)
+            reply->reply_named = 1U;
+#endif
         }
     }
     tg_gui_strip_markers(reply->reply_text + n, sizeof(reply->reply_text) - n,
@@ -355,7 +448,74 @@ static void tg_gui_driver_reply_from(tg_gui_message *reply,
     }
     reply->reply_pending = 0U;
     reply->layout_key = 0UL;
+#if defined(TG_GUI_DEVICES_APART)
+    reply->reply_by = tg_gui_message_by(target);
+    reply->reply_by_hi = target->from_id_hi;
+    reply->reply_by_lo = target->from_id_lo;
+#endif
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+/* "Anna: " (in the window's letters) before the words that are quoted, half
+   the line at most. */
+static void tg_gui_driver_reply_name(tg_gui_message *reply, const char *name)
+{
+    char words[TG_GUI_REPLY_MAX];
+    unsigned long n;
+
+    if (name[0] == '\0' || reply->reply_named) {
+        return;
+    }
+    tg_gui_driver_copy(words, sizeof(words), reply->reply_text);
+    tg_gui_strip_to_line(reply->reply_text, sizeof(reply->reply_text) / 2UL,
+                         name);
+    n = (unsigned long)strlen(reply->reply_text);
+    if (n == 0UL) {
+        tg_gui_driver_copy(reply->reply_text, sizeof(reply->reply_text),
+                           words);
+        return;
+    }
+    strcpy(reply->reply_text + n, ": ");
+    tg_gui_strip_markers(reply->reply_text + n + 2UL,
+                         sizeof(reply->reply_text) - n - 2UL, words);
+    reply->reply_named = 1U;
+    reply->layout_key = 0UL;
+}
+
+/* A reply that quotes some words has only those: who wrote them, as the row
+   says, else as the message says that is answered, now or when it comes. */
+static void tg_gui_driver_reply_quoted(tg_gui_state *state,
+                                       tg_gui_message *reply,
+                                       const tg_chat_message_row *row)
+{
+    int i;
+
+    if (row->reply_name != 0) {
+        char name[TG_GUI_NAME_MAX];
+
+        tg_gui_driver_copy_latin1(name, sizeof(name), row->reply_name);
+        tg_gui_driver_reply_name(reply, name);
+        reply->reply_by = (row->reply_who_hi | row->reply_who_lo) == 0UL ? 0
+                          : row->reply_who_user ? TG_GUI_BY_PERSON
+                                                : TG_GUI_BY_CHANNEL;
+        reply->reply_by_hi = row->reply_who_hi;
+        reply->reply_by_lo = row->reply_who_lo;
+        return;
+    }
+    if (reply->reply_to_id == 0UL) {
+        return;
+    }
+    reply->reply_pending = 2U;
+    for (i = 0; i < state->message_count; ++i) {
+        if (&state->messages[i] != reply &&
+            state->messages[i].id == reply->reply_to_id) {
+            tg_gui_driver_reply_from(reply, &state->messages[i],
+                                     state->title);
+            return;
+        }
+    }
+}
+#endif
 
 /* Fill a new reply from a target already in the transcript, or leave the
    stand-in for the target to fill when it arrives (load-older paging brings
@@ -369,7 +529,7 @@ static void tg_gui_driver_resolve_reply(tg_gui_state *state,
         tg_gui_message *m = &state->messages[i];
 
         if (m != reply && m->id != 0UL && m->id == reply->reply_to_id) {
-            tg_gui_driver_reply_from(reply, m);
+            tg_gui_driver_reply_from(reply, m, state->title);
             return;
         }
     }
@@ -390,11 +550,15 @@ static void tg_gui_driver_fill_pending_replies(tg_gui_state *state,
         tg_gui_message *m = &state->messages[i];
 
         if (m != target && m->reply_pending && m->reply_to_id == target->id) {
-            tg_gui_driver_reply_from(m, target);
+            tg_gui_driver_reply_from(m, target, state->title);
             state->msg_gen++;
         }
     }
 }
+
+static void tg_gui_driver_fill_row(tg_gui_state *state,
+                                   tg_gui_message *message,
+                                   const tg_chat_message_row *row);
 
 static void tg_gui_driver_on_message(void *ctx, const tg_chat_message_row *row)
 {
@@ -403,7 +567,6 @@ static void tg_gui_driver_on_message(void *ctx, const tg_chat_message_row *row)
     tg_gui_chat_driver *gui;
     tg_gui_state *state;
     tg_gui_message *message;
-    const char *who;
 
     gui = (tg_gui_chat_driver *)ctx;
     if (gui == 0 || gui->state == 0 || row == 0) {
@@ -450,6 +613,9 @@ static void tg_gui_driver_on_message(void *ctx, const tg_chat_message_row *row)
                     tg_gui_driver_set_time(m, row);
                     state->msg_gen++;
                 }
+#if defined(TG_GUI_DEVICES_APART)
+                tg_gui_driver_set_above(gui, row->id, row->above);
+#endif
                 /* edited since, or seen by more */
                 if (tg_gui_driver_take_marks(m, row)) {
                     state->msg_gen++;
@@ -465,7 +631,8 @@ static void tg_gui_driver_on_message(void *ctx, const tg_chat_message_row *row)
                 return; /* already shown (server id match) */
             }
             if (row->is_out && !row->is_service && m->is_own &&
-                m->id == 0UL) {
+                m->id == 0UL &&
+                m->read_state != TG_GUI_READ_WAITING) {
                 if (!have_l1) {
                     tg_gui_driver_copy_latin1(row_latin1, sizeof(row_latin1),
                                               row->text);
@@ -550,6 +717,46 @@ static void tg_gui_driver_on_message(void *ctx, const tg_chat_message_row *row)
             state->unread_below += 1;
         }
     }
+    tg_gui_driver_fill_row(state, message, row);
+    /* message_count was advanced by the prepend/append prologue above. */
+}
+
+/* The transcript's row for this message. */
+#if defined(TG_GUI_DEVICES_APART)
+void tg_gui_message_gone(tg_gui_message *m, int kind)
+{
+    if (kind == 0) {
+        kind = m->round           ? 4
+               : m->playable >= 2 ? 3
+               : m->has_document  ? 2
+                                  : 1;
+    }
+    tg_gui_driver_copy(m->text, sizeof(m->text),
+                       kind == 1   ? TG_STR(MSG_M_GONE_PHOTO)
+                       : kind == 2 ? TG_STR(MSG_M_GONE_VIDEO)
+                       : kind == 3 ? TG_STR(MSG_M_GONE_VOICE)
+                                   : TG_STR(MSG_M_GONE_ROUND));
+    m->is_system = 1;
+    m->has_document = 0;
+    m->playable = 0;
+    m->resend_kind = 0;
+    m->has_photo = 0;
+    m->photo_only = 0;
+    m->photo_hidden = 0;
+    m->reply_to_id = 0UL;
+    m->reply_text[0] = '\0';
+    m->round = 0U;
+    m->unheard = 0U;
+    m->ttl = 0UL;
+}
+#endif
+
+static void tg_gui_driver_fill_row(tg_gui_state *state,
+                                   tg_gui_message *message,
+                                   const tg_chat_message_row *row)
+{
+    const char *who;
+
     memset(message, 0, sizeof(*message));
 
     /* A service line ("Anna added Marco") stands centred for everyone, the
@@ -562,6 +769,7 @@ static void tg_gui_driver_on_message(void *ctx, const tg_chat_message_row *row)
     message->has_photo = row->has_photo;
     message->photo_ready = row->photo_ready;
     message->photo_only = row->photo_only;
+    message->photo_hidden = row->photo_hidden;
     message->photo_is_link = row->photo_is_link;
     message->photo_id_hi = row->photo_id_hi;
     message->photo_id_lo = row->photo_id_lo;
@@ -621,6 +829,48 @@ static void tg_gui_driver_on_message(void *ctx, const tg_chat_message_row *row)
         !message->is_system) {
         tg_gui_driver_resolve_reply(state, message);
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (row->reply_quote != 0 && message->reply_text[0] != '\0' &&
+        !message->is_system) {
+        tg_gui_driver_reply_quoted(state, message, row);
+    }
+    message->from_id_hi = row->from_id_hi; /* the replies take them */
+    message->from_id_lo = row->from_id_lo;
+    message->from_user = row->from_user;
+    message->story_id = row->story_id;
+    message->story_peer = row->story_peer;
+    message->story_hi = row->story_hi;
+    message->story_lo = row->story_lo;
+    message->effect_hi = row->effect_hi;
+    message->effect_lo = row->effect_lo;
+    message->instant = row->instant;
+    if (row->via != 0) {
+        tg_gui_driver_copy_latin1(message->via, sizeof(message->via),
+                                  row->via);
+    }
+    if (row->author != 0) {
+        tg_gui_driver_copy_latin1(message->author, sizeof(message->author),
+                                  row->author);
+        tg_gui_strip_markers(message->author, sizeof(message->author),
+                             message->author);
+    }
+    if (row->is_service && row->has_photo && row->is_out) {
+        message->is_system = 2;
+    }
+    message->has_forwards = row->has_forwards != 0;
+    message->forwards = row->forwards;
+    message->unheard = row->unheard != 0;
+    message->round = row->round != 0;
+    message->fact = row->fact != 0;
+    message->summary = row->summary != 0;
+    message->above = row->above != 0;
+    message->page_film = (unsigned char)row->page_film;
+    message->page_secs = row->page_secs;
+    message->ttl = row->ttl;
+    if (row->gone) {
+        tg_gui_message_gone(message, row->gone);
+    }
+#endif
     tg_gui_driver_fill_pending_replies(state, message);
     if (row->reactions != 0) message->reactions = *row->reactions;
     message->reactions_unknown = row->reactions == 0 && row->reactions_unknown
@@ -639,7 +889,6 @@ static void tg_gui_driver_on_message(void *ctx, const tg_chat_message_row *row)
     }
 
     tg_gui_driver_set_time(message, row);
-    /* message_count was advanced by the prepend/append prologue above. */
 }
 
 int tg_gui_driver_update_reactions(tg_gui_chat_driver *gui,
@@ -671,6 +920,16 @@ int tg_gui_driver_update_reactions(tg_gui_chat_driver *gui,
                     if (cp == tg_reaction_codepoint(&message->reactions.items[k]))
                         next.items[j].chosen = message->reactions.items[k].chosen;
                 }
+#if defined(TG_GUI_DEVICES_APART)
+                for (k = 0; cp == 0UL && k < message->reactions.count &&
+                            k < TG_REACTION_MAX; ++k) {
+                    if (tg_reaction_same(&next.items[j],
+                                         &message->reactions.items[k])) {
+                        next.items[j].chosen =
+                            message->reactions.items[k].chosen;
+                    }
+                }
+#endif
             }
         }
         if (memcmp(&message->reactions, &next, sizeof(next)) == 0) return 0;
@@ -680,6 +939,54 @@ int tg_gui_driver_update_reactions(tg_gui_chat_driver *gui,
         return 1;
     }
     return 0;
+}
+
+void tg_gui_driver_stamp_own(tg_gui_chat_driver *gui,
+                             unsigned long local_epoch)
+{
+    tg_chat_message_row row;
+    tg_gui_message *m;
+
+    if (gui == 0 || gui->state == 0 || gui->state->message_count <= 0) {
+        return;
+    }
+    m = &gui->state->messages[gui->state->message_count - 1];
+    if (m->is_own && m->clock[0] == '\0') {
+        memset(&row, 0, sizeof(row));
+        row.has_time = 1;
+        row.local_epoch = local_epoch;
+        tg_gui_driver_set_time(m, &row);
+    }
+}
+
+#if defined(TG_GUI_DEVICES_APART)
+void tg_gui_driver_effect_own(tg_gui_chat_driver *gui, unsigned long id,
+                              unsigned long effect_hi,
+                              unsigned long effect_lo)
+{
+    int at = tg_gui_driver_index_of(gui, id);
+
+    if (at >= 0) {
+        gui->state->messages[at].effect_hi = effect_hi;
+        gui->state->messages[at].effect_lo = effect_lo;
+    }
+}
+#endif
+
+void tg_gui_driver_drop_waiting(tg_gui_chat_driver *gui)
+{
+    tg_gui_state *state = gui != 0 ? gui->state : 0;
+    int i;
+
+    for (i = state != 0 ? state->message_count - 1 : -1; i >= 0; --i) {
+        if (state->messages[i].read_state == TG_GUI_READ_WAITING) {
+            --state->message_count;
+            memmove(&state->messages[i], &state->messages[i + 1],
+                    sizeof(state->messages[0]) *
+                        (size_t)(state->message_count - i));
+            state->msg_gen++;
+        }
+    }
 }
 
 void tg_gui_driver_append_own(tg_gui_chat_driver *gui, const char *text,
@@ -724,6 +1031,10 @@ void tg_gui_driver_append_own(tg_gui_chat_driver *gui, const char *text,
     if (reply_snippet != 0 && reply_snippet[0] != '\0') {
         tg_gui_driver_copy(message->reply_text, sizeof(message->reply_text),
                            reply_snippet);
+#if defined(TG_GUI_DEVICES_APART)
+        tg_gui_driver_reply_name(message, state->reply_sender);
+        message->reply_to_id = state->reply_to_id;
+#endif
     }
     /* No time yet (memset left it empty): the send's answer has it, see
        tg_gui_driver_set_sent_time, else the next poll. */
@@ -888,6 +1199,23 @@ int tg_gui_driver_update_text(tg_gui_chat_driver *gui, unsigned long message_id,
     return 0;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+void tg_gui_driver_set_above(tg_gui_chat_driver *gui,
+                             unsigned long message_id, int above)
+{
+    int i;
+
+    for (i = 0; gui->state != 0 && i < gui->state->message_count; ++i) {
+        tg_gui_message *m = &gui->state->messages[i];
+
+        if (m->id == message_id && m->above != (above != 0)) {
+            m->above = above != 0;
+            gui->state->msg_gen++;
+        }
+    }
+}
+#endif
+
 int tg_gui_driver_mark_edited(tg_gui_chat_driver *gui,
                               unsigned long message_id)
 {
@@ -989,6 +1317,11 @@ int tg_gui_driver_apply_webpage(tg_gui_chat_driver *gui,
         m->photo_only = 0;
         m->photo_is_link = shows_url && page->photo.has_photo &&
                            page->opens_link;
+#if defined(TG_GUI_DEVICES_APART)
+        m->instant = page->instant;
+        m->page_film = (unsigned char)page->film;
+        m->page_secs = page->film_secs;
+#endif
         m->photo_id_hi = page->photo.id_hi;
         m->photo_id_lo = page->photo.id_lo;
         m->photo_width = page->photo.width;
@@ -1101,7 +1434,7 @@ static char tg_gui_driver_initial1(const char *name, char none)
    clients do: the first letter of the first word and of the last one, past
    signs and emoji. "Mario Rossi" -> "MR", "The Amiga Club" -> "TC", "Anna"
    -> "A", "" -> "?". */
-static void tg_gui_driver_initials(char *dest, unsigned long size,
+void tg_gui_driver_initials(char *dest, unsigned long size,
                                    const char *name)
 {
     unsigned long len = name != 0 ? (unsigned long)strlen(name) : 0UL;
@@ -1385,6 +1718,8 @@ static void tg_gui_driver_on_chat_list_changed(void *ctx,
         chat->lead_is_user = rows[i].lead_is_user;
         chat->lead_hi = rows[i].lead_hi;
         chat->lead_lo = rows[i].lead_lo;
+        chat->is_bot = rows[i].is_bot;
+        chat->kind = rows[i].kind;
         chat->flash = 0;
         chat->pinned = rows[i].pinned ? 1 : 0;
         chat->unread_mark = rows[i].unread_mark ? 1 : 0;
@@ -1473,6 +1808,16 @@ static void tg_gui_driver_notify_tell(tg_gui_state *state,
     tg_gui_notify_count(state, entry->peer_id_hi, entry->peer_id_lo);
     tg_mtproto_peer_notify_get(entry->peer_constructor, entry->peer_id_hi,
                                entry->peer_id_lo, &settings);
+#if defined(TG_GUI_DEVICES_APART)
+    if (entry->peer_constructor == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+        /* the topic's own mute, if it has one, in the place of the chat's */
+        (void)tg_mtproto_topic_mute(entry->peer_id_hi, entry->peer_id_lo,
+                                    entry->topic_id != 0UL
+                                        ? entry->topic_id
+                                        : TG_MTPROTO_TOPIC_GENERAL,
+                                    &settings.mute_until);
+    }
+#endif
     tg_gui_notify_override_get(state->notify_override_path,
                                entry->peer_id_hi, entry->peer_id_lo, &value);
     if ((settings.mute_until > server_now &&
@@ -1705,6 +2050,9 @@ static void tg_gui_search_driver_on_message(void *ctx,
         struct tm *parts = gmtime(&when);
         unsigned long day = row->local_epoch / TG_GUI_DAY_SECONDS + 1UL;
 
+#if defined(TG_GUI_DEVICES_APART)
+        hit->day = day;
+#endif
         if (parts != 0) {
             if (state->today != 0UL && day == state->today) {
                 sprintf(hit->time, "%02d:%02d", parts->tm_hour % 24,
@@ -1719,6 +2067,10 @@ static void tg_gui_search_driver_on_message(void *ctx,
     hit->initials[1] = '\0';
     hit->avatar_color = tg_gui_driver_color_for(who);
     hit->index = row->id; /* a message id here, never a peer */
+    if (row->has_photo) {
+        hit->lead_hi = row->photo_id_hi;
+        hit->lead_lo = row->photo_id_lo;
+    }
 }
 
 /* --- topics of a forum (0.5) -------------------------------------------- */
@@ -1805,6 +2157,9 @@ void tg_gui_driver_show_topics(tg_gui_state *state,
         row->avatar_color = tg_gui_driver_topic_color(t->color);
         row->unread = (int)(t->unread > 9999UL ? 9999UL : t->unread);
         row->pinned = t->pinned;
+#if defined(TG_GUI_DEVICES_APART)
+        row->muted = t->muted ? 1 : 0;
+#endif
         row->is_group = 1;
         row->index = t->id;
     }
@@ -1823,6 +2178,72 @@ void tg_gui_search_driver_bind(tg_gui_chat_driver *gui, tg_gui_state *state,
     chat_driver->on_message = tg_gui_search_driver_on_message;
     chat_driver->on_chat_list_changed = 0;
     chat_driver->on_notification = 0;
+}
+
+#if defined(TG_GUI_DEVICES_APART)
+/* The message as it is now, in the row it has. */
+static void tg_gui_renew_driver_on_message(void *ctx,
+                                           const tg_chat_message_row *row)
+{
+    tg_gui_chat_driver *gui = (tg_gui_chat_driver *)ctx;
+    int at = row != 0 ? tg_gui_driver_index_of(gui, row->id) : -1;
+    unsigned char picked;
+
+    if (at < 0) {
+        return;
+    }
+    picked = gui->state->messages[at].picked;
+    tg_gui_driver_fill_row(gui->state, &gui->state->messages[at], row);
+    gui->state->messages[at].picked = picked;
+    gui->state->msg_gen++;
+}
+
+void tg_gui_renew_driver_bind(tg_gui_chat_driver *gui, tg_gui_state *state,
+                              tg_chat_driver *chat_driver)
+{
+    tg_gui_search_driver_bind(gui, state, chat_driver);
+    chat_driver->on_message = tg_gui_renew_driver_on_message;
+}
+#endif
+
+static void tg_gui_reply_driver_on_message(void *ctx,
+                                           const tg_chat_message_row *row)
+{
+    static tg_gui_message target; /* only what a reply is filled from */
+    tg_gui_chat_driver *gui = (tg_gui_chat_driver *)ctx;
+    const char *who = "";
+
+    if (gui == 0 || gui->state == 0 || row == 0 || row->id == 0UL) {
+        return;
+    }
+    if (row->is_out) {
+        who = row->own_label != 0 ? row->own_label : "";
+    } else if (row->sender != 0) {
+        who = row->sender;
+    } else if (!row->is_group && row->peer_label != 0) {
+        who = row->peer_label;
+    }
+    target.id = row->id;
+    target.is_system = row->is_service;
+#if defined(TG_GUI_DEVICES_APART)
+    target.is_own = row->is_out;
+    target.is_post = row->is_post ? 1U : 0U;
+    target.from_id_hi = row->from_id_hi;
+    target.from_id_lo = row->from_id_lo;
+    target.from_user = row->from_user;
+#endif
+    tg_gui_driver_copy_latin1(target.sender, sizeof(target.sender), who);
+    tg_gui_driver_copy_latin1(target.text, sizeof(target.text), row->text);
+    tg_gui_driver_fill_pending_replies(gui->state, &target);
+}
+
+void tg_gui_reply_driver_bind(tg_gui_chat_driver *gui, tg_gui_state *state,
+                              tg_chat_driver *chat_driver)
+{
+    tg_gui_search_driver_bind(gui, state, chat_driver);
+    if (gui != 0 && chat_driver != 0) {
+        chat_driver->on_message = tg_gui_reply_driver_on_message;
+    }
 }
 
 int tg_gui_driver_index_of(const tg_gui_chat_driver *gui,
@@ -2779,7 +3200,16 @@ static int tg_gui_driver_topics_self_test(void)
        closed one too), its time kept; an empty draft is none. */
     rows[1].draft = "";
     rows[2].draft = "half\ttyped";
+#if defined(TG_GUI_DEVICES_APART)
+    rows[2].muted = 1;
+#endif
     tg_gui_driver_show_topics(&state, rows, 4);
+#if defined(TG_GUI_DEVICES_APART)
+    if (!state.chats[3].muted || state.chats[2].muted) {
+        puts("gui driver self-test: a muted topic");
+        return 0;
+    }
+#endif
     rows[1].draft = 0;
     rows[2].draft = 0;
     if (state.chats[2].draft ||
@@ -3753,6 +4183,25 @@ int tg_gui_driver_self_test(void)
             !rs->messages[2].reply_pending) {
             puts("gui driver self-test: an unseen target needs the stand-in");
             return 2;
+        }
+        {   /* read on its own it fills the reply and is not shown */
+            tg_gui_chat_driver fg;
+            tg_chat_driver fd;
+            tg_chat_message_row found;
+
+            memset(&found, 0, sizeof(found));
+            found.is_group = 1;
+            found.sender = "Carla";
+            found.id = 50UL;
+            found.text = "prima\ncosa";
+            tg_gui_reply_driver_bind(&fg, rs, &fd);
+            fd.on_message(fd.ctx, &found);
+            if (rs->message_count != 3 || rs->messages[2].reply_pending ||
+                strcmp(rs->messages[2].reply_text, "Carla: prima cosa") != 0) {
+                puts("gui driver self-test: a quoted message read alone");
+                return 2;
+            }
+            rs->messages[2].reply_pending = 1U; /* for what follows */
         }
         rg.prepend_at = 0;
         rg.prepend_allow_drop = 1;

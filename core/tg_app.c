@@ -4004,6 +4004,12 @@ static void tg_app_gui_title_from_selection(tg_gui_state *gui)
     const char *name;
     unsigned long k;
 
+    if (gui->start_empty) {
+        gui->selected_chat = -1;
+        gui->title[0] = '\0';
+        gui->open_chat_valid = 0;
+        return;
+    }
     if (gui->chat_count <= 0 || gui->selected_chat < 0 ||
         gui->selected_chat >= gui->chat_count) {
         strcpy(gui->title, TG_APP_TITLE);
@@ -4066,7 +4072,7 @@ static int tg_app_gui_connect(tg_gui_state *gui)
     tg_app_gui_title_from_selection(gui);
     /* Open the selected (first) chat up front so the transcript is
        populated on launch instead of waiting for the first key press. */
-    if (gui->chat_count > 0) {
+    if (gui->chat_count > 0 && !gui->start_empty) {
         char line[96];
 
         tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_OPENING),
@@ -4616,6 +4622,9 @@ int tg_app_run(int argc, char **argv)
         FILE *auth_probe;
         int rc;
 
+#if defined(TG_GUI_DEVICES_APART)
+        tg_gui_frontend_home(0);
+#endif
         /* 0.9 step 12: started by the Amigram that installed an update,
            which may still be writing its files: nothing is read before it
            has gone. */
@@ -4683,6 +4692,9 @@ int tg_app_run(int argc, char **argv)
         tg_gui_log("live: run_window returned");
         tg_gui_session_close();
         tg_gui_log("live: session_close done");
+#if defined(TG_GUI_DEVICES_APART)
+        tg_gui_frontend_home(1);
+#endif
         return rc;
     }
 

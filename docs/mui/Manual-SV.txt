@@ -1,0 +1,1108 @@
+Amigram for MorphOS
+===================
+Användarmanual
+
+Version: beta 0.9.2
+
+En inbyggd Telegram-klient för MorphOS, skriven från grunden på protokollet
+MTProto, med ett MUI-fönster upplagt som i Telegram Desktop. Du loggar in
+med ett vanligt Telegram-konto. Den använder Telegrams API och är en del av
+Telegrams ekosystem, men den är inte gjord av Telegram.
+
+Den här manualen öppnas från programmet: "Hjälp" i menyn uppe till vänster,
+"Hjälp..." i menyraden, tangenten HELP eller Amiga+H, på det språk som
+programmet talar. Den ligger i lådan Manual, en för vart och ett av de tolv
+språken och i tre former: Manual-SV.guide (AmigaGuide, den som öppnas),
+Manual-SV.txt (ren text) och Manual-SV.html (med bilderna i texten, för en
+webbläsare).
+
+[picture main.png: Fönstret: mappar, lista, chatt]
+
+Vad som behövs
+--------------
+- MorphOS 3.20 eller senare, på en G4 eller en G5.
+- MorphOS TCP/IP-stack ansluten till Internet.
+- MUI, som finns i MorphOS. Inget annat behöver installeras: det som spelar
+  röstmeddelanden, låtar och filmer finns inne i programmet.
+- Ett Telegram-konto. Säkrast skapar du ett med den officiella appen i en
+  telefon.
+- AHI med enhet 0 inställd, för att höra ljud, och en ingång vald för samma
+  enhet, för att spela in röstmeddelanden.
+
+Installation
+------------
+Packa upp arkivet på en hårddisk och öppna ikonen Amigram-MUI i lådan
+Amigram-MUI. Kör det inte från RAM:, som töms vid en omstart, och då
+försvinner även din inloggning.
+
+Amigram kan uppdatera sig själv: se "Uppdateringar" i "Inställningar". För
+hand lägger du det nya programmet och lådorna Catalogs och Manual över de
+gamla. Det som hör till ditt konto ligger i andra filer (se "Filerna på
+disken") och ska lämnas i fred.
+
+För att ta bort programmet loggar du först ut ("Logga ut" i menyn) och
+raderar sedan lådan. Inget skrivs någon annanstans utom filerna du hämtar,
+som hamnar i lådan du har valt.
+
+Första starten
+--------------
+Logga in med QR-koden
+- Fönstret visar en QR-kod. Öppna Telegram i telefonen, gå till
+  Inställningar > Enheter > Länka datorenhet och rikta telefonen mot koden:
+  inloggningen sker av sig själv. Koden byts då och då, och fönstret ritar
+  om den.
+
+Logga in med ditt nummer
+- Tryck på "Logga in med telefonnummer" och skriv numret i internationell
+  form, till exempel +39 333 1234567.
+- Telegram skickar en kod: om du är inloggad någon annanstans kommer den
+  dit, i Telegrams servicechatt, och inte med SMS. Fönstret talar om vart
+  den skickades och kan efter en stunds väntan be om att få den skickad på
+  ett annat sätt.
+
+Molnlösenord
+- Om kontot har tvåstegsverifiering frågar fönstret efter dess lösenord.
+  "Glömt lösenordet?" mejlar en kod till återställningsadressen: med den
+  koden är du inne och lösenordet tas bort. Ställ in ett nytt i
+  Inställningar > Integritet.
+
+Ett nytt konto
+- Ett nummer utan konto kan få ett härifrån: koden, Telegrams villkor, för-
+  och efternamn. Telegram skickar inte alltid den koden till andra program
+  än sina egna.
+
+Efter inloggningen
+- Inloggningen sparas i telegram-auth.bin, i programmets låda, och
+  efterfrågas inte igen. Den filen är värd lika mycket som ditt konto: ge
+  den inte till någon, och använd inte en kopia av den på två datorer.
+  Telegram stänger för gott en session som det ser på två ställen samtidigt.
+- Om du behöver en proxy för att ansluta leder skölden på de här sidorna
+  till dess inställningar.
+
+Fönstret
+--------
+Dess delar
+- Till vänster kolumnen med mapparna, med hur många chattar i varje som har
+  olästa meddelanden. Huvudmenyns tre streck finns överst.
+- Därefter chattlistan, med fältet "Sök" ovanför och, när någon har några,
+  raden med händelserna.
+- I mitten den öppna chatten: dess rubrikrad, det fästa meddelandet,
+  meddelandena, raden du skriver i.
+- Under chattens namn läser du vad någon gör där just nu: skriver, spelar in
+  ett röstmeddelande, skickar ett foto eller en fil, väljer ett
+  klistermärke.
+- Till höger, när du öppnar den, den tredje kolumnen med det som finns att
+  veta om chatten.
+- Linjen mellan listan och chatten flyttas med musen. Vid nästa start är
+  fönstret och linjen där du lämnade dem.
+
+Knapparna i rubrikraden
+- Förstoringsglaset söker i den öppna chatten.
+- Knappen med den lilla ramen öppnar och stänger den tredje kolumnen.
+- De tre prickarna öppnar chattens meny.
+- När musen vilar på en knapp visas dess namn.
+
+[picture chat-menu.png: Chattens meny]
+
+Huvudmenyn
+- De tre strecken uppe till vänster öppnar den: min profil, ny grupp, ny
+  kanal, kontakter, samtal, sparade meddelanden, hämtade filer, arkiverade
+  chattar, inställningar, nattläge, hjälp, stöd utvecklingen, om, logga ut
+  och avsluta.
+- "Hämtade filer" listar de senaste filerna du har sparat och som finns kvar
+  på disken. Ett klick visar meddelandet som filen kom med; höger knapp
+  öppnar även filen eller dess låda.
+- Pilen bredvid ditt namn visar de andra kontona och "Lägg till konto".
+
+[picture menu.png: Huvudmenyn]
+
+Menyraden
+- Höger musknapp öppnar den överst på skärmen, när pekaren inte är på något
+  som har en egen meny.
+- Amigram for MorphOS: Ikonifiera (Amiga+I), Inställningar (Amiga+T), MUI,
+  Hjälp (Amiga+H), Stöd utvecklingen, Om, Min profil, Enheter, Integritet,
+  Logga ut, Avsluta (Amiga+Q).
+- Redigera: Ångra (Amiga+Z), Gör om (Amiga+Y), Klipp ut (Amiga+X), Kopiera
+  (Amiga+C), Klistra in (Amiga+V), Markera allt (Amiga+A), Sök i chatten
+  (Amiga+F), Sök i alla chattar (Amiga+G), Fästa meddelanden.
+- Chattar: Sparade meddelanden (Amiga+0), Kontakter, Arkiverade chattar,
+  Nästa mapp (Amiga+.) och Föregående mapp (Amiga+,), Ny grupp, Ny kanal,
+  Skicka fil (Amiga+O), Infoga emoji (Amiga+E).
+- "MUI..." öppnar programmets MUI-inställningar.
+
+[picture menubar.png: Menyraden]
+
+Göra om till ikon
+- "Ikonifiera" lämnar bara ikonen kvar: programmet är fortfarande anslutet
+  och berättar om nya meddelanden. Ett dubbelklick på ikonen tar tillbaka
+  fönstret.
+
+Chattlistan
+-----------
+Vad en rad visar
+- Bilden, namnet, tiden och början av det senaste meddelandet, med vem som
+  skrev det i grupper och "Du:" framför dina egna.
+- Bockarna på dina egna meddelanden: en = skickat, två = läst. En klocka =
+  på väg.
+- Hur många meddelanden som är olästa, i grått när chatten är tystad, och
+  ett "@" när någon har nämnt dig.
+- Den gröna pricken för den som är online, sigillet för den som är
+  verifierad, emojistatusen eller stjärnan för den som har Premium.
+- "Utkast:" när du har lämnat en text oskickad. Utkasten finns på dina andra
+  enheter också.
+- I grupper med ämnen, de senaste ämnena med sina ikoner.
+
+En chatts meny
+- Höger knapp på raden öppnar den: fäst eller lossa, arkivera, markera som
+  läst eller oläst, tysta, lägg till i en mapp, blockera, lämna eller
+  radera, beroende på vilken sorts chatt det är.
+- "Tysta..." frågar hur länge: en timme, åtta timmar, tills du slår på
+  ljudet, eller en annan tid i dagar, timmar och minuter.
+- "Ljud..." väljer vad som hörs för den chatten: det vanliga ljudet,
+  ingenting, eller en egen ljudfil. "Ingenting" gäller även på dina andra
+  enheter.
+- Fästa chattar dras för att ändra deras ordning, även inne i en mapp;
+  ordningen gäller på dina andra enheter också.
+
+Arkivet
+- En arkiverad chatt lämnar listan för "Arkiverade chattar", raden överst
+  (eller Ctrl+9). "Tillbaka till chattar" eller ESC återvänder till listan.
+- Höger knapp på raden markerar hela arkivet som läst, eller tar bort raden
+  ur listan och låter arkivet finnas bara i huvudmenyn. För att få tillbaka
+  den öppnar du arkivet och använder höger knapp på dess titel.
+
+Kontakter och samtal
+- Kontakter (Ctrl+J) listar dina; ett klick öppnar chatten. En persons meny
+  lägger till personen bland dina kontakter, ändrar namnet där eller tar
+  bort personen därifrån.
+- Under de tre prickarna i en kontakts chatt: "Välj profilbild" ger
+  kontakten en bild som bara du ser, "Återställ originalbilden" tar bort
+  den, "Föreslå profilbild" skickar en bild för kontakten att använda. När
+  någon föreslår en för dig frågar ett klick på den om du vill använda den
+  eller se den i stort format.
+- "Ny kontakt", i huvudmenyn och ovanför kontaktlistan, lägger till någon
+  med telefonnummer, och säger till när numret inte finns på Telegram.
+- "Samtal" listar kontots samtal. Amigram ringer inga.
+
+Mappar
+------
+Använda dem
+- Ett klick på en mapp i kolumnen visar bara dess chattar.
+  Ctrl+Shift+Up/Down går från den ena mappen till den andra.
+- Dra en chatt från listan till en mapp för att lägga till den: mappen under
+  musen lyser upp, och en bock visar var chatten redan finns. Släppt på "Ny
+  mapp", längst ner, startar den en ny med den chatten i. ESC, eller att
+  släppa den någon annanstans, gör ingenting.
+- För att ta ut den: höger knapp på chatten, "Lägg till i mapp", och ett
+  klick på mappen med bocken.
+- Dra mapparna i kolumnen för att ändra deras ordning.
+- Höger knapps meny: redigera mapp, lägg till chattar, markera som läst (den
+  frågar först; på "Alla chattar" gäller det varenda chatt), tysta eller slå
+  på ljudet för alla, dela, flytta, radera. Att radera en mapp rör inte dess
+  chattar.
+
+[picture folders.png: En mapps meny]
+
+Skapa och ändra dem
+- "Redigera" längst ner i kolumnen, eller Inställningar > Mappar, öppnar
+  listan. "Skapa ny mapp" gör en.
+- En mapp har ett namn, de sorters chattar den omfattar (kontakter, ej
+  kontakter, grupper, kanaler, botar), chattarna som valts en och en, och
+  det den utelämnar: tystade, lästa eller arkiverade, eller vissa chattar.
+- Inget går till Telegram före "Spara".
+
+[picture set-folders.png: Mapparna, i inställningarna]
+
+Färger och etiketter
+- Med Telegram Premium kan en mapp ha en färg, och "Visa mappetiketter"
+  sätter under varje chatt de färgade namnen på mapparna den ligger i.
+
+Dela dem
+- En mapp som bara består av valda chattar kan delas med en länk, som även
+  visas som QR-kod: den som öppnar den får mappen och kan gå med i dess
+  chattar. En länk från någon annan öppnas med ett klick, och du väljer
+  vilka chattar du tar emot.
+
+Söka
+----
+Fältet överst
+- Skriv i "Sök" (Ctrl+K): först dina chattar, sedan personer och offentliga
+  kanaler på Telegram, sedan meddelandena i alla chattar. Ett klick på ett
+  meddelande visar det där det finns.
+- När inget är skrivet ser du dem du skriver mest till och de senaste
+  chattarna du öppnat från en sökning; "Rensa" glömmer de senare, och
+  "Föreslå frekventa kontakter" i integritetsinställningarna stänger av de
+  förra.
+
+I en chatt
+- Förstoringsglaset i rubrikraden, eller Ctrl+F, söker bara i den öppna
+  chatten. Krysset "x" bredvid chattens namn vidgar sökningen till alla.
+- I en grupp listar "Meddelanden från ...", i menyn för ett meddelande eller
+  en medlem, vad den personen har skrivit; ord som skrivs i "Sök" söker
+  sedan bara där.
+
+[picture search.png: Sökning i en chatt]
+
+Hashtaggar
+- Ett klick på en #hashtagg, eller en sökning som börjar med "#", erbjuder
+  tre platser: den här chatten, dina meddelanden, kanalernas offentliga
+  inlägg.
+
+Ett datum
+- "Gå till datum" under de tre prickarna, eller ett klick på datumet mellan
+  meddelandena, öppnar en kalender. Dagarna med foton eller videor visar en
+  bild. Ett klick går till den dagens första meddelande.
+
+[picture calendar.png: Kalendern]
+
+Läsa meddelanden
+----------------
+Förflytta sig
+- Hjulet och rullningslisten rullar. Överst kommer de äldre meddelandena av
+  sig själva. Den runda knappen längst ner till höger går till det nyaste
+  meddelandet och säger hur många som har kommit; den med "@" ovanför går
+  till nästa omnämnande, hjärtat till nästa meddelande av dig som har fått
+  en ny reaktion, och den med en omröstning till nästa omröstning av dig som
+  någon har röstat i. Höger knapp på någon av dem markerar alla som lästa.
+- Det fästa meddelandet ligger under rubrikraden: ett klick går till det,
+  och nästa klick till det föregående. Nålen till höger listar alla. Höger
+  knapp på den lossar det meddelandet, eller alla.
+
+När en okänd person skriver
+- En remsa under rubrikraden låter dig lägga till personen bland dina
+  kontakter eller blockera personen: en ruta frågar om du vill rapportera
+  skräppost och även radera chatten. I en grupp eller kanal som ser ut som
+  skräppost rapporterar den och lämnar. Krysset döljer remsan för gott.
+- I början av chatten berättar ett kort vad Telegram säger om personen:
+  numrets land, sedan när personen finns på Telegram, vilka grupper ni har
+  gemensamt (ett klick listar dem) och när namnet eller bilden senast
+  ändrades.
+
+Vad ett meddelande berättar
+- Vid ett inläggs tid: hur många som har sett det (när musen vilar på
+  siffran visas även hur ofta det har delats) och vem som signerade det.
+- "via @bot" vid ett namn: meddelandet skrevs med den boten. Ett klick
+  sätter in boten i skrivraden.
+
+Ett meddelandes meny
+- Höger knapp på meddelandet öppnar den. Överst reaktionerna, sedan: svara,
+  redigera, fäst, kopiera text, kopiera markerad text, översätt,
+  vidarebefordra till, skicka till Sparade, skriv till den som skrev det,
+  vem som läst, vem som reagerade, hämta, öppna, visa i lådan, spara foto,
+  kopiera bild, kopiera filnamnet, välj, rapportera, radera. Bara de rader
+  som är meningsfulla för just det meddelandet finns där.
+- "Radera" frågar, i en chatt med en person, om det ska gälla för den andra
+  också. I grupper kan andras meddelanden bara döljas, om du inte är admin:
+  då kan du, när du raderar meddelandet, även rapportera det som skräppost,
+  radera allt som personen har skrivit och stänga av personen.
+
+[picture message-menu.png: Ett meddelandes meny]
+
+Svara snabbt
+- Ett dubbelklick bredvid orden i ett meddelande svarar på det (eller
+  reagerar: se Inställningar > Skrivande). Ctrl+Up och Ctrl+Down väljer
+  meddelandet att svara på utan musen.
+- Ett klick på det som ett svar citerar går till det citerade meddelandet.
+- "Svara i en annan chatt": höger knapp på remsan ovanför raden du skriver
+  i, sedan chatten. I en kanal där du inte kan skriva finns det i
+  meddelandets meny.
+
+Markera och välja
+- Dra över orden för att markera dem; ett dubbelklick på ett ord tar det.
+  Med en del markerad citerar "Svara" bara den.
+- Om du drar förbi meddelandets kant, eller tar "Välj" i menyn, väljs hela
+  meddelanden, som kan vidarebefordras, kopieras eller raderas tillsammans.
+  ESC avbryter.
+
+Reaktioner
+- Ett klick på en reaktion ger den eller tar tillbaka den. Pilen i menyn
+  visar alla. Med Premium kan du ge upp till tre, och använda egna emojier.
+- I Sparade meddelanden är reaktionerna, med Premium, taggar: ett klick
+  visar meddelandena som har den, höger knapp ger den ett namn.
+
+Översättning
+- "Översätt" i ett meddelandes meny. Med Premium erbjuder en remsa under
+  rubrikraden att översätta hela chatten, och "Visa originalet" går
+  tillbaka.
+- "Sammanfatta", i menyn för de långa meddelanden som Telegram erbjuder det
+  för, återger ett med få ord.
+- Inställningar > Översätt inte: språken du redan läser, som ingen
+  översättning erbjuds för.
+
+Länkar
+- En länk till en chatt, ett meddelande, en mapp eller en proxy på Telegram
+  öppnas i Amigram. De andra går till systemets webbläsare.
+- En inbjudningslänk visar vems den är innan du går med; där
+  administratörerna släpper in den som ber om det skickar knappen förfrågan.
+  En länk till ett paket med klistermärken eller emojier öppnar det i
+  panelen.
+- Medan du skriver en länk visar remsan ovanför raden dess förhandsvisning.
+  Höger knapp på remsan sätter den ovanför texten, eller tar bort den.
+- En förhandsvisning med "Instant View" läses inne i programmet, på chattens
+  plats, med bilder och länkar.
+
+Rapportera
+- "Rapportera" skickar ett meddelande, en grupp eller en kanal till
+  Telegrams moderatorer, med det skäl du väljer. Den frågar innan den
+  skickar.
+
+Skriva
+------
+Raden du skriver i
+- RETURN skickar, Shift+RETURN börjar en ny rad. En text som är längre än
+  ett meddelande skickas som flera.
+- Ctrl+S lägger det du skriver åt sidan och tömmer raden; Ctrl+S på den
+  tomma raden tar tillbaka det. Varje chatt har sin egen.
+- "@" öppnar listan över personer att nämna. "/" den över kommandona, i en
+  chatt med en bot. "#" den över hashtaggarna du har använt: TAB eller ett
+  klick sätter in en, krysset bredvid glömmer den.
+
+Stilar
+- Markera text och använd höger knapp, eller: Ctrl+B fet, Ctrl+I kursiv,
+  Ctrl+U understruken, Ctrl+Shift+X genomstruken, Ctrl+Shift+M kod,
+  Ctrl+Shift+P spoiler, Ctrl+K länk, Ctrl+Shift+. citat, Ctrl+Shift+N ta
+  bort formatering.
+- Med "Markdown-formatering" på kan du skriva dem: **fet**, __kursiv__,
+  ++understruken++, ~~genomstruken~~, `kod`, ||spoiler||, orden i en länk
+  som [ord](https://address), och tre grava accenter före och efter ett
+  kodblock. En rad som börjar med "> " är ett citat: den hamnar i en egen
+  ruta.
+
+Skriva som en av dina kanaler
+- I de grupper som tillåter det visar den runda bilden före gemet som vem du
+  skriver där. Tryck på den för att välja: dig själv, gruppen (en admin som
+  förblir anonym) eller en av dina kanaler, vilket kräver Premium. Telegram
+  kommer ihåg det, grupp för grupp, på dina andra enheter också.
+
+Knappen Skicka
+- Höger knapp på Skicka erbjuder: utan ljud, senare (välj dag och tid: det
+  skickas även med datorn avstängd), med en animerad effekt i privata
+  chattar, och med Premium "Översätt till...", som översätter texten innan
+  den skickas. "Skriv om" rättar dess fel, lägger till emojier eller ger den
+  en av Telegrams stilar; "Visa originalet", i samma meny, eller Ctrl+Z tar
+  tillbaka det du skrev.
+- "Schemalagda meddelanden" under de tre prickarna listar dem som väntar:
+  vart och ett kan skickas nu eller raderas.
+
+Redigering
+- "Redigera" i menyn för ett meddelande av dig tar tillbaka det till raden.
+  Ett meddelandes bild eller fil kan också ändras: ett klick på den lilla
+  bilden ovanför raden väljer en annan.
+
+Emoji, klistermärken och GIF:ar
+-------------------------------
+Panelen
+- Smileyn bredvid raden öppnar den. Den har tre flikar: Emoji, Klistermärken
+  och GIF:ar, var och en med sitt sökfält. Remsan längst ner har
+  emojisorterna och dina paket.
+- Ett klick på ett klistermärke eller en GIF skickar den. ESC stänger
+  panelen.
+- Händer och personer har sex hudtoner: det första klicket på en visar dem,
+  och den du väljer används från och med då. Höger knapp visar dem igen.
+- Med "Smileys blir emoji" omvandlas :) och liknande av sig själva.
+- En ensam emoji i raden tar fram klistermärken för den: ett klick skickar
+  ett, eller nedåtpilen och RETURN; bara RETURN skickar emojin. I
+  inställningarna, vid raderna om att skriva, stängs detta av.
+
+[picture emoji.png: Emojipanelen]
+
+[picture stickers.png: Klistermärkespanelen]
+
+[picture gifs.png: GIF-panelen]
+
+Behålla och ta bort
+- Höger knapp på ett klistermärke, i chatten eller i panelen, lägger det
+  bland dina favoriter eller tar bort det därifrån, och öppnar i chatten
+  dess paket, som du kan lägga till. På en GIF sparar eller tar den bort
+  den.
+- Egna emojier skickas med Premium; utan det bara i Sparade meddelanden.
+- Animerade klistermärken och emojier rör sig i chatten, om du inte stänger
+  av dem.
+- Kugghjulet i slutet av remsan öppnar "Hantera klistermärkespaket", eller
+  "Paket med egna emojier" från emojierna. "Mina paket": krysset tar bort
+  ett paket och "Ångra" lägger tillbaka det; höger knapp flyttar det upp
+  eller ner, på alla dina enheter. "Populära": de som Telegram
+  rekommenderar, att lägga till. "Arkiverade": de som lagts åt sidan, att ta
+  tillbaka. Ett klick på ett paket öppnar det i panelen.
+
+Foton, filer och mer
+--------------------
+Skicka
+- Gemet öppnar: Fil, Omröstning, Checklista, Plats, Kontakt, Tärning. Ctrl+O
+  väljer en fil direkt.
+- Du kan också släppa ikoner på fönstret, upp till trettio filer
+  tillsammans, eller klistra in en bild från urklipp.
+- Ett fönster visar det som ska skickas, med dess bildtext. "Komprimera
+  bilderna" skickar dem som foton; utan det går de som filer, orörda. Höger
+  knapp på Skicka fungerar här också.
+- När det är en enda bild öppnar ett klick på den en ruta där den kan
+  beskäras, med hörnen eller sidorna, och vridas; filen på din disk rörs
+  inte.
+- "Bildtext ovanför bilden" sätter orden före fotot. För ett redan skickat
+  meddelande: redigera det, sedan höger knapp på remsan ovanför raden.
+- I en chatt med en person låter "Självförstörelse" under ett enstaka foto
+  eller en video den ses en gång, eller i 3, 10 eller 30 sekunder, och sedan
+  försvinner den på båda sidor. Den kan inte schemaläggas.
+- Flera foton tillsammans blir ett album, högst tio i varje. En fil kan vara
+  på upp till 250 MiB.
+- Medan en fil skickas visar remsan ovanför raden hur långt den har kommit
+  och kan stoppa den.
+
+[picture attach.png: Gemets meny]
+
+Ta emot
+- Ett klick på en fil hämtar den till hämtningslådan; ett klick till öppnar
+  den. Innan ett program körs får du alltid en fråga: gör det bara om du
+  litar på avsändaren.
+- Inställningar > Foton och emoji > Automatisk nedladdning av media: för
+  privata chattar, grupper och kanaler bestämmer du om foton kommer av sig
+  själva och upp till hur många MB filer gör det.
+
+[picture media.png: Automatisk nedladdning]
+
+Bildvisaren
+- Ett klick på ett foto visar det på hela skärmen. Vänster- och högerpil,
+  eller hjulet, går till de andra; Ctrl+hjul eller "+" och "-" zoomar, "0"
+  återgår till rätt storlek, att dra flyttar runt. Längst ner sparas,
+  vidarebefordras eller vrids det ett kvarts varv (tangenten R). Överst
+  kopieras det till urklipp för andra program (Ctrl+C), letas upp i chatten
+  eller raderas. ESC eller ett klick stänger det.
+- Ett klick på bilden i den tredje kolumnen visar den där också, och pilarna
+  går genom dem som personen, gruppen eller kanalen har haft tidigare.
+
+[picture viewer.png: Bildvisaren]
+
+Videor
+- MP4 och WebM (H.264, HEVC, VP9) visas inne i programmet och börjar medan
+  de fortfarande tas emot. Mellanslag pausar och fortsätter, vänster och
+  höger hoppar fem sekunder, upp och ner ändrar volymen, Ctrl+vänster/höger
+  går till nästa video, ESC stänger.
+- GIF:ar rör sig av sig själva i chatten.
+- Videomeddelanden är runda. De som redan är här rör sig utan ljud; ett
+  klick visar dem på hela skärmen, med ljud.
+- När en länks förhandsvisning har en video eller en GIF spelar ett klick på
+  dess bild upp den; ett klick bredvid öppnar länken.
+- Ett foto eller en video som ska ses en gång är övertäckt och säger det:
+  ett klick öppnar den, och när du har stängt den är den borta. Detsamma
+  gäller röst- och videomeddelanden som spelas en gång. De varken sparas
+  eller vidarebefordras.
+
+[picture video.png: En video]
+
+Musik och röstmeddelanden
+- Låtar i MP3, Ogg Vorbis och FLAC samt röstmeddelanden hörs i programmet.
+  Linjen under en låts titel, eller ett röstmeddelandes våg, trycks på eller
+  dras för att flytta sig. Musiken fortsätter medan du tittar på en annan
+  chatt; remsan ovanför chatten stoppar den.
+- Med en låt har remsan även chattens föregående och nästa låt, slumpvis
+  ordning och upprepning: av alla, eller (med en etta inuti) av bara den.
+- Remsans knapp "1x" spelar 1,5 eller 2 gånger så fort, med rösterna i samma
+  tonhöjd som förut. Röstmeddelanden och musik kommer var för sig ihåg sin.
+- Pricken vid ett röstmeddelandes längd säger att ingen har spelat det än.
+  Den försvinner när du lyssnar, på en annan enhet också.
+- Med Premium skriver knappen bredvid vågen ut vad ett röstmeddelande säger.
+- Allt annat går till programmet som är valt i Inställningar > Fönster och
+  filer > Mediaspelare.
+
+Spela in ett röstmeddelande
+- Mikrofonen bredvid raden, eller Ctrl+R, börjar. Sedan skickar du det eller
+  avbryter. Den använder ingången som är vald för enhet 0 i
+  AHI-inställningarna: om inget ljud kommer in säger programmet det.
+- De två strecken till höger pausar, mikrofonen fortsätter. I en chatt med
+  en person låter "1" bredvid dem meddelandet höras bara en gång.
+
+Omröstningar
+- Fråga, svar, anonyma eller offentliga röster, flera svar, en frågesport
+  med rätt svar och förklaringen. Du röstar med ett klick. Meddelandets meny
+  tar tillbaka en röst, visar vem som röstat i offentliga omröstningar och
+  stoppar en omröstning av dig.
+- "Fler alternativ" när du skapar en: andra kan lägga till svar (inte i en
+  frågesport, och bara med offentliga röster), rösten kan inte ändras, svar
+  i slumpvis ordning för varje person, en tidsgräns från en timme till tre
+  dagar och resultaten först i slutet. Omröstningen säger hur lång tid som
+  är kvar, och har "Lägg till ett svar" där det är tillåtet.
+
+[picture poll.png: Skapa en omröstning]
+
+Checklistor
+- En lista med uppgifter som du, och de andra om du vill, bockar av med ett
+  klick. Att skapa en kräver Premium; att bocka av gör det inte. Chatten
+  säger vilken uppgift som blev klar, och av vem.
+
+[picture checklist.png: Skapa en checklista]
+
+Platser
+- Skriv namnet på en plats och tryck på "Sök": Amigram frågar OpenStreetMap,
+  och ett klick på det den hittar skickar det. Eller skriv latitud och
+  longitud. Inget frågas av OpenStreetMap före "Sök". Ett klick på en plats
+  du har fått öppnar kartan i webbläsaren.
+
+[picture place.png: Leta efter en plats]
+
+Kontakter och tärning
+- "Kontakt" skickar en persons namn och nummer. "Tärning" kastar en tärning,
+  pilar, en basketboll, en fotboll, ett bowlingklot eller drar en enarmad
+  bandit: Telegram avgör resultatet.
+
+Gåvor, utlottningar och faktagranskning
+- En gåva berättar hur länge den varar, dess ord och dess kod; en utlottning
+  säger vilka kanaler man ska följa och när vinnarna utses.
+  "Faktagranskning" under ett meddelande öppnar det som granskarna har
+  skrivit om det.
+
+Händelser
+---------
+- Raden ovanför listan visar vem som har några: en färgad ring = att se, grå
+  = sedda. Ett klick öppnar händelserna på hela skärmen.
+- Ett klick på endera sidan eller pilarna går framåt och bakåt, Ctrl+pilar
+  går till en annan person, mellanslag pausar, ESC stänger. Den som
+  publicerade en händelse ser att du har tittat på den, som med vilken
+  klient som helst.
+- "Svara..." eller Return: skriv svaret där, Return skickar det, ESC
+  avbryter; reaktionerna ligger ovanför. Hjärtat skickar en direkt. Det en
+  kanal publicerar besvaras i dess chatt.
+- Länken överst kopierar händelsens adress, om den har en.
+- Under en egen händelse står hur många som har sett den: ett klick visar
+  vilka.
+- "Ny händelse" i huvudmenyn publicerar en bild i 24 timmar: en bildtext, om
+  bara dina kontakter ser den, om den stannar på din profil efteråt. En bild
+  som inte är lika lång och smal får mörka band. Inga videor.
+- Händelserna som ligger kvar på en profil öppnas från den tredje kolumnen.
+- "Visa händelser" i Inställningar > Foton och emoji tar bort raden.
+
+Den tredje kolumnen
+-------------------
+- Knappen i rubrikraden öppnar den: bild, beskrivning, nummer, användarnamn,
+  länk, aviseringar.
+- För en person finns även födelsedagen, personens kanal, de andra
+  användarnamnen och, för en butik, öppettiderna och platsen. "Redigera
+  kontakt" har en anteckning som bara du ser, och "Dela kontakt" under de
+  tre prickarna skickar kontaktkortet till chatten du väljer. "Autoradering"
+  där gör att nya meddelanden försvinner efter en dag, en vecka eller en
+  månad, för er båda.
+- "QR-kod" visar länken till den som har ett offentligt namn, för en telefon
+  att läsa.
+- Nedanför, det som chatten innehåller efter sort och månad: fästa
+  meddelanden, foton, videor, filer, musik, länkar, röstmeddelanden, GIF:ar.
+  Ett klick visar saken eller dess meddelande; förstoringsglaset överst
+  letar efter ord bland dem. Höger knapp visar en i chatten, vidarebefordrar
+  eller raderar den, eller väljer den: nästa klick väljer sedan fler.
+- En grupp har sina medlemmar, med deras roll och tagg; höger knapp på en
+  öppnar det du kan göra med medlemmen. Resten kommer när listan rullas, och
+  förstoringsglaset bredvid "Medlemmar" söker en efter namn. En person har
+  de gemensamma grupperna, en bot och en kanal de som liknar dem.
+- Sparade meddelanden har chattarna som dess meddelanden kommer från.
+- "Gåvor": de som en person eller en kanal visar, med priset i Stjärnor,
+  eller numret på en unik gåva. Ett klick säger vem som gav den, när, och
+  vad som skrevs till den. Gåvor kan inte köpas eller skickas härifrån.
+- En persons spellista: ett klick öppnar låtarna, ett klick på en spelar
+  den. Remsan ovanför chatten pausar den, avslutar den, eller går till nästa
+  medan den sidan är öppen.
+
+[picture info.png: Den tredje kolumnen]
+
+Grupper och kanaler
+-------------------
+Skapa en
+- "Ny grupp" eller "Ny kanal" i huvudmenyn: namn, beskrivning, sedan
+  personerna.
+
+Hantera den
+- "Hantera grupp" (eller kanal) under de tre prickarna, för den som är
+  admin: namn och beskrivning, bild med val av dess fyrkant, typ och
+  offentlig länk, diskussionsgrupp, reaktioner, behörigheter, långsamt läge,
+  autoradering, ämnen, signaturer, utseende och färger. Ägaren avgör också
+  om den som kommer in ser det som skrevs tidigare, godkänns först, eller
+  måste vara medlem för att skriva, och om meddelanden får sparas och
+  vidarebefordras. En liten grupp måste bli en supergrupp för att få en
+  offentlig länk, ämnen, långsamt läge eller visa sin historik för den som
+  kommer in: programmet frågar först, och chatten fortsätter i den nya.
+- En kanal kan få en ny grupp skapad för sin diskussion. Gruppen visar sin
+  länkade kanal, och en admin som får fästa meddelanden kan koppla bort den
+  därifrån.
+- Inbjudningslänkar: med ett namn, till ett datum, för ett antal personer,
+  med godkännande, och som QR-kod. Ett klick på en delar den, ändrar den,
+  berättar vem som gick med via den eller återkallar den. De återkallade har
+  en egen sida, och ägaren ser de andra administratörernas länkar.
+  Förfrågningar om att gå med: en och en eller alla tillsammans.
+- Medlemmarna, eller en kanals prenumeranter, med sökning efter namn, för
+  att lägga till personer och ta bort någon; en grupp med minst 100
+  medlemmar kan dölja dem.
+- Administratörer med sina rättigheter, även dem för ämnen, händelser,
+  direktmeddelanden och taggar, begränsade och borttagna medlemmar, de
+  senaste åtgärderna från de två senaste dagarna med sina filter. Ovanför
+  administratörerna finns filtret mot skräppost, för grupper med minst 100
+  medlemmar. "Begränsa någon", ovanför de begränsade, hittar en medlem efter
+  namn, eller med "@namn" någon som inte är i gruppen.
+- Ägaren kan överföra ägarskapet till en admin; Telegram frågar efter
+  lösenordet för tvåstegsverifiering.
+
+Medlemmarna
+- Höger knapp på en medlem: ta bort, håll ute en tid, begränsa, utse till
+  admin, redigera taggen som alla ser bredvid namnet. Din egen tagg ändras
+  från din egen rad, om gruppen tillåter det.
+- "Utse till admin", "Adminrättigheter" och "Begränsa" öppnar en sida med
+  det som personen får göra, att spara. En begränsning gäller i en dag, en
+  vecka, för alltid eller till ett datum du skriver.
+
+Ämnen
+- En grupp med ämnen visar dem på listans plats, med de andra chattarna
+  bredvid som enbart bilder: ett klick öppnar en, pekaren stilla över den
+  säger dess namn och höger knapp öppnar dess meny. Pilen över ämnena, en
+  mapp eller luppen går tillbaka till listan. "Nytt ämne" finns under de tre
+  prickarna; höger knapp på ett ämne fäster eller tystar det, kopierar dess
+  länk och, för den som får det, ändrar dess namn och ikon, stänger, öppnar
+  igen eller raderar det. "Visa som meddelanden", under de tre prickarna,
+  visar alla ämnen som en enda chatt.
+
+[picture topics.png: Ämnena i en grupp]
+
+Kanaler
+- Under ett inlägg öppnar "Kommentarer" diskussionen. "Statistik", under de
+  tre prickarna för de kanaler som har den och i ett inläggs meny, visar
+  siffrorna och diagrammen; ett klick på ett namn slår på eller av dess
+  linje.
+- "Boosta", under de tre prickarna i kanaler och stora grupper, visar nivån
+  som är nådd och vad nästa kräver, och kopierar länken för att boosta. Med
+  Telegram Premium ger det en boost, eller flyttar en från en annan chatt,
+  vilket går att göra en gång om dagen.
+
+Gemenskaper
+- Menyn för en chatt som ingår i en samlar den i dess gemenskap eller visar
+  den för sig; en admin skapar en, lägger till chattar och godkänner
+  förfrågningar.
+- Menyn för gemenskapens egen rad, eller för raden ovanför dess chattar,
+  byter namn på den, ställer in vem som får lägga till chattar och raderar
+  den, för dess ägare.
+
+Botar
+-----
+- "STARTA" sätter igång. Knappen bredvid raden listar kommandona eller
+  öppnar botens sida. Knapparna under ett meddelande trycks med ett klick.
+- Botars appar och spel öppnas i webbläsaren, efter en fråga: de som gjorde
+  dem kan få veta vem du är.
+- "@namn" på en bot och några ord i raden du skriver i söker med boten: det
+  den hittar kommer upp ovanför raden, och ett klick skickar en träff.
+- Det finns inga betalningar till botar.
+
+Exportera en chatt
+------------------
+- "Exportera chatthistorik" under de tre prickarna. Välj foton, videor,
+  röstmeddelanden och filer, största filstorlek, dagarna och formatet: HTML
+  att läsa i en webbläsare eller JSON för program. Sedan lådan.
+- Remsan ovanför raden visar hur långt den har kommit och stoppar den; det
+  som har lästs finns kvar.
+- En fil på 512 MB eller mer sparas inte. En chatt med skyddat innehåll
+  exporteras inte. En grupp som blev en supergrupp saknar delen från tiden
+  före.
+
+Inställningar
+-------------
+De öppnas från huvudmenyn, med Ctrl+, eller med Amiga+T. ESC eller pilen går
+tillbaka en sida.
+
+[picture settings.png: Inställningarna]
+
+Min profil
+- För- och efternamn, bio, användarnamn, födelsedag och personlig kanal.
+  "Välj profilbild" väljer en bild och fyrkanten som ska behållas; "Ta bort
+  profilbild" tar bort den, och den tidigare visas igen.
+- "Emojistatus", bredvid ditt namn, tills du ändrar den eller i en timme
+  till en vecka, och "Namnfärg": båda kräver Telegram Premium.
+
+Nya meddelanden
+- Aviseringar: inga, antalet i titeln, antalet och en popup, eller popup med
+  texten.
+- Aviseringar via MagicBeacon: lämnar dem till MorphOS egna aviseringar.
+- Pip, ljudets fil och pausen mellan två ljud.
+- "Räkna även tystade chattar": om de ingår i siffrorna på mapparna till
+  vänster.
+- "Kontakt har gått med i Telegram": en avisering när någon i din adressbok
+  kommer; Telegram behåller valet för alla dina enheter.
+- Undantag för privata chattar, grupper och kanaler: de som är tystade eller
+  som alltid aviserar, att ändra eller ta bort.
+
+[picture set-notices.png: Nya meddelanden]
+
+Foton och emoji
+- Klistermärkesbilder, gränsen för cachen (25, 50, 100, 250, 500 MB eller
+  ingen), smileys, förhandsvisningar i listan, chattarnas bilder,
+  länkförhandsvisningar, automatisk nedladdning, händelser.
+- "Lokal lagring" säger vad som sparas på disken: bilder av personer och
+  chattar, foton, animerade klistermärken och emojier, GIF:ar. Ett klick på
+  en frigör dess utrymme, "Rensa allt" utrymmet för alla.
+- Tema: Ljust, Mörkt, Grå som Workbench 3.1, Blå som Workbench 1.3. En
+  accentfärg för de två första.
+- "Chattbakgrund" öppnar galleriet med Telegrams bakgrunder: färger, mönster
+  och bilder. Ett klick visar en med två meddelanden framför, "Suddig" gör
+  en bild oskarp, "Använd" tar den för alla chattar. "Välj från en fil" gör
+  samma sak med en egen bild, "Använd standardbakgrunden" går tillbaka. En
+  privat chatt kan ha en egen: "Ange bakgrund" under dess tre prickar, för
+  bara dig eller, med Telegram Premium, för den andra personen också. "Ta
+  bort bakgrund" där tar bort den. "Ändra färger", strax nedanför, ger
+  chatten ett av Telegrams teman, färgerna på dess meddelanden och det som
+  ligger bakom dem, för er båda; "Inget tema" tar bort det.
+- "Animationer": om klistermärken, emojier, meddelandenas effekter och
+  GIF:ar rör sig, var och en med ett eget reglage. Det som inte rör sig står
+  stilla på sin första bild; en GIF eller en effekt spelas ändå när du
+  klickar på den. På en långsam dator är de värda att stänga av.
+- "Stora emojier": emojier ensamma i ett meddelande visas stora. "Upprepa
+  animerade klistermärken": avstängt rör sig ett klistermärke en gång varje
+  gång det syns. "Hantera klistermärkespaket" och "Paket med egna emojier":
+  samma som panelens kugghjul.
+
+[picture set-pictures.png: Foton och emoji]
+
+[picture wallpapers.png: Galleriet med bakgrunderna]
+
+[picture wallpaper.png: En bakgrund innan den används]
+
+[picture themes.png: En chatts teman]
+
+[picture theme-light.png: Det ljusa temat]
+
+[picture theme-31.png: Det grå temat, Workbench 3.1]
+
+[picture theme-13.png: Det blå temat, Workbench 1.3]
+
+Skrivande
+- Markdown-formatering, och om andra ser när du skriver, spelar in ett
+  röstmeddelande eller väljer ett klistermärke.
+- "Skicka med": RETURN, eller Ctrl+RETURN, och då börjar RETURN en ny rad.
+- "Dubbelklick på ett meddelande": ett svar, eller snabbreaktionen. Du
+  väljer vilken, och den gäller på dina andra enheter också.
+
+Fönster och filer
+- Lådan för hämtningar och den externa mediaspelaren.
+
+ARexx
+- Porten, tillståndet att skicka och skripten (se "ARexx").
+
+[picture set-arexx.png: ARexx, i inställningarna]
+
+Integritet
+- Blockerade, anslutna webbplatser, tvåstegsverifiering, lösenkod,
+  autoradering av nya chattar.
+- Vem som ser ditt nummer, senast sedd, foto, bio, födelsedag, vem som
+  hittar dig via ditt nummer, vem som får ringa dig, bjuda in dig till
+  grupper, skicka röstmeddelanden till dig, och om dina vidarebefordrade
+  meddelanden leder till dig. Var och en: alla, mina kontakter eller ingen,
+  och de personer som alltid eller aldrig tillåts.
+- "Vem som skriver till mig": alla, eller bara dina kontakter och den som
+  har Premium; Telegram kan kräva Premium av dig för att välja det andra.
+  "Dölj lästid": andra ser inte när du läser deras meddelanden, och du inte
+  när de läser dina.
+- "Nya chattar från okända" kan gå tystade till arkivet, där Telegram
+  erbjuder det. "Behåll alltid i arkivet": ett nytt meddelande tar inte ut
+  en chatt ur arkivet, för alla chattar som inte är tystade eller bara för
+  dem i en mapp.
+- "En annan tid..." i menyn för autoradering, här och i en grupps
+  inställningar, tar valfritt antal dagar upp till ett år.
+- "Visa innehåll för 18+", där Telegram lämnar valet till dig.
+- Föreslagna frekventa kontakter, betalningsinfo att rensa, och efter hur
+  lång tid ett oanvänt konto raderas.
+
+[picture set-privacy.png: Integritet]
+
+Tvåstegsverifiering
+- Lösenordet som den som loggar in på en ny enhet får frågan om, med dess
+  ledtråd och e-posten för återställning.
+- "Glömt lösenordet?", under det, mejlar en kod till återställningsadressen
+  som tar bort lösenordet direkt, eller ber Telegram ta bort det efter 7
+  dagar. Fram till dess säger raden hur lång tid som är kvar, och ett klick
+  på den ångrar begäran.
+- Inloggningsadress: finns om inloggningskoderna kommer med e-post. Den
+  ändrar adressen, med en kod som skickas till den nya.
+
+Lösenkod
+- Amigram frågar efter den när det startar, och Ctrl+L låser fönstret
+  direkt. Den skyddar fönstret, den krypterar inte filerna på disken. Om du
+  glömmer den raderar du data/telegram-passcode.txt.
+- "Lås automatiskt efter" gör samma sak av sig själv efter en minut, fem
+  minuter, en timme eller fem timmar utan en tangent eller musen i fönstret.
+  Inte medan en video spelas eller en chatt exporteras. Ett låst fönster tar
+  inte emot något förrän du låser upp det.
+
+Enheter
+- Var ditt konto är öppet: avsluta en session eller alla de andra. Ett klick
+  på den här enheten ger den ett namn. Under var och en: dess adress, landet
+  och när den senast användes.
+- "Avsluta gamla sessioner av sig själv": efter en vecka till ett år utan
+  användning.
+
+Anslutningstyp
+- Proxyerna: SOCKS5, HTTP och MTProto. Ett klick använder en, höger knapp
+  redigerar den, kopierar dess länk eller raderar den. En länk av typen
+  t.me/proxy eller t.me/socks öppnas också med ett klick, efter en fråga.
+  Den som driver en proxy ser din adress, inte dina meddelanden.
+- Hemligheter som börjar med "ee" fungerar inte här. En HTTP-proxy har ingen
+  länk att dela. Sökningen efter platser går inte genom en MTProto-proxy.
+
+[picture set-proxy.png: Anslutningstypen]
+
+Språk
+- Amigram talar språket som är valt i MorphOS Locale-inställningar: det
+  finns elva utöver engelska (dansk, deutsch, espanol, francais, italiano,
+  nederlands, norsk, polski, portugues, suomi, svenska). "Språk" hämtar den
+  nyaste översättningen från programmets kanal.
+
+Uppdateringar
+- "Sök efter uppdateringar": en gång om dagen ser Amigram efter om en nyare
+  version är tillkännagiven i programmets kanal. Kanalen är offentlig,
+  @amigram1: du behöver inte gå med i den. Slås det av och på igen
+  kontrollerar det direkt.
+- En nyare version erbjuds. "Uppdatera" hämtar den, och fönstret visar hur
+  långt det har kommit. Den installeras bara om upphovsmannen har signerat
+  den; versionen du hade finns kvar som Amigram-MUI.old, och översättningen
+  till ditt språk kommer också med. Sedan frågar det om det ska starta om.
+- "Installera uppdateringar själv" hoppar över den första frågan.
+- Medan en nyare version väntar har "Om" i huvudmenyn knappen "Uppdatera".
+- Den här manualen uppdateras inte på det sättet: den kommer med arkivet.
+
+Telegram Business
+- Vad ett konto med Telegram Premium visar och skickar till den som skriver
+  till det, och hur vart och ett av detta är inställt nu: plats, öppettider,
+  hälsningsmeddelande, frånvaromeddelande och introduktion. Utan Premium
+  visar sidan dem ändå, men Telegram tar inte emot några ändringar.
+- "Öppettider": reglaget, de sju dagarna och tidszonen. Ett klick på en dag
+  gör den stängd, öppen dygnet runt, eller ger den en eller flera tider,
+  skrivna som 09:00; en stängningstid efter midnatt går lika bra, fram till
+  06:00. Inget skickas före "Spara".
+- "Plats": adressen och, om du vill, punkten på kartan, sökt efter namn
+  eller skriven som koordinater.
+- Den som öppnar din sida ser dem, och det gör du också i kolumnen bredvid
+  Sparade meddelanden: "Öppet nu", eller om hur länge det öppnar, veckan,
+  adressen. Ett klick på en adress öppnar den på en karta i webbläsaren.
+- "Snabbsvar": meddelanden som sparas under ett kort namn. Lägg till ett med
+  dess namn och en text; på dess sida lägger du till fler meddelanden, tar
+  bort ett, ändrar namnet, flyttar det upp eller ner, eller raderar allt. I
+  en privat chatt skriver du "/" och de första bokstäverna och väljer det
+  sedan i listan: dess meddelanden skickas direkt. Bara texter på en rad kan
+  skrivas här; bilder och liknande, tillagda med ett annat program, visas
+  och skickas ändå.
+- "Hälsningsmeddelande": skickas av Telegram till den som skriver till dig
+  för första gången, eller efter 7, 14, 21 eller 28 dagars tystnad.
+  "Frånvaromeddelande": skickas alltid, utanför öppettiderna, eller från en
+  tidpunkt till en annan som väljs i kalendern, och om du vill bara när du
+  är offline. Båda går till alla privata chattar utom några, eller bara till
+  dem du väljer, efter sort eller en och en. Skapa meddelandet på sidan och
+  tryck sedan på "Spara".
+- "Länkar till chatt": korta länkar som öppnar en chatt med dig, med ett
+  första meddelande redan skrivet om du vill, ett namn för din egen skull
+  och hur många gånger var och en har klickats. Tryck på en för att kopiera,
+  ändra eller radera den. En text på flera rader eller med emojier som den
+  här Amigan inte kan skriva visas och sparas, men ändras inte här.
+- "Egen introduktion": titeln och meddelandet som folk ser i den tomma
+  chatten innan de skriver till dig. Klistermärket väljs med ett annat
+  program; det finns kvar när du ändrar texterna, och kan tas bort här.
+
+Logg
+- De senaste hundra sakerna som programmet har gjort, med sina tider.
+  "Kopiera text" lägger dem i urklipp: användbart för att rapportera ett
+  problem, när du har läst igenom dem.
+
+Kortkommandon
+-------------
+F1 visar listan. I Inställningar > Kortkommandon väntar ett klick på en rad
+på dess nya tangenter; Backspace lämnar den utan, ESC lämnar allt som det
+var, och en rad längst ner återställer de ursprungliga tangenterna.
+
+[picture set-keys.png: Kortkommandona]
+
+Tangenterna från början
+- F1            listan över kortkommandon
+- HELP          den här manualen
+- Ctrl+F        sök i chatten
+- Ctrl+K        sök i alla chattar (en länk, när text är markerad)
+- Ctrl+J        kontakter
+- Ctrl+0        sparade meddelanden
+- Ctrl+9        arkiverade chattar
+- Ctrl+1...8    mappar, eller fästa chattar när det inte finns mappar
+- Alt+Down/Up   nästa / föregående chatt (även Ctrl+Tab och Ctrl+PageDown)
+- Ctrl+Alt+Home/End   första / sista chatten i listan
+- Ctrl+Shift+Down/Up   nästa / föregående mapp
+- Ctrl+\        chattens meny
+- Ctrl+Up/Down  svara på meddelandet före / efter
+- Ctrl+O        skicka en fil
+- Ctrl+R        spela in ett röstmeddelande
+- Ctrl+S        lägg texten åt sidan, eller ta tillbaka den
+- Ctrl+,        inställningar
+- Ctrl+L        lås med lösenkoden
+- Ctrl+M        ikonifiera
+- Ctrl+Q        avsluta
+- ESC           stäng, avbryt eller gå tillbaka
+Utan tangenter tills du ger dem några: markera som läst, arkivera chatten,
+de schemalagda meddelandena, skicka utan ljud, skicka senare.
+
+Flera konton
+------------
+- "Lägg till konto", under ditt namn i huvudmenyn, öppnar ett till: upp till
+  sex. Ett i taget: att gå till ett annat startar om programmet, och bara
+  det som används får aviseringar.
+- Det första kontot använder filerna i programmets låda, de andra sina egna
+  lådor accounts/2, accounts/3 och så vidare.
+- "Logga ut" avslutar sessionen hos Telegram och tar bort det kontots filer
+  från datorn. Hämtade filer och inställningar finns kvar.
+
+ARexx
+-----
+Programmet har en ARexx-port som heter AMIGRAM (AMIGRAM.1 för en andra
+kopia). Till exempel, från en Shell:
+
+    rx "address AMIGRAM 'SHOW'"
+
+Kommandon
+- SHOW och HIDE: ta fram fönstret eller gör det till ikon. QUIT avslutar
+  programmet.
+- OPEN namn: öppnar chatten med det namnet, eller den första som börjar med
+  det eller innehåller det.
+- CHAT: namnet på den öppna chatten. CHATS: listan, en rad för varje chatt,
+  med dess namn, en TAB och antalet olästa.
+- UNREAD: hur många som är olästa totalt; UNREAD namn för en chatt.
+- LAST: den öppna chattens senaste meddelande, vem som skrev det, en TAB och
+  texten. MESSAGES "chatt" n: de n senaste i en chatt (10 om du inte anger
+  något; utan namn, den öppna chatten).
+- NEWS: den senaste nyheten som meddelades. CONTACTS: dina kontakter.
+- SEND "chatt" text: skickar ett meddelande. SENDFILE "chatt" "fil": skickar
+  en fil. Namnet måste vara fullständigt, inom citattecken om det har
+  mellanslag.
+- MARKREAD "chatt": markerar den som läst.
+- STATUS: ONLINE, OFFLINE eller LOGIN. VERSION: versionen. HELP: kommandona.
+
+Resultat
+- De som svarar med en text lägger den i RESULT: skriptet behöver "options
+  results".
+- RC 0 = klart, 5 = ingen chatt med det namnet, 10 = fel kommando eller
+  sändning inte tillåten, 20 = Telegram nåddes inte.
+- Sändning är avstängd tills du slår på "Skript får skicka meddelanden":
+  annars skulle vilket program som helst kunna skriva i ditt ställe.
+
+Skript för händelser
+- I Inställningar > ARexx väljer du ett skript för nya meddelanden, starten,
+  förlorad anslutning, dess återkomst och slutet.
+- Det för nya meddelanden får chattens namn, de andra ett ord: START,
+  OFFLINE, ONLINE, QUIT. Det talar till AMIGRAM utan ADDRESS. Ett exempel
+  som för dagbok:
+
+      /* news.rexx */
+      options results
+      parse arg chat
+      'NEWS'
+      parse var result . '09'x text
+      f = 'RAM:news.log'
+      if ~open('l', f, 'A') then call open('l', f, 'W')
+      call writeln('l', chat ':' text)
+      call close('l')
+
+- RexxMast måste vara igång.
+
+Filerna på disken
+-----------------
+I programmets låda
+- telegram-auth.bin: din inloggning. Ge den inte till någon.
+- data: chattlistan, inställningar och nycklar. De är också privata:
+  telegram-auth-dc och telegram-future-tokens lika mycket som inloggningen.
+- avatars och photos: bilderna som redan har visats. "Lokal lagring" tar
+  bort dem, och de kommer tillbaka när de behövs.
+- downloads: filerna du har hämtat, om du inte har valt en annan låda.
+- accounts: de andra kontona.
+- Catalogs: översättningarna. Manual: den här manualen.
+- Amigram-MUI.old: versionen före den senaste uppdateringen. Om den nya inte
+  fungerar raderar du Amigram-MUI och ger den här dess namn.
+
+En reservkopia
+- För att flytta Amigram till en annan disk kopierar du hela lådan och
+  använder sedan bara en av kopiorna. På en annan dator är en ny inloggning
+  bättre.
+
+Telegram Premium
+----------------
+Amigram säljer inte Premium. Om kontot har det hittar du här: mapparnas
+färger och etiketter, översättningen av hela chattar och före sändning,
+utskrivna röstmeddelanden, egna emojier, fler reaktioner på ett meddelande,
+taggar i Sparade meddelanden, checklistor, effekterna som är förbehållna
+det, längre bildtexter, integritetsvalen som är förbehållna det.
+Ett klick på en länk av typen t.me/giftcode säger vad den ger, från vem och
+till vem; den används bara om du sedan trycker på "Använd länken".
+
+När något är fel
+----------------
+Det ansluter inte
+- Se efter om andra program når nätverket, sedan datorns datum och tid.
+  Raden under listan och sidan "Anslutningstyp" säger om det är en proxys
+  fel. Loggen säger resten.
+
+"Telegram har stängt den här sessionen"
+- Samma telegram-auth.bin användes på två ställen, eller så avslutades
+  sessionen från en annan enhet. Logga in igen: den gamla filen finns kvar
+  som telegram-auth-closed.bin.
+
+Inget hörs
+- Prova ett ljud från AHI-inställningarna, enhet 0. Det är den som Amigram
+  använder.
+
+Det inspelade röstmeddelandet är tyst
+- Välj ingången och dess nivå i AHI-inställningarna, enhet 0.
+
+En video startar inte
+- Andra sorter än de uppräknade går till spelaren som är vald i
+  inställningarna. En mycket stor video kan vara för mycket för en G4.
+
+Texterna är på engelska
+- Välj språket i Locale-inställningarna och se till att lådan Catalogs
+  ligger bredvid programmet. Efter en uppdatering förblir en del texter de
+  gamla tills du startar om datorn: MorphOS behåller en översättning som det
+  har öppnat i minnet.
+
+"Hjälp" visar kortkommandona
+- Lådan Manual ligger inte bredvid programmet.
+
+Vad som saknas
+--------------
+- Samtal och videosamtal, hemliga chattar, videohändelser, betalningar,
+  inspelade videomeddelanden, en video i en ram ovanför de andra fönstren,
+  en kanals direktmeddelanden (de kostar för det mesta pengar).
+- Statistik kan inte zoomas. En Instant View-artikel visar bara en bild av
+  sina videor.
+
+Din integritet
+--------------
+Amigram talar bara med Telegrams servrar, med två undantag som du väljer
+själv: OpenStreetMap när du letar efter en plats, och webbläsaren när du
+öppnar en länk. Det samlar inte in och skickar ingen statistik. Täck över
+nummer, koder och privata meddelanden i bilder av din skärm som du
+publicerar.
+
+Stöd utvecklingen
+-----------------
+Amigram är ett icke-kommersiellt projekt. Om du gillar det och vill hjälpa
+till med utvecklingen:
+
+    Patreon         https://www.patreon.com/c/kaffeine1
+    GitHub Sponsors https://github.com/sponsors/kaffeine1
+    Ko-fi           https://ko-fi.com/kaffeine1
+
+De finns också i "Stöd utvecklingen", den röda raden med hjärtat i
+huvudmenyn, och i menyraden: ett klick på ett kort öppnar dess sida i
+webbläsaren. Bidrag är frivilliga: inget krävs för att använda programmet.
+
+[picture support.png: Stöd utvecklingen]
+
+Tack och licenser
+-----------------
+Amigram är gjort av Michele Dipace.
+
+Tack till Enrico Vidale på ACube Systems för hans outtröttliga och fruktbara
+testande, och till testarna som provar det på riktig maskinvara och berättar
+vad de hittar.
+
+[picture about.png: Om Amigram]
+
+Programmet är fri programvara under GNU GPL, version 3 eller senare: texten
+finns i filen LICENSE. Lådan Licences har licenserna för det som programmet
+innehåller: FFmpeg (LGPL 2.1 eller senare), libopus (BSD), Noto-emojierna
+(Apache 2.0 och OFL 1.1). Kartor och platser: (C) OpenStreetMap
+contributors.
+
+Källkod, rapporter och nya versioner:
+https://github.com/kaffeine1/telegram-amiga

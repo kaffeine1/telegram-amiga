@@ -1,0 +1,1116 @@
+Amigram for MorphOS
+===================
+Manual do utilizador
+
+Versão: beta 0.9.2
+
+Um cliente nativo de Telegram para MorphOS, escrito de raiz sobre o
+protocolo MTProto, com uma janela MUI disposta como a do Telegram Desktop.
+Entra-se com uma conta normal do Telegram. Usa a API do Telegram e faz parte
+do ecossistema Telegram, mas não é feito pelo Telegram.
+
+Este manual abre-se a partir do programa: "Ajuda" no menu no canto superior
+esquerdo, "Ajuda..." na barra de menus, a tecla HELP ou Amiga+H, no idioma
+que o programa fala. Está na gaveta Manual, um para cada um dos doze idiomas
+e em três formas: Manual-PT.guide (AmigaGuide, o que se abre), Manual-PT.txt
+(texto simples) e Manual-PT.html (com as imagens no texto, para um
+navegador).
+
+[picture main.png: A janela: pastas, lista, conversa]
+
+O que é preciso
+---------------
+- MorphOS 3.20 ou mais recente, num G4 ou num G5.
+- A pilha TCP/IP do MorphOS ligada à Internet.
+- MUI, que o MorphOS já tem. Não é preciso instalar mais nada: o que
+  reproduz mensagens de voz, músicas e filmes está dentro do programa.
+- Uma conta do Telegram. A maneira mais segura de criar uma é a aplicação
+  oficial num telefone.
+- AHI com a sua unidade 0 configurada, para ouvir sons, e uma entrada
+  escolhida para a mesma unidade, para gravar mensagens de voz.
+
+Instalação
+----------
+Descompacte o arquivo num disco rígido e abra o ícone Amigram-MUI na gaveta
+Amigram-MUI. Não o use a partir de RAM:, que um reinício esvazia, incluindo
+o seu acesso.
+
+O Amigram pode atualizar-se a si mesmo: veja "Atualizações" em
+"Configurações". À mão, ponha o programa novo e as gavetas Catalogs e Manual
+por cima dos antigos. O que pertence à sua conta está noutros ficheiros
+(veja "Ficheiros no disco") e não se deve mexer nele.
+
+Para o remover, termine primeiro a sessão ("Terminar sessão" no menu) e
+depois apague a gaveta. Nada é escrito noutro sítio, a não ser os ficheiros
+que descarrega, que vão para a gaveta que escolheu.
+
+Primeiro início
+---------------
+Entrar com o código QR
+- A janela mostra um código QR. No telefone abra o Telegram, vá a
+  Configurações > Dispositivos > Conectar dispositivo desktop e aponte o
+  telefone para o código: a entrada faz-se sozinha. O código muda de vez em
+  quando, e a janela volta a desenhá-lo.
+
+Entrar com o seu número
+- Prima "Entrar com o número de telefone" e escreva o número na forma
+  internacional, por exemplo +39 333 1234567.
+- O Telegram envia um código: se tem sessão iniciada noutro lado, chega aí,
+  na conversa de serviço do Telegram, e não por SMS. A janela diz para onde
+  foi e, após uma espera, pode pedir que seja enviado de outra maneira.
+
+Senha na nuvem
+- Se a conta tem a verificação em duas etapas, a janela pede a respetiva
+  senha. "Esqueceu a senha?" envia um código para o endereço de recuperação:
+  com esse código entra e a senha é removida. Defina uma nova em
+  Configurações > Privacidade.
+
+Uma conta nova
+- Um número sem conta pode criar uma a partir daqui: o código, os termos do
+  Telegram, o nome e o apelido. O Telegram nem sempre envia esse código a
+  programas que não sejam os seus.
+
+Depois da entrada
+- A sessão é guardada em telegram-auth.bin, na gaveta do programa, e a
+  entrada não volta a ser pedida. Esse ficheiro vale tanto como a sua conta:
+  não o dê a ninguém e não use uma cópia dele em dois computadores. O
+  Telegram fecha de vez uma sessão que vê em dois sítios ao mesmo tempo.
+- Se precisa de um proxy para se ligar, o escudo nestas páginas leva às suas
+  configurações.
+
+A janela
+--------
+As suas partes
+- À esquerda, a coluna das pastas, com quantas conversas por ler tem cada
+  uma. As três linhas do menu principal estão em cima.
+- Depois a lista de conversas, com o campo "Procurar" por cima e, quando
+  alguém as tem, a fila das histórias.
+- No meio, a conversa aberta: o seu cabeçalho, a mensagem fixada, as
+  mensagens, a linha onde escreve.
+- Por baixo do nome da conversa lê-se o que alguém lá está a fazer: escreve,
+  grava uma mensagem de voz, envia uma foto ou um ficheiro, escolhe um
+  sticker.
+- À direita, quando a abre, a terceira coluna com o que há a saber sobre a
+  conversa.
+- A linha entre a lista e a conversa move-se com o rato. No início seguinte,
+  a janela e a linha estão onde as deixou.
+
+Os botões do cabeçalho
+- A lupa procura na conversa aberta.
+- O botão com a pequena moldura abre e fecha a terceira coluna.
+- Os três pontos abrem o menu da conversa.
+- O rato parado sobre um botão mostra o nome dele.
+
+[picture chat-menu.png: O menu da conversa]
+
+O menu principal
+- As três linhas no canto superior esquerdo abrem-no: o meu perfil, novo
+  grupo, novo canal, contactos, chamadas, mensagens salvas, downloads,
+  conversas arquivadas, configurações, modo noturno, ajuda, apoiar o
+  desenvolvimento, sobre, terminar sessão e sair.
+- "Downloads" lista os últimos ficheiros que guardou e que ainda estão no
+  disco. Um clique mostra a mensagem com que o ficheiro veio; o botão
+  direito também abre o ficheiro ou a sua gaveta.
+- A seta ao lado do seu nome mostra as outras contas e "Adicionar conta".
+
+[picture menu.png: O menu principal]
+
+A barra de menus
+- O botão direito do rato abre-a no topo do ecrã, onde o ponteiro não está
+  sobre algo que tenha um menu próprio.
+- Amigram for MorphOS: Iconificar (Amiga+I), Configurações (Amiga+T), MUI,
+  Ajuda (Amiga+H), Apoiar o desenvolvimento, Sobre, O meu perfil,
+  Dispositivos, Privacidade, Terminar sessão, Sair (Amiga+Q).
+- Editar: Desfazer (Amiga+Z), Refazer (Amiga+Y), Cortar (Amiga+X), Copiar
+  (Amiga+C), Colar (Amiga+V), Selecionar tudo (Amiga+A), Procurar na
+  conversa (Amiga+F), Pesquisa global (Amiga+G), Mensagens fixadas.
+- Conversas: Mensagens Salvas (Amiga+0), Contatos, Conversas arquivadas,
+  Pasta seguinte (Amiga+.) e Pasta anterior (Amiga+,), Novo grupo, Novo
+  canal, Enviar arquivo (Amiga+O), Inserir emoji (Amiga+E).
+- "MUI..." abre as preferências MUI do programa.
+
+[picture menubar.png: A barra de menus]
+
+Iconificar
+- "Iconificar" deixa apenas o ícone: o programa continua ligado e avisa-o
+  das novas mensagens. Um duplo clique no ícone traz a janela de volta.
+
+A lista de conversas
+--------------------
+O que mostra uma linha
+- A imagem, o nome, a hora e o início da última mensagem, com quem a
+  escreveu nos grupos e "Você:" antes das suas.
+- Os vistos das suas próprias mensagens: um = enviada, dois = lida. Um
+  relógio = a caminho.
+- Quantas mensagens estão por ler, a cinzento quando a conversa está
+  silenciada, e um "@" quando alguém o mencionou.
+- O ponto verde de quem está online, o selo de quem é verificado, o status
+  de emoji ou a estrela de quem tem Premium.
+- "Rascunho:" quando deixou um texto por enviar. Os rascunhos estão também
+  nos seus outros dispositivos.
+- Nos grupos com tópicos, os últimos tópicos com os seus ícones.
+
+O menu de uma conversa
+- O botão direito sobre a linha abre-o: fixar ou desafixar, arquivar, marcar
+  como lida ou não lida, silenciar, adicionar a uma pasta, bloquear, sair ou
+  apagar, conforme o tipo de conversa.
+- "Silenciar..." pergunta por quanto tempo: uma hora, oito horas, até
+  reativar o som, ou outro tempo em dias, horas e minutos.
+- "Som..." escolhe o que se ouve nessa conversa: o som habitual, nada, ou um
+  ficheiro de som seu. "Nada" vale também nos seus outros dispositivos.
+- As conversas fixadas arrastam-se para mudar a sua ordem, também dentro de
+  uma pasta; a ordem vale igualmente nos seus outros dispositivos.
+
+Arquivo
+- Uma conversa arquivada sai da lista para "Conversas arquivadas", a linha
+  do topo (ou Ctrl+9). "Voltar às conversas" ou ESC regressam à lista.
+- O botão direito sobre a linha marca todo o arquivo como lido, ou tira a
+  linha da lista e deixa o arquivo só no menu principal. Para a ter de
+  volta, abra o arquivo e use o botão direito no seu título.
+
+Contactos e chamadas
+- Contatos (Ctrl+J) lista os seus; um clique abre a conversa. O menu de uma
+  pessoa adiciona-a aos seus contactos, muda-lhe o nome ou tira-a de lá.
+- Nos três pontos da conversa de um contacto: "Definir foto de perfil"
+  dá-lhe uma imagem que só você vê, "Repor a foto original" retira-a,
+  "Sugerir foto de perfil" envia-lhe uma para usar. Quando alguém lhe sugere
+  uma a si, um clique nela pergunta se a quer usar ou ver em grande.
+- "Novo contato", no menu principal e por cima da lista de contactos,
+  adiciona alguém pelo número de telefone, e avisa quando o número não está
+  no Telegram.
+- "Chamadas" lista as chamadas da conta. O Amigram não faz nenhuma.
+
+Pastas
+------
+Usá-las
+- Um clique numa pasta da coluna mostra só as suas conversas.
+  Ctrl+Shift+Cima/Baixo passam de uma para a outra.
+- Arraste uma conversa da lista para cima de uma pasta para a adicionar: a
+  que está sob o rato ilumina-se, e um visto mostra onde a conversa já está.
+  Largada em "Nova pasta", ao fundo, começa uma com essa conversa lá dentro.
+  ESC, ou largá-la noutro sítio, não faz nada.
+- Para a tirar: o botão direito sobre a conversa, "Adicionar à pasta", e um
+  clique na pasta com o visto.
+- Arraste as pastas na coluna para mudar a sua ordem.
+- O menu do botão direito: editar a pasta, adicionar conversas, marcar como
+  lida (pergunta primeiro; em "Todas as conversas" são todas as conversas),
+  silenciar tudo ou reativar o som de tudo, partilhar, mover, apagar. Apagar
+  uma pasta não mexe nas suas conversas.
+
+[picture folders.png: O menu de uma pasta]
+
+Criá-las e alterá-las
+- "Editar" ao fundo da coluna, ou Configurações > Pastas, abre a lista.
+  "Criar uma pasta" faz uma.
+- Uma pasta tem um nome, os tipos de conversas que inclui (contactos, não
+  contactos, grupos, canais, bots), as conversas escolhidas uma a uma, e o
+  que deixa de fora: as silenciadas, lidas ou arquivadas, ou certas
+  conversas.
+- Nada vai para o Telegram antes de "Guardar".
+
+[picture set-folders.png: As pastas, nas configurações]
+
+Cores e etiquetas
+- Com o Telegram Premium uma pasta pode ter uma cor, e "Mostrar etiquetas
+  das pastas" põe por baixo de cada conversa os nomes coloridos das pastas
+  em que está.
+
+Partilhá-las
+- Uma pasta feita só de conversas escolhidas pode ser partilhada com um
+  link, mostrado também como código QR: quem o abre recebe a pasta e pode
+  entrar nas suas conversas. Um link de outra pessoa abre-se com um clique,
+  e escolhe-se quais as conversas a aceitar.
+
+Procurar
+--------
+O campo no topo
+- Escreva em "Procurar" (Ctrl+K): primeiro as suas conversas, depois as
+  pessoas e os canais públicos do Telegram, depois as mensagens de todas as
+  conversas. Um clique numa mensagem mostra-a onde está.
+- Sem nada escrito, vê as pessoas a quem mais escreve e as últimas conversas
+  abertas a partir de uma pesquisa; "Limpar" esquece estas últimas, e
+  "Sugerir contatos frequentes", nas configurações de privacidade, desliga
+  as primeiras.
+
+Numa conversa
+- A lupa no cabeçalho, ou Ctrl+F, procura só na conversa aberta. O "x" ao
+  lado do nome da conversa alarga a pesquisa a todas.
+- Num grupo, "Mensagens de ..." no menu de uma mensagem ou de um membro
+  lista o que essa pessoa escreveu; as palavras escritas em "Procurar"
+  procuram então só aí.
+
+[picture search.png: Procurar numa conversa]
+
+Hashtags
+- Um clique numa #hashtag, ou uma pesquisa que comece por "#", propõe três
+  lugares: esta conversa, as suas mensagens, as publicações públicas dos
+  canais.
+
+Uma data
+- "Ir para a data" nos três pontos, ou um clique na data entre as mensagens,
+  abre um calendário. Os dias com fotos ou vídeos mostram uma. Um clique vai
+  para a primeira mensagem desse dia.
+
+[picture calendar.png: O calendário]
+
+Ler mensagens
+-------------
+Deslocar-se
+- A roda e a barra fazem deslizar as mensagens. No topo, as mais antigas vêm
+  sozinhas. O botão redondo no canto inferior direito vai para a mensagem
+  mais recente e diz quantas chegaram; o que tem um "@" por cima vai para a
+  menção seguinte, o coração para a próxima mensagem sua que tenha uma nova
+  reação, e o que tem uma enquete para a próxima enquete sua em que alguém
+  votou. O botão direito em qualquer deles marca-os todos como lidos.
+- A mensagem fixada está por baixo do cabeçalho: um clique vai até ela, e o
+  clique seguinte à anterior. O alfinete à direita lista-as todas. O botão
+  direito nele desafixa essa mensagem, ou todas.
+
+Quando escreve alguém que não conhece
+- Uma faixa por baixo do cabeçalho permite adicionar a pessoa aos contactos,
+  ou bloqueá-la: uma caixa pergunta se quer também denunciar spam e apagar a
+  conversa. Num grupo ou canal que pareça spam, denuncia-o e sai dele. A
+  cruz oculta a faixa de vez.
+- No início da conversa, uma ficha diz o que o Telegram conta dessa pessoa:
+  o país do número, desde quando está no Telegram, os grupos que têm em
+  comum (um clique lista-os), e quando mudou de nome ou de imagem pela
+  última vez.
+
+O que a mensagem diz de si
+- Junto à hora de uma publicação: quantos a viram (o rato parado sobre o
+  número diz também quantas vezes foi partilhada) e quem a assinou.
+- "via @bot" junto a um nome: a mensagem foi escrita com esse bot. Um clique
+  põe o bot na linha de escrita.
+
+O menu de uma mensagem
+- O botão direito sobre a mensagem abre-o. Em cima as reações, depois:
+  responder, editar, fixar, copiar texto, copiar texto selecionado,
+  traduzir, encaminhar para, encaminhar para Mensagens Salvas, escrever a
+  quem a enviou, quem leu, quem reagiu, descarregar, abrir, mostrar na
+  gaveta, guardar foto, copiar imagem, copiar o nome do ficheiro,
+  selecionar, denunciar, apagar. Só lá estão as linhas que fazem sentido
+  para essa mensagem.
+- "Apagar" pergunta, numa conversa com uma só pessoa, se é também para ela.
+  Nos grupos, as mensagens dos outros só podem ser ocultadas, a menos que
+  seja admin: então, com a mensagem, pode denunciá-la como spam, apagar tudo
+  o que essa pessoa escreveu e bani-la.
+
+[picture message-menu.png: O menu de uma mensagem]
+
+Responder depressa
+- Um duplo clique ao lado das palavras de uma mensagem responde-lhe (ou
+  reage: veja Configurações > Escrita). Ctrl+Cima e Ctrl+Baixo escolhem sem
+  o rato a mensagem a que responder.
+- Um clique no que uma resposta cita vai para a mensagem citada.
+- "Responder em outro chat": o botão direito sobre a faixa por cima da linha
+  onde escreve, depois a conversa. Num canal onde não pode escrever, está no
+  menu da mensagem.
+
+Selecionar
+- Arraste sobre as palavras para as selecionar; um duplo clique numa palavra
+  apanha-a. Com uma parte selecionada, "Responder" cita só essa.
+- Arrastar para lá da borda da mensagem, ou "Selecionar" no menu, apanha
+  mensagens inteiras, para encaminhar, copiar ou apagar em conjunto. ESC
+  desiste.
+
+Reações
+- Um clique numa reação dá-a ou retira-a. A seta no menu mostra-as todas.
+  Com Premium pode dar até três e usar emoji personalizados.
+- Nas Mensagens Salvas, com Premium, as reações são etiquetas: um clique
+  mostra as mensagens que a têm, o botão direito dá-lhe um nome.
+
+Traduzir
+- "Traduzir" no menu de uma mensagem. Com Premium, uma faixa por baixo do
+  cabeçalho propõe traduzir toda a conversa, e "Mostrar o original" volta
+  atrás.
+- "Resumir", no menu das mensagens longas para as quais o Telegram o propõe,
+  conta uma em poucas palavras.
+- Configurações > Não traduzir: os idiomas que já lê, para os quais não é
+  proposta nenhuma tradução.
+
+Links
+- Um link para uma conversa, uma mensagem, uma pasta ou um proxy do Telegram
+  abre-se no Amigram. Os outros vão para o navegador do sistema.
+- Um link de convite mostra de quem é antes de entrar; onde os admins deixam
+  entrar quem pede, o botão envia o pedido. Um link para um pacote de
+  stickers ou de emoji abre-o no painel.
+- Enquanto escreve um link, a faixa por cima da linha mostra a sua
+  pré-visualização. O botão direito na faixa põe-na por cima do texto, ou
+  retira-a.
+- Uma pré-visualização com "Instant View" lê-se dentro do programa, no lugar
+  da conversa, com imagens e links.
+
+Denunciar
+- "Denunciar" envia uma mensagem, um grupo ou um canal aos moderadores do
+  Telegram, com o motivo que escolher. Pergunta antes de enviar.
+
+Escrita
+-------
+A linha onde escreve
+- RETURN envia, Shift+RETURN começa uma nova linha. Um texto mais longo do
+  que uma mensagem segue em várias.
+- Ctrl+S põe de lado o que está a escrever e esvazia a linha; Ctrl+S na
+  linha vazia trá-lo de volta. Cada conversa tem o seu.
+- "@" abre a lista das pessoas a mencionar. "/" a dos comandos, numa
+  conversa com um bot. "#" a das hashtags que já usou: TAB ou um clique
+  insere uma, o x ao lado esquece-a.
+
+Estilos
+- Selecione algum texto e use o botão direito, ou: Ctrl+B negrito, Ctrl+I
+  itálico, Ctrl+U sublinhado, Ctrl+Shift+X rasurado, Ctrl+Shift+M código,
+  Ctrl+Shift+P spoiler, Ctrl+K link, Ctrl+Shift+. citação, Ctrl+Shift+N
+  limpar a formatação.
+- Com "Formatação Markdown" ligada pode escrevê-los: **negrito**,
+  __itálico__, ++sublinhado++, ~~rasurado~~, `código`, ||spoiler||, as
+  palavras de um link como [palavras](https://address), e três acentos
+  graves antes e depois de um bloco de código. Uma linha que comece por "> "
+  é uma citação: vai numa caixa própria.
+
+Escrever como um dos seus canais
+- Nos grupos que o permitem, a imagem redonda antes do clipe diz como quem
+  escreve lá. Prima-a para escolher: você mesmo, o grupo (um admin que fica
+  anónimo) ou um dos seus canais, o que precisa do Premium. O Telegram
+  lembra-se disso, grupo a grupo, também nos seus outros dispositivos.
+
+O botão Enviar
+- O botão direito sobre Enviar propõe: sem som, mais tarde (escolha o dia e
+  a hora: segue mesmo com o computador desligado), com um efeito animado nas
+  conversas privadas, e com Premium "Traduzir para...", que traduz o texto
+  antes de o enviar. "Reescrever" corrige os erros, adiciona emoji ou põe-no
+  num dos estilos do Telegram; "Mostrar o original", no mesmo menu, ou
+  Ctrl+Z traz de volta o que escreveu.
+- "Mensagens agendadas" nos três pontos lista as que esperam: cada uma pode
+  ser enviada agora ou apagada.
+
+Editar
+- "Editar" no menu de uma mensagem sua trá-la de volta à linha. A imagem ou
+  o ficheiro de uma mensagem também podem ser mudados: um clique na pequena
+  imagem por cima da linha escolhe outro.
+
+Emoji, stickers e GIFs
+----------------------
+O painel
+- O smiley ao lado da linha abre-o. Tem três separadores: Emoji, Stickers e
+  GIFs, cada um com o seu campo de pesquisa. A faixa ao fundo tem os tipos
+  de emoji e os seus pacotes.
+- Um clique num sticker ou num GIF envia-o. ESC fecha o painel.
+- As mãos e as pessoas têm seis tons de pele: o primeiro clique numa
+  mostra-os, e o que escolher é usado daí em diante. O botão direito volta a
+  mostrá-los.
+- Com "Os emoticons viram emoji", :) e semelhantes transformam-se sozinhos.
+- Um emoji escrito sozinho faz aparecer stickers para ele: um clique envia
+  um, ou a tecla para baixo e RETURN; só RETURN envia o emoji. Nas
+  Configurações, junto às linhas sobre a escrita, isto pode ser desligado.
+
+[picture emoji.png: O painel dos emoji]
+
+[picture stickers.png: O painel dos stickers]
+
+[picture gifs.png: O painel dos GIFs]
+
+Guardar e remover
+- O botão direito sobre um sticker, na conversa ou no painel, põe-no entre
+  os favoritos ou tira-o de lá, e na conversa abre o seu pacote, que pode
+  adicionar. Sobre um GIF, guarda-o ou remove-o.
+- Os emoji personalizados enviam-se com Premium; sem ele, só nas Mensagens
+  Salvas.
+- Os stickers e os emoji animados mexem-se na conversa, a menos que os
+  desligue.
+- A roda dentada no fim da faixa abre "Gerir pacotes de stickers", ou
+  "Pacotes de emojis personalizados" a partir dos emoji. "Meus pacotes": a
+  cruz remove um pacote e "Desfazer" repõe-no; o botão direito move-o para
+  cima ou para baixo, em todos os seus dispositivos. "Em alta": os que o
+  Telegram recomenda, para adicionar. "Arquivados": os que foram postos de
+  lado, para os ter de volta. Um clique num pacote abre-o no painel.
+
+Fotos, ficheiros e mais
+-----------------------
+Enviar
+- O clipe abre: Arquivo, Enquete, Lista, Localização, Contato, Dado. Ctrl+O
+  escolhe logo um ficheiro.
+- Também pode largar ícones na janela, até trinta ficheiros juntos, ou colar
+  uma imagem da área de transferência.
+- Uma janela mostra o que está prestes a seguir, com a sua legenda.
+  "Comprimir as imagens" envia-as como fotos; sem isso seguem como
+  ficheiros, intactas. O botão direito sobre Enviar funciona aqui também.
+- Quando é uma só imagem, um clique nela abre-a para ser cortada, pelos
+  cantos ou pelos lados, e rodada; o ficheiro no seu disco não é alterado.
+- "Legenda por cima da imagem" põe as palavras antes da foto. Para uma
+  mensagem já enviada: edite-a, depois o botão direito sobre a faixa por
+  cima da linha.
+- Numa conversa com uma pessoa, "Autodestruição" por baixo de uma só foto ou
+  vídeo permite vê-los uma vez, ou durante 3, 10 ou 30 segundos, e depois
+  desaparecem dos dois lados. Não podem ser agendados.
+- Várias fotos juntas formam um álbum, com dez no máximo em cada. Um
+  ficheiro pode ter até 250 MiB.
+- Enquanto um ficheiro segue, a faixa por cima da linha diz em que ponto
+  está e permite pará-lo.
+
+[picture attach.png: O menu do clipe]
+
+Receber
+- Um clique num ficheiro descarrega-o para a gaveta de downloads; outro
+  clique abre-o. Antes de executar um programa é-lhe sempre perguntado:
+  faça-o só se confia em quem o enviou.
+- Configurações > Fotos e emoji > Download automático de mídia: para as
+  conversas privadas, os grupos e os canais decide se as fotos vêm sozinhas
+  e até quantos MB o fazem os ficheiros.
+
+[picture media.png: Download automático]
+
+O visualizador
+- Um clique numa foto mostra-a em todo o ecrã. As setas esquerda e direita,
+  ou a roda, passam para as outras; Ctrl+roda ou "+" e "-" ampliam e
+  reduzem, "0" volta ao tamanho certo, arrastar desloca a imagem. Ao fundo
+  pode ser guardada, encaminhada ou rodada um quarto de volta (a tecla R).
+  No topo pode ser copiada para a área de transferência para outros
+  programas (Ctrl+C), encontrada na conversa ou apagada. ESC ou um clique
+  fecham-no.
+- Um clique na imagem da terceira coluna mostra-a também aí, e as setas
+  percorrem as que essa pessoa, grupo ou canal teve antes.
+
+[picture viewer.png: O visualizador]
+
+Vídeos
+- MP4 e WebM (H.264, HEVC, VP9) são mostrados dentro do programa, e começam
+  enquanto ainda estão a chegar. A barra de espaço pausa e retoma, esquerda
+  e direita saltam cinco segundos, cima e baixo mudam o volume,
+  Ctrl+esquerda/direita vão para o vídeo seguinte, ESC fecha.
+- Os GIFs mexem-se sozinhos na conversa.
+- As mensagens de vídeo são redondas. As que já cá estão mexem-se sem o seu
+  som; um clique mostra-as em todo o ecrã, com som.
+- Quando a pré-visualização de um link tem um vídeo ou um GIF, um clique na
+  sua imagem reprodu-lo; um clique ao lado abre o link.
+- Uma foto ou um vídeo para ver uma só vez está tapado e di-lo: um clique
+  abre-o, e depois de o fechar desaparece. O mesmo vale para as mensagens de
+  voz e de vídeo que se reproduzem uma só vez. Não se podem guardar nem
+  encaminhar.
+
+[picture video.png: Um vídeo]
+
+Música e mensagens de voz
+- As músicas MP3, Ogg Vorbis e FLAC e as mensagens de voz ouvem-se no
+  programa. Prime-se ou arrasta-se a linha por baixo do título de uma
+  música, ou a onda de uma mensagem de voz, para avançar ou recuar. A música
+  continua enquanto vê outra conversa; a faixa por cima da conversa para-a.
+- Com uma música, a faixa tem também a anterior e a seguinte da conversa,
+  uma ordem aleatória e a repetição: de todas, ou (com um 1 lá dentro) só
+  dessa.
+- O botão "1x" da faixa reproduz a 1,5 ou 2 vezes a velocidade, com as vozes
+  no mesmo tom de antes. As mensagens de voz e a música lembram-se cada uma
+  da sua.
+- O ponto junto à duração de uma mensagem de voz diz que ainda ninguém a
+  ouviu. Desaparece quando a ouve, também noutro dispositivo.
+- Com Premium, o botão ao lado da onda escreve o que diz uma mensagem de
+  voz.
+- Tudo o resto vai para o programa escolhido em Configurações > Janela e
+  arquivos > Reprodutor de mídia.
+
+Gravar uma mensagem de voz
+- O microfone ao lado da linha, ou Ctrl+R, começa. Depois envia-a ou
+  cancela. Usa a entrada escolhida para a unidade 0 nas preferências do AHI:
+  se não entrar som, o programa di-lo.
+- As duas barras à direita fazem uma pausa, o microfone retoma. Numa
+  conversa com uma pessoa, o "1" ao lado delas deixa a mensagem ser ouvida
+  só uma vez.
+
+Enquetes
+- Pergunta, respostas, votos anónimos ou públicos, várias respostas, um quiz
+  com a sua resposta certa e a explicação. Vota-se com um clique. O menu da
+  mensagem retira um voto, mostra quem votou nas enquetes públicas e termina
+  uma enquete sua.
+- "Mais opções" ao criar uma: os outros podem adicionar respostas (não num
+  quiz, e só com votos públicos), o voto não pode ser mudado, as respostas
+  numa ordem aleatória para cada pessoa, um limite de tempo de uma hora a
+  três dias e os resultados só no fim. A enquete diz quanto tempo falta, e
+  tem "Adicionar uma resposta" onde isso é permitido.
+
+[picture poll.png: Criar uma enquete]
+
+Listas
+- Uma lista de tarefas que você, e os outros se quiser, marcam com um
+  clique. Criar uma precisa do Premium; marcar, não. A conversa diz que
+  tarefa foi feita, e por quem.
+
+[picture checklist.png: Criar uma lista]
+
+Localizações
+- Escreva o nome de um lugar e prima "Procurar": o Amigram pergunta ao
+  OpenStreetMap, e um clique no que ele encontra envia-o. Ou escreva a
+  latitude e a longitude. Nada é perguntado ao OpenStreetMap antes de
+  "Procurar". Um clique numa localização que recebeu abre o mapa no
+  navegador.
+
+[picture place.png: Procurar um lugar]
+
+Contactos e dados
+- "Contato" envia o nome e o número de uma pessoa. "Dado" lança um dado,
+  dardos, uma bola de basquetebol, uma bola de futebol, uma bola de bowling
+  ou uma slot machine: é o Telegram que decide o resultado.
+
+Presentes, sorteios e factos
+- Um presente diz quanto tempo dura, as suas palavras e o seu código; um
+  sorteio diz que canais seguir e quando são escolhidos os vencedores.
+  "Verificação de factos" por baixo de uma mensagem abre o que os
+  verificadores escreveram sobre ela.
+
+Histórias
+---------
+- A fila por cima da lista mostra quem as tem: um anel colorido = por ver,
+  cinzento = vista. Um clique abre as histórias em todo o ecrã.
+- Um clique em qualquer dos lados ou as setas avançam e recuam, Ctrl+setas
+  passam para outra pessoa, a barra de espaço pausa, ESC fecha. Quem
+  publicou uma história vê que a viu, como com qualquer cliente.
+- "Responder..." ou Return: escreva aí a resposta, Return envia-a, ESC
+  desiste; as reações estão por cima. O coração envia logo uma. Ao que um
+  canal publica responde-se na sua conversa.
+- O link no topo copia o endereço da história, se ela tiver um.
+- Por baixo de uma história sua está quantas pessoas a viram: um clique
+  mostra quem.
+- "Nova história" no menu principal publica uma imagem durante 24 horas: uma
+  legenda, se só os seus contactos a veem, se fica depois no seu perfil. Uma
+  imagem que não seja tão comprida e estreita leva faixas escuras. Sem
+  vídeos.
+- As histórias deixadas num perfil abrem-se a partir da terceira coluna.
+- "Mostrar histórias" em Configurações > Fotos e emoji tira a fila.
+
+A terceira coluna
+-----------------
+- O botão no cabeçalho abre-a: imagem, descrição, número, nome de
+  utilizador, link, notificações.
+- De uma pessoa há também o aniversário, o seu canal, os outros nomes de
+  utilizador e, numa loja, o horário e o local. "Editar contato" tem uma
+  nota que só você vê, e "Compartilhar contato" nos três pontos envia a sua
+  ficha para a conversa que escolher. "Apagar auto", no mesmo sítio, faz
+  desaparecer as novas mensagens após um dia, uma semana ou um mês, para os
+  dois.
+- "Código QR" mostra o link de quem tem um nome público, para ser lido por
+  um telefone.
+- Em baixo, o que a conversa contém, por tipo e por mês: mensagens fixadas,
+  fotos, vídeos, ficheiros, música, links, mensagens de voz, GIFs. Um clique
+  mostra o elemento ou a sua mensagem; a lupa no topo procura palavras entre
+  eles. O botão direito mostra um na conversa, encaminha-o, apaga-o ou
+  seleciona-o: os cliques seguintes selecionam então outros.
+- Um grupo tem os seus membros, com a sua função e etiqueta; o botão direito
+  sobre um deles abre o que pode fazer com ele. Os restantes vêm à medida
+  que se percorre a lista, e a lupa ao lado de "Membros" procura um pelo
+  nome. Uma pessoa tem os grupos em comum, um bot e um canal os que lhes são
+  semelhantes.
+- As Mensagens Salvas têm as conversas de onde vêm as suas mensagens.
+- "Presentes": os que uma pessoa ou um canal mostra, com o preço em
+  Estrelas, ou o número de um que seja único. Um clique diz quem o deu,
+  quando, e o que foi escrito com ele. Aqui não se podem comprar nem enviar
+  presentes.
+- A lista de reprodução de uma pessoa: um clique abre as músicas, um clique
+  numa reprodu-la. A faixa por cima da conversa pausa-a, termina-a ou passa
+  à seguinte enquanto essa página estiver aberta.
+
+[picture info.png: A terceira coluna]
+
+Grupos e canais
+---------------
+Criar um
+- "Novo grupo" ou "Novo canal" no menu principal: nome, descrição, depois as
+  pessoas.
+
+Geri-lo
+- "Gerir grupo" (ou canal) nos três pontos, para quem é admin: nome e
+  descrição, imagem com a escolha do seu quadrado, tipo e link público,
+  grupo de discussão, reações, permissões, modo lento, apagar
+  automaticamente, tópicos, assinaturas, aparência e cores. O proprietário
+  decide também se quem entra vê o que foi escrito antes, é primeiro
+  aprovado ou tem de ser membro para escrever, e se as mensagens podem ser
+  guardadas e encaminhadas. Um grupo pequeno tem de se tornar um supergrupo
+  para ter um link público, tópicos, modo lento ou o seu histórico mostrado
+  a quem entra: o programa pergunta primeiro, e a conversa continua no novo.
+- Um canal pode ter um novo grupo criado para a sua discussão. O grupo
+  mostra o canal associado, e um admin que possa fixar pode desassociá-lo a
+  partir daí.
+- Links de convite: com um nome, até uma data, para um número de pessoas,
+  com aprovação, e como código QR. Um clique num partilha-o, altera-o, diz
+  quem entrou com ele ou revoga-o. Os revogados têm a sua própria página, e
+  o proprietário vê os links dos outros admins. Pedidos de entrada: um a um
+  ou todos juntos.
+- Os membros, ou os inscritos de um canal, com uma pesquisa por nome, para
+  adicionar pessoas e para remover uma; um grupo de 100 membros ou mais pode
+  ocultá-los.
+- Os administradores com os seus direitos, incluindo os de tópicos,
+  histórias, mensagens diretas e etiquetas, os membros limitados e
+  removidos, as ações recentes dos últimos dois dias com os seus filtros.
+  Por cima dos administradores está o filtro contra o spam, para grupos de
+  100 membros ou mais. "Restringir alguém", por cima dos limitados, encontra
+  um membro pelo nome, ou com "@nome" alguém que não está no grupo.
+- O proprietário pode transferir a propriedade para um admin; o Telegram
+  pede a senha da verificação em duas etapas.
+
+Os membros
+- O botão direito sobre um membro: remover, manter fora por um tempo,
+  limitar, tornar admin, editar a etiqueta que todos veem ao lado do nome. A
+  sua própria etiqueta muda-se a partir da sua linha, se o grupo o permitir.
+- "Tornar admin", "Direitos de admin" e "Limitar" abrem uma página com o que
+  essa pessoa pode fazer, para guardar. Uma limitação dura um dia, uma
+  semana, para sempre ou até uma data que escrever.
+
+Tópicos
+- Um grupo com tópicos mostra-os no lugar da lista, com as outras conversas
+  ao lado apenas como imagens: um clique abre uma, o ponteiro parado em cima
+  diz o seu nome e o botão direito abre o seu menu. A seta por cima dos
+  tópicos, uma pasta ou a lupa voltam à lista. "Novo tópico" está nos três
+  pontos; o botão direito sobre um tópico fixa-o ou silencia-o, copia o seu
+  link, e para quem pode muda-lhe o nome e o ícone, fecha-o, reabre-o ou
+  apaga-o. "Ver como mensagens", nos três pontos, mostra todos os tópicos
+  como uma só conversa.
+
+[picture topics.png: Os tópicos de um grupo]
+
+Canais
+- Por baixo de uma publicação, "Comentários" abre a discussão.
+  "Estatísticas", nos três pontos para os canais que as têm e no menu de uma
+  publicação, mostra os números e os gráficos; um clique num nome liga ou
+  desliga a sua linha.
+- "Impulsionar", nos três pontos dos canais e dos grupos grandes, mostra o
+  nível atingido e o que falta para o seguinte, e copia o link para o
+  impulsionar. Com o Telegram Premium dá um impulso, ou muda um de outra
+  conversa, o que se pode fazer uma vez por dia.
+
+Comunidades
+- O menu de uma conversa que está numa comunidade agrupa-a nela ou mostra-a
+  à parte; um admin cria uma, adiciona conversas e aceita pedidos.
+- O menu da linha da própria comunidade, ou da linha por cima das suas
+  conversas, muda-lhe o nome, define quem pode adicionar conversas e, para o
+  seu proprietário, apaga-a.
+
+Bots
+----
+- "INICIAR" começa. O botão ao lado da linha lista os comandos ou abre a
+  página do bot. Os botões por baixo de uma mensagem premem-se com um
+  clique.
+- As aplicações e os jogos dos bots abrem-se no navegador, depois de uma
+  pergunta: quem os fez pode ficar a saber quem é você.
+- "@nome" de um bot e algumas palavras na linha onde escreve procuram com o
+  bot: o que ele encontra aparece por cima da linha, e um clique envia um.
+- Não há pagamentos a bots.
+
+Exportar uma conversa
+---------------------
+- "Exportar o histórico" nos três pontos. Escolha fotos, vídeos, mensagens
+  de voz e ficheiros, o tamanho máximo de um ficheiro, os dias e o formato:
+  HTML para ler num navegador ou JSON para programas. Depois a gaveta.
+- A faixa por cima da linha diz em que ponto está e permite pará-la; o que
+  foi lido fica.
+- Um ficheiro de 512 MB ou mais não é guardado. Uma conversa cujo conteúdo
+  está protegido não é exportada. A um grupo que se tornou supergrupo falta
+  a parte anterior.
+
+Configurações
+-------------
+Abrem-se a partir do menu principal, com Ctrl+, ou com Amiga+T. ESC ou a
+seta voltam uma página atrás.
+
+[picture settings.png: As configurações]
+
+O meu perfil
+- Nome e apelido, bio, nome de utilizador, aniversário e canal pessoal.
+  "Definir foto de perfil" escolhe uma imagem e o quadrado a manter; "Apagar
+  a foto de perfil" retira-a, e volta a aparecer a anterior.
+- "Status de emoji", ao lado do seu nome, até o mudar ou por uma hora a uma
+  semana, e "Cor do nome": ambos precisam do Telegram Premium.
+
+Novas mensagens
+- Notificações: nenhuma, o número no título, o número e um pop-up, ou o
+  pop-up com o texto.
+- Avisos com o MagicBeacon: entrega-os aos avisos do próprio MorphOS.
+- Bipe, o ficheiro do som e a pausa entre dois sons.
+- "Contar também os chats silenciados": se entram nos números sobre as
+  pastas à esquerda.
+- "Um contato entra no Telegram": um aviso quando chega alguém da sua lista
+  de endereços; o Telegram guarda a escolha para todos os seus dispositivos.
+- Exceções para conversas privadas, grupos e canais: os silenciados ou os
+  que avisam sempre, para alterar ou remover.
+
+[picture set-notices.png: Novas mensagens]
+
+Fotos e emoji
+- Imagens de stickers, o limite do cache (25, 50, 100, 250, 500 MB ou
+  nenhum), emoticons, pré-visualizações na lista, as imagens das conversas,
+  pré-visualizações de links, download automático, histórias.
+- "Armazenamento local" diz o que é guardado no disco: imagens de pessoas e
+  conversas, fotos, stickers e emoji animados, GIFs. Um clique num deles
+  liberta o seu espaço, "Limpar tudo" o de todos.
+- Tema: Claro, Escuro, Cinza como o Workbench 3.1, Azul como o Workbench
+  1.3. Uma cor de destaque para os dois primeiros.
+- "Fundo das conversas" abre a galeria dos fundos do Telegram: cores,
+  padrões e imagens. Um clique mostra um com duas mensagens à frente,
+  "Desfocado" desfoca uma imagem, "Aplicar" usa-o em todas as conversas.
+  "Escolher de um ficheiro" faz o mesmo com uma imagem sua, "Usar o fundo
+  predefinido" volta atrás. Uma conversa privada pode ter um próprio:
+  "Definir fundo" nos seus três pontos, só para si ou, com o Telegram
+  Premium, também para a outra pessoa. "Remover fundo", no mesmo sítio,
+  retira-o. "Alterar as cores", logo abaixo, dá à conversa um dos temas do
+  Telegram, as cores das suas mensagens e o que está por trás delas, para os
+  dois; "Sem tema" retira-o.
+- "Animações": se os stickers, os emoji, os efeitos das mensagens e os GIFs
+  se mexem, cada um com o seu próprio interruptor. O que não se mexe fica
+  parado na primeira imagem; um GIF ou um efeito continua a reproduzir-se
+  quando se clica nele. Num computador lento vale a pena desligá-las.
+- "Emojis grandes": os emoji sozinhos numa mensagem são mostrados em grande.
+  "Repetir stickers animados": desligado, um sticker mexe-se uma vez cada
+  vez que fica à vista. "Gerir pacotes de stickers" e "Pacotes de emojis
+  personalizados": o mesmo que a roda dentada do painel.
+
+[picture set-pictures.png: Fotos e emoji]
+
+[picture wallpapers.png: A galeria dos fundos]
+
+[picture wallpaper.png: Um fundo antes de ser aplicado]
+
+[picture themes.png: Os temas de uma conversa]
+
+[picture theme-light.png: O tema claro]
+
+[picture theme-31.png: O tema cinza, Workbench 3.1]
+
+[picture theme-13.png: O tema azul, Workbench 1.3]
+
+Escrita
+- Formatação Markdown, e se os outros veem quando escreve, grava uma
+  mensagem de voz ou escolhe um sticker.
+- "Enviar com": RETURN, ou Ctrl+RETURN, e então RETURN começa uma nova
+  linha.
+- "Duplo clique numa mensagem": uma resposta, ou a reação rápida. Escolhe-se
+  qual, e vale também nos seus outros dispositivos.
+
+Janela e arquivos
+- A gaveta de downloads e o reprodutor de mídia externo.
+
+ARexx
+- A porta, a permissão para enviar e os scripts (veja "ARexx").
+
+[picture set-arexx.png: ARexx, nas configurações]
+
+Privacidade
+- Bloqueados, sites conectados, verificação em duas etapas, código de
+  bloqueio, apagar automaticamente nas conversas novas.
+- Quem vê o seu número, a última vez online, a foto, a bio, o aniversário,
+  quem o encontra pelo número, quem pode ligar-lhe, convidá-lo para grupos,
+  enviar-lhe mensagens de voz, e se as suas mensagens encaminhadas levam até
+  si. Para cada um: todos, os meus contactos ou ninguém, e as pessoas sempre
+  ou nunca permitidas.
+- "Quem me escreve": todos, ou só os seus contactos e quem tem Premium; o
+  Telegram pode pedir-lhe o Premium para escolher a segunda opção. "Ocultar
+  a hora de leitura": os outros não veem quando lê as mensagens deles, nem
+  você quando eles leem as suas.
+- "Novos chats de desconhecidos" podem ir para o arquivo silenciados, onde o
+  Telegram o propõe. "Manter sempre arquivados": uma nova mensagem não tira
+  uma conversa do arquivo, para todas as conversas que não estão silenciadas
+  ou só para as de uma pasta.
+- "Outro tempo..." no menu de apagar automaticamente, aqui e nas
+  configurações de um grupo, aceita qualquer número de dias até um ano.
+- "Mostrar conteúdo +18", onde o Telegram lhe deixa a escolha.
+- Contactos frequentes sugeridos, dados de pagamento a limpar, e após quanto
+  tempo é apagada uma conta sem uso.
+
+[picture set-privacy.png: Privacidade]
+
+Verificação em duas etapas
+- A senha pedida a quem entra num novo dispositivo, com a sua dica e o
+  e-mail de recuperação.
+- "Esqueceu a senha?", por baixo, envia para o e-mail de recuperação um
+  código que retira logo a senha, ou pede ao Telegram que a retire passados
+  7 dias. Até lá, a linha diz quanto falta, e um clique nela cancela o
+  pedido.
+- E-mail de acesso: aparece se os códigos de entrada chegam por e-mail. Muda
+  o endereço, com um código enviado para o novo.
+
+Código de bloqueio
+- O Amigram pede-o quando inicia, e Ctrl+L bloqueia logo a janela. Protege a
+  janela, não cifra os ficheiros no disco. Se o esquecer, apague
+  data/telegram-passcode.txt.
+- "Bloqueio automático após" faz o mesmo sozinho depois de um minuto, cinco
+  minutos, uma hora ou cinco horas sem uma tecla ou o rato na janela. Não
+  enquanto se reproduz um vídeo ou se exporta uma conversa. Uma janela
+  bloqueada não recebe nada até a desbloquear.
+
+Dispositivos
+- Onde a sua conta está aberta: encerre uma sessão ou todas as outras. Um
+  clique neste dispositivo dá-lhe um nome. Por baixo de cada um: o seu
+  endereço, o país e quando foi usado pela última vez.
+- "Encerrar sozinhas as sessões antigas": após uma semana a um ano sem uso.
+
+Tipo de ligação
+- Os proxies: SOCKS5, HTTP e MTProto. Um clique usa um, o botão direito
+  edita-o, copia o seu link ou apaga-o. Um link t.me/proxy ou t.me/socks
+  também se abre com um clique, depois de uma pergunta. Quem gere um proxy
+  vê o seu endereço, não as suas mensagens.
+- Os segredos que começam por "ee" não funcionam aqui. Um proxy HTTP não tem
+  link para partilhar. A pesquisa de lugares não passa por um proxy MTProto.
+
+[picture set-proxy.png: O tipo de ligação]
+
+Idioma
+- O Amigram fala o idioma escolhido nas preferências Locale do MorphOS: há
+  onze além do inglês (dansk, deutsch, espanol, francais, italiano,
+  nederlands, norsk, polski, portugues, suomi, svenska). "Idioma" vai buscar
+  a tradução mais recente ao canal do programa.
+
+Atualizações
+- "Procurar atualizações": uma vez por dia o Amigram vê se uma versão mais
+  recente foi anunciada no canal do programa. O canal é público, @amigram1:
+  não é preciso aderir. Desligado e ligado de novo, procura logo.
+- Uma versão mais recente é proposta. "Atualizar" vai buscá-la, e a janela
+  diz em que ponto está. Só é instalada se o seu autor a assinou; a versão
+  que tinha fica como Amigram-MUI.old, e a tradução para o seu idioma vem
+  também. Depois pergunta se deve reiniciar.
+- "Instalar atualizações sozinho" dispensa a primeira pergunta.
+- Enquanto uma versão mais recente espera, "Sobre" no menu principal tem o
+  botão "Atualizar".
+- Este manual não é atualizado dessa forma: vem com o arquivo do programa.
+
+Telegram Business
+- O que uma conta com o Telegram Premium mostra e envia a quem lhe escreve,
+  e como está agora definida cada uma destas coisas: localização, horário de
+  funcionamento, mensagem de saudação, mensagem de ausência e introdução.
+  Sem Premium a página mostra-as na mesma, mas o Telegram não aceita
+  alterações.
+- "Horário de funcionamento": o interruptor, os sete dias e o fuso horário.
+  Um clique num dia põe-no fechado, aberto 24 horas, ou dá-lhe um ou mais
+  horários, escritos como 09:00; uma hora de fecho depois da meia-noite
+  também serve, até às 06:00. Nada é enviado antes de "Guardar".
+- "Localização": o endereço e, se quiser, o ponto no mapa, procurado pelo
+  nome ou escrito em coordenadas.
+- Quem abre a sua página vê-os, e você também, na coluna ao lado das
+  Mensagens Salvas: "Aberto agora", ou daqui a quanto tempo abre, a semana,
+  o endereço. Um clique num endereço abre-o num mapa no navegador.
+- "Respostas rápidas": mensagens guardadas com um nome curto. Adicione uma
+  com o seu nome e um texto; na sua página adiciona mais mensagens, retira
+  uma, muda o nome, move-a para cima ou para baixo, ou apaga tudo. Numa
+  conversa privada escreva "/" e as primeiras letras, depois escolha-a na
+  lista: as suas mensagens são enviadas logo. Aqui só se podem escrever
+  textos de uma linha; imagens e semelhantes, adicionados com outro
+  programa, são mostrados e enviados na mesma.
+- "Mensagem de saudação": enviada pelo Telegram a quem lhe escreve pela
+  primeira vez, ou após 7, 14, 21 ou 28 dias de silêncio. "Mensagem de
+  ausência": enviada sempre, fora do horário de funcionamento, ou de um
+  momento a outro escolhidos no calendário, e se quiser só quando está
+  offline. Ambas vão para todas as conversas privadas exceto algumas, ou só
+  para as que escolher, por tipo ou uma a uma. Crie a mensagem na página e
+  depois prima "Guardar".
+- "Links para o chat": links curtos que abrem uma conversa consigo, com uma
+  primeira mensagem já escrita se quiser, um nome para seu uso e quantas
+  vezes cada um foi clicado. Prima um para o copiar, alterar ou apagar. Um
+  texto de várias linhas ou com emoji que este Amiga não consegue escrever é
+  mostrado e mantido, mas não alterado aqui.
+- "Introdução personalizada": o título e a mensagem que as pessoas veem na
+  conversa vazia antes de lhe escreverem. O sticker escolhe-se com outro
+  programa; fica quando muda os textos, e pode ser removido aqui.
+
+Registo
+- As últimas cem coisas que o programa fez, com as suas horas. "Copiar
+  texto" põe-nas na área de transferência: útil para comunicar um problema,
+  depois de as ter relido.
+
+Atalhos de teclado
+------------------
+F1 mostra a lista. Em Configurações > Atalhos de teclado, um clique numa
+linha espera pelas suas novas teclas; Backspace deixa-a sem nenhuma, ESC
+deixa tudo como estava, e uma linha ao fundo repõe as teclas iniciais.
+
+[picture set-keys.png: Os atalhos]
+
+As teclas com que começa
+- F1            a lista dos atalhos
+- HELP          este manual
+- Ctrl+F        procurar na conversa
+- Ctrl+K        pesquisa global (um link, com texto selecionado)
+- Ctrl+J        contactos
+- Ctrl+0        mensagens salvas
+- Ctrl+9        conversas arquivadas
+- Ctrl+1...8    pastas, ou conversas fixadas quando não há pastas
+- Alt+Baixo/Cima  conversa seguinte / anterior (e Ctrl+Tab, Ctrl+PageDown)
+- Ctrl+Alt+Home/End   primeira / última conversa da lista
+- Ctrl+Shift+Baixo/Cima   pasta seguinte / anterior
+- Ctrl+\        o menu da conversa
+- Ctrl+Cima/Baixo   responder à mensagem anterior / seguinte
+- Ctrl+O        enviar um ficheiro
+- Ctrl+R        gravar uma mensagem de voz
+- Ctrl+S        pôr o texto de lado, ou trazê-lo de volta
+- Ctrl+,        configurações
+- Ctrl+L        bloquear com o código
+- Ctrl+M        iconificar
+- Ctrl+Q        sair
+- ESC           fechar, cancelar ou voltar atrás
+Sem teclas até lhes dar algumas: marcar como lida, arquivar a conversa, as
+mensagens agendadas, enviar sem som, enviar mais tarde.
+
+Várias contas
+-------------
+- "Adicionar conta", por baixo do seu nome no menu principal, abre outra:
+  até seis. Uma de cada vez: passar para outra reinicia o programa, e só a
+  que está em uso recebe avisos.
+- A primeira conta usa os ficheiros da gaveta do programa, as outras a sua
+  própria gaveta accounts/2, accounts/3 e assim por diante.
+- "Terminar sessão" encerra a sessão no Telegram e remove do computador os
+  ficheiros dessa conta. Os downloads e as configurações ficam.
+
+ARexx
+-----
+O programa tem uma porta ARexx chamada AMIGRAM (AMIGRAM.1 para uma segunda
+cópia). Por exemplo, a partir de uma Shell:
+
+    rx "address AMIGRAM 'SHOW'"
+
+Comandos
+- SHOW e HIDE: trazem a janela ou iconificam-na. QUIT termina o programa.
+- OPEN nome: abre a conversa com esse nome, ou a primeira que comece por ele
+  ou o contenha.
+- CHAT: o nome da conversa aberta. CHATS: a lista, uma linha por conversa,
+  com o seu nome, um TAB e as mensagens por ler.
+- UNREAD: quantas estão por ler ao todo; UNREAD nome para uma só conversa.
+- LAST: a última mensagem da conversa aberta, quem a escreveu, um TAB e o
+  texto. MESSAGES "conversa" n: as últimas n de uma conversa (10 se não
+  disser; sem nome, a conversa aberta).
+- NEWS: a última novidade anunciada. CONTACTS: os seus contactos.
+- SEND "conversa" texto: envia uma mensagem. SENDFILE "conversa" "ficheiro":
+  envia um ficheiro. O nome tem de ser o completo, entre aspas se tiver
+  espaços.
+- MARKREAD "conversa": marca-a como lida.
+- STATUS: ONLINE, OFFLINE ou LOGIN. VERSION: a versão. HELP: os comandos.
+
+Resultados
+- Os comandos que respondem com um texto põem-no em RESULT: o script precisa
+  de "options results".
+- RC 0 = feito, 5 = nenhuma conversa com esse nome, 10 = comando errado ou
+  envio não permitido, 20 = Telegram não alcançado.
+- O envio está desligado até ligar "Scripts podem enviar mensagens": de
+  outro modo, qualquer programa poderia escrever em seu lugar.
+
+Scripts para eventos
+- Em Configurações > ARexx escolha um script para as novas mensagens, o
+  início, a perda da ligação, o seu regresso e o fim.
+- O das novas mensagens recebe o nome da conversa, os outros uma palavra:
+  START, OFFLINE, ONLINE, QUIT. Fala com AMIGRAM sem ADDRESS. Um exemplo que
+  mantém um diário:
+
+      /* news.rexx */
+      options results
+      parse arg chat
+      'NEWS'
+      parse var result . '09'x text
+      f = 'RAM:news.log'
+      if ~open('l', f, 'A') then call open('l', f, 'W')
+      call writeln('l', chat ':' text)
+      call close('l')
+
+- O RexxMast tem de estar a correr.
+
+Ficheiros no disco
+------------------
+Na gaveta do programa
+- telegram-auth.bin: o seu acesso. Não o dê a ninguém.
+- data: a lista de conversas, as configurações e as chaves. Também são
+  privadas: telegram-auth-dc e telegram-future-tokens tanto como o acesso.
+- avatars e photos: as imagens já vistas. "Armazenamento local" remove-as, e
+  elas voltam quando são precisas.
+- downloads: os ficheiros que descarregou, a menos que tenha escolhido outra
+  gaveta.
+- accounts: as outras contas.
+- Catalogs: as traduções. Manual: este manual.
+- Amigram-MUI.old: a versão anterior à última atualização. Se a nova não
+  funcionar, apague Amigram-MUI e dê a esta o seu nome.
+
+Uma cópia de reserva
+- Para mudar o Amigram para outro disco copie a gaveta inteira, e depois use
+  só uma das cópias. Noutro computador é melhor uma nova entrada.
+
+Telegram Premium
+----------------
+O Amigram não vende o Premium. Se a conta o tem, encontra aqui: as cores e
+as etiquetas das pastas, a tradução de conversas inteiras e antes do envio,
+as mensagens de voz passadas a escrito, os emoji personalizados, mais
+reações numa mensagem, as etiquetas nas Mensagens Salvas, as listas, os
+efeitos que lhe são reservados, legendas mais longas, as opções de
+privacidade que lhe são reservadas.
+Um clique num link t.me/giftcode diz o que dá, de quem e para quem; só é
+usado se depois premir "Usar o link".
+
+Quando algo está errado
+-----------------------
+Não se liga
+- Veja se outros programas chegam à rede, depois verifique a data e a hora
+  do computador. A linha por baixo da lista e a página "Tipo de ligação"
+  dizem se a culpa é de um proxy. O Registo diz o resto.
+
+"O Telegram encerrou esta sessão"
+- O mesmo telegram-auth.bin foi usado em dois sítios, ou a sessão foi
+  encerrada a partir de outro dispositivo. Entre de novo: o ficheiro antigo
+  fica como telegram-auth-closed.bin.
+
+Não se ouve nada
+- Experimente um som nas preferências do AHI, unidade 0. É a que o Amigram
+  usa.
+
+A mensagem de voz gravada não tem som
+- Nas preferências do AHI, unidade 0, escolha a entrada e o seu nível.
+
+Um vídeo não começa
+- Os tipos diferentes dos indicados vão para o reprodutor escolhido nas
+  configurações. Um vídeo muito grande pode ser demais para um G4.
+
+Os textos estão em inglês
+- Escolha o idioma nas preferências Locale e veja se a gaveta Catalogs está
+  ao lado do programa. Depois de uma atualização, alguns textos continuam a
+  ser os antigos até reiniciar o computador: o MorphOS mantém na memória uma
+  tradução que abriu.
+
+"Ajuda" mostra os atalhos
+- A gaveta Manual não está ao lado do programa.
+
+O que falta
+-----------
+- Chamadas e videochamadas, conversas secretas, histórias em vídeo,
+  pagamentos, mensagens de vídeo gravadas, um vídeo numa moldura por cima
+  das outras janelas, as mensagens diretas de um canal (na maior parte são
+  pagas).
+- As estatísticas não podem ser ampliadas. Um artigo Instant View mostra só
+  uma imagem dos seus vídeos.
+
+A sua privacidade
+-----------------
+O Amigram fala só com os servidores do Telegram, com duas exceções que você
+escolhe: o OpenStreetMap quando procura um lugar, e o navegador quando abre
+um link. Não recolhe nem envia estatísticas. Nas imagens do seu ecrã que
+publicar, tape números, códigos e mensagens privadas.
+
+Apoiar o desenvolvimento
+------------------------
+O Amigram é um projeto não comercial. Se gosta dele e quer ajudar o seu
+desenvolvimento:
+
+    Patreon         https://www.patreon.com/c/kaffeine1
+    GitHub Sponsors https://github.com/sponsors/kaffeine1
+    Ko-fi           https://ko-fi.com/kaffeine1
+
+Estão também em "Apoiar o desenvolvimento", a linha vermelha com o coração
+no menu principal, e na barra de menus: um clique num cartão abre a sua
+página no navegador. As contribuições são voluntárias: não é preciso nada
+para usar o programa.
+
+[picture support.png: Apoiar o desenvolvimento]
+
+Agradecimentos e licenças
+-------------------------
+O Amigram é de Michele Dipace.
+
+Obrigado a Enrico Vidale, da ACube Systems, pelos seus testes incansáveis e
+frutuosos, e aos testadores que o experimentam em máquinas reais e contam o
+que encontram.
+
+[picture about.png: Sobre o Amigram]
+
+O programa é software livre sob a GNU GPL, versão 3 ou posterior: o texto
+está no ficheiro LICENSE. A gaveta Licences tem as do que ele contém: FFmpeg
+(LGPL 2.1 ou posterior), libopus (BSD), os Noto emoji (Apache 2.0 e OFL
+1.1). Mapas e lugares: (C) contribuidores do OpenStreetMap.
+
+Código-fonte, relatos de problemas e novas versões:
+https://github.com/kaffeine1/telegram-amiga

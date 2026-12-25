@@ -7,6 +7,9 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <time.h>
+#if defined(TG_GUI_DEVICES_APART)
+#include <unistd.h>
+#endif
 
 #if TG_ENABLE_GZIP || TG_ENABLE_GZIP_PUFF
 #include <limits.h>
@@ -22,6 +25,7 @@
 
 #include "tg_mtproto_auth.h"
 #include "tg_version.h"
+#include "tg_business.h"
 #include "tg_mtproto_dc.h"
 #include "tg_mtproto_bigint.h"
 #include "tg_mtproto_encrypted.h"
@@ -162,6 +166,15 @@ static void tg_mtproto_login_failure_text(const char *raw, char *line,
 static int tg_mtproto_latin1_to_utf8(const char *src, char *dst,
                                      unsigned long dst_size);
 #endif
+#if defined(TG_GUI_DEVICES_APART) && !defined(TG_NO_GUI)
+/* The name of this device, which every query carries: the user's own (see
+   tg_gui_session_device_name_set), else the system's. */
+#define TG_MTPROTO_DEVICE_WIRE (TG_GUI_DEVICE_NAME_MAX * 3 + 4)
+static const char *tg_mtproto_device_model(void);
+#else
+#define TG_MTPROTO_DEVICE_WIRE 0
+#define tg_mtproto_device_model() TG_MTPROTO_DEVICE_MODEL
+#endif
 
 /* A catalog text for the console. An Amiga console is Latin-1, as the
    catalog is, and the text goes out as it is; where --charset utf8 says
@@ -189,7 +202,14 @@ static const char *tg_tui_text(const char *latin1)
    resume (they stay fully suspended while keys are actually flowing). */
 #define TG_MTPROTO_CHAT_DRAFT_QUIET_SECONDS 5UL
 /* The longest caption Telegram takes on a normal account, in characters. */
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_MTPROTO_CAPTION_MAX 2048U /* with Premium; others have 1024 */
+#define TG_MTPROTO_CAPTION_WIRE \
+    ((TG_MTPROTO_CAPTION_MAX * TG_GUI_WIRE_TIMES) + 1U)
+#else
 #define TG_MTPROTO_CAPTION_MAX 1024U
+#define TG_MTPROTO_CAPTION_WIRE ((TG_MTPROTO_CAPTION_MAX * 2U) + 1U)
+#endif
 #define TG_MTPROTO_CHAT_OPEN_HISTORY_ATTEMPTS 3U
 /* First login on OS3 can be slow, but a blocking recv() must not leave the
    user staring at progress dots for minutes. This is deliberately wider than
@@ -272,6 +292,10 @@ static tg_mtproto_sign_up_terms tg_mtproto_sign_up_terms_now;
    pts:int pts_count:int */
 #define TG_MTPROTO_UPDATE_DELETE_MESSAGES_CONSTRUCTOR 0xa20db0e5UL
 #define TG_MTPROTO_UPDATE_DELETE_CHANNEL_MESSAGES_CONSTRUCTOR 0xc32d5b12UL
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_MTPROTO_UPDATE_READ_CONTENTS_CONSTRUCTOR 0xf8227181UL
+#define TG_MTPROTO_UPDATE_CHANNEL_READ_CONTENTS_CONSTRUCTOR 0x25f324f7UL
+#endif
 /* updateFolderPeers#19360dc0 folder_peers:Vector<FolderPeer> pts:int
    pts_count:int, folderPeer#e9baa668 peer:Peer folder_id:int (layer 214
    schema, checked 2026-11-10): chats moved in or out of the Archive. */
@@ -331,7 +355,10 @@ static tg_mtproto_sign_up_terms tg_mtproto_sign_up_terms_now;
    a busy group; size it to 128 KiB there. m68k fetches 30 and keeps 64 KiB to
    respect its tighter box. Pairs with TG_MTPROTO_REPLY_RECV_MAX below. */
 #ifndef TG_MTPROTO_GZIP_UNPACKED_MAX /* overridable: LOWMEM halves it */
-#if defined(__m68k__)
+#if defined(TG_GUI_DEVICES_APART) /* the emoji that move, 600 documents;
+                                       the message effects */
+#define TG_MTPROTO_GZIP_UNPACKED_MAX 524288UL
+#elif defined(__m68k__)
 #define TG_MTPROTO_GZIP_UNPACKED_MAX 65536UL
 #else
 #define TG_MTPROTO_GZIP_UNPACKED_MAX 131072UL
@@ -346,6 +373,8 @@ static tg_mtproto_sign_up_terms tg_mtproto_sign_up_terms_now;
                                      and a host sanitizer run can wear that profile */
 #if defined(__m68k__)
 #define TG_MTPROTO_REPLY_RECV_MAX 49152U
+#elif defined(TG_GUI_DEVICES_APART)
+#define TG_MTPROTO_REPLY_RECV_MAX 264192U /* the message effects */
 #else
 /* the 136 KB decrypted body and its envelope and padding (0.8) */
 #define TG_MTPROTO_REPLY_RECV_MAX 141312U
@@ -548,6 +577,9 @@ typedef struct tg_chat_typing_sink {
     unsigned long from_id_hi; /* who is typing (groups); = peer for a DM */
     unsigned long from_id_lo;
     unsigned long seen_epoch; /* time() when last seen, for the TTL */
+#if defined(TG_GUI_DEVICES_APART)
+    int what; /* which of tg_chat_doings, 0 = writes */
+#endif
 } tg_chat_typing_sink;
 static tg_chat_typing_sink *tg_chat_typing_target = 0;
 
@@ -589,6 +621,21 @@ typedef struct tg_chat_read_outbox_sink {
     int pending;              /* 1 = a push not yet applied by the loop */
 } tg_chat_read_outbox_sink;
 static tg_chat_read_outbox_sink *tg_chat_read_outbox_target = 0;
+
+static void tg_chat_read_outbox_take(int is_user, unsigned long id_hi,
+                                     unsigned long id_lo,
+                                     unsigned long max_id)
+{
+    tg_chat_read_outbox_target->peer_id_hi = id_hi;
+    tg_chat_read_outbox_target->peer_id_lo = id_lo;
+    tg_chat_read_outbox_target->max_id = max_id;
+    tg_chat_read_outbox_target->pending = 1;
+#if defined(TG_GUI_DEVICES_APART)
+    tg_mtproto_outbox_read_note(is_user, id_hi, id_lo, max_id);
+#else
+    (void)is_user;
+#endif
+}
 /* Remote edits arrive as updateEditMessage/updateEditChannelMessage pushes.
    Keep a short queue because one encrypted-query receive loop may consume
    several updates before the GUI gets control back. */
@@ -602,6 +649,9 @@ typedef struct tg_chat_edit_entry {
     unsigned long pending_webpage_hi;
     unsigned long pending_webpage_lo;
     unsigned char edited; /* the edit is one to show ("edited") */
+#if defined(TG_GUI_DEVICES_APART)
+    unsigned char above;  /* its words are over its picture */
+#endif
 } tg_chat_edit_entry;
 typedef struct tg_chat_edit_sink {
     tg_chat_edit_entry queue[TG_CHAT_EDIT_QUEUE_MAX];
@@ -676,6 +726,10 @@ static unsigned long tg_gui_typing_at;
    header shows it. The newest word about a person replaces the older.
    updateUserStatus#e5bdf8de user_id:long status:UserStatus (layer 214). */
 #define TG_MTPROTO_UPDATE_USER_STATUS_CONSTRUCTOR 0xe5bdf8deUL
+#if defined(TG_GUI_DEVICES_APART)
+/* updateUserEmojiStatus#28373599 user_id:long emoji_status:EmojiStatus */
+#define TG_MTPROTO_UPDATE_USER_EMOJI_STATUS_CONSTRUCTOR 0x28373599UL
+#endif
 #define TG_CHAT_STATUS_QUEUE_MAX 4U
 typedef struct tg_chat_status_entry {
     unsigned long id_hi;
@@ -744,6 +798,9 @@ static void tg_chat_status_parse_update(tg_mtproto_tl_reader *reader)
         return;
     }
     tg_chat_status_note(id_hi, id_lo, kind, when, 0);
+#if defined(TG_GUI_DEVICES_APART)
+    tg_mtproto_seen_note(id_hi, id_lo, kind, when, 0);
+#endif
 }
 
 /* The people this session knows to be blocked by this account, or not:
@@ -800,6 +857,81 @@ static void tg_gui_block_note(unsigned long id_hi, unsigned long id_lo,
     tg_gui_block_known[tg_gui_block_count].blocked = blocked != 0;
     ++tg_gui_block_count;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+/* How the chats with the people opened last look: the wallpaper and the
+   theme they have, from the person's page. Told that one of them is
+   another now (updatePeerWallpaper, the message about a theme) all of them
+   are asked again, each when it is open. */
+#define TG_MTPROTO_UPDATE_PEER_WALLPAPER_CONSTRUCTOR 0xae3f101dUL
+#define TG_MTPROTO_ACTION_CHAT_THEME_CONSTRUCTOR 0xb91bbd3aUL
+#define TG_GUI_CHAT_LOOKS 8
+#define TG_GUI_CHAT_LOOK_AGAIN 120 /* seconds after no answer */
+typedef struct tg_gui_chat_look {
+    unsigned long id_hi; /* 0, 0 = a free place */
+    unsigned long id_lo;
+    unsigned long used;
+    int known;
+    time_t asked;
+    int theirs; /* the other has set the wallpaper for both */
+    char theme[TG_MTPROTO_THEME_MAX];
+    tg_mtproto_wallpaper paper;
+} tg_gui_chat_look;
+static tg_gui_chat_look tg_gui_chat_looks[TG_GUI_CHAT_LOOKS];
+static unsigned long tg_gui_chat_look_clock;
+/* The wallpapers there are to choose from, while their page is open. */
+#define TG_GUI_WALLS_MAX 200
+static tg_mtproto_wallpaper *tg_gui_walls;
+static int tg_gui_walls_n;
+/* The looks a chat may have, asked when one is needed. */
+#define TG_GUI_THEMES_MAX 48
+static tg_mtproto_chat_theme *tg_gui_themes;
+static int tg_gui_themes_n;
+static time_t tg_gui_themes_asked;
+
+static void tg_gui_chat_looks_stale(void)
+{
+    int k;
+
+    for (k = 0; k < TG_GUI_CHAT_LOOKS; ++k) {
+        tg_gui_chat_looks[k].known = 0;
+        tg_gui_chat_looks[k].asked = (time_t)0;
+    }
+}
+
+/* The one a file is of, 0 = none of them. */
+static const tg_mtproto_wallpaper *tg_gui_wall_file(unsigned long id_hi,
+                                                    unsigned long id_lo)
+{
+    int k;
+
+    for (k = 0; k < TG_GUI_CHAT_LOOKS; ++k) {
+        const tg_mtproto_wallpaper *p = &tg_gui_chat_looks[k].paper;
+
+        if (p->is && p->file.has_document && p->file.id_lo == id_lo &&
+            p->file.id_hi == id_hi) {
+            return p;
+        }
+    }
+    for (k = 0; k < tg_gui_walls_n; ++k) {
+        if (tg_gui_walls[k].file.id_lo == id_lo &&
+            tg_gui_walls[k].file.id_hi == id_hi &&
+            tg_gui_walls[k].file.has_document) {
+            return &tg_gui_walls[k];
+        }
+    }
+    for (k = 0; k < 2 * tg_gui_themes_n; ++k) {
+        const tg_mtproto_wallpaper *p =
+            &tg_gui_themes[k / 2].look[k % 2].paper;
+
+        if (p->is && p->file.has_document && p->file.id_lo == id_lo &&
+            p->file.id_hi == id_hi) {
+            return p;
+        }
+    }
+    return 0;
+}
+#endif
 
 /* updatePeerBlocked, the reader just past the constructor. The envelope
    scan offers any aligned constructor match: the update counts only when
@@ -865,19 +997,49 @@ static void tg_gui_mentions_sent(int sent);
    of the message (when the settings say so); what is returned is the text
    to send. */
 static const char *tg_gui_markdown_for_send(const char *utf8);
+#if TG_MTPROTO_DISPLAY_LATIN1
+static int tg_gui_text_for_send(const char *src, char *dst,
+                                unsigned long dst_size);
+#endif
 #else
 #define tg_gui_people_reset(other_chat) ((void)(other_chat))
 #define tg_gui_people_name(id_hi, id_lo) ((const char *)0)
 #define tg_gui_mentions_for_send(utf8) (utf8)
 #define tg_gui_mentions_sent(sent) ((void)(sent))
 #define tg_gui_markdown_for_send(utf8) (utf8)
+#define tg_gui_text_for_send tg_mtproto_latin1_to_utf8
 #endif
 /* Play's reach (a video, an animation, a voice message, an audio file). */
 static int tg_gui_doc_playable(const tg_mtproto_document_meta *doc);
+static void tg_gui_upload_voice_tell(void);
+#if !defined(TG_NO_GUI)
+static void (*tg_gui_voice_row)(unsigned long message_id,
+                                unsigned long id_hi,
+                                unsigned long id_lo) = 0;
+
+void tg_gui_session_set_voice_row(void (*told)(unsigned long message_id,
+                                               unsigned long id_hi,
+                                               unsigned long id_lo))
+{
+    tg_gui_voice_row = told;
+}
+#endif
 static int tg_gui_doc_play_kind(const tg_mtproto_document_meta *doc);
 /* Defer application until the receive call returns: an update can arrive
    during sendMessage, before the optimistic echo has entered the ring. */
 #define TG_CHAT_WEBPAGE_QUEUE_MAX 8U
+#if defined(TG_GUI_DEVICES_APART)
+/* The messages that were heard or seen on another device, or by who got
+   them, until the window looks: in this channel, or (0, 0) in the chats
+   whose messages have one count. */
+#define TG_CHAT_CONTENTS_MAX 32
+static struct {
+    unsigned long hi;
+    unsigned long lo;
+    unsigned long id;
+} tg_chat_contents[TG_CHAT_CONTENTS_MAX];
+static int tg_chat_contents_count = 0;
+#endif
 typedef struct tg_chat_webpage_entry {
     unsigned long channel_hi;
     unsigned long channel_lo;
@@ -982,6 +1144,10 @@ static const char *tg_mtproto_history_search_query = 0;
 static int tg_mtproto_history_search_kind = 0;
 /* 0.9 step 12: the chat whose saved messages a search of kind 10 lists */
 static tg_mtproto_peer_cache_entry tg_mtproto_history_saved_from;
+#if defined(TG_GUI_DEVICES_APART)
+static tg_reaction tg_mtproto_history_tag; /* the tag looked for, kind 11 */
+static int tg_saved_tags_old = 1; /* they are to be asked for again */
+#endif
 /* getHistory add_offset: negative centres the page on offset_id (the jump
    to a search hit); 0 everywhere else. */
 static long tg_mtproto_history_add_offset_override = 0L;
@@ -1109,6 +1275,11 @@ static void tg_chat_notify_collect_one(const unsigned char *body,
     entry->is_out = (flags & 2UL) != 0UL;
     entry->peer_id_hi = chat_hi;
     entry->peer_id_lo = chat_lo;
+#if defined(TG_GUI_DEVICES_APART)
+    if ((flags & (1UL << 4)) != 0UL) { /* mentioned:flags.4?true */
+        tg_mtproto_mentions_note(!is_chat, chat_hi, chat_lo, 1UL, 1);
+    }
+#endif
     entry->from_id_hi = sender_hi;
     entry->from_id_lo = sender_lo;
     if (is_chat) {
@@ -4279,23 +4450,24 @@ static int tg_mtproto_gzip_self_test(void)
             return 2;
         }
     }
-    /* 200000 times 'x', more than the buffer on every lane: it runs out,
+    /* 600000 times 'x', more than the buffer on every lane: it runs out,
        and what was written before is kept as good (the saved GIFs). */
     {
-        static unsigned char gz_big[229] = {
+        static unsigned char gz_big[616U] = {
             0x1fU, 0x8bU, 0x08U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
             0x02U, 0xffU, 0xedU, 0xc1U, 0x31U, 0x01U, 0x00U, 0x00U,
-            0x00U, 0xc2U, 0xa0U, 0xdaU, 0x8bU, 0x6fU, 0x06U, 0x7fU,
-            0xa0U /* then zeros up to the last block and the trailer */
+            0x00U, 0xc2U, 0xa0U, 0xdaU, 0x8bU, 0x6fU, 0x0dU, 0x0fU,
+            0xa0U
+            /* then zeros up to the last block and the trailer */
         };
-        static const unsigned char gz_big_tail[11] = {
-            0x80U, 0xd7U, 0x00U, 0x72U, 0x02U, 0xbfU, 0x51U, 0x40U,
-            0x0dU, 0x03U, 0x00U
+        static const unsigned char gz_big_tail[10] = {
+            0x78U, 0x34U, 0x94U, 0x8bU, 0xbcU, 0x54U, 0xc0U, 0x27U,
+            0x09U, 0x00U
         };
         tg_mtproto_rpc_result r;
         unsigned long i;
 
-        memcpy(gz_big + 218U, gz_big_tail, sizeof(gz_big_tail));
+        memcpy(gz_big + 606U, gz_big_tail, sizeof(gz_big_tail));
         n = 0UL;
         if (tg_mtproto_gzip_unpack_puff(gz_big, sizeof(gz_big), &n) != 3 ||
             n + 258UL < TG_MTPROTO_GZIP_UNPACKED_MAX ||
@@ -4545,12 +4717,21 @@ typedef struct tg_gui_last_entry {
     unsigned char is_service;
     char who[TG_GUI_LAST_WHO];
     char text[TG_GUI_LAST_TEXT];
+#if defined(TG_GUI_DEVICES_APART)
+    unsigned char has_small; /* `small` is its photo's or its video's: 2 */
+    unsigned long small_hi; /* which photo it was read from, 0 0 = none */
+    unsigned long small_lo;
+    unsigned char small[TG_GUI_ROW_SMALL * TG_GUI_ROW_SMALL * 3];
+#endif
 } tg_gui_last_entry;
 static tg_gui_last_entry tg_gui_last[TG_GUI_MAX_CHATS];
 static int tg_gui_last_count = 0;
 static int tg_gui_last_loaded = 0;
 static int tg_gui_last_dirty = 0;   /* a row's preview is to be drawn again */
 static int tg_gui_last_unsaved = 0; /* the file is behind the table */
+#if defined(TG_GUI_DEVICES_APART)
+static int tg_gui_last_small_new = 0; /* a small picture came or went */
+#endif
 static int tg_gui_last_off = 0;     /* the setting: no previews in the list */
 static const char *tg_gui_last_file = TG_GUI_LAST_FILE;
 /* One message read off an answer, for the lines below (too big a thing for
@@ -4758,6 +4939,16 @@ static int tg_gui_last_take(unsigned long peer_constructor,
             strcmp(tg_gui_last[at].text, fresh.text) == 0) {
             return 0;
         }
+#if defined(TG_GUI_DEVICES_APART)
+        if (tg_gui_last[at].msg_id == fresh.msg_id) {
+            fresh.has_small = tg_gui_last[at].has_small;
+            fresh.small_hi = tg_gui_last[at].small_hi;
+            fresh.small_lo = tg_gui_last[at].small_lo;
+            memcpy(fresh.small, tg_gui_last[at].small, sizeof(fresh.small));
+        }
+        /* the words may be the same: the row is drawn again for it */
+        tg_gui_last_small_new |= tg_gui_last[at].has_small != fresh.has_small;
+#endif
     } else if (tg_gui_last_count < TG_GUI_MAX_CHATS) {
         at = tg_gui_last_count++;
     } else {
@@ -4847,6 +5038,8 @@ static void tg_gui_last_describe(const tg_mtproto_message_text *m,
                                  unsigned long text_size, int *is_out,
                                  int *is_service)
 {
+    int first = 0; /* the name came with the message */
+
     *is_out = tg_mtproto_message_is_own(m, peer_constructor);
     *is_service = 0;
     if (peer_constructor == TG_MTPROTO_PEER_SELF_CONSTRUCTOR) {
@@ -4856,10 +5049,11 @@ static void tg_gui_last_describe(const tg_mtproto_message_text *m,
     if (!*is_out && peer_constructor != TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
         (m->flags & (1UL << 14)) == 0UL &&
         m->from_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
-        if (container == 0 ||
-            !tg_mtproto_find_user_name(container, container_length,
-                                       m->from_id_hi, m->from_id_lo, who,
-                                       who_size)) {
+        first = container != 0 &&
+                tg_mtproto_find_user_name(container, container_length,
+                                          m->from_id_hi, m->from_id_lo, who,
+                                          who_size);
+        if (!first) {
             const char *name = tg_chat_notify_cached_sender_name(
                 m->from_id_hi, m->from_id_lo);
 
@@ -4872,12 +5066,105 @@ static void tg_gui_last_describe(const tg_mtproto_message_text *m,
     if (m->service_action != 0UL) {
         tg_mtproto_service_text(m, who, *is_out, 0, text, text_size);
         *is_service = 1;
-    } else if (m->has_text && m->text[0] != '\0') {
+        return;
+    }
+#if defined(TG_GUI_DEVICES_APART)
+    if (first && tg_mtproto_found_first_name()[0] != '\0') {
+        /* a row has little room: the first name, as the official clients */
+        tg_mtproto_copy_utf8_name(who, who_size,
+                                  tg_mtproto_found_first_name());
+    }
+#else
+    (void)first;
+#endif
+    if (m->has_text && m->text[0] != '\0') {
         tg_gui_last_copy(text, text_size, m->text);
     } else {
         tg_gui_last_copy(text, text_size, TG_STR_U8(MSG_S_LBL_MEDIA));
     }
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+/* The middle of the picture that came inside the message, small enough
+   for the chat's line: read twice as big, then every four points one.
+   0 = there is none. */
+static int tg_gui_last_small_read(const tg_mtproto_photo_meta *photo,
+                                  unsigned char *out)
+{
+    enum { SIDE = TG_GUI_ROW_SMALL * 2, LONG = SIDE * 4 };
+    static unsigned char rgb[SIDE * LONG * 3];
+    unsigned long w = photo->width != 0UL ? photo->width : 1UL;
+    unsigned long h = photo->height != 0UL ? photo->height : 1UL;
+    int dw = SIDE;
+    int dh = SIDE;
+    int x;
+    int y;
+    int k;
+
+    if (w > 100000UL || h > 100000UL) {
+        return 0;
+    }
+    if (w > h) {
+        dw = w / h >= 4UL ? LONG : (int)(SIDE * w / h);
+    } else {
+        dh = h / w >= 4UL ? LONG : (int)(SIDE * h / w);
+    }
+    if (tg_avatar_decode_stripped(photo->stripped, photo->stripped_len, rgb,
+                                  dw, dh) != 0) {
+        return 0;
+    }
+    for (y = 0; y < TG_GUI_ROW_SMALL; ++y) {
+        const unsigned char *from =
+            rgb + (((dh - SIDE) / 2 + y * 2) * dw + (dw - SIDE) / 2) * 3;
+
+        for (x = 0; x < TG_GUI_ROW_SMALL * 3; x += 3) {
+            for (k = x; k < x + 3; ++k) {
+                *out++ = (unsigned char)((from[x + k] + from[x + k + 3] +
+                                          from[x + k + dw * 3] +
+                                          from[x + k + dw * 3 + 3]) /
+                                         4);
+            }
+        }
+    }
+    return 1;
+}
+
+/* The chat's line takes the small picture of its message, or loses the one
+   it had: only photos and videos show one, and none sent covered or to be
+   seen once. An edit may have put another photo in the message. */
+static void tg_gui_last_small(const tg_mtproto_message_text *m,
+                              unsigned long peer_constructor,
+                              unsigned long id_hi, unsigned long id_lo)
+{
+    int at = tg_gui_last_find_kind(tg_gui_last_kind(peer_constructor), id_hi,
+                                   id_lo);
+    int has = m->service_action == 0UL && m->photo.has_photo &&
+              !m->photo_is_link && !m->photo_hidden && !m->photo_timed &&
+              m->photo.stripped_len != 0UL &&
+              (!m->photo.from_document ||
+               m->document.kind == TG_MTPROTO_DOC_KIND_GIF ||
+               m->document.kind == TG_MTPROTO_DOC_KIND_VIDEO);
+    unsigned long hi = has ? m->photo.id_hi : 0UL;
+    unsigned long lo = has ? m->photo.id_lo : 0UL;
+
+    if (at < 0 || tg_gui_last[at].msg_id != m->id ||
+        (tg_gui_last[at].small_hi == hi && tg_gui_last[at].small_lo == lo)) {
+        return;
+    }
+    if (has && tg_gui_last_small_read(&m->photo, tg_gui_last[at].small)) {
+        has = m->photo.from_document &&
+                      m->document.kind == TG_MTPROTO_DOC_KIND_VIDEO
+                  ? 2
+                  : 1;
+    } else {
+        has = 0;
+    }
+    tg_gui_last[at].small_hi = hi;
+    tg_gui_last[at].small_lo = lo;
+    tg_gui_last_small_new |= tg_gui_last[at].has_small != 0U || has;
+    tg_gui_last[at].has_small = (unsigned char)has;
+}
+#endif
 
 static int tg_gui_last_take_message(const tg_mtproto_message_text *m,
                                     unsigned long peer_constructor,
@@ -4889,6 +5176,9 @@ static int tg_gui_last_take_message(const tg_mtproto_message_text *m,
     char text[TG_GUI_LAST_TEXT];
     int is_out;
     int is_service;
+#if defined(TG_GUI_DEVICES_APART)
+    int changed;
+#endif
 
     if (tg_gui_last_off || m == 0 || m->id == 0UL) {
         return 0;
@@ -4906,8 +5196,15 @@ static int tg_gui_last_take_message(const tg_mtproto_message_text *m,
         id_hi = tg_gui_self_hi;
         id_lo = tg_gui_self_lo;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    changed = tg_gui_last_take(peer_constructor, id_hi, id_lo, m->id, m->date,
+                               is_out, is_service, who, text);
+    tg_gui_last_small(m, peer_constructor, id_hi, id_lo);
+    return changed;
+#else
     return tg_gui_last_take(peer_constructor, id_hi, id_lo, m->id, m->date,
                             is_out, is_service, who, text);
+#endif
 }
 
 /* The chat's newest message as Telegram states it (the chat's own page,
@@ -5044,6 +5341,12 @@ static void tg_chat_notify_push_message(const tg_mtproto_message_text *message,
     /* message carries the same silent:flags.13?true bit. */
     entry->silent = (message->flags & (1UL << 13)) != 0UL;
     entry->is_out = message->is_out != 0;
+#if defined(TG_GUI_DEVICES_APART)
+    if ((message->flags & (1UL << 4)) != 0UL && !entry->is_out) {
+        tg_mtproto_mentions_note(!entry->is_chat, entry->peer_id_hi,
+                                 entry->peer_id_lo, 1UL, 1);
+    }
+#endif
     /* message#9815cec8: post:flags.14?true, from_id:flags.8?Peer
        (https://core.telegram.org/constructor/message).
        A peerChannel sender may be an anonymous admin or a channel writing in
@@ -5076,6 +5379,31 @@ static void tg_chat_notify_push_message(const tg_mtproto_message_text *message,
    armed it). `from_id` is who is typing (the sender, for groups; the peer
    itself for a DM). The GUI tick decides whether it matches the open chat and
    resolves the name. */
+#if defined(TG_GUI_DEVICES_APART)
+/* What else somebody may be doing in a chat, as Telegram tells it, and how
+   it is said. How far an upload is (progress:int) is not. */
+static const struct {
+    unsigned long action;
+    long id;
+    const char *text;
+} tg_chat_doings[] = {
+    {0x16bf744eUL, 0L, 0}, /* sendMessageTypingAction */
+    {0xa187d66fUL, MSG_S_DOES_VIDEO, MSG_S_DOES_VIDEO_STR}, /* RecordVideo */
+    {0xe9763aecUL, MSG_S_DOES_VIDEO_UP, MSG_S_DOES_VIDEO_UP_STR},
+    {0xd52f73f7UL, MSG_S_DOES_VOICE, MSG_S_DOES_VOICE_STR}, /* RecordAudio */
+    {0xf351d7abUL, MSG_S_DOES_VOICE_UP, MSG_S_DOES_VOICE_UP_STR},
+    {0x88f27fbcUL, MSG_S_DOES_ROUND, MSG_S_DOES_ROUND_STR}, /* RecordRound */
+    {0x243e1c66UL, MSG_S_DOES_ROUND_UP, MSG_S_DOES_ROUND_UP_STR},
+    {0xd1d34a26UL, MSG_S_DOES_PHOTO, MSG_S_DOES_PHOTO_STR}, /* UploadPhoto */
+    {0xaa0cd9e4UL, MSG_S_DOES_FILE, MSG_S_DOES_FILE_STR}, /* ...Document */
+    {0xb05ac6b1UL, MSG_S_DOES_STICKER, MSG_S_DOES_STICKER_STR},
+    {0xdd6a8f48UL, MSG_S_DOES_GAME, MSG_S_DOES_GAME_STR} /* GamePlay */
+};
+#define TG_CHAT_DOINGS \
+    ((int)(sizeof(tg_chat_doings) / sizeof(tg_chat_doings[0])))
+static int tg_chat_doing; /* the one read last, -1 = no more of it */
+#endif
+
 static void tg_chat_typing_record(int is_chat, unsigned long peer_id_hi,
                                   unsigned long peer_id_lo,
                                   unsigned long from_id_hi,
@@ -5085,6 +5413,18 @@ static void tg_chat_typing_record(int is_chat, unsigned long peer_id_hi,
         tg_gui_log("typing: push seen but sink unarmed");
         return;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_chat_doing < 0) { /* sendMessageCancelAction: who is shown? */
+        if (tg_chat_typing_target->peer_id_hi == peer_id_hi &&
+            tg_chat_typing_target->peer_id_lo == peer_id_lo &&
+            tg_chat_typing_target->from_id_hi == from_id_hi &&
+            tg_chat_typing_target->from_id_lo == from_id_lo) {
+            tg_chat_typing_target->active = 0;
+        }
+        return;
+    }
+    tg_chat_typing_target->what = tg_chat_doing;
+#endif
     {
         char d[96];
 
@@ -5103,7 +5443,8 @@ static void tg_chat_typing_record(int is_chat, unsigned long peer_id_hi,
 
 /* Reads the SendMessageAction at the reader and returns 1 only for the plain
    "typing" action (uploading/recording/etc. are ignored -- we show "is
-   typing", not a generic activity). */
+   typing", not a generic activity); with TG_GUI_DEVICES_APART for those of
+   tg_chat_doings too, and for the end of any. */
 static int tg_chat_typing_action_is_typing(tg_mtproto_tl_reader *reader)
 {
     unsigned long action;
@@ -5111,7 +5452,20 @@ static int tg_chat_typing_action_is_typing(tg_mtproto_tl_reader *reader)
     if (tg_mtproto_tl_read_u32(reader, &action) != TG_MTPROTO_TL_OK) {
         return 0;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    tg_chat_doing = -1;
+    if (action == 0xfd5ec8f5UL) { /* sendMessageCancelAction */
+        return 1;
+    }
+    for (tg_chat_doing = 0; tg_chat_doing < TG_CHAT_DOINGS; ++tg_chat_doing) {
+        if (tg_chat_doings[tg_chat_doing].action == action) {
+            return 1;
+        }
+    }
+    return 0;
+#else
     return action == TG_MTPROTO_SEND_MESSAGE_TYPING_ACTION_CONSTRUCTOR;
+#endif
 }
 
 /* Given a reader positioned just after an Update constructor, parses the three
@@ -5249,6 +5603,9 @@ static void tg_chat_edit_parse_update(tg_mtproto_tl_reader *reader)
     entry->pending_webpage_hi = message.pending_webpage_hi;
     entry->pending_webpage_lo = message.pending_webpage_lo;
     entry->edited = message.edited;
+#if defined(TG_GUI_DEVICES_APART)
+    entry->above = message.above;
+#endif
 }
 
 static int tg_chat_edit_peer_matches_open(const tg_chat_edit_entry *entry,
@@ -5375,6 +5732,98 @@ static void tg_chat_webpage_parse_update(tg_mtproto_tl_reader *reader,
     tg_chat_webpages[tg_chat_webpage_count++] = parsed;
     tg_gui_log("webpage: update queued");
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+/* updateReadMessagesContents#f8227181 flags:# messages:Vector<int> pts:int
+   pts_count:int date:flags.0?int
+   updateChannelReadMessagesContents#25f324f7 flags:# channel_id:long
+   top_msg_id:flags.0?int saved_peer_id:flags.1?Peer messages:Vector<int> */
+static void tg_chat_contents_parse_update(tg_mtproto_tl_reader *reader,
+                                          unsigned long constructor)
+{
+    int channel =
+        constructor == TG_MTPROTO_UPDATE_CHANNEL_READ_CONTENTS_CONSTRUCTOR;
+    unsigned long flags;
+    unsigned long hi = 0UL;
+    unsigned long lo = 0UL;
+    unsigned long word;
+    unsigned long count;
+    unsigned long id;
+
+    if (tg_mtproto_tl_read_u32(reader, &flags) != TG_MTPROTO_TL_OK ||
+        (flags & ~3UL) != 0UL ||
+        (channel &&
+         (tg_mtproto_tl_read_u64(reader, &hi, &lo) != TG_MTPROTO_TL_OK ||
+          ((flags & 1UL) != 0UL &&
+           tg_mtproto_tl_read_u32(reader, &word) != TG_MTPROTO_TL_OK) ||
+          ((flags & 2UL) != 0UL &&
+           (tg_mtproto_tl_read_u32(reader, &word) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u64(reader, &word, &count) !=
+                TG_MTPROTO_TL_OK)))) ||
+        tg_mtproto_tl_read_u32(reader, &word) != TG_MTPROTO_TL_OK ||
+        word != TG_MTPROTO_TL_VECTOR_CONSTRUCTOR ||
+        tg_mtproto_tl_read_u32(reader, &count) != TG_MTPROTO_TL_OK ||
+        count > (reader->length - reader->offset) / 4UL) {
+        return;
+    }
+    while (count-- > 0UL) {
+        if (tg_mtproto_tl_read_u32(reader, &id) != TG_MTPROTO_TL_OK) {
+            return;
+        }
+        if (tg_chat_contents_count == TG_CHAT_CONTENTS_MAX) {
+            memmove(tg_chat_contents, tg_chat_contents + 1,
+                    sizeof(tg_chat_contents) - sizeof(tg_chat_contents[0]));
+            --tg_chat_contents_count;
+        }
+        tg_chat_contents[tg_chat_contents_count].hi = hi;
+        tg_chat_contents[tg_chat_contents_count].lo = lo;
+        tg_chat_contents[tg_chat_contents_count++].id = id;
+    }
+}
+
+/* What lasts only until it is seen, seen by now: the server leaves the media
+   out, or it is there still, without the mark of what is new. What it was,
+   as tg_gui_message_gone takes it; 0 = it is not gone. */
+static int tg_chat_row_gone(const tg_mtproto_message_text *m, int own)
+{
+    if (m->gone || own || m->ttl == 0UL || m->unheard) {
+        return m->gone;
+    }
+    return !m->document.has_document ? 1
+           : m->document.round       ? 4
+           : m->document.kind == (unsigned char)TG_MTPROTO_DOC_KIND_VOICE
+               ? 3
+               : 2;
+}
+
+/* What came goes to the chat that is open, a channel (hi, lo) or (0, 0)
+   another one. 1 = a dot went. */
+static int tg_chat_contents_apply(tg_gui_state *state, unsigned long hi,
+                                  unsigned long lo)
+{
+    int dirty = 0;
+    int i;
+    int k;
+
+    for (i = 0; i < tg_chat_contents_count; ++i) {
+        for (k = 0; k < state->message_count &&
+                    tg_chat_contents[i].hi == hi &&
+                    tg_chat_contents[i].lo == lo; ++k) {
+            if (state->messages[k].id == tg_chat_contents[i].id &&
+                state->messages[k].unheard) {
+                state->messages[k].unheard = 0U;
+                if (state->messages[k].ttl != 0UL &&
+                    !state->messages[k].is_own) {
+                    tg_gui_message_gone(&state->messages[k], 0);
+                }
+                dirty = 1;
+            }
+        }
+    }
+    tg_chat_contents_count = 0;
+    return dirty;
+}
+#endif
 
 /* updateDeleteMessages / updateDeleteChannelMessages, the reader just past
    the constructor: queue every id for the GUI tick. The envelope scan offers
@@ -6004,6 +6453,17 @@ static void tg_chat_edit_scan_updates(const unsigned char *body,
             tg_mtproto_tl_reader_init(&reader, body, body_length);
             reader.offset = offset + 4UL;
             tg_chat_status_parse_update(&reader);
+#if defined(TG_GUI_DEVICES_APART)
+        } else if (constructor ==
+                   TG_MTPROTO_UPDATE_USER_EMOJI_STATUS_CONSTRUCTOR) {
+            tg_mtproto_tl_reader_init(&reader, body, body_length);
+            reader.offset = offset + 4UL;
+            tg_mtproto_name_status_update(&reader);
+        } else if (constructor ==
+                       TG_MTPROTO_UPDATE_PEER_WALLPAPER_CONSTRUCTOR ||
+                   constructor == TG_MTPROTO_ACTION_CHAT_THEME_CONSTRUCTOR) {
+            tg_gui_chat_looks_stale();
+#endif
         } else if (constructor ==
                        TG_MTPROTO_UPDATE_PEER_BLOCKED_CONSTRUCTOR) {
             tg_mtproto_tl_reader_init(&reader, body, body_length);
@@ -6050,6 +6510,15 @@ static void tg_chat_edit_scan_updates(const unsigned char *body,
             tg_mtproto_tl_reader_init(&reader, body, body_length);
             reader.offset = offset + 4UL;
             (void)tg_mtproto_read_update_notify_settings(&reader);
+#if defined(TG_GUI_DEVICES_APART)
+        } else if (constructor ==
+                       TG_MTPROTO_UPDATE_READ_CONTENTS_CONSTRUCTOR ||
+                   constructor ==
+                       TG_MTPROTO_UPDATE_CHANNEL_READ_CONTENTS_CONSTRUCTOR) {
+            tg_mtproto_tl_reader_init(&reader, body, body_length);
+            reader.offset = offset + 4UL;
+            tg_chat_contents_parse_update(&reader, constructor);
+#endif
         } else if (constructor == TG_MTPROTO_UPDATE_MESSAGE_REACTIONS_CONSTRUCTOR) {
             tg_mtproto_tl_reader_init(&reader, body, body_length);
             reader.offset = offset + 4UL;
@@ -6083,10 +6552,9 @@ static void tg_chat_edit_scan_updates(const unsigned char *body,
                                                            &max_id) ==
                     TG_MTPROTO_TL_OK &&
                 max_id != 0UL && reader.length - reader.offset >= 8UL) {
-                tg_chat_read_outbox_target->peer_id_hi = peer.id_hi;
-                tg_chat_read_outbox_target->peer_id_lo = peer.id_lo;
-                tg_chat_read_outbox_target->max_id = max_id;
-                tg_chat_read_outbox_target->pending = 1;
+                tg_chat_read_outbox_take(
+                    peer.peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR,
+                    peer.id_hi, peer.id_lo, max_id);
             }
         } else if (constructor ==
                        TG_MTPROTO_UPDATE_READ_CHANNEL_OUTBOX_CONSTRUCTOR &&
@@ -6101,10 +6569,7 @@ static void tg_chat_edit_scan_updates(const unsigned char *body,
                     TG_MTPROTO_TL_OK &&
                 tg_mtproto_tl_read_u32(&reader, &max_id) == TG_MTPROTO_TL_OK &&
                 (id_hi != 0UL || id_lo != 0UL) && max_id != 0UL) {
-                tg_chat_read_outbox_target->peer_id_hi = id_hi;
-                tg_chat_read_outbox_target->peer_id_lo = id_lo;
-                tg_chat_read_outbox_target->max_id = max_id;
-                tg_chat_read_outbox_target->pending = 1;
+                tg_chat_read_outbox_take(0, id_hi, id_lo, max_id);
             }
         }
         offset += 4UL;
@@ -6123,6 +6588,13 @@ static void tg_chat_collect_update_item(tg_mtproto_tl_reader *reader,
         tg_chat_reactions_parse_update(reader);
         return;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (update_ctor == TG_MTPROTO_UPDATE_READ_CONTENTS_CONSTRUCTOR ||
+        update_ctor == TG_MTPROTO_UPDATE_CHANNEL_READ_CONTENTS_CONSTRUCTOR) {
+        tg_chat_contents_parse_update(reader, update_ctor);
+        return;
+    }
+#endif
     if (update_ctor == TG_MTPROTO_UPDATE_WEBPAGE_CONSTRUCTOR ||
         update_ctor == TG_MTPROTO_UPDATE_CHANNEL_WEBPAGE_CONSTRUCTOR) {
         tg_chat_webpage_parse_update(reader, update_ctor);
@@ -6142,10 +6614,9 @@ static void tg_chat_collect_update_item(tg_mtproto_tl_reader *reader,
         if (tg_chat_read_outbox_target != 0 &&
             tg_mtproto_read_update_read_history_outbox(reader, &peer, &max_id) ==
                 TG_MTPROTO_TL_OK) {
-            tg_chat_read_outbox_target->peer_id_hi = peer.id_hi;
-            tg_chat_read_outbox_target->peer_id_lo = peer.id_lo;
-            tg_chat_read_outbox_target->max_id = max_id;
-            tg_chat_read_outbox_target->pending = 1;
+            tg_chat_read_outbox_take(
+                peer.peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR,
+                peer.id_hi, peer.id_lo, max_id);
         }
         return;
     }
@@ -6159,10 +6630,7 @@ static void tg_chat_collect_update_item(tg_mtproto_tl_reader *reader,
                 TG_MTPROTO_TL_OK &&
             tg_mtproto_tl_read_u32(reader, &max_id) == TG_MTPROTO_TL_OK &&
             max_id != 0UL) {
-            tg_chat_read_outbox_target->peer_id_hi = id_hi;
-            tg_chat_read_outbox_target->peer_id_lo = id_lo;
-            tg_chat_read_outbox_target->max_id = max_id;
-            tg_chat_read_outbox_target->pending = 1;
+            tg_chat_read_outbox_take(0, id_hi, id_lo, max_id);
         }
         return;
     }
@@ -6191,6 +6659,16 @@ static void tg_chat_collect_update_item(tg_mtproto_tl_reader *reader,
         tg_chat_status_parse_update(reader);
         return;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (update_ctor == TG_MTPROTO_UPDATE_USER_EMOJI_STATUS_CONSTRUCTOR) {
+        tg_mtproto_name_status_update(reader);
+        return;
+    }
+    if (update_ctor == TG_MTPROTO_UPDATE_PEER_WALLPAPER_CONSTRUCTOR) {
+        tg_gui_chat_looks_stale();
+        return;
+    }
+#endif
     if (update_ctor == TG_MTPROTO_UPDATE_PEER_BLOCKED_CONSTRUCTOR) {
         tg_gui_block_parse_update(reader);
         return;
@@ -6440,8 +6918,8 @@ static int tg_mtproto_build_initialized_query(tg_mtproto_tl_writer *writer,
                                               const unsigned char *query,
                                               unsigned long query_length)
 {
-    unsigned char init_hdr[128];
-    unsigned char layered_hdr[144];
+    unsigned char init_hdr[128 + TG_MTPROTO_DEVICE_WIRE];
+    unsigned char layered_hdr[144 + TG_MTPROTO_DEVICE_WIRE];
     unsigned long initialized_length;
     unsigned long layered_length;
     tg_mtproto_tl_status status;
@@ -6452,7 +6930,7 @@ static int tg_mtproto_build_initialized_query(tg_mtproto_tl_writer *writer,
 
     tg_mtproto_tl_writer_init(writer, init_hdr, sizeof(init_hdr));
     status = tg_mtproto_build_init_connection(writer, api_id,
-                                              TG_MTPROTO_DEVICE_MODEL,
+                                              tg_mtproto_device_model(),
                                               TG_MTPROTO_SYSTEM_VERSION,
                                               TG_VERSION, "en",
                                               0, 0UL);
@@ -7293,7 +7771,7 @@ static int tg_mtproto_auth_send_code_run(const char *host,
     tg_mtproto_tl_writer_init(&writer, initialized_query,
                               sizeof(tg_mtproto_send_code_init));
     if (tg_mtproto_build_init_connection(&writer, api_id,
-                                         TG_MTPROTO_DEVICE_MODEL,
+                                         tg_mtproto_device_model(),
                                          TG_MTPROTO_SYSTEM_VERSION,
                                          TG_VERSION, "en", query,
                                          query_length) != TG_MTPROTO_TL_OK) {
@@ -7567,7 +8045,7 @@ int tg_mtproto_auth_sign_in(const char *host,
     tg_mtproto_tl_writer_init(&writer, initialized_query,
                               sizeof(initialized_query));
     if (tg_mtproto_build_init_connection(&writer, api_id,
-                                         TG_MTPROTO_DEVICE_MODEL,
+                                         tg_mtproto_device_model(),
                                          TG_MTPROTO_SYSTEM_VERSION,
                                          TG_VERSION, "en", query,
                                          query_length) != TG_MTPROTO_TL_OK) {
@@ -7739,7 +8217,7 @@ int tg_mtproto_auth_qr_step(const char *host,
     tg_mtproto_tl_writer_init(&writer, initialized_query,
                               sizeof(initialized_query));
     if (tg_mtproto_build_init_connection(&writer, api_id,
-                                         TG_MTPROTO_DEVICE_MODEL,
+                                         tg_mtproto_device_model(),
                                          TG_MTPROTO_SYSTEM_VERSION,
                                          TG_VERSION, "en", query,
                                          query_length) != TG_MTPROTO_TL_OK) {
@@ -7918,7 +8396,7 @@ int tg_mtproto_auth_resend_code(const char *host,
     tg_mtproto_tl_writer_init(&writer, initialized_query,
                               sizeof(initialized_query));
     if (tg_mtproto_build_init_connection(&writer, api_id,
-                                         TG_MTPROTO_DEVICE_MODEL,
+                                         tg_mtproto_device_model(),
                                          TG_MTPROTO_SYSTEM_VERSION,
                                          TG_VERSION, "en", query,
                                          query_length) != TG_MTPROTO_TL_OK) {
@@ -8155,7 +8633,7 @@ int tg_mtproto_auth_sign_up(const char *host,
     tg_mtproto_tl_writer_init(&writer, initialized_query,
                               sizeof(initialized_query));
     if (tg_mtproto_build_init_connection(&writer, api_id,
-                                         TG_MTPROTO_DEVICE_MODEL,
+                                         tg_mtproto_device_model(),
                                          TG_MTPROTO_SYSTEM_VERSION,
                                          TG_VERSION, "en", query,
                                          query_length) != TG_MTPROTO_TL_OK) {
@@ -10365,7 +10843,21 @@ const char *tg_gui_session_emoji_text(unsigned long index)
         return t != 0 ? t : "?";
     }
     if (index >= tg_emoji_sheet_count) {
+#if defined(TG_GUI_DEVICES_APART) && !defined(TG_NO_GUI)
+        /* a flag as its country's letters, the others as a mark */
+        static char flag[3];
+        char utf8[40];
+
+        if (tg_gui_more_utf8(index, utf8, sizeof(utf8)) == 8UL &&
+            memcmp(utf8, "\xf0\x9f\x87", 3) == 0) {
+            flag[0] = (char)('A' + ((unsigned char)utf8[3] - 0xa6));
+            flag[1] = (char)('A' + ((unsigned char)utf8[7] - 0xa6));
+            return flag;
+        }
+        return utf8[0] != '\0' ? "*" : "?";
+#else
         return "?";
+#endif
     }
     t = tg_mtproto_display_emoticon(tg_emoji_sheet_codepoints[index]);
     return t != 0 ? t : "?";
@@ -11027,6 +11519,12 @@ static int tg_mtproto_display_text_self_test(void)
    is then left empty). Without this, an accented character typed on the Amiga
    (e.g. 'a-grave' = 0xE0) is sent as a lone 0xE0 byte, which is invalid UTF-8
    and Telegram replaces it with U+FFFD. */
+#if defined(TG_GUI_DEVICES_APART) && !defined(TG_NO_GUI)
+/* 1 while a text for Telegram is made: a custom emoji keeps its character,
+   for tg_gui_own_for_send to find; else it becomes what it stands for. */
+static int tg_gui_own_kept = 0;
+#endif
+
 static int tg_mtproto_latin1_to_utf8(const char *src, char *dst,
                                      unsigned long dst_size)
 {
@@ -11046,6 +11544,30 @@ static int tg_mtproto_latin1_to_utf8(const char *src, char *dst,
         /* An emoji pair from the composer (see tg_gui.h): two bytes in, the
            codepoint's UTF-8 out, three or four bytes, still within the
            "twice the input" bound this buffer is sized for. */
+#if defined(TG_GUI_DEVICES_APART) && !defined(TG_NO_GUI)
+        if (TG_GUI_PAIR_PREFIX(c) && s[i + 1U] != '\0' &&
+            tg_gui_emoji_pair_at(src, i + 2UL, i, &emoji) &&
+            tg_gui_cyr_codepoint(emoji) == 0UL) {
+            char whole[40];
+            unsigned long n =
+                tg_gui_own_kept && emoji >= TG_GUI_OWN_BASE &&
+                        tg_gui_more_plain(emoji) == emoji
+                    ? tg_charset_utf8_put(TG_MTPROTO_OWN_EMOJI_CP + emoji -
+                                              TG_GUI_OWN_BASE, whole)
+                    : tg_gui_more_utf8(emoji, whole, sizeof(whole));
+
+            if (n != 0UL) {
+                if (o + n >= dst_size) {
+                    dst[0] = '\0';
+                    return 0;
+                }
+                memcpy(dst + o, whole, n);
+                o += n;
+                ++i;
+                continue;
+            }
+        }
+#endif
         if (TG_GUI_PAIR_PREFIX(c) && s[i + 1U] != '\0' &&
             tg_gui_emoji_pair_at(src, i + 2UL, i, &emoji) &&
             (emoji < tg_emoji_sheet_count ||
@@ -11100,6 +11622,24 @@ static int tg_mtproto_latin1_to_utf8(const char *src, char *dst,
     dst[o] = '\0';
     return 1;
 }
+
+#if !defined(TG_NO_GUI)
+/* The same for what tg_gui_markdown_for_send reads next. */
+static int tg_gui_text_for_send(const char *src, char *dst,
+                                unsigned long dst_size)
+{
+    int ok;
+
+#if defined(TG_GUI_DEVICES_APART)
+    tg_gui_own_kept = 1;
+#endif
+    ok = tg_mtproto_latin1_to_utf8(src, dst, dst_size);
+#if defined(TG_GUI_DEVICES_APART)
+    tg_gui_own_kept = 0;
+#endif
+    return ok;
+}
+#endif
 #endif
 
 static void tg_mtproto_print_cache_text(FILE *stream, const char *text)
@@ -13160,6 +13700,125 @@ static tg_mtproto_photo_meta *tg_sticker_page_still(unsigned long id_hi,
     return 0;
 }
 #endif
+#if defined(TG_GUI_DEVICES_APART) && !defined(TG_NO_GUI)
+static tg_mtproto_photo_meta *tg_gui_own_still(unsigned long id_hi,
+                                               unsigned long id_lo);
+#if defined(TG_GUI_DEVICES_APART)
+static tg_mtproto_photo_meta *tg_gui_set_still(unsigned long id_hi,
+                                               unsigned long id_lo);
+#endif
+
+/* What an inline bot found last, and the picture of one of them as the
+   photo pipeline wants it. */
+static tg_mtproto_inline_page tg_gui_inline;
+
+static tg_mtproto_photo_meta *tg_gui_inline_still(unsigned long id_hi,
+                                                  unsigned long id_lo)
+{
+    static tg_mtproto_photo_meta meta;
+    const tg_mtproto_inline_result *r = tg_gui_inline.results;
+    unsigned long k;
+
+    for (k = 0UL; k < tg_gui_inline.count; ++k, ++r) {
+        if (r->id_lo != id_lo || r->id_hi != id_hi || r->still[0] == '\0') {
+            continue;
+        }
+        memset(&meta, 0, sizeof(meta));
+        meta.has_photo = 1;
+        meta.from_document = r->of_document;
+        meta.id_hi = id_hi;
+        meta.id_lo = id_lo;
+        meta.access_hash_hi = r->hash_hi;
+        meta.access_hash_lo = r->hash_lo;
+        meta.dc_id = r->dc_id;
+        meta.file_reference_len = r->ref_len;
+        memcpy(meta.file_reference, r->ref, sizeof(r->ref));
+        strcpy(meta.thumb_type, r->still);
+        meta.width = r->width;
+        meta.height = r->height;
+        meta.size = r->size;
+        meta.variant_count = 1UL;
+        strcpy(meta.variants[0].type, r->still);
+        meta.variants[0].width = r->width;
+        meta.variants[0].height = r->height;
+        meta.variants[0].size = r->size;
+        return &meta;
+    }
+    return 0;
+}
+
+/* The sets of stickers found last; and those of the settings' list, of the
+   archive or recommended, a page after the other, no more than there are
+   places. */
+static tg_mtproto_found_sets tg_gui_found_sets;
+#define TG_GUI_SHELF_PAGES 5
+static tg_mtproto_found_sets *tg_gui_shelf[TG_GUI_SHELF_PAGES];
+
+/* The picture of one of them. */
+static tg_mtproto_photo_meta *tg_gui_still_of(
+    const tg_mtproto_document_meta *d, const tg_mtproto_sticker_thumb *t)
+{
+    static tg_mtproto_photo_meta meta;
+
+    memset(&meta, 0, sizeof(meta));
+    meta.has_photo = 1;
+    meta.from_document = 1;
+    meta.id_hi = d->id_hi;
+    meta.id_lo = d->id_lo;
+    meta.access_hash_hi = d->access_hash_hi;
+    meta.access_hash_lo = d->access_hash_lo;
+    meta.dc_id = d->dc_id;
+    meta.file_reference_len = d->file_reference_len;
+    memcpy(meta.file_reference, d->file_reference,
+           sizeof(d->file_reference));
+    strcpy(meta.thumb_type, t->type);
+    meta.width = t->width;
+    meta.height = t->height;
+    meta.size = t->size;
+    meta.variant_count = 1UL;
+    strcpy(meta.variants[0].type, t->type);
+    meta.variants[0].width = t->width;
+    meta.variants[0].height = t->height;
+    meta.variants[0].size = t->size;
+    return &meta;
+}
+
+static tg_mtproto_photo_meta *tg_gui_covers_still(
+    const tg_mtproto_found_sets *sets, unsigned long id_hi,
+    unsigned long id_lo)
+{
+    unsigned long k;
+
+    for (k = 0UL; k < sets->count; ++k) {
+        if (sets->cover[k].id_lo == id_lo && sets->cover[k].id_hi == id_hi &&
+            sets->thumb[k].type[0] != '\0') {
+            return tg_gui_still_of(&sets->cover[k], &sets->thumb[k]);
+        }
+    }
+    return 0;
+}
+
+static tg_mtproto_photo_meta *tg_gui_found_still(unsigned long id_hi,
+                                                 unsigned long id_lo)
+{
+    tg_mtproto_photo_meta *meta =
+        tg_gui_covers_still(&tg_gui_found_sets, id_hi, id_lo);
+    const tg_mtproto_wallpaper *wall = tg_gui_wall_file(id_hi, id_lo);
+    int k;
+
+    if (wall != 0) {
+        return wall->still.type[0] != '\0'
+                   ? tg_gui_still_of(&wall->file, &wall->still)
+                   : 0;
+    }
+
+    for (k = 0; meta == 0 && k < TG_GUI_SHELF_PAGES &&
+                tg_gui_shelf[k] != 0; ++k) {
+        meta = tg_gui_covers_still(tg_gui_shelf[k], id_hi, id_lo);
+    }
+    return meta;
+}
+#endif
 static int tg_media_list_fetch(const tg_media_conn *c, int gifs,
                                FILE *stream);
 static int tg_media_send(const tg_media_conn *c, int k, int geo,
@@ -15002,6 +15661,10 @@ typedef struct tg_later_item {
     unsigned long id;
     unsigned long date;           /* when it goes, on Telegram's clock */
     char text[TG_LATER_TEXT];     /* its opening words, UTF-8, one line */
+#if defined(TG_GUI_DEVICES_APART)
+    int words;                    /* text alone, all of it in `whole` */
+    char whole[TG_MTPROTO_MESSAGE_TEXT_MAX];
+#endif
 } tg_later_item;
 
 static tg_later_item tg_later[TG_LATER_MAX];
@@ -15317,6 +15980,14 @@ static int tg_mtproto_later_fetch_on_context(
         }
         it->id = one.id;
         it->date = one.date;
+#if defined(TG_GUI_DEVICES_APART)
+        /* one that fills the field may have been longer */
+        it->words = one.has_text && one.text[0] != '\0' &&
+                    !one.document.has_document &&
+                    (!one.photo.has_photo || one.photo_is_link) &&
+                    strlen(one.text) + 1U < sizeof(one.text);
+        strcpy(it->whole, one.text);
+#endif
         for (k = 0UL; one.text[k] != '\0' && n + 1UL < TG_LATER_TEXT; ++k) {
             unsigned char ch = (unsigned char)one.text[k];
 
@@ -15558,6 +16229,9 @@ static int tg_mtproto_translate_on_context(
 static tg_mtproto_device tg_devices[TG_MTPROTO_DEVICES_MAX];
 static int tg_device_count = 0;
 static int tg_devices_soft_fail = 0;
+#if defined(TG_GUI_DEVICES_APART)
+static long tg_devices_days = -1L; /* one unused goes after them */
+#endif
 
 static int tg_mtproto_devices_fetch_on_context(
     const char *host, const char *port, const char *api_id,
@@ -15601,6 +16275,11 @@ static int tg_mtproto_devices_fetch_on_context(
     }
     tg_device_count = count > TG_MTPROTO_DEVICES_MAX
                           ? TG_MTPROTO_DEVICES_MAX : count;
+#if defined(TG_GUI_DEVICES_APART)
+    /* account.authorizations' first field; the parser has been past it */
+    tg_devices_days = (long)(tg_mtproto_read_u32_le(result.result_body) &
+                             0x7fffffffUL);
+#endif
     return tg_device_count;
 }
 
@@ -15778,6 +16457,15 @@ static int tg_mtproto_keys_fetch_on_context(
    result (TG_GUI_KEY_*). A callback goes to the bot and its answer comes
    back; a link and a text to copy are handed over; a button of the bot's
    own keyboard sends its text as a message. */
+#if defined(TG_GUI_DEVICES_APART)
+static struct { /* the password's proof, for one press */
+    int ready;
+    unsigned long id_hi;
+    unsigned long id_lo;
+    tg_mtproto_srp_proof proof;
+} tg_key_secret;
+#endif
+
 static int tg_mtproto_key_press_on_context(
     const char *host, const char *port, const char *api_id,
     const char *auth_file, const char *dc_id_text,
@@ -15786,7 +16474,12 @@ static int tg_mtproto_key_press_on_context(
     FILE *stream)
 {
     static const char label[] = "mtproto messages.getBotCallbackAnswer";
+#if defined(TG_GUI_DEVICES_APART)
+    static unsigned char query[448 + TG_MTPROTO_KEY_DATA_MAX];
+    int secret = 0;
+#else
     static unsigned char query[64 + TG_MTPROTO_KEY_DATA_MAX];
+#endif
     static char link[TG_MTPROTO_KEY_DATA_MAX];
     const tg_mtproto_keyboard *kb = tg_mtproto_keyboard_kept();
     const tg_mtproto_key *key;
@@ -15809,10 +16502,30 @@ static int tg_mtproto_key_press_on_context(
         return TG_GUI_KEY_FAILED;
     }
     key = &kb->keys[index];
+#if defined(TG_GUI_DEVICES_APART)
+    if (key->kind == TG_MTPROTO_KEY_OTHER || key->cut) {
+        return TG_GUI_KEY_UNSERVED;
+    }
+    secret = key->kind == TG_MTPROTO_KEY_CALLBACK && key->needs_password;
+    if (secret && !tg_key_secret.ready) {
+        return TG_GUI_KEY_SECRET;
+    }
+    if (key->kind == TG_MTPROTO_KEY_INLINE ||
+        key->kind == TG_MTPROTO_KEY_PERSON) {
+        if (strlen((const char *)key->data) >= (size_t)size) {
+            return TG_GUI_KEY_FAILED;
+        }
+        strcpy(out, (const char *)key->data);
+        return key->kind == TG_MTPROTO_KEY_PERSON ? TG_GUI_KEY_PERSON
+               : key->needs_password              ? TG_GUI_KEY_HERE
+                                                  : TG_GUI_KEY_INLINE;
+    }
+#else
     if (key->kind == TG_MTPROTO_KEY_OTHER || key->cut ||
         (key->kind == TG_MTPROTO_KEY_CALLBACK && key->needs_password)) {
         return TG_GUI_KEY_UNSERVED;
     }
+#endif
     if (key->kind == TG_MTPROTO_KEY_URL || key->kind == TG_MTPROTO_KEY_COPY) {
         for (n = 0UL; n + 1UL < size && key->data[n] != 0U; ++n) {
             out[n] = (char)key->data[n];
@@ -15821,6 +16534,16 @@ static int tg_mtproto_key_press_on_context(
         return key->kind == TG_MTPROTO_KEY_URL ? TG_GUI_KEY_LINK
                                                : TG_GUI_KEY_COPY;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (key->kind == TG_MTPROTO_KEY_APP || key->kind == TG_MTPROTO_KEY_PAGE) {
+        if (strlen((const char *)key->data) >= (size_t)size) {
+            return TG_GUI_KEY_FAILED;
+        }
+        strcpy(out, (const char *)key->data);
+        return key->kind == TG_MTPROTO_KEY_APP ? TG_GUI_KEY_APP
+                                               : TG_GUI_KEY_PAGE;
+    }
+#endif
     if (key->kind == TG_MTPROTO_KEY_TEXT) {
         if (key->data[0] == 0U) {
             return TG_GUI_KEY_FAILED;
@@ -15838,23 +16561,58 @@ static int tg_mtproto_key_press_on_context(
         return TG_GUI_KEY_FAILED;
     }
     tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+#if defined(TG_GUI_DEVICES_APART)
+    if (key->kind == TG_MTPROTO_KEY_GAME) {
+        if (tg_mtproto_build_get_bot_game(&writer, constructor, hi, lo,
+                                          hash_hi, hash_lo, has_hash,
+                                          kb->message_id) !=
+            TG_MTPROTO_TL_OK) {
+            return TG_GUI_KEY_FAILED;
+        }
+    } else
+#endif
     if (tg_mtproto_build_messages_get_bot_callback_answer(
             &writer, constructor, hi, lo, hash_hi, hash_lo, has_hash,
             kb->message_id, key->data, key->data_length) !=
         TG_MTPROTO_TL_OK) {
         return TG_GUI_KEY_FAILED;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (secret) {
+        query[4] |= 4U; /* password:flags.2, the last of the request */
+        rc = tg_mtproto_build_input_check_password_srp(
+            &writer, tg_key_secret.id_hi, tg_key_secret.id_lo,
+            tg_key_secret.proof.a, tg_key_secret.proof.a_length,
+            tg_key_secret.proof.m1);
+        tg_mtproto_secure_zero(&tg_key_secret, sizeof(tg_key_secret));
+        if (rc != TG_MTPROTO_TL_OK) {
+            return TG_GUI_KEY_FAILED;
+        }
+    }
+#endif
     memset(&result, 0, sizeof(result));
     tg_mtproto_query_fail[0] = '\0';
     rc = tg_mtproto_send_saved_query_on_context(host, port, api_id, auth_file,
         dc_id_text, context, query, writer.length, &result, stream, label,
         600U);
+#if defined(TG_GUI_DEVICES_APART)
+    if (secret) {
+        tg_mtproto_secure_zero(query, sizeof(query));
+    }
+#endif
     if (rc != 0) {
         tg_keys_soft_fail = rc == TG_MTPROTO_QUERY_SOFT_FAIL;
         return TG_GUI_KEY_FAILED;
     }
     if (result.result_constructor == TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
         (void)tg_mtproto_print_rpc_error(label, &result, stream);
+#if defined(TG_GUI_DEVICES_APART)
+        if (secret &&
+            strstr(tg_mtproto_query_fail, "PASSWORD_HASH_INVALID") != 0) {
+            strcpy(out, "?");
+            return TG_GUI_KEY_SECRET;
+        }
+#endif
         /* A bot that does its work and says nothing back: the press
            arrived, Telegram only waited in vain for an answer. */
         return strstr(tg_mtproto_query_fail, "BOT_RESPONSE_TIMEOUT") != 0
@@ -16028,6 +16786,13 @@ static int tg_mtproto_auth_chat_command_on_context(
     return 0;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+/* All the user's own on the message, when they are more than the one the
+   next request names; -1 = that one alone. */
+static tg_reaction tg_react_own[TG_REACTION_OWN_MAX];
+static int tg_react_own_n = -1;
+#endif
+
 static int tg_mtproto_auth_react_peer_on_context(
     const char *host, const char *port, const char *api_id,
     const char *auth_file, const char *dc_id_text,
@@ -16049,6 +16814,13 @@ static int tg_mtproto_auth_react_peer_on_context(
             &constructor, &hi, &lo, &hash_hi, &hash_lo, &has_hash,
             stream, label) != 0) return 2;
     tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_react_own_n >= 0) {
+        if (tg_mtproto_build_messages_send_reactions(&writer, constructor,
+                hi, lo, hash_hi, hash_lo, has_hash, message_id,
+                tg_react_own, tg_react_own_n) != TG_MTPROTO_TL_OK) return 2;
+    } else
+#endif
     if (tg_mtproto_build_messages_send_reaction(&writer, constructor,
             hi, lo, hash_hi, hash_lo, has_hash, message_id, reaction_cp) !=
         TG_MTPROTO_TL_OK) return 2;
@@ -16295,6 +17067,11 @@ static int tg_mtproto_auth_delete_list_on_context(
    was last read (the open chat's, at its opening and on the read-receipt
    poll): the same answer carries it, so it costs no request. */
 static unsigned long tg_chat_dialog_unread_mentions = 0UL;
+#if defined(TG_GUI_DEVICES_APART)
+/* And how many of the account's own have reactions it has not seen. */
+static unsigned long tg_chat_dialog_unread_reactions = 0UL;
+static unsigned long tg_chat_dialog_unread_votes = 0UL; /* on its polls */
+#endif
 /* The dialog that request read last, whole: its unread count is what the
    chat list's badge is brought up to date with. valid = 0 until one came. */
 static tg_mtproto_dialog_peer tg_chat_dialog_last;
@@ -16372,6 +17149,12 @@ static int tg_mtproto_chat_fetch_read_outbox_on_context(
             *out_read_outbox_max = dialogs.peers[i].read_outbox_max_id;
             tg_chat_dialog_unread_mentions =
                 dialogs.peers[i].unread_mentions_count;
+#if defined(TG_GUI_DEVICES_APART)
+            tg_chat_dialog_unread_reactions =
+                dialogs.peers[i].unread_reactions_count;
+            tg_chat_dialog_unread_votes =
+                dialogs.peers[i].unread_votes_count;
+#endif
             tg_chat_dialog_last = dialogs.peers[i];
             tg_chat_dialog_last_valid = 1;
 #if !defined(TG_NO_GUI)
@@ -17741,6 +18524,20 @@ static const char *tg_chat_forward_line(const tg_mtproto_message_text *m,
     if (name == 0 && m->fwd_name[0] != '\0') {
         name = m->fwd_name;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (name != 0 && m->fwd_author[0] != '\0') { /* "channel (user)" */
+        static char both[64 + TG_MTPROTO_FWD_NAME_MAX + 4];
+
+        tg_mtproto_copy_utf8_name(clean, sizeof(clean), name);
+        sprintf(both, "%.63s (%.*s)", clean, TG_MTPROTO_FWD_NAME_MAX - 1,
+                m->fwd_author);
+        for (k = 0UL; both[k] != '\0'; ++k) {
+            both[k] = (unsigned char)both[k] < ' ' ? ' ' : both[k];
+        }
+        tg_locale_format(out, size, TG_STR_U8(MSG_S_FORWARDED_FROM), both);
+        return out;
+    }
+#endif
     if (name == 0) {
         tg_mtproto_copy_utf8_name(out, size, TG_STR_U8(MSG_S_FORWARDED));
         return out;
@@ -17754,6 +18551,119 @@ static const char *tg_chat_forward_line(const tg_mtproto_message_text *m,
     tg_locale_format(out, size, TG_STR_U8(MSG_S_FORWARDED_FROM), clean);
     return out;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+/* Who wrote what a message answers in another chat; 0 = it is in this one,
+   or nobody that is known. */
+static const char *tg_chat_reply_name(const tg_mtproto_message_text *m)
+{
+    unsigned long k;
+
+    for (k = 0UL; m->reply_who != 0UL && k < tg_chat_sender_cache.count;
+         ++k) {
+        const tg_mtproto_peer_cache_entry *e =
+            &tg_chat_sender_cache.entries[k];
+
+        if (e->peer_constructor == m->reply_who &&
+            e->id_hi == m->reply_who_hi && e->id_lo == m->reply_who_lo) {
+            return e->title[0] != '\0'      ? e->title
+                   : e->username[0] != '\0' ? e->username : 0;
+        }
+    }
+    return m->reply_who_name[0] != '\0' ? m->reply_who_name : 0;
+}
+
+/* The username of the bot a message came by; 0 = none that is known. */
+static const char *tg_chat_via_name(const tg_mtproto_message_text *m)
+{
+    unsigned long k;
+
+    for (k = 0UL; (m->via_hi | m->via_lo) != 0UL &&
+                  k < tg_chat_sender_cache.count; ++k) {
+        const tg_mtproto_peer_cache_entry *e =
+            &tg_chat_sender_cache.entries[k];
+
+        if (e->peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
+            e->id_hi == m->via_hi && e->id_lo == m->via_lo) {
+            return e->username[0] != '\0' ? e->username : 0;
+        }
+    }
+    return 0;
+}
+
+/* Under a giveaway, whose it is and when the winners are chosen: said here,
+   where the page's chats give the names. */
+static void tg_chat_giveaway_words(tg_mtproto_message_text *m, long delta)
+{
+    static const long month_ids[12] = {
+        MSG_T_MON_JAN, MSG_T_MON_FEB, MSG_T_MON_MAR, MSG_T_MON_APR,
+        MSG_T_MON_MAY, MSG_T_MON_JUN, MSG_T_MON_JUL, MSG_T_MON_AUG,
+        MSG_T_MON_SEP, MSG_T_MON_OCT, MSG_T_MON_NOV, MSG_T_MON_DEC
+    };
+    static const char *const month_names[12] = {
+        MSG_T_MON_JAN_STR, MSG_T_MON_FEB_STR, MSG_T_MON_MAR_STR,
+        MSG_T_MON_APR_STR, MSG_T_MON_MAY_STR, MSG_T_MON_JUN_STR,
+        MSG_T_MON_JUL_STR, MSG_T_MON_AUG_STR, MSG_T_MON_SEP_STR,
+        MSG_T_MON_OCT_STR, MSG_T_MON_NOV_STR, MSG_T_MON_DEC_STR
+    };
+    static char names[300];
+    static char line[400];
+    char day[48];
+    unsigned long at = 0UL;
+    unsigned long n;
+    unsigned long k;
+    int i;
+    int part;
+    time_t when;
+    struct tm *t;
+
+    if (m->until == 0UL) {
+        return;
+    }
+    names[0] = '\0';
+    for (i = 0; i < (int)m->more_n && i < TG_MTPROTO_MORE_MAX / 2; ++i) {
+        for (k = 0UL; k < tg_chat_sender_cache.count; ++k) {
+            const tg_mtproto_peer_cache_entry *e =
+                &tg_chat_sender_cache.entries[k];
+
+            n = (unsigned long)strlen(e->title);
+            if (e->peer_constructor == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
+                e->id_hi == m->more[2 * i] &&
+                e->id_lo == m->more[2 * i + 1] && n > 0UL &&
+                at + n + 3UL < sizeof(names)) {
+                strcpy(names + at, at > 0UL ? ", " : "");
+                strcat(names + at, e->title);
+                at = (unsigned long)strlen(names);
+                break;
+            }
+        }
+    }
+    when = (time_t)tg_mtproto_chat_local_epoch(m->until, delta);
+    t = gmtime(&when);
+    for (part = 0; part < 2; ++part) {
+        if (part == 0 && names[0] != '\0') {
+            tg_locale_format(line, sizeof(line),
+                             TG_STR_U8(MSG_M_GIVEAWAY_FROM), names);
+        } else if (part == 1 && t != 0 && t->tm_mon >= 0 && t->tm_mon < 12) {
+            sprintf(day, "%d %.24s %d", t->tm_mday,
+                    tg_locale_utf8(tg_str(month_ids[t->tm_mon],
+                                          month_names[t->tm_mon])),
+                    t->tm_year + 1900);
+            tg_locale_format(line, sizeof(line),
+                             TG_STR_U8(MSG_M_GIVEAWAY_WHEN), day);
+        } else {
+            continue;
+        }
+        at = (unsigned long)strlen(m->text);
+        n = (unsigned long)strlen(line);
+        if (at + n + 2UL < sizeof(m->text)) {
+            m->text[at] = '\n';
+            strcpy(m->text + at + 1UL, line);
+            m->added += n + 1UL;
+        }
+    }
+}
+#endif
 
 static void tg_mtproto_chat_render_message(FILE *stream,
                                            const tg_chat_message_row *row,
@@ -18334,7 +19244,8 @@ static const tg_mtproto_photo_variant *tg_gui_photo_largest_variant(
                                  ? variant->width : variant->height;
 
         if (variant->type[0] == '\0' || edge == 0UL || variant->size == 0UL ||
-            (baseline_only && variant->progressive)) {
+            (baseline_only && variant->progressive &&
+             !tg_mtproto_photo_progressive)) {
             continue;
         }
         if (best == 0 || edge > best_edge ||
@@ -18912,6 +19823,22 @@ int tg_gui_session_photo_pending(void)
            (tg_gui_photo_fetch.active || tg_gui_photo_queue_count > 0);
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_photo_small(void)
+{
+    const tg_gui_photo_queue_entry *next =
+        tg_gui_photo_queue_count > 0
+            ? &tg_gui_photo_queue[tg_gui_photo_queue_count - 1]
+            : 0;
+    unsigned long size = tg_gui_photo_fetch.active
+                             ? tg_gui_photo_fetch.photo.size
+                         : next != 0 ? next->photo.size
+                                     : 0UL;
+
+    return size != 0UL && size <= 24UL * 1024UL;
+}
+#endif
+
 int tg_gui_session_request_inline_photo(unsigned long id_hi,
                                         unsigned long id_lo)
 {
@@ -18931,11 +19858,39 @@ int tg_gui_session_request_inline_photo(unsigned long id_hi,
         /* not a picture of the chat: a still of the sticker panel */
         photo = tg_sticker_page_still(id_hi, id_lo);
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (photo == 0) {
+        photo = tg_gui_own_still(id_hi, id_lo);
+    }
+    if (photo == 0) {
+        photo = tg_gui_set_still(id_hi, id_lo);
+    }
+    if (photo == 0) {
+        photo = tg_gui_inline_still(id_hi, id_lo);
+    }
+    if (photo == 0) {
+        photo = tg_gui_found_still(id_hi, id_lo);
+    }
+#endif
 #endif
     if (!full_ready && photo != 0) {
         tg_gui_photo_queue_offer(photo, 0);
     }
     return full_ready ? 2 : (preview_ready ? 1 : 0);
+}
+
+int tg_gui_session_photo_size(unsigned long id_hi, unsigned long id_lo,
+                              unsigned long *w, unsigned long *h)
+{
+    const tg_mtproto_photo_meta *photo =
+        tg_gui_photo_catalog_find(id_hi, id_lo);
+
+    if (photo == 0) {
+        return 0;
+    }
+    *w = photo->width;
+    *h = photo->height;
+    return 1;
 }
 
 int tg_gui_session_request_viewer_photo(unsigned long id_hi,
@@ -19487,7 +20442,20 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
         tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
         /* A forum topic reads its own thread; the whole chat otherwise. A
            topic only makes sense in a channel (a forum is a supergroup). */
-        if ((tg_mtproto_history_search_query != 0 &&
+        if (
+#if defined(TG_GUI_DEVICES_APART)
+            (tg_mtproto_history_search_query != 0 &&
+             tg_mtproto_history_search_kind == 11)
+                ? tg_mtproto_build_messages_search_tag(
+                      &writer, peer_constructor, peer_id_hi, peer_id_lo,
+                      access_hash_hi, access_hash_lo, has_access_hash,
+                      &tg_mtproto_history_tag,
+                      tg_mtproto_history_search_query,
+                      tg_mtproto_history_offset_id_override, limit) !=
+                      TG_MTPROTO_TL_OK
+            :
+#endif
+            (tg_mtproto_history_search_query != 0 &&
              tg_mtproto_history_search_kind == 10)
                 ? tg_mtproto_build_messages_search_saved(
                       &writer, peer_constructor, peer_id_hi, peer_id_lo,
@@ -19820,6 +20788,9 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
                         }
                     }
                 }
+#if defined(TG_GUI_DEVICES_APART)
+                tg_chat_giveaway_words(&texts.messages[i], display_delta);
+#endif
                 row.text = texts.messages[i].text;
                 /* A message read short of its reactions field (a photo, a
                    link preview, a file) has none to tell: passing its empty
@@ -19834,7 +20805,11 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
                     /* "Anna added Marco": written here, where the page's
                        users give the names. In a 1:1 chat the peer is who
                        acted when the message names nobody. */
+#if defined(TG_GUI_DEVICES_APART)
+                    static char service_line[600]; /* a gift has words */
+#else
                     static char service_line[256];
+#endif
                     const char *actor = sender;
 
                     if (actor == 0 && !own && !is_group) {
@@ -19954,6 +20929,12 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
                 row.has_document = texts.messages[i].document.has_document;
                 row.playable =
                     tg_gui_doc_play_kind(&texts.messages[i].document);
+#if !defined(TG_NO_GUI)
+                if (row.playable == 2 && tg_gui_voice_row != 0) {
+                    tg_gui_voice_row(row.id, texts.messages[i].document.id_hi,
+                                     texts.messages[i].document.id_lo);
+                }
+#endif
                 row.resend_kind =
                     !texts.messages[i].document.has_document ? 0
                     : texts.messages[i].document.kind ==
@@ -19964,15 +20945,60 @@ static int tg_mtproto_auth_print_history_text_peer_on_context(
                         ? 2 : 0;
                 row.has_photo = texts.messages[i].photo.has_photo;
                 row.photo_only = texts.messages[i].photo_only;
+                row.photo_hidden = texts.messages[i].photo_hidden;
                 row.photo_is_link = texts.messages[i].photo_is_link;
                 row.poll_id_hi = texts.messages[i].poll_id_hi;
                 row.poll_id_lo = texts.messages[i].poll_id_lo;
+#if defined(TG_GUI_DEVICES_APART)
+                row.story_id = texts.messages[i].story_id;
+                row.story_peer = texts.messages[i].story_peer;
+                row.story_hi = texts.messages[i].story_hi;
+                row.story_lo = texts.messages[i].story_lo;
+                row.effect_hi = texts.messages[i].effect_hi;
+                row.effect_lo = texts.messages[i].effect_lo;
+                row.instant = texts.messages[i].instant;
+                row.via = tg_chat_via_name(&texts.messages[i]);
+                row.author = texts.messages[i].author[0] != '\0'
+                                 ? texts.messages[i].author : 0;
+                row.reply_name = tg_chat_reply_name(&texts.messages[i]);
+                row.reply_who_hi = texts.messages[i].reply_who_hi;
+                row.reply_who_lo = texts.messages[i].reply_who_lo;
+                row.reply_who_user = texts.messages[i].reply_who ==
+                                     TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+                row.has_forwards = texts.messages[i].has_forwards;
+                row.forwards = texts.messages[i].forwards;
+                row.round = texts.messages[i].document.round;
+                row.unheard = texts.messages[i].unheard &&
+                              (row.playable == 2 || row.round ||
+                               texts.messages[i].ttl != 0UL);
+                row.fact = texts.messages[i].fact;
+                row.summary = texts.messages[i].summary;
+                row.above = texts.messages[i].above;
+                row.page_film = texts.messages[i].page_film;
+                row.page_secs = texts.messages[i].document.duration;
+                row.ttl = texts.messages[i].ttl;
+                row.photo_hidden |= row.ttl != 0UL && row.has_photo;
+                row.gone = tg_chat_row_gone(&texts.messages[i], own);
+#endif
                 row.album_hi = texts.messages[i].grouped_id_hi;
                 row.album_lo = texts.messages[i].grouped_id_lo;
                 row.photo_id_hi = texts.messages[i].photo.id_hi;
                 row.photo_id_lo = texts.messages[i].photo.id_lo;
                 row.photo_width = texts.messages[i].photo.width;
                 row.photo_height = texts.messages[i].photo.height;
+#if defined(TG_GUI_DEVICES_APART)
+                /* A sticker is drawn from its whole file, and its small
+                   still shows only until then: as large as Desktop's. */
+                if (texts.messages[i].photo.moving != 0UL &&
+                    row.photo_width != 0UL && row.photo_height != 0UL) {
+                    unsigned long edge = row.photo_width > row.photo_height
+                                             ? row.photo_width
+                                             : row.photo_height;
+
+                    row.photo_width = row.photo_width * 256UL / edge;
+                    row.photo_height = row.photo_height * 256UL / edge;
+                }
+#endif
                 /* 0.0.92 field diagnostic: a document that carries no
                    usable thumbnail and one whose thumbnail simply never
                    arrives look identical on screen (label, empty space), so
@@ -26481,6 +27507,11 @@ int tg_mtproto_req_dh_probe(const char *host, const char *port,
 static int tg_gui_hidden_projection_self_test(void);
 #if !defined(TG_NO_GUI)
 static int tg_gui_community_self_test(void);
+#if defined(TG_GUI_DEVICES_APART)
+static int tg_gui_moving_self_test(void);
+static int tg_gui_stories_self_test(void);
+static int tg_gui_export_self_test(void);
+#endif
 #endif
 static int tg_gui_folder_self_test(void);
 static int tg_gui_pins_self_test(void);
@@ -26509,8 +27540,14 @@ static int tg_gui_block_self_test(void);
 static int tg_gui_keys_self_test(void);
 static int tg_devices_text_self_test(void);
 static int tg_gui_day_start_self_test(void);
+#if defined(TG_GUI_DEVICES_APART)
+static int tg_gui_days_self_test(void);
+#endif
 static int tg_gui_who_read_self_test(void);
 static int tg_gui_topic_change_self_test(void);
+#if defined(TG_GUI_DEVICES_APART)
+static int tg_gui_topic_link_self_test(void);
+#endif
 #endif
 static int tg_gui_session_server_time_self_test(void);
 #if !defined(TG_NO_GUI)
@@ -27355,6 +28392,62 @@ static int tg_mtproto_reactions_update_self_test(void)
              strcmp(state->messages[0].text, "unchanged") == 0 &&
              tg_chat_reactions_count == 0;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    for (mode = 0; mode < 2 && ok; ++mode) { /* heard on another device */
+        state->messages[0].unheard = 1U;
+        tg_mtproto_tl_writer_init(&writer, body, sizeof(body));
+        (void)tg_mtproto_tl_write_u32(&writer, 0x78d4dec1UL);
+        (void)tg_mtproto_tl_write_u32(&writer,
+                                      mode ? 0x25f324f7UL : 0xf8227181UL);
+        (void)tg_mtproto_tl_write_u32(&writer, 0UL);
+        if (mode) {
+            (void)tg_mtproto_tl_write_u64(&writer, 9UL, 17UL);
+        }
+        (void)tg_mtproto_tl_write_u32(&writer, 0x1cb5c415UL);
+        (void)tg_mtproto_tl_write_u32(&writer, 2UL);
+        (void)tg_mtproto_tl_write_u32(&writer, 41UL);
+        (void)tg_mtproto_tl_write_u32(&writer, 42UL);
+        if (!mode) {
+            (void)tg_mtproto_tl_write_u32(&writer, 7UL);
+            (void)tg_mtproto_tl_write_u32(&writer, 1UL);
+        }
+        (void)tg_mtproto_tl_write_u32(&writer, 123UL); /* date */
+        tg_chat_notify_collect(body, writer.length);
+        ok = tg_chat_contents_count == 2 &&
+             !tg_chat_contents_apply(state, 1UL, 1UL) &&
+             state->messages[0].unheard;
+        tg_chat_notify_collect(body, writer.length);
+        ok = ok &&
+             tg_chat_contents_apply(state, mode ? 9UL : 0UL,
+                                    mode ? 17UL : 0UL) &&
+             !state->messages[0].unheard && tg_chat_contents_count == 0;
+    }
+    if (ok) { /* what is seen once, seen on another device */
+        static tg_mtproto_message_text once;
+        static tg_gui_message kept;
+
+        memset(&once, 0, sizeof(once));
+        once.ttl = 0x7fffffffUL;
+        ok = tg_chat_row_gone(&once, 0) == 1 &&
+             tg_chat_row_gone(&once, 1) == 0;
+        once.unheard = 1;
+        ok = ok && tg_chat_row_gone(&once, 0) == 0;
+        once.gone = 4;
+        ok = ok && tg_chat_row_gone(&once, 0) == 4;
+        kept = state->messages[0];
+        state->messages[0].ttl = 0x7fffffffUL;
+        state->messages[0].unheard = 1U;
+        state->messages[0].is_own = 0;
+        state->messages[0].has_photo = 1;
+        tg_chat_contents[0].id = state->messages[0].id;
+        tg_chat_contents[0].hi = tg_chat_contents[0].lo = 0UL;
+        tg_chat_contents_count = 1;
+        ok = ok && tg_chat_contents_apply(state, 0UL, 0UL) &&
+             state->messages[0].is_system && !state->messages[0].has_photo &&
+             state->messages[0].ttl == 0UL;
+        state->messages[0] = kept;
+    }
+#endif
     {
         tg_mtproto_rpc_result result;
 
@@ -28373,6 +29466,44 @@ int tg_mtproto_probe_self_test(void)
             return 2;
         }
 
+#if defined(TG_GUI_DEVICES_APART)
+        /* Every other action by its own words, and the end of it from the
+           one who did it, not from another. */
+        {
+            static const unsigned long last[2][2] = {{0x12UL, 1UL},
+                                                     {0x11UL, 0UL}};
+            int k;
+
+            memset(&typing_sink, 0, sizeof(typing_sink));
+            for (k = 0; ok && k < TG_CHAT_DOINGS + 2; ++k) {
+                int over = k - TG_CHAT_DOINGS;
+
+                tg_mtproto_tl_writer_init(&writer, payload, sizeof(payload));
+                (void)tg_mtproto_tl_write_u32(
+                    &writer, TG_MTPROTO_UPDATE_SHORT_CONSTRUCTOR);
+                (void)tg_mtproto_tl_write_u32(
+                    &writer, TG_MTPROTO_UPDATE_USER_TYPING_CONSTRUCTOR_236);
+                (void)tg_mtproto_tl_write_u32(&writer, 0UL);
+                (void)tg_mtproto_tl_write_u64(
+                    &writer, 0UL, over < 0 ? 0x11UL : last[over][0]);
+                (void)tg_mtproto_tl_write_u32(
+                    &writer,
+                    over < 0 ? tg_chat_doings[k].action : 0xfd5ec8f5UL);
+                (void)tg_mtproto_tl_write_u32(&writer, 7UL); /* progress */
+                (void)tg_mtproto_tl_write_u32(&writer, 1700000000UL);
+                tg_chat_notify_collect(payload, writer.length);
+                ok = over < 0 ? typing_sink.active && typing_sink.what == k
+                              : typing_sink.active == (int)last[over][1];
+            }
+            if (!ok) {
+                tg_chat_nq = 0;
+                tg_chat_typing_target = 0;
+                puts("probe self-test: what else somebody does");
+                return 2;
+            }
+        }
+#endif
+
         /* Basic group: updateChatUserTyping{ chat=0x900, from user, typing }. */
         memset(&typing_sink, 0, sizeof(typing_sink));
         tg_mtproto_tl_writer_init(&writer, payload, sizeof(payload));
@@ -29201,6 +30332,49 @@ int tg_mtproto_probe_self_test(void)
         tg_chat_edit_target = 0;
     }
 
+#if defined(TG_GUI_DEVICES_APART) && !defined(TG_NO_GUI)
+    /* the name of this device: what it may be, kept in a file, in the very
+       next query, the longest one too */
+    {
+        static const char file[] = "amigram-device-test.tmp";
+        static unsigned char q[512];
+        static const unsigned char ask[4] = {1U, 2U, 3U, 4U};
+        char longest[TG_GUI_DEVICE_NAME_MAX * 2 + 1];
+        tg_mtproto_tl_writer w;
+        unsigned long k;
+        unsigned long n;
+        int ok;
+
+        tg_gui_session_device_path(file);
+        (void)remove(file);
+        ok = tg_gui_session_device_name()[0] == '\0' &&
+             strcmp(tg_mtproto_device_model(), TG_MTPROTO_DEVICE_MODEL) == 0 &&
+             tg_gui_session_device_name_set("  Il\tmio G5\033 ") == 0 &&
+             strcmp(tg_gui_session_device_name(), "Ilmio G5") == 0;
+        tg_gui_session_device_path(file); /* read again */
+        ok = ok && strcmp(tg_mtproto_device_model(), "Ilmio G5") == 0;
+        memset(longest, 0xe8, sizeof(longest) - 1U);
+        longest[sizeof(longest) - 1U] = '\0';
+        ok = ok && tg_gui_session_device_name_set(longest) == 0 &&
+             strlen(tg_gui_session_device_name()) == TG_GUI_DEVICE_NAME_MAX &&
+             tg_mtproto_build_initialized_query(&w, q, sizeof(q), 12345UL,
+                                                ask, sizeof(ask)) == 0;
+        n = (unsigned long)strlen(tg_mtproto_device_model());
+        for (k = 0UL; ok && k + n <= w.length &&
+                      memcmp(q + k, tg_mtproto_device_model(), n) != 0;
+             ++k) {
+        }
+        ok = ok && n > TG_GUI_DEVICE_NAME_MAX && k + n <= w.length &&
+             tg_gui_session_device_name_set(" ") == 0 &&
+             strcmp(tg_mtproto_device_model(), TG_MTPROTO_DEVICE_MODEL) == 0;
+        tg_gui_session_device_path(0);
+        if (!ok) {
+            puts("probe self-test: the name of this device");
+            return 2;
+        }
+    }
+#endif
+
     /* Upload send-path guard (the twin of the download body/PACKET_MAX fix): a
        saveFilePart query IS a whole file chunk, so build_initialized_query must
        wrap a chunk-sized query without overflowing its buffers. A query at the
@@ -29275,6 +30449,12 @@ int tg_mtproto_probe_self_test(void)
     if (tg_gui_community_self_test() != 0) {
         return 2;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_moving_self_test() != 0 || tg_gui_stories_self_test() != 0 ||
+        tg_gui_export_self_test() != 0) {
+        return 2;
+    }
+#endif
 #endif
     if (tg_gui_pins_self_test() != 0 || tg_gui_pins_join_self_test() != 0 ||
         tg_gui_pins_order_self_test() != 0 ||
@@ -29317,6 +30497,10 @@ int tg_mtproto_probe_self_test(void)
         tg_gui_keys_self_test() != 0 ||
         tg_devices_text_self_test() != 0 ||
         tg_gui_day_start_self_test() != 0 ||
+#if defined(TG_GUI_DEVICES_APART)
+        tg_gui_days_self_test() != 0 ||
+        tg_gui_topic_link_self_test() != 0 ||
+#endif
         tg_gui_who_read_self_test() != 0 ||
         tg_gui_topic_change_self_test() != 0 ||
         tg_gui_newchat_room_self_test() != 0) {
@@ -29889,6 +31073,15 @@ void tg_gui_diag_log_unlock(void);
 #define TG_GUI_LOG_UNLOCK() ((void)0)
 #endif
 
+#if defined(TG_GUI_DEVICES_APART)
+static tg_gui_log_tap tg_gui_log_told;
+
+void tg_gui_log_set_tap(tg_gui_log_tap tap)
+{
+    tg_gui_log_told = tap;
+}
+#endif
+
 void tg_gui_log_enable(void)
 {
     tg_gui_log_on = 1;
@@ -29924,6 +31117,11 @@ void tg_gui_log(const char *msg)
        startup just enough to dodge a timing-sensitive freeze the bare run hit
        -- a no-op channel elsewhere, so it costs nothing there. The disk copy is
        opt-in (--gui-live-debug) since a write-back FS may not commit it. */
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_log_told != 0) {
+        tg_gui_log_told(msg);
+    }
+#endif
     tg_platform_debug(msg);
     if (!tg_gui_log_on) {
         return;
@@ -30356,6 +31554,10 @@ static void tg_gui_communities_load(void)
             c->collapsed = (flags & 2UL) != 0UL;
             c->can_manage = (flags & 4UL) != 0UL;
             c->full_known = (flags & 8UL) != 0UL;
+#if defined(TG_GUI_DEVICES_APART)
+            c->can_change = (flags & 16UL) != 0UL;
+            c->adds_closed = (flags & 32UL) != 0UL;
+#endif
             c->mute_until = mute;
             tg_gui_community_rest(line, c->title, sizeof(c->title), 7);
         } else if (line[0] == 'p' && line[1] == ' ' && c != 0 &&
@@ -30405,6 +31607,10 @@ static void tg_gui_communities_save(void)
                 c->id_lo, c->access_hash_hi, c->access_hash_lo,
                 (c->creator ? 1UL : 0UL) | (c->collapsed ? 2UL : 0UL) |
                     (c->can_manage ? 4UL : 0UL) |
+#if defined(TG_GUI_DEVICES_APART)
+                    (c->can_change ? 16UL : 0UL) |
+                    (c->adds_closed ? 32UL : 0UL) |
+#endif
                     (c->full_known ? 8UL : 0UL),
                 c->mute_until, c->title);
         for (i = 0; i < c->peer_count; ++i) {
@@ -30574,6 +31780,31 @@ static void tg_gui_community_apply(tg_chat_list_row *rows, int *count,
 
 static const tg_mtproto_folder *tg_gui_folder_current(void);
 
+/* The archived chats the last look at the main list left out, by name:
+   "One, Two", as many as there is room for. */
+static char tg_gui_archive_names[TG_GUI_NAME_MAX];
+
+static void tg_gui_archive_names_add(const char *name)
+{
+    unsigned long at = (unsigned long)strlen(tg_gui_archive_names);
+    unsigned long n = (unsigned long)strlen(name);
+
+    if (n > 0UL && at + n + 3UL <= sizeof(tg_gui_archive_names)) {
+        if (at > 0UL) {
+            strcpy(tg_gui_archive_names + at, ", ");
+            at += 2UL;
+        }
+        strcpy(tg_gui_archive_names + at, name);
+    }
+}
+
+#if defined(TG_GUI_DEVICES_APART)
+/* The archived chats the list just projected leaves out: a folder may
+   hold them. */
+static tg_chat_list_row tg_gui_left_out_rows[TG_CHAT_LIST_MAX];
+static int tg_gui_left_out_n = 0;
+#endif
+
 static int tg_gui_chat_list_project(const char *cache_path,
                                     const char *hidden_path,
                                     unsigned long current_index,
@@ -30588,6 +31819,14 @@ static int tg_gui_chat_list_project(const char *cache_path,
     count = tg_mtproto_chat_list_parse(cache_path, current_index, rows, max,
                                        file_missing);
     out = 0;
+    if (!include_hidden && !tg_gui_archive_view) {
+        tg_gui_archive_names[0] = '\0';
+    }
+#if defined(TG_GUI_DEVICES_APART)
+    if (!include_hidden) {
+        tg_gui_left_out_n = 0;
+    }
+#endif
     for (i = 0; i < count; ++i) {
         int hidden;
 
@@ -30607,6 +31846,14 @@ static int tg_gui_chat_list_project(const char *cache_path,
             if (archived != (tg_gui_archive_view != 0) &&
                 !(archived && !tg_gui_archive_view &&
                   tg_gui_folder_current() != 0)) {
+                if (archived) {
+                    tg_gui_archive_names_add(rows[i].name);
+                }
+#if defined(TG_GUI_DEVICES_APART)
+                if (archived && tg_gui_left_out_n < TG_CHAT_LIST_MAX) {
+                    tg_gui_left_out_rows[tg_gui_left_out_n++] = rows[i];
+                }
+#endif
                 continue;
             }
         }
@@ -30687,7 +31934,8 @@ static int tg_gui_hidden_projection_self_test(void)
     if (ok) {
         count = tg_gui_chat_list_project(cache_path, hidden_path, 0UL, rows,
                                          4, &missing, 0, 0);
-        if (count != 1 || rows[0].index != 1UL) {
+        if (count != 1 || rows[0].index != 1UL ||
+            strcmp(tg_gui_archive_names, "Visible Three") != 0) {
             puts("probe self-test: an archived chat stays in the main list");
             ok = 0;
         }
@@ -30868,6 +32116,9 @@ static int tg_gui_community_self_test(void)
     }
     if (ok) {
         /* a file of its own: the drawer's is not touched */
+#if defined(TG_GUI_DEVICES_APART)
+        c->can_change = c->adds_closed = 1;
+#endif
         tg_gui_communities_path = "tg-communities-selftest.tmp";
         tg_gui_communities_save();
         tg_gui_communities_loaded = 0;
@@ -30883,6 +32134,16 @@ static int tg_gui_community_self_test(void)
             puts("probe self-test: the communities file");
             ok = 0;
         }
+#if defined(TG_GUI_DEVICES_APART)
+        if (ok && (tg_gui_session_community_may(0) !=
+                       ((c->creator ? TG_GUI_COMMUNITY_ERASE : 0) |
+                        TG_GUI_COMMUNITY_NAME | TG_GUI_COMMUNITY_ADDS) ||
+                   !tg_gui_session_community_adds_closed(0) ||
+                   tg_gui_session_community_may(1) != 0)) {
+            puts("probe self-test: a community's owner");
+            ok = 0;
+        }
+#endif
     }
     tg_gui_communities[0] = saved_first;
     tg_gui_community_count = saved_count;
@@ -31320,6 +32581,14 @@ static int tg_gui_draft_is_open_peer(unsigned long peer_constructor,
 }
 
 
+#if defined(TG_GUI_DEVICES_APART)
+static void tg_gui_folder_note_news(int is_user, unsigned long id_hi,
+                                    unsigned long id_lo);
+
+/* Goes up when what tg_gui_session_beside gives may have changed. */
+static unsigned long tg_gui_beside_no = 1UL;
+#endif
+
 /* The chat cache's count has this message in it already. */
 static int tg_gui_offlist_counted = 0;
 
@@ -31369,6 +32638,11 @@ static int tg_gui_offlist_news(const tg_chat_notify_entry *entry, char *name,
                 tg_gui_session_state.peer_cache_file, &tg_gui_probe_cache, 0,
                 "chat cache");
         }
+#if defined(TG_GUI_DEVICES_APART)
+        tg_gui_folder_note_news(is_user, entry->peer_id_hi,
+                                entry->peer_id_lo);
+        ++tg_gui_beside_no;
+#endif
         tg_gui_driver_text_from_utf8(
             name, size, e->title[0] != '\0' ? e->title : e->username);
         return 1;
@@ -31437,6 +32711,569 @@ static int tg_gui_last_for_row(int is_user, unsigned long id_hi,
     return 1;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+static const unsigned char *tg_gui_last_small_of(int is_user,
+                                                 unsigned long id_hi,
+                                                 unsigned long id_lo,
+                                                 int *film)
+{
+    int at;
+
+    if (is_user && id_hi == 0UL && id_lo == 0UL) { /* Saved Messages */
+        id_hi = tg_gui_self_hi;
+        id_lo = tg_gui_self_lo;
+    }
+    at = tg_gui_last_find_row(is_user, id_hi, id_lo);
+    *film = at >= 0 && tg_gui_last[at].has_small == 2U;
+    return at >= 0 && tg_gui_last[at].has_small ? tg_gui_last[at].small : 0;
+}
+
+/* The last topics of the forums in the chat list. */
+#define TG_GUI_FORUM_ROWS 24
+#define TG_GUI_FORUM_ROW_SECONDS 120L
+#define TG_GUI_FORUM_ROW_ASK 24UL
+typedef struct tg_gui_forum_row {
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long index;    /* the chat's, to ask with */
+    unsigned long last;     /* its newest message when they were read */
+    unsigned long newest;   /* ...and the one its row shows */
+    unsigned long used;
+    time_t read_at;         /* 0 = never asked */
+    int wanted;
+    int count;              /* -1 = not known */
+    int unread;             /* topics with something unread */
+    tg_gui_row_topic topics[TG_GUI_ROW_TOPICS];
+} tg_gui_forum_row;
+static tg_gui_forum_row tg_gui_forum_rows[TG_GUI_FORUM_ROWS];
+static int tg_gui_forum_row_count = 0;
+
+static tg_gui_forum_row *tg_gui_forum_row_of(unsigned long id_hi,
+                                             unsigned long id_lo, int add)
+{
+    static unsigned long uses = 0UL;
+    tg_gui_forum_row *e = 0;
+    int i;
+
+    for (i = 0; i < tg_gui_forum_row_count; ++i) {
+        if (tg_gui_forum_rows[i].id_hi == id_hi &&
+            tg_gui_forum_rows[i].id_lo == id_lo) {
+            tg_gui_forum_rows[i].used = ++uses;
+            return &tg_gui_forum_rows[i];
+        }
+        if (e == 0 || tg_gui_forum_rows[i].used < e->used) {
+            e = &tg_gui_forum_rows[i];
+        }
+    }
+    if (!add) {
+        return 0;
+    }
+    if (tg_gui_forum_row_count < TG_GUI_FORUM_ROWS) {
+        e = &tg_gui_forum_rows[tg_gui_forum_row_count++];
+    }
+    memset(e, 0, sizeof(*e));
+    e->id_hi = id_hi;
+    e->id_lo = id_lo;
+    e->count = -1;
+    e->used = ++uses;
+    return e;
+}
+
+static void tg_gui_forum_row_take(tg_gui_forum_row *e,
+                                  const tg_mtproto_forum_topic_list *list)
+{
+    unsigned long k;
+
+    e->count = 0;
+    e->unread = 0;
+    for (k = 0UL; k < list->count; ++k) {
+        const tg_mtproto_forum_topic *t = &list->topics[k];
+        tg_gui_row_topic *to = &e->topics[e->count];
+        char title[TG_MTPROTO_TOPIC_TITLE_MAX];
+
+        if (t->hidden && t->id == TG_MTPROTO_TOPIC_GENERAL) {
+            continue;
+        }
+        e->unread += t->unread_count > 0UL;
+        if (e->count >= TG_GUI_ROW_TOPICS) {
+            continue;
+        }
+        tg_gui_driver_text_from_utf8(title, sizeof(title), t->title);
+        tg_gui_strip_markers(to->name, sizeof(to->name), title);
+        to->id = t->id;
+        to->color = t->id == TG_MTPROTO_TOPIC_GENERAL ? 0UL : t->icon_color;
+        to->icon_hi = t->icon_hi;
+        to->icon_lo = t->icon_lo;
+        to->unread = t->unread_count > 0UL;
+        ++e->count;
+    }
+    e->last = e->newest;
+    e->read_at = time(0);
+    e->wanted = 0;
+}
+
+int tg_gui_session_row_forum(const tg_gui_chat *chat)
+{
+    return chat->is_group && chat->index != 0UL &&
+           chat->kind != TG_MTPROTO_PEER_KIND_BROADCAST &&
+           tg_mtproto_channel_is_forum(chat->peer_id_hi, chat->peer_id_lo);
+}
+
+/* ---- Custom emoji: their documents, a few at a time, and their stills ---- */
+#define TG_GUI_OWN_ASK 24
+typedef struct tg_gui_own_doc {
+    unsigned char is; /* 0 not known, 1 wanted, 2 asked for, 3 known */
+    unsigned char inked;
+    unsigned char ref_len;
+    unsigned char ref[100];
+    char type[TG_MTPROTO_PHOTO_TYPE_MAX]; /* "" = no still */
+    unsigned long hash_hi;
+    unsigned long hash_lo;
+    unsigned long dc_id;
+    unsigned long size;
+    unsigned long width;
+    unsigned long height;
+#if defined(TG_GUI_DEVICES_APART)
+    unsigned char again; /* its reference is old: asked for once more */
+    unsigned long whole; /* the bytes of its document, 0 = it stands still */
+#endif
+} tg_gui_own_doc;
+static tg_gui_own_doc tg_gui_own_docs[TG_MTPROTO_OWN_EMOJI_MAX];
+static int tg_gui_own_wanted; /* some are 1 */
+static int tg_gui_look_ask(const unsigned char *query, unsigned long length,
+                           tg_mtproto_rpc_result *result, const char *label,
+                           FILE *stream);
+
+static void tg_gui_own_want(int slot)
+{
+    if (slot >= 0 && tg_gui_own_docs[slot].is == 0U) {
+        tg_gui_own_docs[slot].is = 1U;
+        tg_gui_own_wanted = 1;
+    }
+}
+
+int tg_gui_session_custom_emoji(unsigned long id_hi, unsigned long id_lo)
+{
+    int slot = tg_mtproto_own_emoji_slot(id_hi, id_lo, "", 0UL);
+    const char *alt = tg_mtproto_own_emoji(slot, 0, 0);
+
+    if (alt == 0) {
+        return -1;
+    }
+    tg_gui_own_want(slot);
+    return alt[0] != '\0' ? (int)(TG_GUI_OWN_BASE + (unsigned long)slot) : -1;
+}
+
+int tg_gui_session_own_emoji(int slot, unsigned long *id_hi,
+                             unsigned long *id_lo, int *inked)
+{
+    if (!tg_mtproto_sticker_stills() ||
+        tg_mtproto_own_emoji(slot, id_hi, id_lo) == 0) {
+        return 0;
+    }
+    tg_gui_own_want(slot);
+    *inked = tg_gui_own_docs[slot].inked;
+    return tg_gui_own_docs[slot].is == 3U &&
+           tg_gui_own_docs[slot].type[0] != '\0';
+}
+
+#if defined(TG_GUI_DEVICES_APART)
+/* The reference of this one, if it is one, is asked for again. */
+static void tg_gui_own_again(unsigned long id_hi, unsigned long id_lo)
+{
+    unsigned long hi;
+    unsigned long lo;
+    int k;
+
+    for (k = 0; tg_mtproto_own_emoji(k, &hi, &lo) != 0; ++k) {
+        if (lo == id_lo && hi == id_hi && tg_gui_own_docs[k].is == 3U) {
+            tg_gui_own_docs[k].again = 1U;
+            tg_gui_own_wanted = 1;
+        }
+    }
+}
+#endif
+
+/* A custom emoji's still as the photo pipeline wants a picture to fetch,
+   0 = none, or not known yet. */
+/* A still as the queue of the pictures wants it. */
+static tg_mtproto_photo_meta *tg_gui_own_meta(const tg_gui_own_doc *d,
+                                              unsigned long id_hi,
+                                              unsigned long id_lo)
+{
+    static tg_mtproto_photo_meta meta;
+
+    memset(&meta, 0, sizeof(meta));
+    meta.has_photo = 1;
+    meta.from_document = 1;
+    meta.id_hi = id_hi;
+    meta.id_lo = id_lo;
+    meta.access_hash_hi = d->hash_hi;
+    meta.access_hash_lo = d->hash_lo;
+    meta.dc_id = d->dc_id;
+    meta.file_reference_len = d->ref_len;
+    memcpy(meta.file_reference, d->ref, (size_t)d->ref_len);
+    strcpy(meta.thumb_type, d->type);
+    meta.width = d->width;
+    meta.height = d->height;
+    meta.size = d->size;
+    meta.variant_count = 1UL;
+    strcpy(meta.variants[0].type, d->type);
+    meta.variants[0].width = d->width;
+    meta.variants[0].height = d->height;
+    meta.variants[0].size = d->size;
+    return &meta;
+}
+
+#if defined(TG_GUI_DEVICES_APART)
+/* The first sticker of each of the account's sets stands for it. */
+typedef struct tg_gui_set_icon {
+    unsigned long set_hi;
+    unsigned long set_lo;
+    unsigned long id_hi; /* the sticker's document, 0 = it has none */
+    unsigned long id_lo;
+    int asked;          /* this session: `doc` can be fetched */
+    tg_gui_own_doc doc; /* else no more than the still's size */
+} tg_gui_set_icon;
+
+#define TG_GUI_SET_ICONS_FILE "data/telegram-set-icons.txt"
+
+static tg_gui_set_icon tg_gui_set_icons[TG_MTPROTO_STICKER_SETS_MAX];
+static int tg_gui_set_icons_count = -1; /* the file was not read yet */
+
+static tg_mtproto_photo_meta *tg_gui_set_still(unsigned long id_hi,
+                                               unsigned long id_lo)
+{
+    int k;
+
+    for (k = 0; k < tg_gui_set_icons_count; ++k) {
+        const tg_gui_set_icon *icon = &tg_gui_set_icons[k];
+
+        if (icon->id_lo == id_lo && icon->id_hi == id_hi && icon->asked &&
+            icon->doc.type[0] != '\0') {
+            return tg_gui_own_meta(&icon->doc, id_hi, id_lo);
+        }
+    }
+    return 0;
+}
+#endif
+
+static tg_mtproto_photo_meta *tg_gui_own_still(unsigned long id_hi,
+                                               unsigned long id_lo)
+{
+    const tg_gui_own_doc *d;
+    unsigned long hi;
+    unsigned long lo;
+    int k;
+
+    for (k = 0; tg_mtproto_own_emoji(k, &hi, &lo) != 0; ++k) {
+        if (lo == id_lo && hi == id_hi) {
+            break;
+        }
+    }
+    if (tg_mtproto_own_emoji(k, 0, 0) == 0) {
+        return 0;
+    }
+    tg_gui_own_want(k);
+    d = &tg_gui_own_docs[k];
+    if (d->is != 3U || d->type[0] == '\0') {
+        return 0;
+    }
+    return tg_gui_own_meta(d, id_hi, id_lo);
+}
+
+int tg_gui_session_name_mark(int is_user, unsigned long id_hi,
+                             unsigned long id_lo, unsigned long *doc_hi,
+                             unsigned long *doc_lo)
+{
+    const tg_mtproto_name_look *look =
+        tg_mtproto_name_look_of(is_user, id_hi, id_lo);
+
+    if (look == 0 || (is_user && !look->premium)) {
+        return TG_GUI_NAME_BARE;
+    }
+    if ((look->status_hi | look->status_lo) != 0UL &&
+        (look->until == 0UL ||
+         look->until >
+             tg_mtproto_context_time(&tg_gui_session_state.context))) {
+        *doc_hi = look->status_hi;
+        *doc_lo = look->status_lo;
+        return TG_GUI_NAME_EMOJI;
+    }
+    return look->premium ? TG_GUI_NAME_STAR : TG_GUI_NAME_BARE;
+}
+
+/* The colours past the basic ones, once a session and only when someone
+   shown has one; not again at once when Telegram does not answer. */
+#define TG_GUI_NAME_COLORS_AGAIN 300
+static int tg_gui_name_colors_step(FILE *stream)
+{
+    static time_t asked = (time_t)0;
+    unsigned char query[16];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+
+    if (!tg_mtproto_name_colors_wanted() ||
+        (asked != (time_t)0 && time(0) - asked < TG_GUI_NAME_COLORS_AGAIN)) {
+        return 0;
+    }
+    asked = time(0);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    return tg_mtproto_build_look_list(&writer, 0) == TG_MTPROTO_TL_OK &&
+           tg_gui_look_ask(query, writer.length, &result, "gui name colors",
+                           stream) == 0 &&
+           result.result_constructor == 0x00f8ed08UL && /* help.peerColors */
+           tg_mtproto_name_colors_take(result.result_body,
+                                       result.result_body_length) > 0;
+}
+
+/* 1 = some of the ones wanted are known now, or the names' colours. */
+int tg_gui_session_own_emoji_step(FILE *stream)
+{
+    static unsigned char query[16 + 8 * TG_GUI_OWN_ASK];
+    static tg_mtproto_sticker_page page;
+    unsigned long ids[2 * TG_GUI_OWN_ASK];
+    int which[TG_GUI_OWN_ASK];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long i;
+    int found = 0;
+    int n = 0;
+    int k;
+
+    if (!tg_gui_session_state.open || stream == 0 ||
+        tg_gui_session_transfer_busy() || tg_shared_message_texts_busy) {
+        return 0;
+    }
+    if (tg_gui_name_colors_step(stream)) {
+        return 1;
+    }
+    if (!tg_gui_own_wanted) {
+        return 0;
+    }
+    for (k = 0; k < TG_MTPROTO_OWN_EMOJI_MAX && n < TG_GUI_OWN_ASK; ++k) {
+        if (tg_gui_own_docs[k].is == 1U &&
+            tg_mtproto_own_emoji(k, &ids[2 * n], &ids[2 * n + 1]) != 0) {
+            tg_gui_own_docs[k].is = 2U;
+            which[n++] = k;
+        }
+#if defined(TG_GUI_DEVICES_APART)
+        else if (tg_gui_own_docs[k].again != 0U &&
+                 tg_mtproto_own_emoji(k, &ids[2 * n], &ids[2 * n + 1]) !=
+                     0) {
+            tg_gui_own_docs[k].again = 0U; /* it shows its still meanwhile */
+            which[n++] = k;
+        }
+#endif
+    }
+    tg_gui_own_wanted = n == TG_GUI_OWN_ASK; /* there may be more */
+    if (n == 0) {
+        return 0;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_custom_emoji_docs(&writer, ids, n) !=
+            TG_MTPROTO_TL_OK ||
+        tg_gui_look_ask(query, writer.length, &result,
+                        "gui custom emoji", stream) != 0 ||
+        tg_mtproto_parse_own_emoji_page(result.result_constructor,
+                                        result.result_body,
+                                        result.result_body_length, &page) !=
+            TG_MTPROTO_TL_OK) {
+        return 0;
+    }
+    for (i = 0UL; i < page.count; ++i) {
+        const tg_mtproto_document_meta *d = &page.docs[i];
+        const tg_mtproto_sticker_thumb *t = &page.thumbs[i];
+        tg_gui_own_doc *own;
+
+        for (k = 0; k < n && (ids[2 * k + 1] != d->id_lo ||
+                              ids[2 * k] != d->id_hi); ++k) {
+            ;
+        }
+        if (k == n) {
+            continue;
+        }
+        own = &tg_gui_own_docs[which[k]];
+        own->is = 3U;
+        own->inked = d->inked;
+        (void)tg_mtproto_own_emoji_slot(d->id_hi, d->id_lo, d->alt,
+                                        (unsigned long)strlen(d->alt));
+        if (t->type[0] != '\0' && t->size != 0UL && t->width != 0UL &&
+            t->height != 0UL &&
+            d->file_reference_len <= sizeof(own->ref)) {
+            strcpy(own->type, t->type);
+            own->size = t->size;
+            own->width = t->width;
+            own->height = t->height;
+            own->hash_hi = d->access_hash_hi;
+            own->hash_lo = d->access_hash_lo;
+            own->dc_id = d->dc_id;
+            own->ref_len = (unsigned char)d->file_reference_len;
+            memcpy(own->ref, d->file_reference, (size_t)d->file_reference_len);
+#if defined(TG_GUI_DEVICES_APART)
+            own->whole = d->size_hi == 0UL && tg_mtproto_moves(d->mime)
+                             ? d->size_lo
+                             : 0UL;
+#endif
+        }
+        found = 1;
+    }
+    if (tg_gui_log_is_enabled()) {
+        char line[80];
+
+        sprintf(line, "custom emoji: %d asked, %lu answered, first still %.4s"
+                " %lu", n, page.count, page.thumbs[0].type,
+                page.thumbs[0].size);
+        tg_gui_log(line);
+    }
+    return found;
+}
+
+int tg_gui_session_row_topics_step(FILE *stream)
+{
+    static tg_mtproto_forum_topic_list list;
+    static const char label[] = "gui forum row";
+    unsigned char query[96];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_gui_forum_row *e = 0;
+    unsigned long pc;
+    unsigned long ph;
+    unsigned long pl;
+    unsigned long ahh;
+    unsigned long ahl;
+    char index[24];
+    unsigned long before;
+    FILE *quiet;
+    int hah;
+    int rc;
+    int i;
+
+    if (!tg_gui_session_state.open || stream == 0 ||
+        tg_gui_session_transfer_busy() || tg_shared_message_texts_busy) {
+        return 0;
+    }
+    for (i = 0; i < tg_gui_forum_row_count && e == 0; ++i) {
+        e = tg_gui_forum_rows[i].wanted ? &tg_gui_forum_rows[i] : 0;
+    }
+    if (e == 0) {
+        return 0;
+    }
+    e->wanted = 0;
+    e->read_at = time(0); /* not again at once if this one fails */
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    before = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    sprintf(index, "%lu", e->index);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_mtproto_load_peer_cache_peer(
+             tg_gui_session_state.peer_cache_file, index, &pc, &ph, &pl,
+             &ahh, &ahl, &hah, quiet, "forum row peer") == 0 &&
+         pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR && hah &&
+         ph == e->id_hi && pl == e->id_lo &&
+         tg_mtproto_build_channels_get_forum_topics(
+             &writer, ph, pl, ahh, ahl, TG_GUI_FORUM_ROW_ASK) ==
+             TG_MTPROTO_TL_OK &&
+         tg_gui_session_peer_request(query, writer.length, &result, label, 0,
+                                     0UL, quiet) == 0 &&
+         tg_mtproto_unpack_gzip_result(&result, quiet, label) == 0 &&
+         tg_mtproto_parse_forum_topics(result.result_constructor,
+                                       result.result_body,
+                                       result.result_body_length, &list) ==
+             TG_MTPROTO_TL_OK;
+    tg_net_set_connect_timeout_seconds(before);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (!rc) {
+        return 0;
+    }
+    tg_gui_forum_row_take(e, &list);
+    return 1;
+}
+
+void tg_gui_session_row_look(const tg_gui_chat *chat, tg_gui_row_look *out)
+{
+    tg_chat_message_row last;
+    tg_gui_forum_row *forum = 0;
+    int saved = chat->index == TG_GUI_SAVED_PEER_INDEX;
+    int bits;
+
+    memset(out, 0, sizeof(*out));
+    if (chat->index == 0UL || (!saved && chat->peer_id_hi == 0UL &&
+                               chat->peer_id_lo == 0UL)) {
+        return; /* a row that is no chat */
+    }
+    if (chat->is_group) {
+        bits = tg_mtproto_channel_bits(chat->peer_id_hi, chat->peer_id_lo);
+        out->what =
+            chat->kind == TG_MTPROTO_PEER_KIND_BROADCAST ||
+                    (bits & TG_MTPROTO_CHANNEL_BROADCAST) != 0
+                ? TG_GUI_ROW_CHANNEL
+            : tg_mtproto_channel_is_forum(chat->peer_id_hi, chat->peer_id_lo)
+                ? TG_GUI_ROW_FORUM
+                : TG_GUI_ROW_GROUP;
+        if (out->what == TG_GUI_ROW_FORUM) {
+            forum = tg_gui_forum_row_of(chat->peer_id_hi, chat->peer_id_lo,
+                                        1);
+            forum->index = chat->index;
+            if (forum->count < 0 &&
+                (forum->read_at == (time_t)0 ||
+                 time(0) - forum->read_at >= TG_GUI_FORUM_ROW_SECONDS)) {
+                forum->wanted = 1;
+            }
+            out->topic_count = forum->count;
+            out->topics = forum->topics;
+            out->topics_unread = forum->unread;
+        }
+    } else if (chat->is_bot) {
+        out->what = TG_GUI_ROW_BOT;
+    }
+    out->verified = !saved && tg_mtproto_verified(!chat->is_group,
+                                                  chat->peer_id_hi,
+                                                  chat->peer_id_lo);
+    if (chat->unread > 0) {
+        out->mention = tg_mtproto_mentions(!chat->is_group, chat->peer_id_hi,
+                                           chat->peer_id_lo) != 0UL;
+    } else {
+        tg_mtproto_mentions_note(!chat->is_group, chat->peer_id_hi,
+                                 chat->peer_id_lo, 0UL, 0);
+    }
+    if (!saved && !chat->is_group && !chat->is_bot) {
+        int kind;
+        int bot;
+        unsigned long when;
+
+        out->online =
+            tg_mtproto_seen(chat->peer_id_hi, chat->peer_id_lo, &kind, &when,
+                            &bot) &&
+            !bot && kind == TG_MTPROTO_USER_STATUS_ONLINE &&
+            when > tg_mtproto_context_time(&tg_gui_session_state.context);
+    }
+    if (!tg_gui_last_for_row(saved || !chat->is_group, chat->peer_id_hi,
+                             chat->peer_id_lo, &last)) {
+        return;
+    }
+    out->when = last.has_time ? last.local_epoch : 0UL;
+    if (forum != 0) {
+        forum->newest = last.id;
+        if (forum->count >= 0 && forum->last != last.id &&
+            time(0) - forum->read_at >= TG_GUI_FORUM_ROW_SECONDS) {
+            forum->wanted = 1;
+        }
+    }
+    out->unnamed = !last.is_out && last.sender == 0;
+    out->small = tg_gui_last_small_of(saved || !chat->is_group,
+                                      chat->peer_id_hi, chat->peer_id_lo,
+                                      &out->small_film);
+    if (last.is_out && !last.is_service && !saved && !chat->draft &&
+        out->what != TG_GUI_ROW_CHANNEL) {
+        unsigned long read = tg_mtproto_outbox_read(
+            !chat->is_group, chat->peer_id_hi, chat->peer_id_lo);
+
+        out->sent = read == 0UL ? 0 : last.id <= read ? 2 : 1;
+    }
+}
+#endif
+
 /* Public: the chat list with or without each chat's newest message under
    its name (the setting). Off, nothing of it is kept, in memory or in the
    file. */
@@ -31456,14 +33293,28 @@ void tg_gui_session_set_previews(int on)
 }
 
 /* The rows take the lines that changed since the last tick. */
+static int tg_gui_newest_moved(const tg_gui_state *gst);
+static void tg_gui_session_reload_chats(void);
+
 static int tg_gui_session_apply_last_updates(void)
 {
+    const tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+
     if (!tg_gui_last_dirty) {
         return 0;
     }
+    if (gst != 0 && gst->newest_first && gst->ctx_visible) {
+        return 0; /* no row moves under an open menu */
+    }
     tg_gui_last_dirty = 0;
-    if (tg_gui_session_state.gui_driver.state == 0) {
+    if (gst == 0) {
         return 0;
+    }
+    if (gst->newest_first && !gst->in_search && !gst->in_filter &&
+        !gst->forward_pick_active && !gst->topic_view &&
+        tg_gui_newest_moved(gst)) {
+        tg_gui_session_reload_chats();
+        return 1;
     }
     return tg_gui_driver_refresh_previews(&tg_gui_session_state.gui_driver);
 }
@@ -31619,6 +33470,9 @@ static void tg_gui_session_learn_self(FILE *stream)
         tg_gui_self_lo = user.id_lo;
         tg_gui_self_known = 1;
         tg_gui_last_dirty = 1; /* Saved Messages has its line now */
+        if (tg_gui_session_folder_count() > 0) {
+            tg_gui_session_reload_chats(); /* and its place in a folder */
+        }
         tg_gui_log("self: known");
     } else {
         tg_gui_log("self: not known");
@@ -31673,7 +33527,7 @@ static void tg_gui_draft_leave(FILE *stream)
 {
     static unsigned char query[(TG_GUI_MSG_TEXT_MAX * 2) + 64];
 #if TG_MTPROTO_DISPLAY_LATIN1
-    static char wire[(TG_GUI_MSG_TEXT_MAX * 2) + 1];
+    static char wire[(TG_GUI_MSG_TEXT_MAX * TG_GUI_WIRE_TIMES) + 1];
 #endif
     const tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
     const char *old;
@@ -31726,6 +33580,11 @@ static void tg_gui_draft_leave(FILE *stream)
     }
     /* The reply goes with the draft's text, not without it. */
     reply = draft[0] != '\0' ? gst->reply_to_id : 0UL;
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_session_reply_is_there(reply)) {
+        reply = 0UL; /* a draft is kept without another chat's message */
+    }
+#endif
     if (strcmp(draft, old != 0 ? old : "") == 0 && reply == old_reply) {
         return; /* nothing typed, or the draft as it came */
     }
@@ -31734,7 +33593,7 @@ static void tg_gui_draft_leave(FILE *stream)
     }
     text = draft;
 #if TG_MTPROTO_DISPLAY_LATIN1
-    if (tg_mtproto_latin1_to_utf8(draft, wire, sizeof(wire))) {
+    if (tg_gui_text_for_send(draft, wire, sizeof(wire))) {
         text = wire;
     }
 #endif
@@ -32257,6 +34116,24 @@ static int tg_gui_mentions_show(void)
     if (tg_gui_forum) {
         n = 0; /* a forum's count spans its topics: each row has its own */
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (gst != 0) {
+        int loved = tg_gui_forum ? 0
+                    : tg_chat_dialog_unread_reactions > 999UL
+                        ? 999 : (int)tg_chat_dialog_unread_reactions;
+
+        int votes = tg_gui_forum ? 0
+                    : tg_chat_dialog_unread_votes > 999UL
+                        ? 999 : (int)tg_chat_dialog_unread_votes;
+
+        if (gst->unread_reactions != loved || gst->unread_votes != votes) {
+            gst->unread_reactions = loved;
+            gst->unread_votes = votes;
+            gst->unread_mentions = n;
+            return 1;
+        }
+    }
+#endif
     if (gst == 0 || gst->unread_mentions == n) {
         return 0;
     }
@@ -32273,6 +34150,14 @@ static void tg_gui_mentions_chat_opened(int other_chat)
         if (gst != 0) {
             gst->unread_mentions = 0;
         }
+#if defined(TG_GUI_DEVICES_APART)
+        tg_chat_dialog_unread_reactions = 0UL;
+        tg_chat_dialog_unread_votes = 0UL;
+        if (gst != 0) {
+            gst->unread_reactions = 0;
+            gst->unread_votes = 0;
+        }
+#endif
     }
 }
 #else
@@ -32313,8 +34198,95 @@ static int tg_gui_row_muted(const tg_chat_list_row *row, unsigned long now)
 static unsigned long tg_gui_mutes_seen = 0UL;
 static int tg_gui_session_apply_mute_updates(void);
 
+#if !defined(TG_NO_GUI)
+/* The date of a row's newest message; `above`, the row's over it, when it
+   is not known, so that the row stays where it stands. */
+static unsigned long tg_gui_row_date(unsigned long index, int is_user,
+                                     unsigned long id_hi, unsigned long id_lo,
+                                     unsigned long above)
+{
+    int at;
+
+    if (index == TG_GUI_SAVED_PEER_INDEX) {
+        if (!tg_gui_self_known) {
+            return above;
+        }
+        is_user = 1;
+        id_hi = tg_gui_self_hi;
+        id_lo = tg_gui_self_lo;
+    }
+    at = tg_gui_last_find_row(is_user, id_hi, id_lo);
+    return at >= 0 && tg_gui_last[at].date != 0UL ? tg_gui_last[at].date
+                                                  : above;
+}
+
+/* The rows by the date of their newest message, the latest first; rows of
+   the same date keep their order. */
+static void tg_gui_newest_apply(tg_chat_list_row *rows, int count)
+{
+    static unsigned long date[TG_CHAT_LIST_MAX];
+    unsigned long above = 0xffffffffUL;
+    int i;
+
+    if (count > TG_CHAT_LIST_MAX) {
+        count = TG_CHAT_LIST_MAX;
+    }
+    tg_gui_last_load();
+    for (i = 0; i < count; ++i) {
+        above = tg_gui_row_date(rows[i].index, rows[i].is_user,
+                                rows[i].peer_id_hi, rows[i].peer_id_lo,
+                                above);
+        date[i] = above;
+    }
+    for (i = 1; i < count; ++i) {
+        int to = i;
+
+        while (to > 0 && date[to - 1] < date[i]) {
+            --to;
+        }
+        if (to < i) {
+            tg_chat_list_row moved = rows[i];
+            unsigned long when = date[i];
+
+            memmove(&rows[to + 1], &rows[to],
+                    (size_t)(i - to) * sizeof(rows[0]));
+            memmove(&date[to + 1], &date[to],
+                    (size_t)(i - to) * sizeof(date[0]));
+            rows[to] = moved;
+            date[to] = when;
+        }
+    }
+}
+
+/* 1 when a row of the list on show is to move up. */
+static int tg_gui_newest_moved(const tg_gui_state *gst)
+{
+    unsigned long above = 0xffffffffUL;
+    int i;
+
+    for (i = 0; i < gst->chat_count; ++i) {
+        const tg_gui_chat *chat = &gst->chats[i];
+        unsigned long date;
+
+        if (chat->pinned || chat->index == 0UL ||
+            (chat->index != TG_GUI_SAVED_PEER_INDEX &&
+             TG_GUI_IS_NOT_A_CHAT_ROW(chat->index))) {
+            continue;
+        }
+        date = tg_gui_row_date(chat->index, !chat->is_group,
+                               chat->peer_id_hi, chat->peer_id_lo, above);
+        if (date > above) {
+            return 1;
+        }
+        above = date;
+    }
+    return 0;
+}
+#endif
+
 /* Pinned rows first, in pin order, marked; the others after them in the
-   order they had. Stable and in place. The unread marks and the mutes go
+   order they had, or the newest first when the front end asks. Stable and
+   in place. The unread marks and the mutes go
    on here too: every projection of the list passes through. */
 static void tg_gui_pins_apply(tg_chat_list_row *rows, int count)
 {
@@ -32324,6 +34296,12 @@ static void tg_gui_pins_apply(tg_chat_list_row *rows, int count)
     int j;
 
     tg_gui_mutes_seen = tg_mtproto_peer_notify_mute_changes();
+#if !defined(TG_NO_GUI)
+    if (tg_gui_session_state.gui_driver.state != 0 &&
+        tg_gui_session_state.gui_driver.state->newest_first) {
+        tg_gui_newest_apply(rows, count);
+    }
+#endif
     for (j = 0; j < count; ++j) {
         rows[j].pinned = 0;
         rows[j].unread_mark =
@@ -32548,6 +34526,140 @@ static void tg_gui_folder_filter(const tg_mtproto_folder_list *list,
     }
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+/* Every chat of the main list as it was last drawn, with the folders that
+   hold it: a front end that shows the folders beside the list counts on
+   them what is unread. */
+typedef struct tg_gui_folder_row {
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long in; /* bit i = folder i */
+    int is_user;
+    int unread;
+    int muted;
+    int archived; /* in no count of "All chats" */
+    tg_chat_list_row row;
+} tg_gui_folder_row;
+static tg_gui_folder_row tg_gui_folder_rows[TG_CHAT_LIST_MAX];
+static int tg_gui_folder_row_n = 0;
+
+/* Where a chat's index is among them: asked for every row, often. */
+#define TG_GUI_FOLDER_SLOTS 256
+static short tg_gui_folder_slot[TG_GUI_FOLDER_SLOTS]; /* 0 = none, place + 1 */
+
+static void tg_gui_folder_note_slots(void)
+{
+    int k;
+
+    memset(tg_gui_folder_slot, 0, sizeof(tg_gui_folder_slot));
+    for (k = 0; k < tg_gui_folder_row_n; ++k) {
+        tg_gui_folder_slot[tg_gui_folder_rows[k].row.index %
+                           TG_GUI_FOLDER_SLOTS] = (short)(k + 1);
+    }
+}
+
+static const tg_gui_folder_row *tg_gui_folder_row_fast(unsigned long index)
+{
+    int k = tg_gui_folder_slot[index % TG_GUI_FOLDER_SLOTS];
+
+    if (k > 0 && k <= tg_gui_folder_row_n &&
+        tg_gui_folder_rows[k - 1].row.index == index) {
+        return &tg_gui_folder_rows[k - 1];
+    }
+    for (k = 0; k < tg_gui_folder_row_n; ++k) { /* two in a slot */
+        if (tg_gui_folder_rows[k].row.index == index) {
+            return &tg_gui_folder_rows[k];
+        }
+    }
+    return 0;
+}
+
+int tg_gui_session_row_tags(const tg_gui_chat *chat, tg_gui_folder_tag *out,
+                            int max)
+{
+    const tg_gui_folder_row *r;
+    unsigned long i;
+    int n = 0;
+
+    if (!tg_gui_folders.tags || chat->index == 0UL ||
+        (r = tg_gui_folder_row_fast(chat->index)) == 0) {
+        return 0;
+    }
+    for (i = 0UL; i < tg_gui_folders.count && i < 32UL && n < max; ++i) {
+        const tg_mtproto_folder *f = &tg_gui_folders.folders[i];
+
+        if (f->is_default || f->color < 0 || (r->in & (1UL << i)) == 0UL ||
+            (tg_gui_folder_id != 0UL && f->id == tg_gui_folder_id)) {
+            continue;
+        }
+        if (out != 0) {
+            out[n].color = f->color;
+            out[n].title = f->title;
+        }
+        ++n;
+    }
+    return n;
+}
+
+static void tg_gui_folder_note_some(const tg_chat_list_row *rows, int count)
+{
+    int k;
+    unsigned long i;
+
+    for (k = 0; k < count && tg_gui_folder_row_n < TG_CHAT_LIST_MAX; ++k) {
+        tg_gui_folder_row *r = &tg_gui_folder_rows[tg_gui_folder_row_n];
+
+        r->row = rows[k];
+        r->archived = tg_gui_archived_find(rows[k].is_user,
+                                           rows[k].peer_id_hi,
+                                           rows[k].peer_id_lo) >= 0;
+        r->id_hi = rows[k].peer_id_hi;
+        r->id_lo = rows[k].peer_id_lo;
+        r->is_user = rows[k].is_user;
+        r->unread = rows[k].unread != 0UL || rows[k].unread_mark;
+        r->muted = rows[k].muted;
+        r->in = 0UL;
+        for (i = 0UL; i < tg_gui_folders.count && i < 32UL; ++i) {
+            if (!tg_gui_folders.folders[i].is_default &&
+                tg_gui_folder_contains(&tg_gui_folders,
+                                       &tg_gui_folders.folders[i], &rows[k],
+                                       r->archived)) {
+                r->in |= 1UL << i;
+            }
+        }
+        ++tg_gui_folder_row_n;
+    }
+}
+
+static void tg_gui_folder_note_rows(const tg_chat_list_row *rows, int count)
+{
+    tg_gui_folder_row_n = 0;
+    tg_gui_folder_note_some(rows, count);
+    tg_gui_folder_note_some(tg_gui_left_out_rows, tg_gui_left_out_n);
+    tg_gui_folder_note_slots();
+}
+
+/* Whether the entry at `at` (-1 = All chats) counts that row. */
+static int tg_gui_folder_row_in(const tg_gui_folder_row *r, long at)
+{
+    return at < 0L ? !r->archived : (r->in & (1UL << at)) != 0UL;
+}
+
+static void tg_gui_folder_note_news(int is_user, unsigned long id_hi,
+                                    unsigned long id_lo)
+{
+    int k;
+
+    for (k = 0; k < tg_gui_folder_row_n; ++k) {
+        if (tg_gui_folder_rows[k].is_user == is_user &&
+            tg_gui_folder_rows[k].id_hi == id_hi &&
+            tg_gui_folder_rows[k].id_lo == id_lo) {
+            tg_gui_folder_rows[k].unread = 1;
+        }
+    }
+}
+#endif
+
 /* The folder on show filters the list (not over the Archive). */
 static void tg_gui_folder_apply(tg_chat_list_row *rows, int *count)
 {
@@ -32556,6 +34668,9 @@ static void tg_gui_folder_apply(tg_chat_list_row *rows, int *count)
     if (tg_gui_archive_view) {
         return;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    tg_gui_folder_note_rows(rows, *count);
+#endif
     f = tg_gui_folder_current();
     if (f != 0) {
         tg_gui_folder_filter(&tg_gui_folders, f, rows, count);
@@ -32611,6 +34726,14 @@ const char *tg_gui_session_folder_title(int k)
     return tg_gui_folders.folders[at].title;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_folder_all(void)
+{
+    tg_gui_folder_load_choice();
+    return tg_gui_folder_current() == 0;
+}
+#endif
+
 int tg_gui_session_folder_current(void)
 {
     int n;
@@ -32630,6 +34753,52 @@ int tg_gui_session_folder_current(void)
     }
     return 0;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+static int tg_gui_folder_row_unread(const tg_gui_folder_row *r, int *muted)
+{
+    const tg_gui_state *gs = tg_gui_session_state.gui_driver.state;
+    int j;
+
+    *muted = r->muted;
+    /* a row on show knows better: read since, or news on it; not a
+       forum's topic, whose number may be that of a chat as well */
+    for (j = 0; gs != 0 && !gs->in_search && !gs->topic_view &&
+                j < gs->chat_count;
+         ++j) {
+        if (gs->chats[j].index == r->row.index && r->row.index != 0UL) {
+            *muted = gs->chats[j].muted;
+            return gs->chats[j].unread > 0 || gs->chats[j].unread_mark;
+        }
+    }
+    return r->unread;
+}
+
+int tg_gui_session_folder_unread(int k, int *loud)
+{
+    long at = -1L;
+    int n = 0;
+    int i;
+
+    *loud = 0;
+    if (k < 0 || k >= tg_gui_folder_entry(k, &at) || at >= 32L) {
+        return 0;
+    }
+    for (i = 0; i < tg_gui_folder_row_n; ++i) {
+        const tg_gui_folder_row *r = &tg_gui_folder_rows[i];
+        int unread;
+        int muted;
+
+        if (!tg_gui_folder_row_in(r, at)) {
+            continue;
+        }
+        unread = tg_gui_folder_row_unread(r, &muted);
+        n += unread;
+        *loud += unread && !muted;
+    }
+    return n;
+}
+#endif
 
 /* The k-th entry becomes the folder on show, kept for the next start.
    0 when there is no such entry. */
@@ -33673,7 +35842,39 @@ static void tg_gui_session_fetch_open_avatar(FILE *stream);
 static unsigned long tg_gui_topic_wanted = 0UL; /* the next open goes there */
 static int tg_gui_topics_shown = 0; /* the sidebar is to list the topics */
 static tg_mtproto_forum_topic_list tg_gui_topic_list;
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_topic_icon(unsigned long topic_id)
+{
+    unsigned long k;
+
+    for (k = 0UL; k < tg_gui_topic_list.count; ++k) {
+        if (tg_gui_topic_list.topics[k].id == topic_id) {
+            return tg_gui_session_custom_emoji(
+                tg_gui_topic_list.topics[k].icon_hi,
+                tg_gui_topic_list.topics[k].icon_lo);
+        }
+    }
+    return -1;
+}
+#endif
 static int tg_gui_topic_row_count = 0;
+#if defined(TG_GUI_DEVICES_APART)
+/* Muted, by itself or with the forum it is in. */
+static int tg_gui_topic_quiet(const tg_mtproto_forum_topic *t)
+{
+    tg_mtproto_peer_notify_settings settings;
+
+    if (!t->mute_own) {
+        tg_mtproto_peer_notify_get(TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR,
+                                   tg_gui_session_state.open_peer_id_hi,
+                                   tg_gui_session_state.open_peer_id_lo,
+                                   &settings);
+        return settings.valid &&
+               settings.mute_until > tg_gui_session_server_time();
+    }
+    return t->mute_until > tg_gui_session_server_time();
+}
+#endif
 #if !defined(TG_NO_GUI)
 static time_t tg_gui_topics_read_at = (time_t)0;
 /* Each listed topic as its row shows it: the rows point into the texts,
@@ -33967,6 +36168,9 @@ static void tg_gui_forum_store_unread(unsigned long id_hi, unsigned long id_lo)
                 (void)tg_mtproto_save_peer_cache_file(
                     tg_gui_session_state.peer_cache_file, &tg_gui_probe_cache,
                     0, "chat cache");
+#if defined(TG_GUI_DEVICES_APART)
+                ++tg_gui_beside_no;
+#endif
             }
             return;
         }
@@ -34034,6 +36238,15 @@ static int tg_gui_session_fetch_topics(FILE *stream)
         tg_gui_log("topics: could not read them");
         return -1;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    {
+        tg_gui_forum_row *e = tg_gui_forum_row_of(ph, pl, 0);
+
+        if (e != 0) { /* its row in the chat list shows them too */
+            tg_gui_forum_row_take(e, &tg_gui_topic_list);
+        }
+    }
+#endif
     tg_shared_message_texts_busy = 1;
     memset(&tg_shared_message_texts, 0, sizeof(tg_shared_message_texts));
     if (tg_gui_topic_list.messages_offset != 0UL &&
@@ -34100,6 +36313,11 @@ static int tg_gui_session_fetch_topics(FILE *stream)
         row->mentions = t->unread_mentions;
         row->pinned = t->pinned;
         row->closed = t->closed;
+#if defined(TG_GUI_DEVICES_APART)
+        tg_mtproto_topic_mute_note(ph, pl, t->id, t->mute_own,
+                                   t->mute_until);
+        row->muted = tg_gui_topic_quiet(t);
+#endif
         for (j = 0UL; j < tg_shared_message_texts.count; ++j) {
             const tg_mtproto_message_text *m =
                 &tg_shared_message_texts.messages[j];
@@ -34227,8 +36445,11 @@ int tg_gui_session_open_chat(unsigned long peer_index, FILE *stream)
     other_chat =
         strcmp(next_index, tg_gui_session_state.current_peer_index) != 0;
     if (other_chat) {
+        unsigned long wanted = tg_gui_topic_wanted;
+
         tg_gui_draft_leave(stream);
         tg_gui_topic_forget(); /* another chat: its topics are not this one's */
+        tg_gui_topic_wanted = wanted; /* asked of the chat opened now */
     }
     {
         /* A topic chosen in the list opens through here (the same chat):
@@ -34257,7 +36478,9 @@ int tg_gui_session_open_chat(unsigned long peer_index, FILE *stream)
        a diagnostic build can shrink the reply (the TUI pages by 5 and survives
        setups where the GUI's bigger read dies -- AmiKit/PiStorm hunt). */
 #ifndef TG_GUI_OPEN_HISTORY_LIMIT
-#if defined(__MORPHOS__) || defined(__MORPHOS)
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_GUI_OPEN_HISTORY_LIMIT "30" /* a tall window's worth at once */
+#elif defined(__MORPHOS__) || defined(__MORPHOS)
 #define TG_GUI_OPEN_HISTORY_LIMIT "12"
 #elif defined(__m68k__)
 #define TG_GUI_OPEN_HISTORY_LIMIT "30"
@@ -34702,6 +36925,13 @@ int tg_gui_session_topic_edit(unsigned long topic_id, const char *title,
     return tg_gui_session_topic_change(0, topic_id, title, closed, 0, stream);
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+void tg_gui_session_topic_want(unsigned long topic_id)
+{
+    tg_gui_topic_wanted = topic_id;
+}
+#endif
+
 int tg_gui_session_topic_open(unsigned long topic_id, FILE *stream)
 {
     unsigned long index;
@@ -34972,32 +37202,16 @@ static int tg_hist_short_self_test(void)
 #if TG_ENABLE_GZIP || TG_ENABLE_GZIP_PUFF
     {
         /* 262144 zero bytes, gzip-packed: larger than any build's buffer. */
-        static const unsigned char gz_zeros[289] = {
-        0x1fU, 0x8bU, 0x08U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x02U, 0xffU, 0xedU, 0xc1U,
-        0x31U, 0x01U, 0x00U, 0x00U, 0x00U, 0xc2U, 0xa0U, 0xf5U, 0x4fU, 0xedU, 0x6dU, 0x07U,
-        0xa0U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-        0x00U, 0x00U, 0x00U, 0xdeU, 0x00U, 0x22U, 0xeaU, 0x0eU, 0xe2U, 0x00U, 0x00U, 0x04U,
-        0x00U
+        /* 600000 of the same, with zeros between its two ends */
+        static unsigned char gz_zeros[616U] = {
+            0x1fU, 0x8bU, 0x08U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
+            0x02U, 0xffU, 0xedU, 0xc1U, 0x31U, 0x01U, 0x00U, 0x00U,
+            0x00U, 0xc2U, 0xa0U, 0xdaU, 0x8bU, 0x6fU, 0x0dU, 0x0fU,
+            0xa0U
+        };
+        static const unsigned char gz_zeros_tail[10] = {
+            0x78U, 0x34U, 0x94U, 0x8bU, 0xbcU, 0x54U, 0xc0U, 0x27U,
+            0x09U, 0x00U
         };
         static unsigned char packed[sizeof(gz_zeros) + 8U];
         tg_mtproto_tl_writer writer;
@@ -35010,6 +37224,7 @@ static int tg_hist_short_self_test(void)
         int rc_plain;
         int flag_plain;
 
+        memcpy(gz_zeros + 606U, gz_zeros_tail, sizeof(gz_zeros_tail));
         quiet = tg_mtproto_open_quiet_stream(stdout);
         tg_mtproto_tl_writer_init(&writer, packed, sizeof(packed));
         (void)tg_mtproto_tl_write_bytes(&writer, gz_zeros, sizeof(gz_zeros));
@@ -35057,6 +37272,18 @@ static char tg_gui_msg_search_wire[TG_GUI_SEARCH_MAX * 2 + 4];
 static char tg_gui_msg_search_peer[32];
 /* 0.9 step 12: the kind of messages that search lists (0 = any) */
 static int tg_gui_msg_search_kind;
+#if defined(TG_GUI_DEVICES_APART)
+static int tg_gui_msg_search_both; /* the kind of a search for words */
+/* Who wrote what is looked for (tg_mtproto_search_set_from), whether the
+   next search is of theirs, and whether the last one was. */
+static unsigned long tg_gui_search_who[5];
+static int tg_gui_search_who_on;
+static int tg_gui_search_who_was;
+#else
+#define tg_gui_msg_search_both 0
+#define tg_gui_search_who_on 0
+#define tg_gui_search_who_was 0
+#endif
 
 /* The row "More results..." at the end of the hits, when there is room
    for it and for at least one more hit after it. */
@@ -35107,6 +37334,11 @@ static int tg_gui_search_messages_page(const char *wire,
     dummy_printed = 0UL;
     tg_mtproto_history_search_query = wire;
     tg_mtproto_history_search_kind = tg_gui_msg_search_kind;
+#if defined(TG_GUI_DEVICES_APART)
+    tg_mtproto_search_set_from(
+        tg_gui_msg_search_kind == 0 && tg_gui_search_who_was
+            ? tg_gui_search_who : 0);
+#endif
     tg_mtproto_history_offset_id_override = offset_id;
     tg_chat_message_driver_override = &collect_driver;
     rc = tg_mtproto_auth_print_history_text_peer_on_context(
@@ -35118,6 +37350,9 @@ static int tg_gui_search_messages_page(const char *wire,
         quiet, &dummy_last_seen, &dummy_printed, 0, 1, 0,
         tg_gui_session_state.current_peer_label,
         tg_gui_session_state.own_label);
+#if defined(TG_GUI_DEVICES_APART)
+    tg_mtproto_search_set_from(0);
+#endif
     tg_chat_message_driver_override = 0;
     tg_mtproto_history_search_query = 0;
     tg_mtproto_history_search_kind = 0;
@@ -35144,9 +37379,12 @@ int tg_gui_session_search_messages(const char *query, FILE *stream)
 
     gst = tg_gui_session_state.gui_driver.state;
     tg_gui_msg_search_wire[0] = '\0';
-    tg_gui_msg_search_kind = 0;
+    tg_gui_msg_search_kind = tg_gui_msg_search_both;
+#if defined(TG_GUI_DEVICES_APART)
+    tg_gui_search_who_was = tg_gui_search_who_on && tg_gui_msg_search_kind == 0;
+#endif
     if (!tg_gui_session_state.open || stream == 0 || gst == 0 ||
-        query == 0 || query[0] == '\0' ||
+        query == 0 || (query[0] == '\0' && !tg_gui_search_who_was) ||
         tg_gui_session_state.current_peer_index[0] == '\0') {
         return -1;
     }
@@ -35174,6 +37412,45 @@ int tg_gui_session_search_messages(const char *query, FILE *stream)
     return hits;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+void tg_gui_session_search_from(int on)
+{
+    tg_gui_search_who_on = on && tg_gui_search_who[2] != 0UL;
+}
+
+int tg_gui_session_search_from_message(unsigned long message_id)
+{
+    const tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+    int k;
+
+    for (k = 0; gst != 0 && message_id != 0UL && k < gst->message_count;
+         ++k) {
+        const tg_gui_message *m = &gst->messages[k];
+
+        if (m->id == message_id && m->from_user && !m->is_own) {
+            memset(tg_gui_search_who, 0, sizeof(tg_gui_search_who));
+            tg_gui_search_who[0] = message_id;
+            tg_gui_search_who[1] = m->from_id_hi;
+            tg_gui_search_who[2] = m->from_id_lo;
+            tg_gui_search_who_on = 1;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int tg_gui_session_search_messages_both(int kind, const char *query,
+                                        FILE *stream)
+{
+    int hits;
+
+    tg_gui_msg_search_both = kind;
+    hits = tg_gui_session_search_messages(query, stream);
+    tg_gui_msg_search_both = 0;
+    return hits;
+}
+#endif
+
 /* Public: the next page of the last search inside the open chat. */
 int tg_gui_session_search_messages_more(FILE *stream)
 {
@@ -35185,7 +37462,8 @@ int tg_gui_session_search_messages_more(FILE *stream)
     int rc;
 
     if (!tg_gui_session_state.open || stream == 0 || gst == 0 ||
-        (tg_gui_msg_search_wire[0] == '\0' && tg_gui_msg_search_kind == 0) ||
+        (tg_gui_msg_search_wire[0] == '\0' && tg_gui_msg_search_kind == 0 &&
+         !tg_gui_search_who_was) ||
         gst->chat_count < 2 ||
         gst->chats[gst->chat_count - 1].index != TG_GUI_MORE_HITS_INDEX ||
         strcmp(tg_gui_msg_search_peer,
@@ -35336,6 +37614,37 @@ const char *tg_gui_session_saved_origin_name(int i)
 
 /* Public: the saved messages from origin i as the rows, as a search of a
    kind does; the hits, or -1. */
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_saved_origin_peer(int i, unsigned long *id_hi,
+                                     unsigned long *id_lo)
+{
+    const tg_mtproto_peer_cache_entry *e;
+
+    if (i < 0 || i >= tg_gui_saved_origin_n) {
+        return 1;
+    }
+    e = &tg_gui_saved_origins[i];
+    *id_hi = e->id_hi;
+    *id_lo = e->id_lo;
+#if defined(TG_GUI_DEVICES_APART)
+    if (e->stripped_len > 0UL || e->photo_id_hi != 0UL ||
+        e->photo_id_lo != 0UL) {
+#else
+    if (e->stripped_len > 0UL) {
+#endif
+        tg_mtproto_avatar_offer(e->id_hi, e->id_lo, e->stripped,
+                                e->stripped_len, e->photo_id_hi,
+                                e->photo_id_lo, e->photo_dc_id);
+#if defined(TG_GUI_DEVICES_APART)
+        tg_mtproto_avatar_who_offer(e->peer_constructor, e->id_hi, e->id_lo,
+                                    e->access_hash_hi, e->access_hash_lo,
+                                    e->has_access_hash, 1);
+#endif
+    }
+    return 0;
+}
+#endif
+
 int tg_gui_session_search_saved_from(int i, FILE *stream)
 {
     tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
@@ -35358,6 +37667,148 @@ int tg_gui_session_search_saved_from(int i, FILE *stream)
     }
     hits = gst->chat_count;
     if (tg_gui_search_page_full(hits)) {
+        sprintf(tg_gui_msg_search_peer, "%.31s",
+                tg_gui_session_state.current_peer_index);
+        tg_gui_search_more_row(gst);
+    } else {
+        tg_gui_msg_search_kind = 0;
+    }
+    return hits;
+}
+#endif
+
+#if defined(TG_GUI_DEVICES_APART)
+/* ---- The tags of Saved Messages ---- */
+
+static void tg_gui_to_utf8(const char *latin1, char *out,
+                           unsigned long size);
+
+static tg_mtproto_saved_tag tg_saved_tags[TG_MTPROTO_SAVED_TAGS_MAX];
+static int tg_saved_tags_n;
+
+const tg_mtproto_saved_tag *tg_gui_session_saved_tags(int *n)
+{
+    *n = tg_saved_tags_n;
+    return tg_saved_tags;
+}
+
+/* Sends a request about them; its answer in *result. 0 = it is there. */
+static int tg_saved_tags_ask(const unsigned char *query, unsigned long len,
+                             tg_mtproto_rpc_result *result, const char *label,
+                             char *why, unsigned long why_size, FILE *quiet)
+{
+    unsigned long before = tg_net_connect_timeout_seconds();
+    int rc;
+
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, len, result, label, why, why_size,
+                                     quiet);
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(result, quiet, label) != 0) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(before);
+    return rc;
+}
+
+int tg_gui_session_saved_tags_read(int again, FILE *stream)
+{
+    static const char label[] = "gui messages.getSavedReactionTags";
+    unsigned char query[32];
+    char why[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    FILE *quiet;
+    int n = -1;
+
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    if (!tg_saved_tags_old && !again) {
+        return tg_saved_tags_n;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_messages_get_saved_tags(&writer) ==
+            TG_MTPROTO_TL_OK &&
+        tg_saved_tags_ask(query, writer.length, &result, label, why,
+                          sizeof(why), quiet) == 0) {
+        n = tg_mtproto_parse_saved_tags(
+            result.result_constructor, result.result_body,
+            result.result_body_length, tg_saved_tags,
+            TG_MTPROTO_SAVED_TAGS_MAX);
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (n >= 0) {
+        tg_saved_tags_n = n;
+        tg_saved_tags_old = 0;
+    }
+    return n;
+}
+
+int tg_gui_session_saved_tag_name(const tg_reaction *what, const char *title,
+                                  char *why, unsigned long why_size,
+                                  FILE *stream)
+{
+    static const char label[] = "gui messages.updateSavedReactionTag";
+    unsigned char query[128];
+    char name[60];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    FILE *quiet;
+    int rc = 2;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0) {
+        return 2;
+    }
+    tg_gui_to_utf8(title, name, sizeof(name));
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_messages_update_saved_tag(&writer, what, name) ==
+        TG_MTPROTO_TL_OK) {
+        rc = tg_saved_tags_ask(query, writer.length, &result, label, why,
+                               why_size, quiet);
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_saved_tags_old = 1;
+    return rc;
+}
+
+int tg_gui_session_search_saved_tag(const tg_reaction *what,
+                                    const char *query, FILE *stream)
+{
+    tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+    const char *wire = query;
+    int hits;
+    int rc;
+#if TG_MTPROTO_DISPLAY_LATIN1
+    static char query_utf8[TG_GUI_SEARCH_MAX * 2 + 4];
+#endif
+
+    tg_gui_msg_search_wire[0] = '\0';
+    tg_gui_msg_search_kind = 0;
+    if (!tg_gui_session_state.open || stream == 0 || gst == 0 || what == 0 ||
+        query == 0 || tg_gui_session_state.current_peer_index[0] == '\0') {
+        return -1;
+    }
+#if TG_MTPROTO_DISPLAY_LATIN1
+    if (tg_mtproto_latin1_to_utf8(query, query_utf8, sizeof(query_utf8))) {
+        wire = query_utf8;
+    }
+#endif
+    tg_mtproto_history_tag = *what;
+    tg_gui_msg_search_kind = 11;
+    rc = tg_gui_search_messages_page(wire, 0UL, 0, stream);
+    if (rc != 0 && gst->chat_count == 0) {
+        tg_gui_msg_search_kind = 0;
+        return -1;
+    }
+    hits = gst->chat_count;
+    if (tg_gui_search_page_full(hits) &&
+        strlen(wire) < sizeof(tg_gui_msg_search_wire)) {
+        strcpy(tg_gui_msg_search_wire, wire);
         sprintf(tg_gui_msg_search_peer, "%.31s",
                 tg_gui_session_state.current_peer_index);
         tg_gui_search_more_row(gst);
@@ -35646,6 +38097,10 @@ static void tg_gui_archive_band_set(tg_gui_state *g)
                       (tg_gui_archive_view || tg_gui_folder_current() == 0);
     g->archive_unread = tg_gui_archive_folder_listed ? muted + unmuted : 0UL;
     g->archive_unread_loud = tg_gui_archive_folder_listed && unmuted > 0UL;
+#if !defined(TG_NO_GUI)
+    tg_gui_driver_text_from_utf8(g->archive_names, sizeof(g->archive_names),
+                                 tg_gui_archive_names);
+#endif
 }
 
 /* The folder band over the list: there when the account has folders and
@@ -35676,9 +38131,8 @@ static void tg_gui_folder_band_set(tg_gui_state *g)
    it back at the chat open in the transcript, found by its peer id, or the
    Saved Messages row for the self chat. Left alone while the sidebar shows
    something else (the caller is restoring it then too, so this is right). */
-static void tg_gui_session_reselect_open(void)
+static void tg_gui_session_reselect_in(tg_gui_state *gst)
 {
-    tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
     int k;
 
     if (gst == 0) {
@@ -35711,25 +38165,18 @@ static void tg_gui_session_reselect_open(void)
     }
 }
 
-static void tg_gui_session_reload_chats(void)
+static void tg_gui_session_reselect_open(void)
 {
-    tg_chat_list_row *rows = tg_chat_list_scratch;
+    tg_gui_session_reselect_in(tg_gui_session_state.gui_driver.state);
+}
+
+/* The rows of the list on show: the chats of the folder, of the Archive or
+   of a community. Returns how many. */
+static int tg_gui_session_list_rows(tg_chat_list_row *rows)
+{
     int count;
     int missing;
 
-    /* First of all, whatever is drawn: the list may have moved under the
-       open chat. */
-    tg_gui_session_follow_open_chat();
-    if (tg_gui_session_state.driver.on_chat_list_changed == 0) {
-        return;
-    }
-#if !defined(TG_NO_GUI)
-    /* An open forum's topics stand in the sidebar for the chats until the
-       user goes back to them: the list drawn again is the topics. */
-    if (tg_gui_topics_shown && tg_gui_forum && tg_gui_topics_project()) {
-        return;
-    }
-#endif
     missing = 0;
     count = tg_gui_chat_list_project(tg_gui_session_state.peer_cache_file,
                                      TG_GUI_HIDDEN_FILE, 0UL, rows,
@@ -35765,6 +38212,31 @@ static void tg_gui_session_reload_chats(void)
         /* A larger Archive than its view: the rest one click away. */
         tg_gui_archive_more_row(rows, &count, TG_CHAT_LIST_MAX);
     }
+    return count;
+}
+
+static void tg_gui_session_reload_chats(void)
+{
+    tg_chat_list_row *rows = tg_chat_list_scratch;
+    int count;
+
+    /* First of all, whatever is drawn: the list may have moved under the
+       open chat. */
+    tg_gui_session_follow_open_chat();
+    if (tg_gui_session_state.driver.on_chat_list_changed == 0) {
+        return;
+    }
+#if !defined(TG_NO_GUI)
+    /* An open forum's topics stand in the sidebar for the chats until the
+       user goes back to them: the list drawn again is the topics. */
+#if defined(TG_GUI_DEVICES_APART)
+    ++tg_gui_beside_no;
+#endif
+    if (tg_gui_topics_shown && tg_gui_forum && tg_gui_topics_project()) {
+        return;
+    }
+#endif
+    count = tg_gui_session_list_rows(rows);
     /* ALWAYS fire, even with count 0: skipping the callback on an emptied
        list left the window's chat_count stale, and the remove flow then
        opened a neighbour from rows that no longer existed (stuck UI). */
@@ -35779,6 +38251,36 @@ static void tg_gui_session_reload_chats(void)
     }
     tg_gui_session_reselect_open();
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+unsigned long tg_gui_session_beside_number(void)
+{
+    return tg_gui_beside_no;
+}
+
+void tg_gui_session_beside(tg_gui_state *out)
+{
+    const tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+    tg_gui_chat_driver aside = tg_gui_session_state.gui_driver;
+    int count;
+
+    out->chat_count = 0;
+    out->selected_chat = -1;
+    if (gst == 0 || tg_gui_session_state.driver.on_chat_list_changed == 0) {
+        return;
+    }
+    out->today = gst->today;
+    aside.state = out;
+    count = tg_gui_session_list_rows(tg_chat_list_scratch);
+    tg_gui_session_state.driver.on_chat_list_changed(
+        &aside, tg_chat_list_scratch, count);
+    out->selected_chat = -1;
+    out->archive_view = tg_gui_archive_view;
+    tg_gui_community_view_set(out);
+    tg_gui_archive_band_set(out);
+    tg_gui_session_reselect_in(out);
+}
+#endif
 
 /* --- pinned chats the list does not have --------------------------------
    A chat pinned on Telegram that the local list does not have joins it, so
@@ -36830,6 +39332,13 @@ static int tg_gui_session_fetch_marks(FILE *stream)
 /* Read the chat folders into tg_gui_folders, on the given connection (the
    window's or the text client's). 0 = read (an account may have none),
    non-zero = the request failed and the old folders stay. */
+#if defined(TG_GUI_DEVICES_APART)
+/* The folder being changed, as the last reply that had it said. */
+static tg_mtproto_folder_draft tg_gui_folder_draft;
+static unsigned long tg_gui_folder_wanted = 0UL;
+static int tg_gui_folder_got = 0;
+#endif
+
 static int tg_folders_fetch(const char *host, const char *port,
                             const char *api_id, const char *auth_file,
                             const char *dc_id_text,
@@ -36876,6 +39385,15 @@ static int tg_folders_fetch(const char *host, const char *port,
         return rc;
     }
     tg_gui_folders = read;
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_folder_wanted != 0UL) {
+        tg_gui_folder_got =
+            tg_mtproto_folder_draft_read(
+                result.result_constructor, result.result_body,
+                result.result_body_length, tg_gui_folder_wanted,
+                &tg_gui_folder_draft) == TG_MTPROTO_TL_OK;
+    }
+#endif
     return 0;
 }
 
@@ -36966,15 +39484,15 @@ static int tg_media_list_fetch(const tg_media_conn *c, int gifs,
 
 /* The k-th of the list (geo 0), or the place (geo 1), to the chat c names.
    0 = sent, 1 = Telegram refused (emsg says why), 2 = failed. */
-/* 0.9 step 12: what tg_media_send sends with geo 2 (a throw: its emoji)
-   and geo 3 (a contact: number, first and last name), UTF-8 */
+/* 0.9 step 12: what tg_media_send sends with geo 2 (a throw: its emoji),
+   geo 5 (a place: its name and address, or none) and geo 3 (a contact: number, first and last name), UTF-8 */
 static const char *tg_media_send_text[3];
 
 static int tg_media_send(const tg_media_conn *c, int k, int geo,
                          long lat_micro, long long_micro, char *emsg,
                          unsigned long emsg_size, FILE *stream)
 {
-    static unsigned char query[TG_MTPROTO_FILE_REF_MAX + 256U];
+    static unsigned char query[TG_MTPROTO_FILE_REF_MAX + 640U];
     /* geo 0: the k-th of the menu's list; 4: of the sticker panel's page */
     const tg_mtproto_document_meta *doc =
         k >= 0 && (unsigned long)k < tg_media_list.count
@@ -37031,6 +39549,14 @@ static int tg_media_send(const tg_media_conn *c, int k, int geo,
                         tg_media_send_text[2],
                         tg_mtproto_read_u32_le(rnd + 4U),
                         tg_mtproto_read_u32_le(rnd))
+#if defined(TG_GUI_DEVICES_APART)
+         : geo == 5 ? tg_mtproto_build_messages_send_media_venue(
+                        &writer, pc, ph, pl, ahh, ahl, hah, lat_micro,
+                        long_micro, tg_media_send_text[0],
+                        tg_media_send_text[1],
+                        tg_mtproto_read_u32_le(rnd + 4U),
+                        tg_mtproto_read_u32_le(rnd))
+#endif
          : geo == 1 ? tg_mtproto_build_messages_send_media_geo(
                    &writer, pc, ph, pl, ahh, ahl, hah, lat_micro,
                    long_micro, tg_mtproto_read_u32_le(rnd + 4U),
@@ -37171,7 +39697,8 @@ int tg_gui_session_media_send(int k, char *emsg, unsigned long emsg_size,
 static tg_mtproto_sticker_sets tg_sticker_sets;
 static int tg_sticker_sets_loaded;      /* the file was read */
 static int tg_sticker_sets_asked;       /* Telegram was asked this session */
-static int tg_sticker_page_tab = -1;    /* the tab tg_sticker_page holds */
+static int tg_sticker_page_tab = -1;    /* the tab tg_sticker_page holds,
+                                           -1 = none */
 static int tg_sticker_page_reread = 0; /* read again under the panel */
 
 /* src into dest, bounded, never ending inside a UTF-8 sequence */
@@ -37371,6 +39898,77 @@ void tg_gui_session_sticker_set_title(int k, char *out, unsigned long size)
     }
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+static tg_mtproto_sticker_sets tg_emoji_packs;
+static int tg_emoji_packs_asked = 0;
+
+int tg_gui_session_emoji_packs(FILE *stream)
+{
+    static unsigned char query[32];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_media_conn c;
+
+    if (tg_emoji_packs_asked || !tg_gui_session_state.open || stream == 0) {
+        return (int)tg_emoji_packs.count;
+    }
+    tg_gui_media_conn(&c);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_messages_get_emoji_stickers(&writer, 0UL, 0UL) ==
+            TG_MTPROTO_TL_OK &&
+        tg_sticker_ask(&c, query, writer.length,
+                       "mtproto messages.getEmojiStickers", &result, 0, 0UL,
+                       stream) == 0) {
+        tg_emoji_packs_asked =
+            tg_mtproto_parse_all_stickers(result.result_constructor,
+                                          result.result_body,
+                                          result.result_body_length,
+                                          &tg_emoji_packs) >= 0;
+        tg_gui_log(tg_emoji_packs_asked ? "stickers: emoji packs read"
+                                        : "stickers: emoji packs misread");
+    }
+    return (int)tg_emoji_packs.count;
+}
+
+void tg_gui_session_emoji_pack_title(int k, char *out, unsigned long size)
+{
+    out[0] = '\0';
+    if (k >= 0 && (unsigned long)k < tg_emoji_packs.count) {
+        tg_sticker_copy(out, size, tg_emoji_packs.sets[k].title);
+    }
+}
+#endif
+
+/* The set a tab of the panel is, 0 = none. */
+#if defined(TG_GUI_DEVICES_APART)
+static tg_mtproto_sticker_set_ref tg_sticker_seen; /* a set met in a chat */
+#endif
+
+static const tg_mtproto_sticker_set_ref *tg_sticker_tab_set(int tab)
+{
+#if defined(TG_GUI_DEVICES_APART)
+    static const tg_mtproto_sticker_set_ref icons; /* asked by its name */
+
+    if (tab == TG_GUI_STICKER_TAB_ICONS) {
+        return &icons;
+    }
+    if (tab == TG_GUI_STICKER_TAB_SEEN) {
+        return tg_sticker_seen.id_hi != 0UL || tg_sticker_seen.id_lo != 0UL
+                   ? &tg_sticker_seen
+                   : 0;
+    }
+    if (tab >= TG_GUI_STICKER_TAB_PACK) {
+        tab -= TG_GUI_STICKER_TAB_PACK;
+        return (unsigned long)tab < tg_emoji_packs.count
+                   ? &tg_emoji_packs.sets[tab]
+                   : 0;
+    }
+#endif
+    return tab > 0 && (unsigned long)tab <= tg_sticker_sets.count
+               ? &tg_sticker_sets.sets[tab - 1]
+               : 0;
+}
+
 int tg_gui_session_sticker_page(int tab, unsigned long *total, FILE *stream)
 {
     static unsigned char query[48];
@@ -37388,26 +39986,33 @@ int tg_gui_session_sticker_page(int tab, unsigned long *total, FILE *stream)
     tg_sticker_page_tab = -1;
     tg_sticker_page.count = 0UL;
     tg_sticker_page.total = 0UL;
-    if (!tg_gui_session_state.open || stream == 0 || tab < 0 ||
-        (tab > 0 && (unsigned long)tab > tg_sticker_sets.count)) {
+    if (!tg_gui_session_state.open || stream == 0 ||
+        (tab < 0 && tab != TG_GUI_STICKER_TAB_GIFS) ||
+        (tab > 0 && tg_sticker_tab_set(tab) == 0)) {
         return -1;
     }
     tg_gui_media_conn(&c);
     for (round = 0; round < (tab == 0 ? 2 : 1) && rc == 0; ++round) {
         tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
-        if ((tab == 0 ? tg_mtproto_build_messages_get_document_list(
-                            &writer, lists[round])
+        if ((tab <= 0 ? tg_mtproto_build_messages_get_document_list(
+                            &writer, tab == 0 ? lists[round]
+                                              : TG_MTPROTO_DOC_LIST_GIFS)
+#if defined(TG_GUI_DEVICES_APART)
+             : tab == TG_GUI_STICKER_TAB_ICONS
+                 ? tg_mtproto_build_topic_icons(&writer)
+#endif
                       : tg_mtproto_build_messages_get_sticker_set(
-                            &writer, &tg_sticker_sets.sets[tab - 1])) !=
+                            &writer, tg_sticker_tab_set(tab))) !=
             TG_MTPROTO_TL_OK) {
             return -1;
         }
         rc = tg_sticker_ask(&c, query, writer.length,
-                            tab == 0 ? "mtproto messages.getStickers"
-                                     : "mtproto messages.getStickerSet",
+                            tab == 0  ? "mtproto messages.getStickers"
+                            : tab < 0 ? "mtproto messages.getSavedGifs"
+                                      : "mtproto messages.getStickerSet",
                             &result, 0, 0UL, stream);
         if (rc == 0 &&
-            (tab == 0 ? tg_mtproto_parse_sticker_list_page(
+            (tab <= 0 ? tg_mtproto_parse_sticker_list_page(
                             result.result_constructor, result.result_body,
                             result.result_body_length, &tg_sticker_page)
                       : tg_mtproto_parse_sticker_set_page(
@@ -37424,13 +40029,37 @@ int tg_gui_session_sticker_page(int tab, unsigned long *total, FILE *stream)
     }
     tg_sticker_page_tab = tab;
     if (total != 0) {
-        *total = tab > 0 && tg_sticker_sets.sets[tab - 1].count >
+        *total = tab > 0 && tg_sticker_tab_set(tab)->count >
                                 tg_sticker_page.total
-                     ? tg_sticker_sets.sets[tab - 1].count
+                     ? tg_sticker_tab_set(tab)->count
                      : tg_sticker_page.total;
     }
     return (int)tg_sticker_page.count;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+long tg_gui_session_page_emoji(int k)
+{
+    const tg_mtproto_document_meta *d;
+    int slot;
+
+    if (k < 0 || (unsigned long)k >= tg_sticker_page.count) {
+        return -1L;
+    }
+    d = &tg_sticker_page.docs[k];
+    slot = d->alt[0] == '\0'
+               ? -1
+               : tg_mtproto_own_emoji_slot(d->id_hi, d->id_lo, d->alt,
+                                           (unsigned long)strlen(d->alt));
+    return slot < 0 ? -1L : (long)TG_GUI_OWN_BASE + slot;
+}
+
+int tg_gui_session_page_inked(int k)
+{
+    return k >= 0 && (unsigned long)k < tg_sticker_page.count &&
+           tg_sticker_page.docs[k].inked != 0;
+}
+#endif
 
 int tg_gui_session_sticker_still(int k, unsigned long *id_hi,
                                  unsigned long *id_lo, unsigned long *w,
@@ -37474,6 +40103,13 @@ int tg_gui_session_sticker_page_reread(void)
     return was;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+void tg_gui_session_media_reply(unsigned long msg_id)
+{
+    tg_mtproto_send_media_reply(msg_id);
+}
+#endif
+
 int tg_gui_session_sticker_send(int k, char *emsg, unsigned long emsg_size,
                                 FILE *stream)
 {
@@ -37492,7 +40128,7 @@ int tg_gui_session_sticker_send(int k, char *emsg, unsigned long emsg_size,
     rc = tg_media_send(&c, k, 4, 0L, 0L, emsg, emsg_size, stream);
     if (rc != 1 || emsg == 0 ||
         strcmp(emsg, "FILE_REFERENCE_EXPIRED") != 0 ||
-        tg_sticker_page_tab < 0) {
+        tg_sticker_page_tab == -1) {
         return rc;
     }
     /* the reference has expired: the tab read again, the same sticker
@@ -37530,6 +40166,31 @@ int tg_gui_session_send_location(long lat_micro, long long_micro,
                          stream);
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_send_venue(long lat_micro, long long_micro,
+                              const char *title, const char *address,
+                              char *emsg, unsigned long emsg_size,
+                              FILE *stream)
+{
+    tg_media_conn c;
+    int rc;
+
+    if (!tg_gui_session_state.open || title == 0 || address == 0 ||
+        strlen(title) + strlen(address) > 400U ||
+        tg_gui_session_state.current_peer_index[0] == '\0') {
+        return 2;
+    }
+    tg_gui_media_conn(&c);
+    tg_media_send_text[0] = title;
+    tg_media_send_text[1] = address;
+    rc = tg_media_send(&c, -1, 5, lat_micro, long_micro, emsg, emsg_size,
+                       stream);
+    tg_media_send_text[0] = 0;
+    tg_media_send_text[1] = 0;
+    return rc;
+}
+#endif
+
 /* 0.9 step 12: a throw (its emoji, UTF-8) or a contact (number, names
    Latin-1 as typed) to the open chat */
 int tg_gui_session_send_dice(const char *emoticon_utf8, char *emsg,
@@ -37548,6 +40209,10 @@ int tg_gui_session_send_dice(const char *emoticon_utf8, char *emsg,
     tg_media_send_text[0] = 0;
     return rc;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+static char tg_media_send_dest[24]; /* "" = to the open chat */
+#endif
 
 int tg_gui_session_send_contact(const char *phone, const char *first,
                                 const char *last, char *emsg,
@@ -37575,6 +40240,11 @@ int tg_gui_session_send_contact(const char *phone, const char *first,
     strcpy(last_u8, last != 0 ? last : "");
 #endif
     tg_gui_media_conn(&c);
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_media_send_dest[0] != '\0') {
+        c.peer_index = tg_media_send_dest;
+    }
+#endif
     tg_media_send_text[0] = phone;
     tg_media_send_text[1] = first_u8;
     tg_media_send_text[2] = last_u8;
@@ -37584,6 +40254,26 @@ int tg_gui_session_send_contact(const char *phone, const char *first,
     tg_media_send_text[2] = 0;
     return rc;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_share_contact(unsigned long dest, const char *phone,
+                                 const char *first, const char *last,
+                                 char *emsg, unsigned long emsg_size,
+                                 FILE *stream)
+{
+    int rc;
+
+    if (dest == TG_GUI_SAVED_PEER_INDEX) {
+        strcpy(tg_media_send_dest, "self");
+    } else {
+        sprintf(tg_media_send_dest, "%lu", dest);
+    }
+    rc = tg_gui_session_send_contact(phone, first, last, emsg, emsg_size,
+                                     stream);
+    tg_media_send_dest[0] = '\0';
+    return rc;
+}
+#endif
 
 int tg_gui_session_resend(unsigned long message_id, FILE *stream)
 {
@@ -38560,6 +41250,13 @@ void tg_gui_session_persist_unread(void)
 static tg_mtproto_peer_cache tg_gui_search_results;
 static int tg_gui_search_openable_idx[TG_MTPROTO_PEER_CACHE_MAX];
 static int tg_gui_search_openable_n;
+/* The chats of the messages found across chats. A front end that lists both
+   at once keeps them apart; the others save the memory. */
+#if defined(TG_GUI_SEARCH_APART)
+static tg_mtproto_peer_cache tg_gui_global_peers;
+#else
+#define tg_gui_global_peers tg_gui_search_results
+#endif
 
 static const char *tg_chat_notify_cached_sender_name(unsigned long id_hi,
                                                      unsigned long id_lo)
@@ -39430,6 +42127,99 @@ int tg_gui_session_community_create(unsigned long peer_index,
     return 0;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_community_may(int slot)
+{
+    tg_gui_communities_load();
+    if (slot < 0 || slot >= tg_gui_community_count) {
+        return 0;
+    }
+    return (tg_gui_communities[slot].can_change
+                ? TG_GUI_COMMUNITY_NAME | TG_GUI_COMMUNITY_ADDS
+                : 0) |
+           (tg_gui_communities[slot].creator ? TG_GUI_COMMUNITY_ERASE : 0);
+}
+
+int tg_gui_session_community_adds_closed(int slot)
+{
+    tg_gui_communities_load();
+    return slot >= 0 && slot < tg_gui_community_count &&
+           tg_gui_communities[slot].adds_closed;
+}
+
+int tg_gui_session_community_change(int slot, int what, int closed,
+                                    const char *title_latin1, char *emsg,
+                                    unsigned long emsg_size, FILE *stream)
+{
+    static unsigned char query[400];
+    static char title[300];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_tl_status built = TG_MTPROTO_TL_INVALID_ARGUMENT;
+    tg_mtproto_community *c;
+    int rc;
+
+    if (emsg != 0 && emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 ||
+        (tg_gui_session_community_may(slot) & what) == 0) {
+        return 2;
+    }
+    c = &tg_gui_communities[slot];
+    title[0] = '\0';
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (what == TG_GUI_COMMUNITY_NAME && title_latin1 != 0) {
+        tg_gui_to_utf8(title_latin1, title, sizeof(title));
+        built = tg_mtproto_build_chat_edit_title(
+            &writer, TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR, c->id_hi, c->id_lo,
+            c->access_hash_hi, c->access_hash_lo, title);
+    } else if (what == TG_GUI_COMMUNITY_ADDS) {
+        built = tg_mtproto_build_chat_default_rights(
+            &writer, TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR, c->id_hi, c->id_lo,
+            c->access_hash_hi, c->access_hash_lo,
+            closed ? TG_MTPROTO_BAN_LINKED_PEERS : 0UL);
+    } else if (what == TG_GUI_COMMUNITY_ERASE) {
+        built = tg_mtproto_build_leave_peer(
+            &writer, TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR, c->id_hi, c->id_lo,
+            c->access_hash_hi, c->access_hash_lo, 1);
+        /* channels.deleteChannel#c0111fe3 channel:InputChannel = Updates:
+           the same request but for its name */
+        query[0] = 0xe3U;
+        query[1] = 0x1fU;
+        query[2] = 0x11U;
+        query[3] = 0xc0U;
+    }
+    if (built != TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    rc = tg_gui_community_ask(query, writer.length, &result,
+                              "mtproto community change", emsg, emsg_size,
+                              stream);
+    if (rc != 0) {
+        return rc;
+    }
+    if (what == TG_GUI_COMMUNITY_NAME) {
+        tg_gui_community_copy(c->title, sizeof(c->title), title);
+    } else if (what == TG_GUI_COMMUNITY_ADDS) {
+        c->adds_closed = closed != 0;
+    } else {
+        --tg_gui_community_count;
+        for (rc = slot; rc < tg_gui_community_count; ++rc) {
+            tg_gui_communities[rc] = tg_gui_communities[rc + 1];
+        }
+        if (tg_gui_community_view == slot + 1) {
+            tg_gui_community_view = 0; /* its chats are in the list again */
+        } else if (tg_gui_community_view > slot + 1) {
+            --tg_gui_community_view;
+        }
+    }
+    tg_gui_communities_save();
+    tg_gui_session_reload_chats();
+    return 0;
+}
+#endif
+
 int tg_gui_session_community_add_target(unsigned long peer_index,
                                         int *more)
 {
@@ -39640,6 +42430,10 @@ static char tg_gui_global_wire[TG_GUI_SEARCH_MAX * 2 + 4];
 /* 0.9 step 12: 1 = the hits are the account's calls (messages.search with
    the calls filter), not the hits of words */
 static int tg_gui_global_calls;
+#if defined(TG_GUI_DEVICES_APART)
+/* The list is of public posts with the hashtag tg_gui_global_wire. */
+static int tg_gui_global_posts;
+#endif
 static unsigned long tg_gui_global_next_rate = 0UL;
 static tg_gui_global_hit tg_gui_global_last;
 static int tg_gui_global_more = 0;
@@ -39664,18 +42458,18 @@ static void tg_gui_global_merge_peers(const tg_mtproto_peer_cache *page)
     for (k = 0UL; k < page->count; ++k) {
         const tg_mtproto_peer_cache_entry *e = &page->entries[k];
 
-        for (j = 0UL; j < tg_gui_search_results.count; ++j) {
+        for (j = 0UL; j < tg_gui_global_peers.count; ++j) {
             const tg_mtproto_peer_cache_entry *have =
-                &tg_gui_search_results.entries[j];
+                &tg_gui_global_peers.entries[j];
 
             if (have->peer_constructor == e->peer_constructor &&
                 have->id_hi == e->id_hi && have->id_lo == e->id_lo) {
                 break;
             }
         }
-        if (j == tg_gui_search_results.count &&
-            tg_gui_search_results.count < TG_MTPROTO_PEER_CACHE_MAX) {
-            tg_gui_search_results.entries[tg_gui_search_results.count++] =
+        if (j == tg_gui_global_peers.count &&
+            tg_gui_global_peers.count < TG_MTPROTO_PEER_CACHE_MAX) {
+            tg_gui_global_peers.entries[tg_gui_global_peers.count++] =
                 *e;
         }
     }
@@ -39686,9 +42480,9 @@ static const tg_mtproto_peer_cache_entry *tg_gui_global_entry(
 {
     unsigned long k;
 
-    for (k = 0UL; k < tg_gui_search_results.count; ++k) {
+    for (k = 0UL; k < tg_gui_global_peers.count; ++k) {
         const tg_mtproto_peer_cache_entry *e =
-            &tg_gui_search_results.entries[k];
+            &tg_gui_global_peers.entries[k];
 
         if (e->peer_constructor == peer_constructor && e->id_hi == id_hi &&
             e->id_lo == id_lo) {
@@ -39767,19 +42561,19 @@ static int tg_gui_global_line_self_test(void)
            one is added, one already there is not added twice, and the
            first page's stay where they were. */
         static tg_mtproto_peer_cache page;
-        unsigned long keep_n = tg_gui_search_results.count;
-        tg_mtproto_peer_cache_entry keep0 = tg_gui_search_results.entries[0];
-        tg_mtproto_peer_cache_entry keep1 = tg_gui_search_results.entries[1];
+        unsigned long keep_n = tg_gui_global_peers.count;
+        tg_mtproto_peer_cache_entry keep0 = tg_gui_global_peers.entries[0];
+        tg_mtproto_peer_cache_entry keep1 = tg_gui_global_peers.entries[1];
         int ok;
 
         memset(&page, 0, sizeof(page));
-        tg_gui_search_results.count = 1UL;
-        memset(&tg_gui_search_results.entries[0], 0,
-               sizeof(tg_gui_search_results.entries[0]));
-        tg_gui_search_results.entries[0].peer_constructor =
+        tg_gui_global_peers.count = 1UL;
+        memset(&tg_gui_global_peers.entries[0], 0,
+               sizeof(tg_gui_global_peers.entries[0]));
+        tg_gui_global_peers.entries[0].peer_constructor =
             TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
-        tg_gui_search_results.entries[0].id_lo = 7UL;
-        tg_gui_search_results.entries[0].access_hash_lo = 70UL;
+        tg_gui_global_peers.entries[0].id_lo = 7UL;
+        tg_gui_global_peers.entries[0].access_hash_lo = 70UL;
         page.count = 3UL;
         page.entries[0].peer_constructor = TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
         page.entries[0].id_lo = 7UL;  /* already known */
@@ -39789,18 +42583,18 @@ static int tg_gui_global_line_self_test(void)
         page.entries[2].peer_constructor = TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
         page.entries[2].id_lo = 8UL;  /* new */
         tg_gui_global_merge_peers(&page);
-        ok = tg_gui_search_results.count == 3UL &&
-             tg_gui_search_results.entries[0].access_hash_lo == 70UL &&
-             tg_gui_search_results.entries[1].peer_constructor ==
+        ok = tg_gui_global_peers.count == 3UL &&
+             tg_gui_global_peers.entries[0].access_hash_lo == 70UL &&
+             tg_gui_global_peers.entries[1].peer_constructor ==
                  TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
-             tg_gui_search_results.entries[2].id_lo == 8UL;
+             tg_gui_global_peers.entries[2].id_lo == 8UL;
         tg_gui_global_merge_peers(&page); /* again: nothing is added */
-        ok = ok && tg_gui_search_results.count == 3UL;
-        tg_gui_search_results.entries[0] = keep0;
-        tg_gui_search_results.entries[1] = keep1;
-        memset(&tg_gui_search_results.entries[2], 0,
-               sizeof(tg_gui_search_results.entries[2]));
-        tg_gui_search_results.count = keep_n;
+        ok = ok && tg_gui_global_peers.count == 3UL;
+        tg_gui_global_peers.entries[0] = keep0;
+        tg_gui_global_peers.entries[1] = keep1;
+        memset(&tg_gui_global_peers.entries[2], 0,
+               sizeof(tg_gui_global_peers.entries[2]));
+        tg_gui_global_peers.count = keep_n;
         if (!ok) {
             puts("mtproto self-test: chats of a later page of hits");
             return 2;
@@ -39846,6 +42640,24 @@ static int tg_gui_search_global_page(int more, FILE *stream)
                 (unsigned long)TG_GUI_GLOBAL_PAGE) != TG_MTPROTO_TL_OK) {
             return -1;
         }
+#if defined(TG_GUI_DEVICES_APART)
+    } else if (tg_gui_global_posts) {
+        const tg_mtproto_peer_cache_entry *e =
+            more ? tg_gui_global_entry(tg_gui_global_last.peer_constructor,
+                                       tg_gui_global_last.peer_id_hi,
+                                       tg_gui_global_last.peer_id_lo)
+                 : 0;
+
+        if ((more && e == 0) ||
+            tg_mtproto_build_channels_search_posts(
+                &writer, tg_gui_global_wire,
+                (unsigned long)TG_GUI_GLOBAL_PAGE,
+                more ? tg_gui_global_next_rate : 0UL, e,
+                more ? tg_gui_global_last.message_id : 0UL) !=
+                TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+#endif
     } else if (more) {
         const tg_mtproto_peer_cache_entry *e = tg_gui_global_entry(
             tg_gui_global_last.peer_constructor,
@@ -39914,8 +42726,10 @@ static int tg_gui_search_global_page(int more, FILE *stream)
     } else {
         tg_mtproto_parse_message_peers(result.result_body,
                                        result.result_body_length,
-                                       &tg_gui_search_results);
+                                       &tg_gui_global_peers);
+#if !defined(TG_GUI_SEARCH_APART)
         tg_gui_search_openable_n = 0;
+#endif
         tg_gui_global_hit_count = 0;
     }
     got = tg_shared_message_texts.count;
@@ -39993,7 +42807,7 @@ static int tg_gui_search_global_page(int more, FILE *stream)
             who = e->is_self ? 0 : TG_STR_U8(MSG_S_YOU);
         } else if (hit->peer_constructor != TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
                    m->from_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
-            who = tg_mtproto_cache_user_name(&tg_gui_search_results,
+            who = tg_mtproto_cache_user_name(&tg_gui_global_peers,
                                              m->from_id_hi, m->from_id_lo);
         }
         if (tg_gui_global_calls) {
@@ -40063,9 +42877,41 @@ int tg_gui_session_search_global(const char *query, FILE *stream)
     strcpy(tg_gui_global_wire, wire);
     tg_gui_global_more = 0;
     tg_gui_global_calls = 0;
+#if defined(TG_GUI_DEVICES_APART)
+    tg_gui_global_posts = 0;
+#endif
     return tg_gui_search_global_page(0, stream);
 #endif
 }
+
+#if defined(TG_GUI_DEVICES_APART) && !defined(TG_NO_GUI)
+/* Public: the same with what the public channels write with a hashtag (its
+   word, without the sign), whether this account follows them or not. */
+int tg_gui_session_search_posts(const char *tag, FILE *stream)
+{
+    tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+
+    if (!tg_gui_session_state.open || stream == 0 || gst == 0 || tag == 0 ||
+        tag[0] == '\0') {
+        return -1;
+    }
+#if TG_MTPROTO_DISPLAY_LATIN1
+    if (!tg_mtproto_latin1_to_utf8(tag, tg_gui_global_wire,
+                                   sizeof(tg_gui_global_wire))) {
+        return -1;
+    }
+#else
+    if (strlen(tag) >= sizeof(tg_gui_global_wire)) {
+        return -1;
+    }
+    strcpy(tg_gui_global_wire, tag);
+#endif
+    tg_gui_global_more = 0;
+    tg_gui_global_calls = 0;
+    tg_gui_global_posts = 1;
+    return tg_gui_search_global_page(0, stream);
+}
+#endif
 
 /* Public (0.9 step 12): the account's calls as the hits of a search across
    chats: who, which call and when; a click opens the chat there. */
@@ -40083,7 +42929,36 @@ int tg_gui_session_search_calls(FILE *stream)
     tg_gui_global_wire[0] = '\0';
     tg_gui_global_more = 0;
     tg_gui_global_calls = 1;
+#if defined(TG_GUI_DEVICES_APART)
+    tg_gui_global_posts = 0;
+#endif
     return tg_gui_search_global_page(0, stream);
+#endif
+}
+
+/* Public: the chat of hit number `hit`, as the pictures know it, and the
+   message's number there. 1 = there, 2 = in Saved Messages. */
+int tg_gui_session_search_global_peer(unsigned long hit, unsigned long *hi,
+                                      unsigned long *lo, unsigned long *id)
+{
+#if defined(TG_NO_GUI)
+    (void)hit;
+    (void)hi;
+    (void)lo;
+    (void)id;
+    return 0;
+#else
+    const tg_mtproto_peer_cache_entry *e;
+
+    if (hit == 0UL || hit > (unsigned long)tg_gui_global_hit_count) {
+        return 0;
+    }
+    *hi = tg_gui_global_hits[hit - 1UL].peer_id_hi;
+    *lo = tg_gui_global_hits[hit - 1UL].peer_id_lo;
+    *id = tg_gui_global_hits[hit - 1UL].message_id;
+    e = tg_gui_global_entry(tg_gui_global_hits[hit - 1UL].peer_constructor,
+                            *hi, *lo);
+    return e != 0 && e->is_self ? 2 : 1;
 #endif
 }
 
@@ -40248,6 +43123,60 @@ static int tg_gui_search_name_matches(const char *name, const char *q)
 #define TG_GUI_SEARCH_TMP_CACHE "data/tg-search-dialogs.tmp"
 #endif
 
+/* contacts.search for these words (UTF-8) into tg_gui_search_results.
+   0 = answered. */
+static int tg_gui_search_online(const char *words, FILE *quiet)
+{
+    static const char label[] = "gui contacts.search";
+    unsigned char qbuf[256];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, qbuf, sizeof(qbuf));
+    if (tg_mtproto_build_contacts_search(&writer, words, 10UL) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    memset(&result, 0, sizeof(result));
+    rc = tg_mtproto_send_saved_query_on_context(
+        tg_gui_session_state.host, tg_gui_session_state.port,
+        tg_gui_session_state.api_id, tg_gui_session_state.auth_file,
+        tg_gui_session_state.dc_id_text, &tg_gui_session_state.context, qbuf,
+        writer.length, &result, quiet, label, 200U);
+    return rc != 0 ||
+                   result.result_constructor ==
+                       TG_MTPROTO_RPC_ERROR_CONSTRUCTOR ||
+                   tg_mtproto_unpack_gzip_result(&result, quiet, label) !=
+                       0 ||
+                   tg_mtproto_parse_contacts_search_peer_cache(
+                       result.result_constructor, result.result_body,
+                       result.result_body_length, &tg_gui_search_results) !=
+                       TG_MTPROTO_TL_OK
+               ? -1
+               : 0;
+}
+
+/* Those of tg_gui_search_results that open, numbered for the window. */
+static int tg_gui_search_openable(void)
+{
+    unsigned long i;
+
+    for (i = 0UL; i < tg_gui_search_results.count &&
+                  tg_gui_search_openable_n <
+                      (int)(sizeof(tg_gui_search_openable_idx) /
+                            sizeof(tg_gui_search_openable_idx[0]));
+         ++i) {
+        if (!tg_gui_search_results.entries[i].is_self &&
+            tg_mtproto_peer_cache_entry_is_openable(
+                &tg_gui_search_results.entries[i])) {
+            tg_gui_search_openable_idx[tg_gui_search_openable_n] = (int)i;
+            ++tg_gui_search_openable_n;
+        }
+    }
+    return tg_gui_search_openable_n;
+}
+
 /* Online search for `query`, two stages (0.0.8). Stage 1 pages the account's
    OWN dialogs (same paging as Reload chat list) into a throwaway cache file
    and keeps the name/username matches -- a hidden chat or a private group has
@@ -40259,16 +43188,12 @@ static int tg_gui_search_name_matches(const char *name, const char *q)
    (>= 0), -1 on failure. */
 int tg_gui_session_search_run(const char *query, FILE *stream)
 {
-    unsigned char qbuf[256];
     char trimmed[128];
     char match_query[128];
-    tg_mtproto_rpc_result result;
-    tg_mtproto_tl_writer writer;
     FILE *quiet;
     unsigned long i;
     unsigned long prev_timeout;
     int rc;
-    static const char label[] = "gui contacts.search";
 
     tg_gui_search_openable_n = 0;
     tg_gui_search_results.count = 0;
@@ -40358,51 +43283,51 @@ int tg_gui_session_search_run(const char *query, FILE *stream)
            meaningless without a term (an empty browse just reports 0). */
         tg_mtproto_close_quiet_stream(quiet, stream);
         tg_net_set_connect_timeout_seconds(prev_timeout);
-        goto openable;
+        return tg_gui_search_openable();
     }
 
     /* --- Stage 2: the classic global contacts.search ----------------------- */
-    tg_mtproto_tl_writer_init(&writer, qbuf, sizeof(qbuf));
-    if (tg_mtproto_build_contacts_search(&writer, trimmed, 10UL) !=
-        TG_MTPROTO_TL_OK) {
-        tg_net_set_connect_timeout_seconds(prev_timeout);
-        tg_mtproto_close_quiet_stream(quiet, stream);
-        return -1;
-    }
-    memset(&result, 0, sizeof(result));
-    rc = tg_mtproto_send_saved_query_on_context(
-        tg_gui_session_state.host, tg_gui_session_state.port,
-        tg_gui_session_state.api_id, tg_gui_session_state.auth_file,
-        tg_gui_session_state.dc_id_text, &tg_gui_session_state.context, qbuf,
-        writer.length, &result, quiet, label, 200U);
-    if (rc != 0 ||
-        result.result_constructor == TG_MTPROTO_RPC_ERROR_CONSTRUCTOR ||
-        tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
-        tg_mtproto_parse_contacts_search_peer_cache(
-            result.result_constructor, result.result_body,
-            result.result_body_length, &tg_gui_search_results) !=
-            TG_MTPROTO_TL_OK) {
-        tg_net_set_connect_timeout_seconds(prev_timeout);
-        tg_mtproto_close_quiet_stream(quiet, stream);
-        return -1;
-    }
+    rc = tg_gui_search_online(trimmed, quiet);
     tg_mtproto_close_quiet_stream(quiet, stream);
     tg_net_set_connect_timeout_seconds(prev_timeout);
+    return rc != 0 ? -1 : tg_gui_search_openable();
+}
 
-openable:
-    for (i = 0UL; i < tg_gui_search_results.count &&
-                  tg_gui_search_openable_n <
-                      (int)(sizeof(tg_gui_search_openable_idx) /
-                            sizeof(tg_gui_search_openable_idx[0]));
-         ++i) {
-        if (!tg_gui_search_results.entries[i].is_self &&
-            tg_mtproto_peer_cache_entry_is_openable(
-                &tg_gui_search_results.entries[i])) {
-            tg_gui_search_openable_idx[tg_gui_search_openable_n] = (int)i;
-            ++tg_gui_search_openable_n;
+/* Public: the people and chats Telegram has under that name, the account's
+   own among them, with one question. */
+int tg_gui_session_search_public(const char *query, FILE *stream)
+{
+    static char words[256];
+    FILE *quiet;
+    unsigned long prev_timeout;
+    int rc;
+
+    tg_gui_search_openable_n = 0;
+    tg_gui_search_results.count = 0;
+    if (!tg_gui_session_state.open || stream == 0 || query == 0) {
+        return -1;
+    }
+    tg_mtproto_copy_plain_cache_text(words, sizeof(words), query);
+#if TG_MTPROTO_DISPLAY_LATIN1
+    {
+        static char wide[256];
+
+        if (tg_mtproto_latin1_to_utf8(words, wide, sizeof(wide))) {
+            tg_mtproto_copy_plain_cache_text(words, sizeof(words), wide);
         }
     }
-    return tg_gui_search_openable_n;
+#endif
+    tg_mtproto_trim_line(words);
+    if (words[0] == '\0') {
+        return 0;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_search_online(words, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc != 0 ? -1 : tg_gui_search_openable();
 }
 
 /* --- the Archive: read it, show it, move chats in and out ---------------- */
@@ -41393,6 +44318,1317 @@ int tg_gui_session_mark_unread(unsigned long peer_index, int unread,
     return 0;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+/* --- the chat folders, changed ------------------------------------------ */
+
+static tg_mtproto_peer_cache_entry *tg_gui_folder_known(int is_user,
+                                                        unsigned long id_hi,
+                                                        unsigned long id_lo)
+{
+    unsigned long i;
+
+    for (i = 0UL; i < tg_gui_probe_cache.count; ++i) {
+        tg_mtproto_peer_cache_entry *e = &tg_gui_probe_cache.entries[i];
+
+        if (!e->is_self && e->id_hi == id_hi && e->id_lo == id_lo &&
+            (e->peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR) ==
+                (is_user != 0)) {
+            return e;
+        }
+    }
+    return 0;
+}
+
+static int tg_gui_folder_cache(void)
+{
+    if (tg_mtproto_load_peer_cache_file(tg_gui_session_state.peer_cache_file,
+                                        &tg_gui_probe_cache) == 0) {
+        return 1;
+    }
+    tg_gui_probe_cache.count = 0UL;
+    return 0;
+}
+
+static void tg_gui_folder_chat_fill(tg_gui_folder_chat *c, int is_self,
+                                    int is_user, unsigned long id_hi,
+                                    unsigned long id_lo)
+{
+    const tg_mtproto_peer_cache_entry *e;
+
+    memset(c, 0, sizeof(*c));
+    c->is_self = is_self;
+    c->is_user = is_user;
+    c->id_hi = id_hi;
+    c->id_lo = id_lo;
+    if (is_self) {
+        strncpy(c->name, TG_STR(MSG_S_SAVED_MESSAGES), sizeof(c->name) - 1U);
+        c->color = tg_gui_driver_color_for(c->name);
+        return;
+    }
+    e = tg_gui_folder_known(is_user, id_hi, id_lo);
+    if (e != 0) {
+        tg_gui_driver_text_from_utf8(
+            c->name, sizeof(c->name),
+            e->title[0] != '\0' ? e->title : e->username);
+    }
+    c->color = tg_gui_driver_color_for(c->name);
+}
+
+/* What the k-th entry is on Telegram: 0 for All chats and for none. */
+static unsigned long tg_gui_folder_id_of(int k)
+{
+    long at = -1L;
+
+    if (k < 0 || k >= tg_gui_folder_entry(k, &at) || at < 0L) {
+        return 0UL;
+    }
+    return tg_gui_folders.folders[at].id;
+}
+
+/* The folder read again into the draft. */
+static int tg_gui_folder_fresh(unsigned long id, FILE *stream)
+{
+    int rc;
+
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_gui_session_learn_self(stream);
+    tg_gui_folder_wanted = id;
+    tg_gui_folder_got = 0;
+    rc = tg_gui_session_fetch_folders(stream);
+    tg_gui_folder_wanted = 0UL;
+    if (rc != 0) {
+        return -1;
+    }
+    if (id == 0UL) {
+        memset(&tg_gui_folder_draft, 0, sizeof(tg_gui_folder_draft));
+        return tg_gui_folders.truncated ? -2 : 0;
+    }
+    return tg_gui_folder_got ? 0 : -2;
+}
+
+/* One of the requests that answer with a Bool, and the folders read again
+   after it. */
+static int tg_gui_folder_ask(const tg_mtproto_tl_writer *writer, char *why,
+                             unsigned long why_size, FILE *stream)
+{
+    static const char label[] = "gui chat folders";
+    tg_mtproto_rpc_result result;
+    unsigned long prev_timeout = tg_net_connect_timeout_seconds();
+    FILE *quiet = tg_mtproto_open_quiet_stream(stream);
+    int rc;
+
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(writer->buffer, writer->length, &result,
+                                     label, why, why_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0) {
+        return rc == 1 ? -2 : -1;
+    }
+    (void)tg_gui_session_fetch_folders(stream);
+    if (tg_gui_folder_id != 0UL && tg_gui_folder_current() == 0) {
+        tg_gui_folder_id = 0UL; /* the one on show is gone */
+        tg_gui_folder_save_choice();
+    }
+    tg_gui_session_reload_chats();
+    return 0;
+}
+
+static unsigned char tg_gui_folder_query[TG_MTPROTO_FOLDER_DRAFT_RAW + 8192U];
+
+static int tg_gui_folder_send(char *why, unsigned long why_size, FILE *stream)
+{
+    tg_mtproto_tl_writer writer;
+
+    tg_mtproto_tl_writer_init(&writer, tg_gui_folder_query,
+                              sizeof(tg_gui_folder_query));
+    if (tg_mtproto_build_messages_update_dialog_filter(
+            &writer, tg_gui_folder_draft.id, &tg_gui_folder_draft) !=
+        TG_MTPROTO_TL_OK) {
+        return -2;
+    }
+    return tg_gui_folder_ask(&writer, why, why_size, stream);
+}
+
+static int tg_gui_folder_draft_is(const tg_mtproto_folder_draft_peer *p,
+                                  int is_self, int is_user,
+                                  unsigned long id_hi, unsigned long id_lo)
+{
+    if (is_self || tg_gui_folder_peer_self(&p->peer)) {
+        return is_self && tg_gui_folder_peer_self(&p->peer);
+    }
+    return p->peer.id_hi == id_hi && p->peer.id_lo == id_lo &&
+           (p->peer.constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR) ==
+               (is_user != 0);
+}
+
+static void tg_gui_folder_draft_drop(int at)
+{
+    tg_mtproto_folder_draft *d = &tg_gui_folder_draft;
+
+    --d->count;
+    memmove(&d->peers[at], &d->peers[at + 1],
+            (size_t)(d->count - at) * sizeof(d->peers[0]));
+}
+
+/* One more chat at the end, its access hash from the peer cache (loaded by
+   the caller). 0 = not known here, or no room. */
+static int tg_gui_folder_draft_add(int is_self, int is_user,
+                                   unsigned long id_hi, unsigned long id_lo,
+                                   int where)
+{
+    tg_mtproto_folder_draft *d = &tg_gui_folder_draft;
+    const tg_mtproto_peer_cache_entry *e = 0;
+    tg_mtproto_folder_draft_peer *p;
+
+    if (d->count >= TG_MTPROTO_FOLDER_DRAFT_PEERS) {
+        return 0;
+    }
+    if (!is_self) {
+        e = tg_gui_folder_known(is_user, id_hi, id_lo);
+        if (e == 0 ||
+            (!e->has_access_hash &&
+             e->peer_constructor != TG_MTPROTO_PEER_CHAT_CONSTRUCTOR)) {
+            return 0;
+        }
+    }
+    p = &d->peers[d->count++];
+    memset(p, 0, sizeof(*p));
+    p->where = where;
+    if (e != 0) {
+        p->peer.constructor = e->peer_constructor;
+        p->peer.id_hi = id_hi;
+        p->peer.id_lo = id_lo;
+        p->hash_hi = e->access_hash_hi;
+        p->hash_lo = e->access_hash_lo;
+    }
+    return 1;
+}
+
+static void tg_gui_folder_title_shown(char *out, unsigned long size)
+{
+    tg_gui_driver_text_from_utf8(out, size, tg_gui_folder_draft.title);
+}
+
+int tg_gui_session_folder_begin(int k, tg_gui_folder_edit *edit,
+                                FILE *stream)
+{
+    const tg_mtproto_folder_draft *d = &tg_gui_folder_draft;
+    unsigned long id = tg_gui_folder_id_of(k);
+    int rc;
+    int i;
+
+    memset(edit, 0, sizeof(*edit));
+    if (k >= 0 && id == 0UL) {
+        return -2;
+    }
+    rc = tg_gui_folder_fresh(id, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    (void)tg_gui_folder_cache();
+    edit->id = id;
+    edit->shared = d->is_chatlist;
+    edit->color = (d->flags & (1UL << 27)) != 0UL && d->color <= 6UL
+                      ? (int)d->color
+                      : -1;
+    edit->kinds = d->is_chatlist ? 0UL : d->flags & TG_GUI_FOLDER_KINDS;
+    tg_gui_folder_title_shown(edit->title, sizeof(edit->title));
+    for (i = 0; i < d->count && i < TG_GUI_FOLDER_CHATS_MAX; ++i) {
+        const tg_mtproto_folder_peer *p = &d->peers[i].peer;
+
+        tg_gui_folder_chat_fill(
+            &edit->chat[i], tg_gui_folder_peer_self(p),
+            p->constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR, p->id_hi,
+            p->id_lo);
+        edit->chat[i].out = d->peers[i].where == TG_MTPROTO_FOLDER_OUT;
+    }
+    edit->count = i;
+    return 0;
+}
+
+/* The first number no folder has; 0 and 1 are Telegram's own. */
+static unsigned long tg_gui_folder_free_id(void)
+{
+    unsigned long id;
+    unsigned long i;
+
+    for (id = 2UL; id < 256UL; ++id) {
+        for (i = 0UL; i < tg_gui_folders.count &&
+                      (tg_gui_folders.folders[i].is_default ||
+                       tg_gui_folders.folders[i].id != id);
+             ++i) {
+            ;
+        }
+        if (i >= tg_gui_folders.count) {
+            return id;
+        }
+    }
+    return 0UL;
+}
+
+int tg_gui_session_folder_save(const tg_gui_folder_edit *edit, char *why,
+                               unsigned long why_size, FILE *stream)
+{
+    tg_mtproto_folder_draft *d = &tg_gui_folder_draft;
+    char shown[TG_GUI_FOLDER_TITLE_MAX];
+    int i;
+    int j;
+
+    why[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    if (edit->id != d->id) {
+        return -2; /* not the one begun */
+    }
+    if (d->id == 0UL) {
+        d->id = tg_gui_folder_free_id();
+        if (d->id == 0UL) {
+            return -2;
+        }
+    }
+    tg_gui_folder_title_shown(shown, sizeof(shown));
+    if (d->title_length == 0UL || strcmp(shown, edit->title) != 0) {
+#if TG_MTPROTO_DISPLAY_LATIN1
+        if (!tg_mtproto_latin1_to_utf8(edit->title, d->title,
+                                       sizeof(d->title)))
+#endif
+        {
+            strncpy(d->title, edit->title, sizeof(d->title) - 1U);
+            d->title[sizeof(d->title) - 1U] = '\0';
+        }
+        d->title_length = 0UL;
+    }
+    if (edit->color >= 0) {
+        d->flags |= 1UL << 27;
+        d->color = (unsigned long)edit->color;
+    } else {
+        d->flags &= ~(1UL << 27);
+    }
+    if (!d->is_chatlist) {
+        d->flags = (d->flags & ~TG_GUI_FOLDER_KINDS) |
+                   (edit->kinds & TG_GUI_FOLDER_KINDS);
+    }
+    for (i = d->count - 1; i >= 0; --i) { /* those taken away */
+        int out = d->peers[i].where == TG_MTPROTO_FOLDER_OUT;
+
+        for (j = 0; j < edit->count; ++j) {
+            const tg_gui_folder_chat *c = &edit->chat[j];
+
+            if (c->out == out &&
+                tg_gui_folder_draft_is(&d->peers[i], c->is_self, c->is_user,
+                                       c->id_hi, c->id_lo)) {
+                break;
+            }
+        }
+        if (j >= edit->count) {
+            tg_gui_folder_draft_drop(i);
+        }
+    }
+    (void)tg_gui_folder_cache();
+    for (j = 0; j < edit->count; ++j) {
+        const tg_gui_folder_chat *c = &edit->chat[j];
+
+        for (i = 0; i < d->count &&
+                    !tg_gui_folder_draft_is(&d->peers[i], c->is_self,
+                                            c->is_user, c->id_hi, c->id_lo);
+             ++i) {
+            ;
+        }
+        if (i >= d->count &&
+            !tg_gui_folder_draft_add(c->is_self, c->is_user, c->id_hi,
+                                     c->id_lo,
+                                     c->out ? TG_MTPROTO_FOLDER_OUT
+                                            : TG_MTPROTO_FOLDER_IN)) {
+            if (edit->id == 0UL) {
+                d->id = 0UL;
+            }
+            return -2;
+        }
+    }
+    i = tg_gui_folder_send(why, why_size, stream);
+    if (i != 0 && edit->id == 0UL) {
+        d->id = 0UL; /* it may be tried again */
+    }
+    return i;
+}
+
+/* Got from someone's link: it goes away another way. */
+static int tg_gui_folder_is_guest(unsigned long id)
+{
+    unsigned long i;
+
+    for (i = 0UL; i < tg_gui_folders.count; ++i) {
+        const tg_mtproto_folder *f = &tg_gui_folders.folders[i];
+
+        if (!f->is_default && f->id == id) {
+            return f->is_chatlist && !f->is_mine;
+        }
+    }
+    return 0;
+}
+
+int tg_gui_session_folder_delete(int k, char *why, unsigned long why_size,
+                                 FILE *stream)
+{
+    unsigned char query[24];
+    tg_mtproto_tl_writer writer;
+    unsigned long id = tg_gui_folder_id_of(k);
+
+    why[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (id == 0UL ||
+        (tg_gui_folder_is_guest(id)
+             ? tg_mtproto_build_chatlists_leave(&writer, id)
+             : tg_mtproto_build_messages_update_dialog_filter(
+                   &writer, id, 0)) != TG_MTPROTO_TL_OK) {
+        return -2;
+    }
+    return tg_gui_folder_ask(&writer, why, why_size, stream);
+}
+
+int tg_gui_session_folder_beside(int k, int dir)
+{
+    int n = tg_gui_session_folder_count();
+
+    for (k += dir; k >= 0 && k < n; k += dir) {
+        if (tg_gui_folder_id_of(k) != 0UL) {
+            return k;
+        }
+    }
+    return -1;
+}
+
+int tg_gui_session_folder_move(int k, int dir, char *why,
+                               unsigned long why_size, FILE *stream)
+{
+    unsigned char query[12 + 4 * (TG_MTPROTO_FOLDERS_MAX + 1)];
+    unsigned long ids[TG_MTPROTO_FOLDERS_MAX + 1];
+    unsigned long id = tg_gui_folder_id_of(k);
+    unsigned long other =
+        tg_gui_folder_id_of(tg_gui_session_folder_beside(k, dir));
+    tg_mtproto_tl_writer writer;
+    int n;
+    int i;
+
+    why[0] = '\0';
+    if (id == 0UL || other == 0UL) {
+        return -2;
+    }
+    i = tg_gui_folder_fresh(0UL, stream);
+    if (i != 0) {
+        return i;
+    }
+    n = tg_gui_session_folder_count();
+    for (i = 0; i < n; ++i) {
+        ids[i] = tg_gui_folder_id_of(i);
+        ids[i] = ids[i] == id ? other : ids[i] == other ? id : ids[i];
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (n == 0 || tg_mtproto_build_messages_update_dialog_filters_order(
+                      &writer, ids, (unsigned long)n) != TG_MTPROTO_TL_OK) {
+        return -2;
+    }
+    return tg_gui_folder_ask(&writer, why, why_size, stream);
+}
+
+int tg_gui_session_folder_place(int k, int to, char *why,
+                                unsigned long why_size, FILE *stream)
+{
+    unsigned char query[12 + 4 * (TG_MTPROTO_FOLDERS_MAX + 1)];
+    unsigned long ids[TG_MTPROTO_FOLDERS_MAX + 1];
+    unsigned long id = tg_gui_folder_id_of(k);
+    unsigned long other = tg_gui_folder_id_of(to);
+    tg_mtproto_tl_writer writer;
+    int from = -1;
+    int n;
+    int i;
+
+    why[0] = '\0';
+    if (id == 0UL || other == 0UL || id == other) {
+        return -2;
+    }
+    i = tg_gui_folder_fresh(0UL, stream);
+    if (i != 0) {
+        return i;
+    }
+    n = tg_gui_session_folder_count();
+    to = -1;
+    for (i = 0; i < n; ++i) {
+        ids[i] = tg_gui_folder_id_of(i);
+        from = ids[i] == id ? i : from;
+        to = ids[i] == other ? i : to;
+    }
+    if (from < 0 || to < 0) {
+        return -2;
+    }
+    for (i = from; i != to; i += to > from ? 1 : -1) {
+        ids[i] = ids[i + (to > from ? 1 : -1)];
+    }
+    ids[to] = id;
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_messages_update_dialog_filters_order(
+            &writer, ids, (unsigned long)n) != TG_MTPROTO_TL_OK) {
+        return -2;
+    }
+    return tg_gui_folder_ask(&writer, why, why_size, stream);
+}
+
+int tg_gui_session_folder_tags(void)
+{
+    return tg_gui_folders.tags;
+}
+
+int tg_gui_session_folder_tags_set(int on, char *why, unsigned long why_size,
+                                   FILE *stream)
+{
+    unsigned char query[8];
+    tg_mtproto_tl_writer writer;
+
+    why[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_messages_toggle_folder_tags(&writer, on) !=
+        TG_MTPROTO_TL_OK) {
+        return -2;
+    }
+    return tg_gui_folder_ask(&writer, why, why_size, stream);
+}
+
+/* ---- Links to folders ---- */
+
+static tg_mtproto_shared_link tg_gui_links[TG_MTPROTO_SHARED_LINKS_MAX];
+static int tg_gui_links_n = 0;
+static tg_mtproto_shared_folder tg_gui_shared;
+
+/* A question whose answer is read here. 0, -1 or -2 (why). */
+static int tg_gui_shared_ask(const tg_mtproto_tl_writer *writer,
+                             tg_mtproto_rpc_result *result, char *why,
+                             unsigned long why_size, FILE *stream)
+{
+    static const char label[] = "gui folder links";
+    unsigned long prev_timeout = tg_net_connect_timeout_seconds();
+    FILE *quiet = tg_mtproto_open_quiet_stream(stream);
+    int rc;
+
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(writer->buffer, writer->length, result,
+                                     label, why, why_size, quiet);
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(result, quiet, label) != 0) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc == 0 ? 0 : rc == 1 ? -2 : -1;
+}
+
+int tg_gui_session_folder_shares(int k)
+{
+    const tg_mtproto_folder *f;
+    long at = -1L;
+
+    if (k < 0 || k >= tg_gui_folder_entry(k, &at) || at < 0L) {
+        return 0;
+    }
+    f = &tg_gui_folders.folders[at];
+    return f->is_chatlist || ((f->flags & TG_GUI_FOLDER_KINDS) == 0UL &&
+                              f->exclude_n == 0UL);
+}
+
+int tg_gui_session_folder_links(int k, char *why, unsigned long why_size,
+                                FILE *stream)
+{
+    unsigned char query[16];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    unsigned long id = tg_gui_folder_id_of(k);
+    int rc;
+
+    why[0] = '\0';
+    tg_gui_links_n = 0;
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (id == 0UL || tg_mtproto_build_chatlists_get_invites(&writer, id) !=
+                         TG_MTPROTO_TL_OK) {
+        return -2;
+    }
+    rc = tg_gui_shared_ask(&writer, &result, why, why_size, stream);
+    if (rc == -2 && (strcmp(why, "FILTER_ID_INVALID") == 0 ||
+                     strcmp(why, "FILTER_NOT_SUPPORTED") == 0)) {
+        return 0; /* one that was never shared */
+    }
+    if (rc != 0) {
+        return rc;
+    }
+    rc = tg_mtproto_parse_chatlists_invites(
+        tg_mtproto_read_u32_le(result.result_body - 4U), result.result_body,
+        result.result_body_length, tg_gui_links, TG_MTPROTO_SHARED_LINKS_MAX);
+    tg_gui_links_n = rc < 0 ? 0 : rc;
+    return rc;
+}
+
+void tg_gui_session_folder_link(int i, tg_gui_folder_link *out)
+{
+    memset(out, 0, sizeof(*out));
+    if (i >= 0 && i < tg_gui_links_n) {
+        strcpy(out->url, tg_gui_links[i].url);
+        out->chats = tg_gui_links[i].chats;
+    }
+}
+
+int tg_gui_session_folder_link_new(const unsigned char *on, char *why,
+                                   unsigned long why_size, FILE *stream)
+{
+    tg_mtproto_tl_writer writer;
+
+    why[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, tg_gui_folder_query,
+                              sizeof(tg_gui_folder_query));
+    if (tg_gui_folder_draft.id == 0UL ||
+        tg_mtproto_build_chatlists_export(&writer, &tg_gui_folder_draft,
+                                          on) != TG_MTPROTO_TL_OK) {
+        return -2;
+    }
+    return tg_gui_folder_ask(&writer, why, why_size, stream);
+}
+
+int tg_gui_session_folder_link_drop(int k, int i, char *why,
+                                    unsigned long why_size, FILE *stream)
+{
+    unsigned char query[160];
+    tg_mtproto_tl_writer writer;
+    unsigned long id = tg_gui_folder_id_of(k);
+    const char *slug;
+
+    why[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    if (i < 0 || i >= tg_gui_links_n || id == 0UL) {
+        return -2;
+    }
+    slug = strrchr(tg_gui_links[i].url, '/');
+    slug = slug != 0 ? slug + 1 : tg_gui_links[i].url;
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_chatlists_delete_invite(&writer, id, slug) !=
+        TG_MTPROTO_TL_OK) {
+        return -2;
+    }
+    return tg_gui_folder_ask(&writer, why, why_size, stream);
+}
+
+int tg_gui_session_shared_look(const char *slug, int *here, char *title,
+                               unsigned long title_size, char *why,
+                               unsigned long why_size, FILE *stream)
+{
+    unsigned char query[160];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    const char *name;
+    unsigned long i;
+    int rc;
+
+    why[0] = title[0] = '\0';
+    *here = 0;
+    tg_gui_shared.count = 0;
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_chatlists_check(&writer, slug) != TG_MTPROTO_TL_OK) {
+        return -2;
+    }
+    rc = tg_gui_shared_ask(&writer, &result, why, why_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    if (tg_mtproto_parse_chatlists_invite(
+            tg_mtproto_read_u32_le(result.result_body - 4U),
+            result.result_body, result.result_body_length,
+            &tg_gui_probe_cache, &tg_gui_shared) != TG_MTPROTO_TL_OK) {
+        tg_gui_shared.count = 0;
+        return -1;
+    }
+    *here = tg_gui_shared.here;
+    name = tg_gui_shared.title;
+    for (i = 0UL; tg_gui_shared.here && i < tg_gui_folders.count; ++i) {
+        if (!tg_gui_folders.folders[i].is_default &&
+            tg_gui_folders.folders[i].id == tg_gui_shared.folder_id) {
+            name = tg_gui_folders.folders[i].title;
+        }
+    }
+    tg_gui_driver_text_from_utf8(title, title_size, name);
+    return 0;
+}
+
+static void tg_gui_gift_name(const unsigned long who[3], char *out,
+                             unsigned long size)
+{
+    unsigned long i;
+
+    for (i = 0UL; i < tg_peer_work_a.count; ++i) {
+        const tg_mtproto_peer_cache_entry *e = &tg_peer_work_a.entries[i];
+
+        if (e->peer_constructor == who[0] && e->id_hi == who[1] &&
+            e->id_lo == who[2]) {
+            tg_gui_driver_text_from_utf8(out, size, e->title);
+        }
+    }
+}
+
+int tg_gui_session_gift_link(const char *slug, int use, tg_gui_gift_link *out,
+                             char *why, unsigned long why_size, FILE *stream)
+{
+    unsigned char query[160];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_gift_code code;
+    unsigned long hi = 0UL;
+    unsigned long lo = 0UL;
+    int rc;
+
+    why[0] = '\0';
+    memset(out, 0, sizeof(*out));
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_gift_code(&writer, slug, use) != TG_MTPROTO_TL_OK) {
+        return -2;
+    }
+    rc = tg_gui_shared_ask(&writer, &result, why, why_size, stream);
+    if (rc != 0 || use) {
+        return rc;
+    }
+    if (!tg_mtproto_parse_gift_code(
+            tg_mtproto_read_u32_le(result.result_body - 4U),
+            result.result_body, result.result_body_length, &code)) {
+        return -1;
+    }
+    tg_mtproto_parse_message_peers(result.result_body,
+                                   result.result_body_length,
+                                   &tg_peer_work_a);
+    tg_gui_gift_name(code.from, out->from, sizeof(out->from));
+    tg_gui_gift_name(code.to, out->to, sizeof(out->to));
+    out->seconds = code.days * 86400UL;
+    out->used = code.used != 0UL ? tg_gui_session_display_time(code.used)
+                                 : 0UL;
+    out->mine = code.to[0] == 0UL ||
+                (tg_mtproto_self_id(&hi, &lo) && hi == code.to[1] &&
+                 lo == code.to[2]);
+    return 0;
+}
+
+static int tg_gui_page_peer(unsigned long peer_index, unsigned long *p,
+                            const char *label, FILE *stream);
+
+/* Which of its boosts the account may give to p[]. */
+static void tg_gui_boost_pick(const tg_mtproto_boost_slot *slot, int n,
+                              const unsigned long *p, unsigned long now,
+                              tg_gui_boosts *out)
+{
+    const tg_mtproto_boost_slot *best = 0;
+    int k;
+
+    for (k = 0; k < n; ++k) {
+        const tg_mtproto_boost_slot *s = &slot[k];
+
+        if (s->peer[0] == 0UL) { /* with no one: none is better */
+            out->may = TG_GUI_BOOST_FREE;
+            out->slot = s->slot;
+            return;
+        }
+        if ((s->peer[0] != p[0] || s->peer[1] != p[1] ||
+             s->peer[2] != p[2]) &&
+            (best == 0 || s->locked < best->locked)) {
+            best = s;
+        }
+    }
+    if (best == 0) {
+        out->may = TG_GUI_BOOST_NONE;
+        return;
+    }
+    out->slot = best->slot;
+    out->may = best->locked > now ? TG_GUI_BOOST_WAIT : TG_GUI_BOOST_MOVE;
+    out->wait = best->locked > now ? best->locked - now : 0UL;
+    tg_gui_gift_name(best->peer, out->other, sizeof(out->other));
+}
+
+static int tg_gui_boost_peer(unsigned long peer_index, unsigned long *p,
+                             FILE *stream)
+{
+    return !tg_gui_session_state.open || stream == 0 ||
+           tg_gui_page_peer(peer_index != 0UL
+                                ? peer_index
+                                : tg_gui_session_current_peer_index(),
+                            p, "gui boosts", stream) != 0 ||
+           p[0] != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+}
+
+int tg_gui_session_boosts(unsigned long peer_index, tg_gui_boosts *out,
+                          char *why, unsigned long why_size, FILE *stream)
+{
+    unsigned char query[64];
+    static tg_mtproto_boosts is;
+    static tg_mtproto_boost_slot slot[TG_MTPROTO_BOOST_SLOTS_MAX];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    unsigned long p[5];
+    int rc;
+    int n;
+
+    why[0] = '\0';
+    memset(out, 0, sizeof(*out));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_gui_boost_peer(peer_index, p, stream) ||
+        tg_mtproto_build_boosts(&writer, p) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_shared_ask(&writer, &result, why, why_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    if (!tg_mtproto_parse_boosts(
+            tg_mtproto_read_u32_le(result.result_body - 4U),
+            result.result_body, result.result_body_length, &is)) {
+        return -1;
+    }
+    out->level = is.level;
+    out->count = is.count;
+    out->next = is.next;
+    out->own = is.own;
+    strcpy(out->url, is.url);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    (void)tg_mtproto_build_my_boosts(&writer);
+    if (tg_gui_shared_ask(&writer, &result, why, why_size, stream) != 0 ||
+        (n = tg_mtproto_parse_my_boosts(
+             tg_mtproto_read_u32_le(result.result_body - 4U),
+             result.result_body, result.result_body_length, slot,
+             TG_MTPROTO_BOOST_SLOTS_MAX)) < 0) {
+        why[0] = '\0';
+        return 0; /* how the chat is, is known */
+    }
+    tg_mtproto_parse_message_peers(result.result_body,
+                                   result.result_body_length,
+                                   &tg_peer_work_a);
+    tg_gui_boost_pick(slot,
+                      n < TG_MTPROTO_BOOST_SLOTS_MAX
+                          ? n
+                          : TG_MTPROTO_BOOST_SLOTS_MAX,
+                      p, tg_mtproto_context_time(&tg_gui_session_state.context),
+                      out);
+    return 0;
+}
+
+int tg_gui_session_boost(unsigned long peer_index, unsigned long slot,
+                         char *why, unsigned long why_size, FILE *stream)
+{
+    unsigned char query[64];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    unsigned long p[5];
+
+    why[0] = '\0';
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_gui_boost_peer(peer_index, p, stream) ||
+        tg_mtproto_build_boost(&writer, p, slot) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    return tg_gui_shared_ask(&writer, &result, why, why_size, stream);
+}
+
+int tg_gui_session_shared_chats(tg_gui_folder_chat *out, int max)
+{
+    int i;
+
+    for (i = 0; i < tg_gui_shared.count && i < max; ++i) {
+        const tg_mtproto_shared_chat *c = &tg_gui_shared.chat[i];
+
+        memset(&out[i], 0, sizeof(out[i]));
+        out[i].id_hi = c->peer.id_hi;
+        out[i].id_lo = c->peer.id_lo;
+        out[i].is_user =
+            c->peer.constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+        tg_gui_driver_text_from_utf8(out[i].name, sizeof(out[i].name),
+                                     c->title);
+        out[i].color = tg_gui_driver_color_for(out[i].name);
+    }
+    return i;
+}
+
+int tg_gui_session_shared_join(const char *slug, const unsigned char *on,
+                               char *why, unsigned long why_size,
+                               FILE *stream)
+{
+    static unsigned char query[2600]; /* 24 bytes a chat */
+    tg_mtproto_tl_writer writer;
+
+    why[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_chatlists_join(&writer, slug, &tg_gui_shared, on) !=
+        TG_MTPROTO_TL_OK) {
+        return -2;
+    }
+    return tg_gui_folder_ask(&writer, why, why_size, stream);
+}
+
+/* ---- Private links to chats ---- */
+
+static tg_mtproto_peer_cache_entry tg_gui_invited; /* where one leads */
+
+int tg_gui_session_invite_look(const char *hash, tg_gui_invite *out,
+                               char *why, unsigned long why_size,
+                               FILE *stream)
+{
+    static tg_mtproto_chat_invite got;
+    unsigned char query[160];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    const char *c;
+    int rc;
+
+    why[0] = '\0';
+    memset(out, 0, sizeof(*out));
+    memset(&tg_gui_invited, 0, sizeof(tg_gui_invited));
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_messages_check_invite(&writer, hash) !=
+        TG_MTPROTO_TL_OK) {
+        return -2;
+    }
+    rc = tg_gui_shared_ask(&writer, &result, why, why_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    if (tg_mtproto_parse_chat_invite(
+            tg_mtproto_read_u32_le(result.result_body - 4U),
+            result.result_body, result.result_body_length,
+            &tg_gui_probe_cache, &got) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    if (got.known) {
+        tg_gui_invited = tg_gui_probe_cache.entries[0];
+    }
+    tg_gui_driver_text_from_utf8(out->title, sizeof(out->title), got.title);
+    tg_gui_driver_text_from_utf8(out->about, sizeof(out->about), got.about);
+    out->members = got.members;
+    out->known = got.known;
+    out->already = got.already;
+    out->channel = got.broadcast;
+    out->request = got.request;
+    out->paid = got.paid;
+    out->verified = got.verified;
+    out->scam = got.scam;
+    out->color = tg_gui_driver_color_for(out->title);
+    if (got.known) {
+        out->id_hi = tg_gui_invited.id_hi;
+        out->id_lo = tg_gui_invited.id_lo;
+    } else if (got.stripped_len > 0UL) { /* the small one it came with */
+        out->id_hi = 0xffff0000UL;
+        for (c = hash; *c != '\0'; ++c) {
+            out->id_lo = (out->id_lo * 31UL + (unsigned char)*c) &
+                         0xffffffffUL;
+        }
+        tg_mtproto_avatar_offer(out->id_hi, out->id_lo, got.stripped,
+                                got.stripped_len, 0UL, 0UL, 0UL);
+    }
+    return 0;
+}
+
+static int tg_gui_search_open_entry(
+    const tg_mtproto_peer_cache_entry *selected, FILE *stream);
+
+int tg_gui_session_invite_open(FILE *stream)
+{
+    return tg_gui_invited.peer_constructor != 0UL &&
+                   tg_gui_search_open_entry(&tg_gui_invited, stream) == 0
+               ? 0
+               : 2;
+}
+
+int tg_gui_session_invite_join(const char *hash, char *why,
+                               unsigned long why_size, FILE *stream)
+{
+    unsigned char query[160];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    int rc;
+
+    why[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_messages_import_invite(&writer, hash) !=
+        TG_MTPROTO_TL_OK) {
+        return -2;
+    }
+    rc = tg_gui_shared_ask(&writer, &result, why, why_size, stream);
+    if (rc == -2 && strcmp(why, "INVITE_REQUEST_SENT") == 0) {
+        return 1;
+    }
+    if (rc != 0) {
+        return rc;
+    }
+    if (tg_mtproto_read_u32_le(result.result_body - 4U) ==
+        TG_MTPROTO_JOIN_RESULT_WEB_VIEW) {
+        return -2; /* a bot's page decides, which cannot be shown here */
+    }
+    if (tg_mtproto_chats_of_updates(result.result_body,
+                                    result.result_body_length,
+                                    &tg_gui_probe_cache) == 0UL) {
+        return -1;
+    }
+    tg_gui_invited = tg_gui_probe_cache.entries[0];
+    return tg_gui_session_invite_open(stream) == 0 ? 0 : -1;
+}
+
+int tg_gui_session_open_known(unsigned long id_hi, unsigned long id_lo,
+                              unsigned long message_id, FILE *stream)
+{
+    static tg_mtproto_peer_cache_entry found;
+    const tg_mtproto_peer_cache_entry *e;
+
+    if (!tg_gui_session_state.open || stream == 0 ||
+        tg_mtproto_load_peer_cache_file(tg_gui_session_state.peer_cache_file,
+                                        &tg_gui_probe_cache) != 0) {
+        return 1;
+    }
+    e = tg_mtproto_peer_cache_find_local(&tg_gui_probe_cache,
+                                         TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR,
+                                         id_hi, id_lo);
+    if (e == 0 || !e->has_access_hash) {
+        return 1;
+    }
+    found = *e;
+    if (tg_gui_search_open_entry(&found, stream) != 0) {
+        return 1;
+    }
+    if (message_id != 0UL) {
+        (void)tg_gui_session_jump_to_message(message_id, stream);
+    }
+    return 0;
+}
+
+static const tg_gui_folder_row *tg_gui_folder_row_of(unsigned long index)
+{
+    int i;
+
+    for (i = 0; i < tg_gui_folder_row_n; ++i) {
+        if (tg_gui_folder_rows[i].row.index == index) {
+            return &tg_gui_folder_rows[i];
+        }
+    }
+    return 0;
+}
+
+/* Where the row's chat is in the draft, or -1. */
+static int tg_gui_folder_draft_at(const tg_chat_list_row *row)
+{
+    int i;
+
+    for (i = 0; i < tg_gui_folder_draft.count; ++i) {
+        if (tg_gui_folder_draft_is(&tg_gui_folder_draft.peers[i],
+                                   row->index == TG_GUI_SAVED_PEER_INDEX,
+                                   row->is_user, row->peer_id_hi,
+                                   row->peer_id_lo)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int tg_gui_session_folder_put(int k, unsigned long index, int in, char *why,
+                              unsigned long why_size, FILE *stream)
+{
+    tg_mtproto_folder_draft *d = &tg_gui_folder_draft;
+    const tg_gui_folder_row *found = tg_gui_folder_row_of(index);
+    unsigned long id = tg_gui_folder_id_of(k);
+    tg_mtproto_folder by_kind;
+    tg_chat_list_row row;
+    int at;
+    int rc;
+
+    why[0] = '\0';
+    if (found == 0 || id == 0UL) {
+        return -2;
+    }
+    row = found->row;
+    rc = tg_gui_folder_fresh(id, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    at = tg_gui_folder_draft_at(&row);
+    if (at >= 0) {
+        if ((d->peers[at].where != TG_MTPROTO_FOLDER_OUT) == (in != 0)) {
+            tg_gui_session_reload_chats();
+            return 0; /* so since, on another device */
+        }
+        tg_gui_folder_draft_drop(at);
+    }
+    (void)tg_gui_folder_cache();
+    if (!in) {
+        /* one its kind would bring back is left out by name */
+        memset(&by_kind, 0, sizeof(by_kind));
+        by_kind.flags = d->flags & 0x1fUL;
+        if (d->is_chatlist ||
+            !tg_gui_folder_contains(&tg_gui_folders, &by_kind, &row, 0)) {
+            return tg_gui_folder_send(why, why_size, stream);
+        }
+    }
+    if (!tg_gui_folder_draft_add(
+            row.index == TG_GUI_SAVED_PEER_INDEX, row.is_user, row.peer_id_hi,
+            row.peer_id_lo,
+            in ? TG_MTPROTO_FOLDER_IN : TG_MTPROTO_FOLDER_OUT)) {
+        return -2;
+    }
+    return tg_gui_folder_send(why, why_size, stream);
+}
+
+int tg_gui_session_folder_pin(unsigned long index, int on, char *why,
+                              unsigned long why_size, FILE *stream)
+{
+    tg_mtproto_folder_draft *d = &tg_gui_folder_draft;
+    const tg_gui_folder_row *found = tg_gui_folder_row_of(index);
+    const tg_mtproto_folder *f = tg_gui_folder_current();
+    tg_mtproto_folder_draft_peer moved;
+    tg_chat_list_row row;
+    int at;
+    int rc;
+
+    why[0] = '\0';
+    if (found == 0 || f == 0) {
+        return -2;
+    }
+    row = found->row;
+    rc = tg_gui_folder_fresh(f->id, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    at = tg_gui_folder_draft_at(&row);
+    if (at < 0) {
+        (void)tg_gui_folder_cache();
+        if (!tg_gui_folder_draft_add(row.index == TG_GUI_SAVED_PEER_INDEX,
+                                     row.is_user, row.peer_id_hi,
+                                     row.peer_id_lo, TG_MTPROTO_FOLDER_IN)) {
+            return -2;
+        }
+        at = d->count - 1;
+    }
+    moved = d->peers[at];
+    moved.where = on ? TG_MTPROTO_FOLDER_PINNED : TG_MTPROTO_FOLDER_IN;
+    memmove(&d->peers[1], &d->peers[0], (size_t)at * sizeof(d->peers[0]));
+    d->peers[0] = moved; /* the first of its list */
+    return tg_gui_folder_send(why, why_size, stream);
+}
+
+int tg_gui_session_folder_pin_place(unsigned long index, unsigned long place,
+                                    char *why, unsigned long why_size,
+                                    FILE *stream)
+{
+    tg_mtproto_folder_draft *d = &tg_gui_folder_draft;
+    const tg_gui_folder_row *found = tg_gui_folder_row_of(index);
+    const tg_gui_folder_row *there = tg_gui_folder_row_of(place);
+    const tg_mtproto_folder *f = tg_gui_folder_current();
+    tg_mtproto_folder_draft_peer moved;
+    tg_chat_list_row row;
+    tg_chat_list_row to_row;
+    int at;
+    int to;
+    int rc;
+
+    why[0] = '\0';
+    if (found == 0 || there == 0 || f == 0) {
+        return -2;
+    }
+    row = found->row;
+    to_row = there->row;
+    rc = tg_gui_folder_fresh(f->id, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    at = tg_gui_folder_draft_at(&row);
+    to = tg_gui_folder_draft_at(&to_row);
+    if (at < 0 || to < 0 || d->peers[at].where != TG_MTPROTO_FOLDER_PINNED ||
+        d->peers[to].where != TG_MTPROTO_FOLDER_PINNED) {
+        return -2;
+    }
+    moved = d->peers[at];
+    if (at < to) {
+        memmove(&d->peers[at], &d->peers[at + 1],
+                (size_t)(to - at) * sizeof(d->peers[0]));
+    } else {
+        memmove(&d->peers[to + 1], &d->peers[to],
+                (size_t)(at - to) * sizeof(d->peers[0]));
+    }
+    d->peers[to] = moved;
+    return tg_gui_folder_send(why, why_size, stream);
+}
+
+int tg_gui_session_folder_holds(int k, unsigned long index)
+{
+    const tg_gui_folder_row *row = tg_gui_folder_row_of(index);
+    long at = -1L;
+
+    return row != 0 && k >= 0 && k < tg_gui_folder_entry(k, &at) &&
+           at >= 0L && at < 32L && (row->in & (1UL << at)) != 0UL;
+}
+
+int tg_gui_session_folder_size(int k)
+{
+    int n = 0;
+    int i;
+
+    for (i = 0; i < tg_gui_folder_row_n; ++i) {
+        n += tg_gui_session_folder_holds(k, tg_gui_folder_rows[i].row.index);
+    }
+    return n;
+}
+
+int tg_gui_session_folder_chats(tg_gui_folder_chat *out, int max)
+{
+    int i;
+
+    (void)tg_gui_folder_cache();
+    for (i = 0; i < tg_gui_folder_row_n && i < max; ++i) {
+        const tg_chat_list_row *row = &tg_gui_folder_rows[i].row;
+
+        tg_gui_folder_chat_fill(&out[i],
+                                row->index == TG_GUI_SAVED_PEER_INDEX,
+                                row->is_user, row->peer_id_hi,
+                                row->peer_id_lo);
+        out[i].index = row->index;
+    }
+    return i;
+}
+
+/* The chats of a folder, or (at -2) those of the Archive. */
+static int tg_gui_folder_read_all(long at, FILE *stream)
+{
+    static tg_chat_list_row rows[TG_CHAT_LIST_MAX];
+    int n = 0;
+    int rc = 0;
+    int i;
+
+    for (i = 0; i < tg_gui_folder_row_n; ++i) { /* the table changes below */
+        int muted;
+
+        if ((at == -2L ? tg_gui_folder_rows[i].archived
+                       : tg_gui_folder_row_in(&tg_gui_folder_rows[i], at)) &&
+            tg_gui_folder_row_unread(&tg_gui_folder_rows[i], &muted)) {
+            rows[n++] = tg_gui_folder_rows[i].row;
+        }
+    }
+    for (i = 0; i < n && rc == 0; ++i) {
+        rc = tg_gui_session_mark_unread(rows[i].index, 0, stream) != 0 ? -1
+                                                                       : 0;
+        if (rc == 0 && tg_gui_folder_cache()) {
+            tg_mtproto_peer_cache_entry *e = tg_gui_folder_known(
+                rows[i].is_user, rows[i].peer_id_hi, rows[i].peer_id_lo);
+
+            if (e != 0 && e->unread_count != 0UL) { /* one not on show */
+                e->unread_count = 0UL;
+                (void)tg_mtproto_save_peer_cache_file(
+                    tg_gui_session_state.peer_cache_file,
+                    &tg_gui_probe_cache, 0, "chat cache");
+            }
+        }
+    }
+    if (n > 0) {
+        tg_gui_session_reload_chats();
+    }
+    return rc;
+}
+
+int tg_gui_session_folder_mark_read(int k, FILE *stream)
+{
+    long at = -1L;
+
+    return k < 0 || k >= tg_gui_folder_entry(k, &at) || at >= 32L
+               ? -1
+               : tg_gui_folder_read_all(at, stream);
+}
+
+int tg_gui_session_archive_mark_read(FILE *stream)
+{
+    return tg_gui_folder_read_all(-2L, stream);
+}
+
+int tg_gui_session_folder_muted(int k)
+{
+    long at = -1L;
+    int n = 0;
+    int i;
+
+    if (k < 0 || k >= tg_gui_folder_entry(k, &at) || at < 0L || at >= 32L) {
+        return 0;
+    }
+    for (i = 0; i < tg_gui_folder_row_n; ++i) {
+        int muted;
+
+        if ((tg_gui_folder_rows[i].in & (1UL << at)) != 0UL &&
+            tg_gui_folder_rows[i].row.index != TG_GUI_SAVED_PEER_INDEX) {
+            (void)tg_gui_folder_row_unread(&tg_gui_folder_rows[i], &muted);
+            if (!muted) {
+                return 0;
+            }
+            ++n;
+        }
+    }
+    return n > 0;
+}
+
+int tg_gui_session_folder_mute(int k, int muted, FILE *stream)
+{
+    static unsigned long index[TG_CHAT_LIST_MAX];
+    long at = -1L;
+    int n = 0;
+    int i;
+
+    if (k < 0 || k >= tg_gui_folder_entry(k, &at) || at < 0L || at >= 32L) {
+        return -1;
+    }
+    for (i = 0; i < tg_gui_folder_row_n; ++i) { /* the table changes below */
+        int now;
+
+        if ((tg_gui_folder_rows[i].in & (1UL << at)) != 0UL &&
+            tg_gui_folder_rows[i].row.index != TG_GUI_SAVED_PEER_INDEX) {
+            (void)tg_gui_folder_row_unread(&tg_gui_folder_rows[i], &now);
+            if ((now != 0) != (muted != 0)) {
+                index[n++] = tg_gui_folder_rows[i].row.index;
+            }
+        }
+    }
+    for (i = 0; i < n; ++i) {
+        if (tg_gui_session_set_muted(index[i], muted, stream) != 0) {
+            break;
+        }
+    }
+    if (i > 0) {
+        tg_gui_session_reload_chats();
+    }
+    return i == n ? 0 : -1;
+}
+#endif
+
 /* Asks Telegram one chat's notify settings (account.getNotifySettings, a
    small answer) when this run does not know them yet, and keeps them. The
    chat list carries them too, but it is not read at every start, and only
@@ -41827,6 +46063,90 @@ int tg_gui_session_leave_chat(unsigned long peer_index, int both,
     return 0;
 }
 
+#if !defined(TG_NO_GUI)
+int tg_gui_session_open_channel(void)
+{
+    if (tg_gui_session_state.open && tg_gui_thread) {
+        return TG_GUI_CHANNEL_COMMENTS;
+    }
+    if (!tg_gui_session_state.open ||
+        tg_gui_session_state.open_peer_constructor !=
+            TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+        return 0;
+    }
+    /* the two sets of bits are the same */
+    return tg_mtproto_channel_bits(tg_gui_session_state.open_peer_id_hi,
+                                   tg_gui_session_state.open_peer_id_lo);
+}
+
+int tg_gui_session_join_open(char *emsg, unsigned long emsg_size,
+                             FILE *stream)
+{
+    static const char label[] = "mtproto channels.joinChannel";
+    unsigned char query[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long pc;
+    unsigned long ph;
+    unsigned long pl;
+    unsigned long ahh;
+    unsigned long ahl;
+    unsigned long prev_timeout;
+    int hah;
+    int rc;
+    FILE *quiet;
+
+    if (emsg != 0 && emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    if (stream == 0 ||
+        (tg_gui_session_open_channel() & TG_GUI_CHANNEL_KNOWN) == 0) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_mtproto_load_peer_cache_peer(
+            tg_gui_session_state.peer_cache_file,
+            tg_gui_session_state.current_peer_index, &pc, &ph, &pl, &ahh,
+            &ahl, &hah, quiet, "join peer") != 0 ||
+        !hah || pc != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR ||
+        !tg_gui_draft_is_open_peer(pc, ph, pl)) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    rc = tg_mtproto_build_join_channel(&writer, ph, pl, ahh, ahl) ==
+                 TG_MTPROTO_TL_OK
+             ? tg_gui_session_peer_request(query, writer.length, &result,
+                                           label, emsg, emsg_size, quiet)
+             : 2;
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc == 0 &&
+        result.result_constructor == TG_MTPROTO_JOIN_RESULT_WEB_VIEW) {
+        rc = 1; /* a bot asks first, in a web page */
+        if (emsg != 0 && emsg_size > 9UL) {
+            strcpy(emsg, "WEB_VIEW");
+        }
+    }
+    if (rc != 0) {
+        tg_gui_log(rc == 1 ? "join: Telegram refused" : "join: no answer");
+        return rc;
+    }
+    tg_mtproto_channel_note_bits(
+        ph, pl,
+        tg_mtproto_channel_bits(ph, pl) & ~TG_MTPROTO_CHANNEL_LEFT);
+    tg_gui_hidden_forget(ph, pl);
+    tg_gui_session_reload_chats();
+    tg_gui_log("join: done");
+    return 0;
+}
+#endif
+
 #if !defined(TG_NO_GUI) /* asked from a message's menu */
 /* Public: a message of the open chat in the language Amigram speaks. */
 int tg_gui_session_translate(unsigned long message_id, char *out,
@@ -41948,6 +46268,48 @@ int tg_gui_session_devices_end_others(FILE *stream)
                        : "devices: the others could not be logged out");
     return rc;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+const tg_mtproto_device *tg_gui_session_device(int k)
+{
+    return k >= 0 && k < tg_device_count ? &tg_devices[k] : 0;
+}
+
+int tg_gui_session_device_end(int k, char *why, unsigned long why_size,
+                              FILE *stream)
+{
+    static const char label[] = "gui resetAuthorization";
+    const tg_mtproto_device *d = tg_gui_session_device(k);
+    unsigned char query[16];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    FILE *quiet;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 || d == 0 || d->current) {
+        return -1;
+    }
+    /* account.resetAuthorization#df77f3bc hash:long = Bool */
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_tl_write_u32(&writer, 0xdf77f3bcUL) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_write_u64(&writer, d->hash_hi, d->hash_lo) !=
+            TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc == 0 ? 0 : rc == 1 ? -2 : -1;
+}
+#endif
 #endif
 
 #if !defined(TG_NO_GUI) /* asked from a message's menu */
@@ -42214,12 +46576,20 @@ int tg_gui_session_key_press(int index, char *out, unsigned long size,
         quiet);
     tg_net_set_connect_timeout_seconds(prev_timeout);
     tg_mtproto_close_quiet_stream(quiet, stream);
-    if (what == TG_GUI_KEY_LINK) {
+    if (what == TG_GUI_KEY_LINK
+#if defined(TG_GUI_DEVICES_APART)
+        || what == TG_GUI_KEY_APP || what == TG_GUI_KEY_PAGE ||
+        what == TG_GUI_KEY_PERSON || what == TG_GUI_KEY_SECRET
+#endif
+    ) {
         for (n = 0UL; n + 1UL < size && utf8[n] != '\0'; ++n) {
             out[n] = utf8[n];
         }
         out[n] = '\0';
     } else if (what == TG_GUI_KEY_SAY || what == TG_GUI_KEY_ALERT ||
+#if defined(TG_GUI_DEVICES_APART)
+               what == TG_GUI_KEY_INLINE || what == TG_GUI_KEY_HERE ||
+#endif
                what == TG_GUI_KEY_COPY) {
         tg_gui_driver_text_from_utf8(out, size, utf8);
     }
@@ -42443,6 +46813,28 @@ int tg_gui_session_bot_commands(unsigned long peer_index, FILE *stream)
     tg_gui_log("bot commands: read");
     return tg_gui_bot_cmds.count;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_bot_button(unsigned long peer_index, char *text,
+                              unsigned long text_size, char *url,
+                              unsigned long url_size)
+{
+    text[0] = '\0';
+    url[0] = '\0';
+    if (peer_index == 0UL || peer_index != tg_gui_bot_cmds_peer) {
+        return 0;
+    }
+    if (tg_gui_bot_cmds.menu != 2) {
+        return tg_gui_bot_cmds.count > 0;
+    }
+    if (strlen(tg_gui_bot_cmds.url) >= (size_t)url_size) {
+        return 0;
+    }
+    strcpy(url, tg_gui_bot_cmds.url);
+    tg_gui_driver_text_from_utf8(text, text_size, tg_gui_bot_cmds.text);
+    return 2;
+}
+#endif
 
 /* Public: command i of the bot asked last (without "/") and what it does,
    UTF-8; "" past the end. */
@@ -42791,6 +47183,73 @@ int tg_gui_session_contacts_run(FILE *stream)
     return tg_gui_search_openable_n;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_contact_import(const char *phone, const char *first,
+                                  const char *last, char *why,
+                                  unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[512];
+    static char u_first[200];
+    static char u_last[200];
+    static const char label[] = "gui contacts.importContacts";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    unsigned long id[2];
+    FILE *quiet;
+    int rc;
+
+    why[0] = '\0';
+    tg_gui_search_openable_n = 0;
+    tg_gui_search_results.count = 0UL;
+    if (!tg_gui_session_state.open || stream == 0) {
+        return 2;
+    }
+#if TG_MTPROTO_DISPLAY_LATIN1
+    if (tg_mtproto_latin1_to_utf8(first, u_first, sizeof(u_first))) {
+        first = u_first;
+    }
+    if (tg_mtproto_latin1_to_utf8(last, u_last, sizeof(u_last))) {
+        last = u_last;
+    }
+#else
+    (void)u_first;
+    (void)u_last;
+#endif
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_mtproto_build_import_contact(&writer, phone, first, last) ==
+                 TG_MTPROTO_TL_OK
+             ? tg_gui_session_peer_request(query, writer.length, &result,
+                                           label, why, why_size, quiet)
+             : 2;
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(&result, quiet, label) !=
+                       0) {
+        rc = 2;
+    }
+    if (rc == 0) {
+        rc = tg_mtproto_parse_imported_contact(
+            result.result_constructor, result.result_body,
+            result.result_body_length, id, &tg_gui_search_results);
+        rc = rc == 1 ? 0 : rc == 0 ? 3 : 2;
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc == 0) {
+        tg_gui_search_openable_idx[0] = 0;
+        tg_gui_search_openable_n = 1;
+    } else {
+        tg_gui_search_results.count = 0UL;
+    }
+    tg_gui_log(rc == 0   ? "contact: a number put in the contacts"
+               : rc == 3 ? "contact: a number not on Telegram"
+                         : "contact: Telegram did not take the number");
+    return rc;
+}
+#endif
+
 /* Public: how many contacts the account has, of which the last
    tg_gui_session_contacts_run kept the first ones by name. */
 unsigned long tg_gui_session_contacts_total(void)
@@ -42877,6 +47336,14 @@ static int tg_gui_members_broadcast;
 static int tg_gui_members_me = -1;         /* TG_MTPROTO_ROLE_*, -1 none */
 static unsigned long tg_gui_members_my_rights;
 static unsigned long tg_gui_members_me_of; /* whose list "me" is of */
+#if defined(TG_GUI_DEVICES_APART)
+static int tg_gui_members_no_tag; /* members may not give themselves one */
+static unsigned long tg_gui_members_from; /* the next list begins there, */
+static unsigned long tg_gui_members_came; /* and so many came */
+#define TG_GUI_MEMBERS_FROM tg_gui_members_from
+#else
+#define TG_GUI_MEMBERS_FROM 0UL
+#endif
 
 /* What this account is in the supergroup or channel of the list, asked
    once a group (channels.getParticipant with inputPeerSelf). */
@@ -42988,9 +47455,21 @@ int tg_gui_session_members_run(unsigned long peer_index, int filter,
                          (unsigned long)TG_MTPROTO_PEER_CACHE_MAX) ==
                          TG_MTPROTO_TL_OK
                  ? 0 : 2;
+#if defined(TG_GUI_DEVICES_APART)
+    } else if (filter == TG_MTPROTO_MEMBERS_JOINED) {
+        unsigned long peer[4];
+
+        peer[0] = ph;
+        peer[1] = pl;
+        peer[2] = ahh;
+        peer[3] = ahl;
+        rc = tg_mtproto_build_links(&writer, TG_MTPROTO_LINKS_JOINED, pc,
+                                    peer, 0, q, 100UL) == TG_MTPROTO_TL_OK
+                 ? 0 : 2;
+#endif
     } else if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR && hah) {
         rc = tg_mtproto_build_channels_get_members(
-                 &writer, ph, pl, ahh, ahl, filter, q, 0UL,
+                 &writer, ph, pl, ahh, ahl, filter, q, TG_GUI_MEMBERS_FROM,
                  (unsigned long)TG_MTPROTO_PEER_CACHE_MAX) ==
                      TG_MTPROTO_TL_OK
                  ? 0 : 2;
@@ -43007,6 +47486,10 @@ int tg_gui_session_members_run(unsigned long peer_index, int filter,
         rc = tg_gui_session_peer_request(query, writer.length, &result,
                                          label, why, why_size, quiet);
     }
+#if defined(TG_GUI_DEVICES_APART)
+    tg_mtproto_ranks_for(ph, pl);
+    tg_mtproto_members_past(tg_gui_members_from);
+#endif
     if (rc == 0 &&
         (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
          tg_mtproto_parse_members(result.result_constructor,
@@ -43016,6 +47499,22 @@ int tg_gui_session_members_run(unsigned long peer_index, int filter,
              TG_MTPROTO_TL_OK)) {
         rc = 2;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    tg_mtproto_ranks_for(0UL, 0UL);
+    tg_mtproto_members_past(0UL);
+    tg_gui_members_came = rc == 0 ? tg_gui_search_results.count : 0UL;
+    if (rc == 0 && filter != TG_MTPROTO_MEMBERS_REQUESTS &&
+        filter != TG_MTPROTO_MEMBERS_JOINED) {
+        static tg_mtproto_chat_settings group; /* it comes along */
+
+        tg_gui_members_no_tag =
+            tg_mtproto_parse_chat_settings(result.result_body,
+                                           result.result_body_length, ph, pl,
+                                           &group) &&
+            group.default_known &&
+            (group.default_rights & TG_MTPROTO_BAN_EDIT_RANK) != 0UL;
+    }
+#endif
     if (rc == 0) {
         if (tg_gui_members_peer != peer_index) {
             tg_gui_members_me_of = 0UL; /* another group: asked again */
@@ -43030,7 +47529,10 @@ int tg_gui_session_members_run(unsigned long peer_index, int filter,
             /* the requests say nothing of this account's role: what a
                request's row offers needs none (the list itself is an
                admin's) */
-        } else if (pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) {
+        } else if (TG_GUI_MEMBERS_FROM != 0UL) {
+            /* the first ones have said it */
+        } else if (pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR &&
+                   filter != TG_MTPROTO_MEMBERS_JOINED) {
             /* a basic group's whole list says it */
             tg_gui_members_me = -1;
             tg_gui_members_my_rights = 0UL;
@@ -43042,7 +47544,8 @@ int tg_gui_session_members_run(unsigned long peer_index, int filter,
                 }
             }
             tg_gui_members_me_of = peer_index;
-        } else if (tg_gui_members_me_of != peer_index) {
+        } else if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
+                   tg_gui_members_me_of != peer_index) {
             tg_gui_members_ask_me(quiet);
         }
     }
@@ -43055,7 +47558,8 @@ int tg_gui_session_members_run(unsigned long peer_index, int filter,
         return rc == 1 ? -2 : -1;
     }
     if (pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR &&
-        filter != TG_MTPROTO_MEMBERS_REQUESTS) {
+        filter != TG_MTPROTO_MEMBERS_REQUESTS &&
+        filter != TG_MTPROTO_MEMBERS_JOINED) {
         /* a basic group comes whole: the filter is ours */
         for (i = 0UL, kept = 0UL; i < tg_gui_search_results.count; ++i) {
             const tg_mtproto_peer_cache_entry *e =
@@ -43102,17 +47606,191 @@ int tg_gui_session_members_run(unsigned long peer_index, int filter,
     return tg_gui_search_openable_n;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_members_page(unsigned long peer_index, int filter,
+                                const char *query_latin1,
+                                unsigned long *from, char *why,
+                                unsigned long why_size, FILE *stream)
+{
+    int n;
+
+    tg_gui_members_from = *from;
+    n = tg_gui_session_members_run(peer_index, filter, query_latin1, why,
+                                   why_size, stream);
+    tg_gui_members_from = 0UL;
+    if (n >= 0) {
+        *from += tg_gui_members_came;
+    }
+    return n;
+}
+
+/* The chat at a cache index, as a request wants it. 0 = found. */
+static int tg_gui_owner_peer(unsigned long peer_index, unsigned long *peer,
+                             FILE *quiet)
+{
+    char index_text[24];
+    int hah;
+
+    sprintf(index_text, "%lu", peer_index % 100000000UL);
+    return tg_mtproto_load_peer_cache_peer(
+        tg_gui_session_state.peer_cache_file, index_text, &peer[0], &peer[1],
+        &peer[2], &peer[3], &peer[4], &hah, quiet, "own chat");
+}
+
+int tg_gui_session_chat_owner(unsigned long peer_index, FILE *stream)
+{
+    static unsigned long asked;
+    static int owner;
+    static unsigned char query[64];
+    static const char label[] = "gui own participant";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long peer[5];
+    unsigned long rights = 0UL;
+    FILE *quiet;
+    int broadcast = 0;
+    int role = -1;
+    int rc = 2;
+
+#if defined(TG_GUI_DEVICES_APART)
+    if (peer_index == 0UL) {
+        asked = 0UL; /* one of them has another owner now */
+    }
+#endif
+    if (!tg_gui_session_state.open || stream == 0 || peer_index == 0UL) {
+        return 0;
+    }
+    if (peer_index == asked) {
+        return owner;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_gui_owner_peer(peer_index, peer, quiet) == 0 &&
+        peer[0] == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+        tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+        if (tg_mtproto_build_channels_get_participant(
+                &writer, peer[1], peer[2], peer[3], peer[4], 0UL, 0UL, 0UL,
+                0UL) == TG_MTPROTO_TL_OK) {
+            rc = tg_gui_session_peer_request(query, writer.length, &result,
+                                             label, 0, 0UL, quiet);
+        }
+        if (rc == 0 &&
+            (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+             tg_mtproto_parse_participant(
+                 result.result_constructor, result.result_body,
+                 result.result_body_length, &role, &rights, &broadcast, 0,
+                 0UL) != TG_MTPROTO_TL_OK)) {
+            rc = 2;
+        }
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc == 2) {
+        return 0; /* not known: asked again the next time */
+    }
+    asked = peer_index;
+    owner = role == TG_MTPROTO_ROLE_OWNER;
+    return owner;
+}
+
+int tg_gui_session_chat_delete(unsigned long peer_index, char *why,
+                               unsigned long why_size, FILE *stream)
+{
+    unsigned char query[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long peer[5];
+    FILE *quiet;
+    int rc = 2;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 || peer_index == 0UL) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_gui_owner_peer(peer_index, peer, quiet) == 0 &&
+        peer[0] == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
+        tg_mtproto_build_leave_peer(&writer, peer[0], peer[1], peer[2],
+                                    peer[3], peer[4], 1) ==
+            TG_MTPROTO_TL_OK) {
+        /* channels.deleteChannel#c0111fe3 channel:InputChannel = Updates:
+           the same request but for its name */
+        query[0] = 0xe3U;
+        query[1] = 0x1fU;
+        query[2] = 0x11U;
+        query[3] = 0xc0U;
+        rc = tg_gui_session_peer_request(query, writer.length, &result,
+                                         "gui deleteChannel", why, why_size,
+                                         quiet);
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0) {
+        return rc == 1 ? -2 : -1;
+    }
+    tg_gui_mark_set(0, peer[1], peer[2], 0);
+    if (tg_gui_archived_set(0, peer[1], peer[2], 0)) {
+        tg_gui_archived_save();
+    }
+    (void)tg_gui_hidden_add(peer[1], peer[2]);
+    tg_gui_session_reload_chats();
+    return 0;
+}
+
+int tg_gui_session_topic_delete(unsigned long topic_id, FILE *stream)
+{
+    unsigned char query[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long peer[5];
+    unsigned long left = 1UL;
+    FILE *quiet;
+    int rounds;
+    int rc = 2;
+
+    tg_gui_topic_why[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0 || !tg_gui_forum ||
+        topic_id <= 1UL) { /* the general one stays */
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_gui_owner_peer(tg_gui_session_current_peer_index(), peer,
+                          quiet) == 0 &&
+        peer[0] == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
+        tg_mtproto_build_delete_topic(&writer, peer[1], peer[2], peer[3],
+                                      peer[4], topic_id) ==
+            TG_MTPROTO_TL_OK) {
+        /* a part at a time, as many as Telegram says are left */
+        for (rounds = 0, rc = 0; rc == 0 && left != 0UL && rounds < 50;
+             ++rounds) {
+            rc = tg_gui_session_peer_request(
+                query, writer.length, &result, "gui deleteTopicHistory",
+                tg_gui_topic_why, sizeof(tg_gui_topic_why), quiet);
+            if (rc == 0 &&
+                tg_mtproto_parse_affected_history_offset(
+                    result.result_constructor, result.result_body,
+                    result.result_body_length, &left) != TG_MTPROTO_TL_OK) {
+                rc = 2;
+            }
+        }
+        if (rc == 0 && left != 0UL) {
+            rc = 2;
+        }
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0 ? "topics: deleted" : "topics: not deleted");
+    if (rc == 0) {
+        (void)tg_gui_session_fetch_topics(stream);
+    }
+    return rc;
+}
+#endif
+
 /* Public: the role of the k-th row of a members list (Latin-1, for the
    window), or "" for a plain member and any other list. */
-const char *tg_gui_session_search_role(int k)
+static const char *tg_gui_role_text(int role)
 {
-    int role;
-
-    if (k < 0 || k >= tg_gui_search_openable_n) {
-        return "";
-    }
-    role = tg_gui_search_results.entries[tg_gui_search_openable_idx[k]]
-               .member_role;
     return role == TG_MTPROTO_ROLE_OWNER ? TG_STR(MSG_S_ROLE_OWNER)
          : role == TG_MTPROTO_ROLE_ADMIN ? TG_STR(MSG_S_ROLE_ADMIN)
          : role == TG_MTPROTO_ROLE_RESTRICTED ? TG_STR(MSG_S_ROLE_RESTRICTED)
@@ -43120,6 +47798,53 @@ const char *tg_gui_session_search_role(int k)
          : role == TG_MTPROTO_ROLE_REQUESTED ? TG_STR(MSG_S_ROLE_REQUESTED)
                                              : "";
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+/* When who came in with a link did (TG_MTPROTO_MEMBERS_JOINED). */
+unsigned long tg_gui_session_member_since(int k)
+{
+    return k < 0 || k >= tg_gui_search_openable_n
+               ? 0UL
+               : tg_gui_search_results.entries[tg_gui_search_openable_idx[k]]
+                     .member_until;
+}
+#endif
+
+const char *tg_gui_session_search_role(int k)
+{
+    if (k < 0 || k >= tg_gui_search_openable_n) {
+        return "";
+    }
+    return tg_gui_role_text(
+        tg_gui_search_results.entries[tg_gui_search_openable_idx[k]]
+            .member_role);
+}
+
+#if defined(TG_GUI_DEVICES_APART)
+const char *tg_gui_session_members_self(const char **role,
+                                        unsigned long *id_hi,
+                                        unsigned long *id_lo)
+{
+    static char name[TG_GUI_NAME_MAX];
+    unsigned long i;
+
+    for (i = 0UL; i < tg_gui_search_results.count; ++i) {
+        const tg_mtproto_peer_cache_entry *e =
+            &tg_gui_search_results.entries[i];
+
+        if (e->is_self) {
+            tg_gui_driver_text_from_utf8(
+                name, sizeof(name),
+                e->title[0] != '\0' ? e->title : e->username);
+            *role = tg_gui_role_text(e->member_role);
+            *id_hi = e->id_hi;
+            *id_lo = e->id_lo;
+            return name;
+        }
+    }
+    return 0;
+}
+#endif
 
 /* The k-th row of the members list, 0 when there is none. */
 static tg_mtproto_peer_cache_entry *tg_gui_members_row(int k)
@@ -43131,10 +47856,33 @@ static tg_mtproto_peer_cache_entry *tg_gui_members_row(int k)
     return &tg_gui_search_results.entries[tg_gui_search_openable_idx[k]];
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_search_from_member(int k)
+{
+    const tg_mtproto_peer_cache_entry *e = tg_gui_members_row(k);
+
+    if (e == 0 || !e->has_access_hash ||
+        e->peer_constructor != TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
+        return 0;
+    }
+    tg_gui_search_who[0] = 0UL;
+    tg_gui_search_who[1] = e->id_hi;
+    tg_gui_search_who[2] = e->id_lo;
+    tg_gui_search_who[3] = e->access_hash_hi;
+    tg_gui_search_who[4] = e->access_hash_lo;
+    tg_gui_search_who_on = 1;
+    return 1;
+}
+#endif
+
 /* Public: what this account may do to the person of the k-th row of the
    members list, TG_GUI_MEMBER_* or'd; 0 for any other list, for the
    owner, for itself and in a group it does not run. */
+#if defined(TG_GUI_DEVICES_APART)
+static int tg_gui_member_can_do(int k)
+#else
 int tg_gui_session_member_can(int k)
+#endif
 {
     const tg_mtproto_peer_cache_entry *e = tg_gui_members_row(k);
     int me = tg_gui_members_me;
@@ -43191,6 +47939,154 @@ int tg_gui_session_member_can(int k)
     return out;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+/* Whether someone who is `me`, with those rights, may change the tag of
+   another who is `role`: the owner, or an admin who may change tags, and
+   an admin's only who may change that admin. A channel has none. What an
+   admin of a basic group may do its list does not say: its owner only. */
+static int tg_gui_tag_may(int me, unsigned long my_rights, int broadcast,
+                          int role, unsigned long rights)
+{
+    if (broadcast || role == TG_MTPROTO_ROLE_OWNER ||
+        role == TG_MTPROTO_ROLE_REMOVED ||
+        role == TG_MTPROTO_ROLE_REQUESTED) {
+        return 0;
+    }
+    if (me == TG_MTPROTO_ROLE_OWNER) {
+        return 1;
+    }
+    return me == TG_MTPROTO_ROLE_ADMIN &&
+           (my_rights & TG_MTPROTO_ADMIN_MANAGE_RANKS) != 0UL &&
+           (role != TG_MTPROTO_ROLE_ADMIN ||
+            (rights & TG_MTPROTO_MEMBER_CAN_EDIT) != 0UL);
+}
+
+int tg_gui_session_member_can(int k)
+{
+    const tg_mtproto_peer_cache_entry *e = tg_gui_members_row(k);
+    int can = tg_gui_member_can_do(k);
+
+    if (e != 0 && !e->is_self &&
+        tg_gui_members_me_of == tg_gui_members_peer &&
+        e->peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
+        tg_gui_tag_may(tg_gui_members_me, tg_gui_members_my_rights,
+                       tg_gui_members_broadcast, e->member_role,
+                       e->member_rights)) {
+        can |= TG_GUI_MEMBER_TAG;
+    }
+    return can;
+}
+
+static int tg_gui_tag_of(unsigned long chat_hi, unsigned long chat_lo,
+                         unsigned long id_hi, unsigned long id_lo, char *out,
+                         unsigned long size)
+{
+    const tg_mtproto_rank *r =
+        tg_mtproto_rank_of(chat_hi, chat_lo, id_hi, id_lo);
+
+    out[0] = '\0';
+    if (r == 0 || r->text[0] == '\0') {
+        return -1;
+    }
+    tg_gui_driver_text_from_utf8(out, size, r->text);
+    return r->role == TG_MTPROTO_ROLE_OWNER   ? 1
+           : r->role == TG_MTPROTO_ROLE_ADMIN ? 2
+                                              : 0;
+}
+
+int tg_gui_session_member_tag(unsigned long id_hi, unsigned long id_lo,
+                              char *out, unsigned long size)
+{
+    return tg_gui_tag_of(tg_gui_members_ph, tg_gui_members_pl, id_hi, id_lo,
+                         out, size);
+}
+
+int tg_gui_session_name_tag(unsigned long id_hi, unsigned long id_lo,
+                            char *out, unsigned long size)
+{
+    return tg_gui_tag_of(tg_gui_session_state.open_peer_id_hi,
+                         tg_gui_session_state.open_peer_id_lo, id_hi, id_lo,
+                         out, size);
+}
+
+int tg_gui_session_self_tag_can(void)
+{
+    int me = tg_gui_members_me;
+
+    return tg_gui_members_peer != 0UL && !tg_gui_members_broadcast &&
+           tg_gui_members_me_of == tg_gui_members_peer &&
+           (me == TG_MTPROTO_ROLE_OWNER || me == TG_MTPROTO_ROLE_ADMIN ||
+            (!tg_gui_members_no_tag &&
+             (me == TG_MTPROTO_ROLE_MEMBER ||
+              (me == TG_MTPROTO_ROLE_RESTRICTED &&
+               (tg_gui_members_my_rights & TG_MTPROTO_BAN_EDIT_RANK) ==
+                   0UL))));
+}
+
+/* A tag as typed, in UTF-8 and as Telegram takes it. */
+static void tg_gui_tag_typed(char *out, unsigned long size,
+                             const char *latin1)
+{
+    static char u[160];
+
+    strncpy(u, latin1 != 0 ? latin1 : "", sizeof(u) - 1U);
+    u[sizeof(u) - 1U] = '\0';
+#if TG_MTPROTO_DISPLAY_LATIN1
+    {
+        static char wide[160];
+
+        if (tg_mtproto_latin1_to_utf8(u, wide, sizeof(wide))) {
+            strcpy(u, wide);
+        }
+    }
+#endif
+    tg_mtproto_rank_clean(out, size, u);
+}
+
+int tg_gui_session_self_tag_set(const char *tag_latin1, char *why,
+                                unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[160];
+    static char tag[TG_MTPROTO_RANK_SIZE];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long i;
+    FILE *quiet;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 ||
+        !tg_gui_session_self_tag_can()) {
+        return -1;
+    }
+    tg_gui_tag_typed(tag, sizeof(tag), tag_latin1);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_participant_rank(
+            &writer, tg_gui_members_pc, tg_gui_members_ph, tg_gui_members_pl,
+            tg_gui_members_ahh, tg_gui_members_ahl, 0UL, 0UL, 0UL, 0UL,
+            tag) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_gui_session_peer_request(query, writer.length, &result,
+                                     "gui own tag", why, why_size, quiet);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    for (i = 0UL; rc == 0 && i < tg_gui_search_results.count; ++i) {
+        const tg_mtproto_peer_cache_entry *e =
+            &tg_gui_search_results.entries[i];
+
+        if (e->is_self) {
+            tg_mtproto_rank_note(tg_gui_members_ph, tg_gui_members_pl,
+                                 e->id_hi, e->id_lo, tg_gui_members_me, tag,
+                                 0UL);
+        }
+    }
+    return rc == 0 ? 0 : rc == 1 ? -2 : -1;
+}
+#endif
+
 /* Public: 1 when the members list is of a channel (its admins' rights are
    a channel's: post, edit), 0 for a group. */
 int tg_gui_session_members_broadcast(void)
@@ -43217,6 +48113,9 @@ int tg_gui_session_member_rights(int k, unsigned long *rights,
     static unsigned char query[96];
     static const char label[] = "gui channels.getParticipant";
     static char rank[64];
+#if defined(TG_GUI_DEVICES_APART)
+    char why[48];
+#endif
     tg_mtproto_peer_cache_entry *e = tg_gui_members_row(k);
     tg_mtproto_rpc_result result;
     tg_mtproto_tl_writer writer;
@@ -43246,8 +48145,20 @@ int tg_gui_session_member_rights(int k, unsigned long *rights,
     quiet = tg_mtproto_open_quiet_stream(stream);
     prev_timeout = tg_net_connect_timeout_seconds();
     tg_net_set_connect_timeout_seconds(12UL);
+#if defined(TG_GUI_DEVICES_APART)
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, sizeof(why), quiet);
+    if (rc == 1 && strstr(why, "NOT_PARTICIPANT") != 0) {
+        /* found by @username, not in the group: nothing is taken away yet */
+        tg_net_set_connect_timeout_seconds(prev_timeout);
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        *rights = 0UL;
+        return 0;
+    }
+#else
     rc = tg_gui_session_peer_request(query, writer.length, &result, label,
                                      0, 0UL, quiet);
+#endif
     if (rc == 0 &&
         (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
          tg_mtproto_parse_participant(
@@ -43370,6 +48281,15 @@ int tg_gui_session_member_act(int k, int what, unsigned long rights,
                                : 0UL,
                            what == TG_GUI_MEMBER_PROMOTE ? rank : "");
         break;
+#if defined(TG_GUI_DEVICES_APART)
+    case TG_GUI_MEMBER_TAG:
+        tg_gui_tag_typed(rank, sizeof(rank), rank_latin1);
+        built = tg_mtproto_build_participant_rank(
+            &writer, tg_gui_members_pc, tg_gui_members_ph, tg_gui_members_pl,
+            tg_gui_members_ahh, tg_gui_members_ahl, e->id_hi, e->id_lo,
+            e->access_hash_hi, e->access_hash_lo, rank);
+        break;
+#endif
     default:
         return -1;
     }
@@ -43383,6 +48303,12 @@ int tg_gui_session_member_act(int k, int what, unsigned long rights,
                                      why, why_size, quiet);
     tg_net_set_connect_timeout_seconds(prev_timeout);
     tg_mtproto_close_quiet_stream(quiet, stream);
+#if defined(TG_GUI_DEVICES_APART)
+    if (rc == 0 && what == TG_GUI_MEMBER_TAG) {
+        tg_mtproto_rank_note(tg_gui_members_ph, tg_gui_members_pl, e->id_hi,
+                             e->id_lo, e->member_role, rank, 0UL);
+    }
+#endif
     /* the answer (Updates, a Bool) brings the service message, which the
        chat shows when it comes as any other */
     tg_gui_log(rc == 0 ? "member rights: done"
@@ -43705,6 +48631,984 @@ int tg_gui_session_chat_edit_check(unsigned long peer_index, FILE *stream)
 
 /* Public: the description of the group or channel at this cache index, as
    Telegram has it now (Latin-1). 0 = read, -1 = no answer. */
+/* One request about the chat at a cache index, and its answer unpacked.
+   what: 0 its page, 1 how many messages of each kind, 2 the bots or the
+   channels like it. 0 = there. */
+static int tg_gui_page_ask(unsigned long peer_index, int what,
+                           tg_mtproto_rpc_result *result, int *person,
+                           FILE *stream)
+{
+    static unsigned char query[96];
+#if defined(TG_GUI_DEVICES_APART)
+    static const char *const labels[3] = {"gui page", "gui kind counts",
+                                          "gui similar ones"};
+#else
+    static const char *const labels[2] = {"gui page", "gui kind counts"};
+#endif
+    char index_text[24];
+    unsigned long pc, ph, pl, ahh, ahl;
+    unsigned long prev_timeout;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_tl_status st = TG_MTPROTO_TL_INVALID_ARGUMENT;
+    FILE *quiet;
+    int hah = 0;
+    int rc = 2;
+
+    if (!tg_gui_session_state.open || stream == 0 || peer_index == 0UL) {
+        return 2;
+    }
+    if (peer_index == TG_GUI_SAVED_PEER_INDEX) {
+        strcpy(index_text, "self");
+    } else {
+        sprintf(index_text, "%lu", peer_index % 100000000UL);
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_mtproto_load_peer_cache_peer(tg_gui_session_state.peer_cache_file,
+                                        index_text, &pc, &ph, &pl, &ahh,
+                                        &ahl, &hah, quiet,
+                                        labels[what]) == 0) {
+        tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+        *person = pc == TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+        if (what == 1) {
+            st = tg_mtproto_build_search_counters(&writer, pc, ph, pl, ahh,
+                                                  ahl, hah);
+#if defined(TG_GUI_DEVICES_APART)
+        } else if (what == 2) {
+            if (hah && (*person ||
+                        pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR)) {
+                st = (*person ? tg_mtproto_build_bots_like
+                              : tg_mtproto_build_channels_like)(
+                    &writer, ph, pl, ahh, ahl);
+            }
+#endif
+        } else if (*person && hah) {
+            st = tg_mtproto_build_users_get_full_user(&writer, ph, pl, ahh,
+                                                      ahl);
+        } else if (pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR ||
+                   (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR && hah)) {
+            st = tg_mtproto_build_get_full_chat(&writer, pc, ph, pl, ahh,
+                                                ahl);
+        }
+        if (st == TG_MTPROTO_TL_OK) {
+            prev_timeout = tg_net_connect_timeout_seconds();
+            tg_net_set_connect_timeout_seconds(10UL);
+            rc = tg_gui_session_peer_request(query, writer.length, result,
+                                             labels[what], 0, 0UL, quiet);
+            if (rc == 0 && tg_mtproto_unpack_gzip_result(
+                               result, quiet, labels[what]) != 0) {
+                rc = 2;
+            }
+            tg_net_set_connect_timeout_seconds(prev_timeout);
+        }
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc;
+}
+
+#if defined(TG_GUI_DEVICES_APART)
+/* The picture of the page read last, and whose it is: a person's may be one
+   that is not among their own (given to them here, or for those who do not
+   see the others). */
+static tg_mtproto_portrait tg_gui_page_photo;
+static unsigned long tg_gui_page_photo_of;
+
+/* The peer at a cache index: 0 = it is known, its hash too. */
+static int tg_gui_page_peer(unsigned long peer_index, unsigned long *p,
+                            const char *label, FILE *stream)
+{
+    char index_text[24];
+    FILE *quiet;
+    int hah = 0;
+    int rc;
+
+    if (!tg_gui_session_state.open || stream == 0 || peer_index == 0UL ||
+        peer_index == TG_GUI_SAVED_PEER_INDEX) {
+        return 2;
+    }
+    sprintf(index_text, "%lu", peer_index % 100000000UL);
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_mtproto_load_peer_cache_peer(
+        tg_gui_session_state.peer_cache_file, index_text, &p[0], &p[1], &p[2],
+        &p[3], &p[4], &hah, quiet, label);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc != 0 || (!hah && p[0] != TG_MTPROTO_PEER_CHAT_CONSTRUCTOR);
+}
+
+int tg_gui_session_chat_silent(unsigned long peer_index, unsigned long id[2],
+                               FILE *stream)
+{
+    tg_mtproto_peer_notify_settings settings;
+    unsigned long p[5];
+
+    if (tg_gui_page_peer(peer_index, p, "gui sound", stream) != 0 ||
+        tg_gui_session_chat_muted(peer_index, stream) < 0) {
+        return -1; /* the second learns what is not known yet */
+    }
+    id[0] = p[1];
+    id[1] = p[2];
+    tg_mtproto_peer_notify_get(p[0], p[1], p[2], &settings);
+    return settings.silent != 0;
+}
+
+/* A text as the window has it, in its own place. */
+static void tg_gui_text_here(char *text, unsigned long size)
+{
+    static char shown[256];
+
+    tg_gui_driver_text_from_utf8(shown,
+                                 size < sizeof(shown) ? size : sizeof(shown),
+                                 text);
+    strcpy(text, shown);
+}
+
+int tg_gui_session_gifts(unsigned long peer_index, const char *offset,
+                         tg_mtproto_gift *out, int max,
+                         tg_mtproto_gifts_head *head, FILE *stream)
+{
+    static unsigned char query[576];
+    static const char label[] = "gui gifts";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    unsigned long i;
+    int n;
+    int k;
+
+    memset(head, 0, sizeof(*head));
+    if (tg_gui_page_peer(peer_index, p, label, stream) != 0) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_gifts(&writer, p, offset,
+                               (unsigned long)(max -
+                                               TG_MTPROTO_GIFTS_PINNED)) !=
+            TG_MTPROTO_TL_OK ||
+        tg_gui_look_ask(query, writer.length, &result, label, stream) != 0 ||
+        (n = tg_mtproto_parse_gifts(result.result_constructor,
+                                    result.result_body,
+                                    result.result_body_length, out, max,
+                                    head)) < 0) {
+        tg_gui_log("gifts: not read");
+        return -1;
+    }
+    tg_mtproto_parse_message_peers(result.result_body,
+                                   result.result_body_length,
+                                   &tg_peer_work_a);
+    for (k = 0; k < n; ++k) {
+        tg_mtproto_gift *g = &out[k];
+
+        for (i = 0UL; g->from[0] != 0UL && i < tg_peer_work_a.count; ++i) {
+            const tg_mtproto_peer_cache_entry *e = &tg_peer_work_a.entries[i];
+
+            if (e->id_hi == g->from[1] && e->id_lo == g->from[2] &&
+                (e->peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR) ==
+                    (g->from[0] == TG_MTPROTO_PEER_USER_CONSTRUCTOR)) {
+                tg_gui_driver_text_from_utf8(g->name, sizeof(g->name),
+                                             e->title);
+            }
+        }
+        tg_gui_text_here(g->title, sizeof(g->title));
+        tg_gui_text_here(g->model, sizeof(g->model));
+        tg_gui_text_here(g->symbol, sizeof(g->symbol));
+        tg_gui_text_here(g->backdrop, sizeof(g->backdrop));
+        tg_gui_text_here(g->words, sizeof(g->words));
+        tg_gui_photo_catalog_offer(&g->still);
+    }
+    tg_gui_log("gifts: read");
+    return n;
+}
+
+int tg_gui_session_music(unsigned long peer_index, unsigned long from,
+                         tg_mtproto_song *out, int max, unsigned long *total,
+                         FILE *stream)
+{
+    static unsigned char query[48];
+    static const char label[] = "gui saved music";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    int n;
+    int k;
+
+    *total = 0UL;
+    if (tg_gui_page_peer(peer_index, p, label, stream) != 0 ||
+        p[0] != TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_music(&writer, p + 1, from, (unsigned long)max) !=
+            TG_MTPROTO_TL_OK ||
+        tg_gui_look_ask(query, writer.length, &result, label, stream) != 0 ||
+        (n = tg_mtproto_parse_music(result.result_constructor,
+                                    result.result_body,
+                                    result.result_body_length, out, max,
+                                    total)) < 0) {
+        tg_gui_log("saved music: not read");
+        return -1;
+    }
+    for (k = 0; k < n; ++k) {
+        tg_gui_text_here(out[k].file.song, sizeof(out[k].file.song));
+        tg_gui_text_here(out[k].file.file_name,
+                         sizeof(out[k].file.file_name));
+        tg_gui_photo_catalog_offer(&out[k].cover);
+    }
+    tg_gui_log("saved music: read");
+    return n;
+}
+
+int tg_gui_session_portraits(unsigned long peer_index, unsigned long from,
+                             tg_mtproto_portrait *out, int max,
+                             unsigned long *total, FILE *stream)
+{
+    static unsigned char query[96];
+    static const char label[] = "gui portraits";
+    const tg_mtproto_portrait *now =
+        from == 0UL && tg_gui_page_photo_of == peer_index &&
+                tg_gui_page_photo.photo.has_photo
+            ? &tg_gui_page_photo
+            : 0;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    int person;
+    int n;
+    int k;
+
+    *total = 0UL;
+    if (max < 1 || tg_gui_page_peer(peer_index, p, label, stream) != 0) {
+        return -1;
+    }
+    person = p[0] == TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    if (!person && from != 0UL) {
+        return 0;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if ((person ? tg_mtproto_build_user_photos(&writer, p[1], p[2], p[3],
+                                               p[4], from,
+                                               (unsigned long)max)
+                : tg_mtproto_build_chat_photo_history(
+                      &writer, p[0], p[1], p[2], p[3], p[4],
+                      (unsigned long)max)) != TG_MTPROTO_TL_OK ||
+        tg_gui_look_ask(query, writer.length, &result, label, stream) != 0) {
+        n = -1;
+    } else {
+        n = person ? tg_mtproto_parse_user_photos(
+                         result.result_constructor, result.result_body,
+                         result.result_body_length, out, max, total)
+                   : tg_mtproto_parse_chat_photos(result.result_body,
+                                                  result.result_body_length,
+                                                  out, max);
+    }
+    *total = person && n >= 0 ? *total : n > 0 ? (unsigned long)n : 0UL;
+    for (k = 0; now != 0 && k < n; ++k) {
+        if (out[k].photo.id_hi == now->photo.id_hi &&
+            out[k].photo.id_lo == now->photo.id_lo) {
+            now = 0; /* one of them */
+        }
+    }
+    if (now != 0) {
+        n = n < 0 ? 0 : n < max ? n : max - 1;
+        memmove(out + 1, out, (size_t)n * sizeof(*out));
+        out[0] = *now;
+        ++n;
+        ++*total;
+    }
+    tg_gui_log(n < 0 ? "portraits: not read" : "portraits: read");
+    return n;
+}
+
+int tg_gui_session_contact_note(unsigned long peer_index, const char *note,
+                                char *why, unsigned long why_size,
+                                FILE *stream)
+{
+    static unsigned char query[640];
+    static char wire[560];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    FILE *quiet;
+    int rc;
+
+    why[0] = '\0';
+    if (tg_gui_page_peer(peer_index, p, "gui contact note", stream) != 0 ||
+        p[0] != TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
+        return 2;
+    }
+#if TG_MTPROTO_DISPLAY_LATIN1
+    if (tg_mtproto_latin1_to_utf8(note, wire, sizeof(wire))) {
+        note = wire;
+    }
+#else
+    (void)wire;
+#endif
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_contact_note(&writer, p[1], p[2], p[3], p[4],
+                                      note) != TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_gui_session_peer_request(query, writer.length, &result,
+                                     "mtproto contacts.updateContactNote",
+                                     why, why_size, quiet);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0 ? "contact: noted" : "contact: note not taken");
+    return rc;
+}
+
+int tg_gui_session_stranger(unsigned long peer_index,
+                            tg_mtproto_peer_settings *out, FILE *stream)
+{
+    static unsigned char query[48];
+    static const char label[] = "gui peer settings";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+
+    memset(out, 0, sizeof(*out));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_gui_page_peer(peer_index, p, label, stream) != 0 ||
+        tg_mtproto_build_peer_call(&writer, TG_MTPROTO_CALL_SETTINGS, p[0],
+                                   p[1], p[2], p[3], p[4]) !=
+            TG_MTPROTO_TL_OK ||
+        tg_gui_look_ask(query, writer.length, &result, label, stream) != 0 ||
+        !tg_mtproto_parse_peer_settings(result.result_constructor,
+                                        result.result_body,
+                                        result.result_body_length, out)) {
+        tg_gui_log("stranger: Telegram did not say");
+        return -1;
+    }
+    tg_gui_log("stranger: what Telegram tells of the chat was read");
+    return 0;
+}
+
+int tg_gui_session_stranger_say(unsigned long peer_index, int call, char *why,
+                                unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[48];
+    static const char label[] = "gui peer settings answer";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    FILE *quiet;
+    int rc;
+
+    why[0] = '\0';
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_gui_page_peer(peer_index, p, label, stream) != 0 ||
+        tg_mtproto_build_peer_call(&writer, call, p[0], p[1], p[2], p[3],
+                                   p[4]) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc == 0 && call != TG_MTPROTO_CALL_SHARE &&
+        result.result_constructor != 0x997275b5UL) { /* boolTrue */
+        rc = 2;
+    }
+    tg_gui_log(rc == 0 ? "stranger: answered" : "stranger: not answered");
+    return rc == 0 ? 0 : rc == 1 ? -2 : -1;
+}
+
+int tg_gui_session_person_ttl(unsigned long peer_index, unsigned long seconds,
+                              char *why, unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    FILE *quiet;
+    int rc;
+
+    why[0] = '\0';
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_gui_page_peer(peer_index, p, "gui auto-delete", stream) != 0 ||
+        p[0] != TG_MTPROTO_PEER_USER_CONSTRUCTOR ||
+        tg_mtproto_build_chat_history_ttl(&writer, p[0], p[1], p[2], p[3],
+                                          p[4], seconds) !=
+            TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_gui_session_peer_request(query, writer.length, &result,
+                                     "mtproto messages.setHistoryTTL", why,
+                                     why_size, quiet);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0 ? "chat: auto-delete set"
+                       : "chat: auto-delete not taken");
+    return rc;
+}
+
+/* What only a person's page has. */
+static void tg_gui_page_more(tg_gui_page *out, const tg_mtproto_page *page,
+                             const tg_mtproto_rpc_result *result)
+{
+    unsigned long i;
+
+    out->more = page->more_known;
+    out->ttl = page->ttl;
+    out->day = page->day;
+    out->month = page->month;
+    out->year = page->year;
+    out->open_now = page->open_now;
+    out->hours = page->hours;
+    memcpy(out->open, page->open, sizeof(out->open));
+    tg_gui_driver_text_from_utf8(out->zone, sizeof(out->zone), page->zone);
+    tg_gui_driver_text_from_utf8(out->place, sizeof(out->place),
+                                 page->place);
+    out->point = page->point;
+    out->lat = page->lat;
+    out->lon = page->lon;
+    tg_gui_driver_text_from_utf8(out->note, sizeof(out->note), page->note);
+    strcpy(out->also, page->also);
+    if (page->channel_hi == 0UL && page->channel_lo == 0UL) {
+        return;
+    }
+    tg_mtproto_parse_message_peers(result->result_body,
+                                   result->result_body_length,
+                                   &tg_peer_work_a);
+    for (i = 0UL; i < tg_peer_work_a.count; ++i) {
+        const tg_mtproto_peer_cache_entry *e = &tg_peer_work_a.entries[i];
+
+        if (e->peer_constructor == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
+            e->id_hi == page->channel_hi && e->id_lo == page->channel_lo) {
+            tg_gui_driver_text_from_utf8(out->channel, sizeof(out->channel),
+                                         e->title);
+            sprintf(out->channel_name, "%.39s", e->username);
+        }
+    }
+}
+
+/* The place of the chat with that person: its own, or (make) that of the
+   one used longest ago. */
+static tg_gui_chat_look *tg_gui_chat_look_of(unsigned long id_hi,
+                                             unsigned long id_lo, int make)
+{
+    tg_gui_chat_look *old = &tg_gui_chat_looks[0];
+    int k;
+
+    for (k = 0; k < TG_GUI_CHAT_LOOKS; ++k) {
+        tg_gui_chat_look *l = &tg_gui_chat_looks[k];
+
+        if (l->id_lo == id_lo && l->id_hi == id_hi) {
+            l->used = ++tg_gui_chat_look_clock;
+            return l;
+        }
+        if (l->used < old->used) {
+            old = l;
+        }
+    }
+    if (!make) {
+        return 0;
+    }
+    memset(old, 0, sizeof(*old));
+    old->id_hi = id_hi;
+    old->id_lo = id_lo;
+    old->used = ++tg_gui_chat_look_clock;
+    return old;
+}
+
+/* What the page of the person at that index has just said of the chat. */
+static void tg_gui_chat_look_take(unsigned long peer_index,
+                                  const tg_mtproto_page *page)
+{
+    unsigned long p[5];
+    tg_gui_chat_look *l;
+
+    if (tg_gui_page_peer(peer_index, p, "gui chat look", stdout) != 0 ||
+        p[0] != TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
+        return;
+    }
+    l = tg_gui_chat_look_of(p[1], p[2], 1);
+    l->known = 1;
+    l->theirs = page->paper_theirs;
+    strcpy(l->theme, page->theme);
+    l->paper = *tg_mtproto_page_paper();
+}
+
+/* Of the open chat, when it is one with a person; 0 = nothing is known. */
+static tg_gui_chat_look *tg_gui_chat_look_open(int make)
+{
+    if (!tg_gui_session_state.open ||
+        tg_gui_session_state.open_peer_constructor !=
+            TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
+        return 0;
+    }
+    return tg_gui_chat_look_of(tg_gui_session_state.open_peer_id_hi,
+                               tg_gui_session_state.open_peer_id_lo, make);
+}
+
+const struct tg_mtproto_wallpaper *tg_gui_session_chat_wall(int *theirs)
+{
+    const tg_gui_chat_look *l = tg_gui_chat_look_open(0);
+
+    if (l == 0 || !l->paper.is) {
+        return 0;
+    }
+    if (theirs != 0) {
+        *theirs = l->theirs;
+    }
+    return &l->paper;
+}
+
+const char *tg_gui_session_chat_theme(void)
+{
+    const tg_gui_chat_look *l = tg_gui_chat_look_open(0);
+
+    return l != 0 ? l->theme : "";
+}
+
+int tg_gui_session_chat_look_step(FILE *stream)
+{
+    static tg_mtproto_page page;
+    tg_mtproto_rpc_result result;
+    tg_gui_chat_look *l = tg_gui_chat_look_open(1);
+    int person = 0;
+
+    if (l != 0 && l->known && tg_gui_themes == 0 &&
+        (l->theme[0] != '\0' || l->paper.emoji[0] != '\0') &&
+        !tg_gui_session_transfer_busy() && !tg_shared_message_texts_busy &&
+        (tg_gui_themes_asked == (time_t)0 ||
+         time(0) - tg_gui_themes_asked >= (time_t)TG_GUI_CHAT_LOOK_AGAIN)) {
+        return tg_gui_session_themes(stream) > 0; /* what its emoji means */
+    }
+    if (l == 0 || l->known || tg_gui_session_transfer_busy() ||
+        tg_shared_message_texts_busy ||
+        (l->asked != (time_t)0 &&
+         time(0) - l->asked < (time_t)TG_GUI_CHAT_LOOK_AGAIN)) {
+        return 0;
+    }
+    l->asked = time(0);
+    if (tg_gui_page_ask(tg_gui_session_current_peer_index(), 0, &result,
+                        &person, stream) != 0 ||
+        !person ||
+        !tg_mtproto_parse_page(result.result_constructor, result.result_body,
+                               result.result_body_length, &page) ||
+        !page.look_known) {
+        tg_gui_log("chat look: not read");
+        return 0;
+    }
+    tg_gui_chat_look_take(tg_gui_session_current_peer_index(), &page);
+    tg_gui_log(tg_gui_session_chat_wall(0) != 0 ? "chat look: a wallpaper"
+                                                : "chat look: none");
+    return 1;
+}
+
+int tg_gui_session_themes(FILE *stream)
+{
+    unsigned char query[16];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    char line[48];
+    int n;
+
+    if (tg_gui_themes != 0) {
+        return tg_gui_themes_n;
+    }
+    tg_gui_themes_asked = time(0);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_chat_themes(&writer) != TG_MTPROTO_TL_OK ||
+        tg_gui_look_ask(query, writer.length, &result, "gui getChatThemes",
+                        stream) != 0) {
+        return -1;
+    }
+    tg_gui_themes = (tg_mtproto_chat_theme *)malloc(TG_GUI_THEMES_MAX *
+                                                    sizeof(*tg_gui_themes));
+    if (tg_gui_themes == 0) {
+        return -1;
+    }
+    n = tg_mtproto_parse_chat_themes(result.result_constructor,
+                                     result.result_body,
+                                     result.result_body_length,
+                                     tg_gui_themes, TG_GUI_THEMES_MAX);
+    sprintf(line, "chat themes: %d", n);
+    tg_gui_log(line);
+    if (n <= 0) {
+        free(tg_gui_themes);
+        tg_gui_themes = 0;
+        return n;
+    }
+    tg_gui_themes_n = n;
+    return n;
+}
+
+const struct tg_mtproto_chat_theme *tg_gui_session_theme(int k)
+{
+    return k >= 0 && k < tg_gui_themes_n ? &tg_gui_themes[k] : 0;
+}
+
+int tg_gui_session_chat_theme_set(const char *emoji, char *why,
+                                  unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[128];
+    static const char label[] = "mtproto messages.setChatTheme";
+    tg_gui_chat_look *l = tg_gui_chat_look_open(0);
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    FILE *quiet;
+    int rc;
+
+    why[0] = '\0';
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_gui_page_peer(tg_gui_session_current_peer_index(), p, label,
+                         stream) != 0 ||
+        p[0] != TG_MTPROTO_PEER_USER_CONSTRUCTOR ||
+        tg_mtproto_build_chat_theme(&writer, p, emoji) != TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc == 0 && l != 0) {
+        l->theme[0] = '\0';
+        strncat(l->theme, emoji, sizeof(l->theme) - 1U);
+    }
+    tg_gui_log(rc == 0 ? "chat look: theme set"
+                       : "chat look: theme not taken");
+    return rc;
+}
+
+int tg_gui_session_chat_wall_set(const struct tg_mtproto_wallpaper *paper,
+                                 int blur, int both, char *why,
+                                 unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[256];
+    static const char label[] = "mtproto messages.setChatWallPaper";
+    tg_gui_chat_look *l = tg_gui_chat_look_open(0);
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    FILE *quiet;
+    int rc;
+
+    why[0] = '\0';
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_gui_page_peer(tg_gui_session_current_peer_index(), p, label,
+                         stream) != 0 ||
+        p[0] != TG_MTPROTO_PEER_USER_CONSTRUCTOR ||
+        tg_mtproto_build_chat_paper(&writer, p, paper, blur, both,
+                                    paper == 0 && l != 0 && l->theirs) !=
+            TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, why_size, quiet);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc == 0 && l != 0) { /* asked again, for what it is now */
+        l->known = 0;
+        l->asked = (time_t)0;
+    }
+    tg_gui_log(rc == 0 ? "chat look: wallpaper set"
+                       : "chat look: wallpaper not taken");
+    return rc;
+}
+
+void tg_gui_session_walls_free(void)
+{
+    free(tg_gui_walls);
+    tg_gui_walls = 0;
+    tg_gui_walls_n = 0;
+}
+
+int tg_gui_session_walls(FILE *stream)
+{
+    unsigned char query[16];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    char line[48];
+    int n;
+
+    if (tg_gui_walls != 0) {
+        return tg_gui_walls_n;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_wallpapers(&writer) != TG_MTPROTO_TL_OK ||
+        tg_gui_look_ask(query, writer.length, &result, "gui getWallPapers",
+                        stream) != 0) {
+        return -1;
+    }
+    tg_gui_walls = (tg_mtproto_wallpaper *)malloc(TG_GUI_WALLS_MAX *
+                                                  sizeof(*tg_gui_walls));
+    if (tg_gui_walls == 0) {
+        return -1;
+    }
+    n = tg_mtproto_parse_wallpapers(result.result_constructor,
+                                    result.result_body,
+                                    result.result_body_length, tg_gui_walls,
+                                    TG_GUI_WALLS_MAX);
+    sprintf(line, "wallpapers: %d", n);
+    tg_gui_log(line);
+    if (n <= 0) {
+        tg_gui_session_walls_free();
+        return n;
+    }
+    tg_gui_walls_n = n;
+    return n;
+}
+
+const struct tg_mtproto_wallpaper *tg_gui_session_wall(int k)
+{
+    return k >= 0 && k < tg_gui_walls_n ? &tg_gui_walls[k] : 0;
+}
+#endif
+
+#if defined(TG_GUI_DEVICES_APART)
+static int tg_gui_account_ask(const unsigned char *query,
+                              unsigned long length,
+                              tg_mtproto_rpc_result *result,
+                              const char *label, char *why,
+                              unsigned long why_size, FILE *stream);
+
+/* As whom one may write in the group whose page was read last. */
+static struct {
+    unsigned long index;
+    unsigned long group[5];
+    unsigned long as[3]; /* the one in use, as its page has it */
+    int hidden;          /* an admin who does not show */
+    int count;
+    char name[TG_GUI_NAME_MAX];
+    tg_mtproto_sender who[TG_MTPROTO_SENDERS];
+} tg_gui_as;
+
+static void tg_gui_senders_from(unsigned long peer_index,
+                                const tg_mtproto_rpc_result *result)
+{
+    static tg_mtproto_chat_settings settings;
+
+    memset(&settings, 0, sizeof(settings));
+    memset(&tg_gui_as, 0, sizeof(tg_gui_as));
+    if (tg_gui_page_peer(peer_index, tg_gui_as.group, "gui senders",
+                         stdout) != 0 ||
+        tg_gui_as.group[0] != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR ||
+        !tg_mtproto_parse_chat_settings(
+            result->result_body - 4U, result->result_body_length + 4U,
+            tg_gui_as.group[1], tg_gui_as.group[2], &settings)) {
+        return;
+    }
+    memcpy(tg_gui_as.as, settings.send_as, sizeof(tg_gui_as.as));
+    tg_gui_as.hidden =
+        (settings.my_rights & TG_MTPROTO_ADMIN_ANONYMOUS) != 0UL;
+    tg_gui_as.index = peer_index;
+}
+
+int tg_gui_session_senders(unsigned long peer_index, FILE *stream)
+{
+    unsigned char query[64];
+    char why[48];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+
+    if (peer_index == 0UL || tg_gui_as.index != peer_index) {
+        return 0;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    tg_gui_as.count = 0;
+    if (tg_mtproto_build_get_senders(&writer, tg_gui_as.group) ==
+            TG_MTPROTO_TL_OK &&
+        tg_gui_account_ask(query, writer.length, &result, "gui senders", why,
+                           sizeof(why), stream) == 0) {
+        tg_gui_as.count = tg_mtproto_parse_senders(
+            result.result_constructor, result.result_body,
+            result.result_body_length, tg_gui_as.who, TG_MTPROTO_SENDERS,
+            &tg_peer_work_a);
+    }
+    if (tg_gui_as.count < 0) {
+        tg_gui_as.count = 0;
+    }
+    return tg_gui_as.count;
+}
+
+const char *tg_gui_session_sender(int k, unsigned long *id_hi,
+                                  unsigned long *id_lo)
+{
+    if (k < 0 || k >= tg_gui_as.count) {
+        return "";
+    }
+    *id_hi = tg_gui_as.who[k].peer[1];
+    *id_lo = tg_gui_as.who[k].peer[2];
+    tg_gui_driver_text_from_utf8(tg_gui_as.name, sizeof(tg_gui_as.name),
+                                 tg_gui_as.who[k].title);
+    return tg_gui_as.name;
+}
+
+int tg_gui_session_sender_now(void)
+{
+    int k;
+
+    for (k = 0; k < tg_gui_as.count; ++k) {
+        const unsigned long *p = tg_gui_as.who[k].peer;
+
+        if (tg_gui_as.as[0] != 0UL
+                ? p[1] == tg_gui_as.as[1] && p[2] == tg_gui_as.as[2]
+            : tg_gui_as.hidden ? p[1] == tg_gui_as.group[1] &&
+                                     p[2] == tg_gui_as.group[2]
+                               : p[0] == TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
+            return k;
+        }
+    }
+    return -1;
+}
+
+int tg_gui_session_sender_choose(int k, char *why, unsigned long why_size,
+                                 FILE *stream)
+{
+    unsigned char query[96];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    why[0] = '\0';
+    if (k < 0 || k >= tg_gui_as.count) {
+        return 2;
+    }
+    if (tg_gui_as.who[k].premium && !tg_gui_session_premium()) {
+        return 3;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_save_sender(&writer, tg_gui_as.group,
+                                     tg_gui_as.who[k].peer) !=
+        TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result, "gui sender", why,
+                            why_size, stream);
+    if (rc == 0) {
+        memcpy(tg_gui_as.as, tg_gui_as.who[k].peer, sizeof(tg_gui_as.as));
+    }
+    tg_gui_log(rc == 0 ? "sender: chosen" : "sender: not taken");
+    return rc;
+}
+#endif
+
+int tg_gui_session_page(unsigned long peer_index, tg_gui_page *out,
+                        FILE *stream)
+{
+    static tg_mtproto_page page;
+    tg_mtproto_rpc_result result;
+    int person = 0;
+
+    memset(out, 0, sizeof(*out));
+    if (tg_gui_page_ask(peer_index, 0, &result, &person, stream) != 0 ||
+        !tg_mtproto_parse_page(result.result_constructor, result.result_body,
+                               result.result_body_length, &page)) {
+        tg_gui_log("page: not read");
+        return -1;
+    }
+#if defined(TG_GUI_DEVICES_APART)
+    if (page.person && page.look_known) {
+        tg_gui_chat_look_take(peer_index, &page);
+    }
+    /* a bot's commands and its button come along */
+    if (page.person) {
+        tg_gui_bot_cmds_peer =
+            tg_mtproto_parse_user_full_bot_commands(
+                result.result_constructor, result.result_body,
+                result.result_body_length, &tg_gui_bot_cmds) >= 0
+                ? peer_index
+                : 0UL;
+    }
+#endif
+    out->kind = TG_GUI_PAGE_PERSON;
+    if (!page.person) {
+        out->kind = page.broadcast ? TG_GUI_PAGE_CHANNEL : TG_GUI_PAGE_GROUP;
+    }
+    out->contact = page.contact;
+    out->blocked = page.blocked;
+    out->common = page.common_known ? page.common : 0UL;
+    out->members_known = page.members_known;
+    /* 0 is said of a group just made for a channel: its owner is in it */
+    out->members = page.members != 0UL ? page.members : 1UL;
+    out->online = page.online;
+    out->members_listed = page.members_listed;
+#if defined(TG_GUI_DEVICES_APART)
+    out->stories = page.stories;
+    out->photo = page.photo.photo.has_photo;
+    out->given = page.given;
+    out->gifts = page.gifts;
+    out->gifts_may = page.gifts_may;
+    tg_gui_driver_text_from_utf8(out->song, sizeof(out->song), page.song);
+    tg_gui_page_photo = page.photo;
+    tg_gui_page_photo_of = peer_index;
+    if (page.person) {
+        tg_gui_page_more(out, &page, &result);
+    } else if (!page.broadcast) {
+        tg_gui_senders_from(peer_index, &result);
+    }
+#endif
+    if (page.phone[0] != '\0') {
+        sprintf(out->phone, "%s%.31s", page.phone[0] == '+' ? "" : "+",
+                page.phone);
+    }
+    strcpy(out->username, page.username);
+    tg_gui_driver_text_from_utf8(out->about, sizeof(out->about), page.about);
+    tg_gui_log("page: read");
+    return 0;
+}
+
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_similar_run(unsigned long peer_index, FILE *stream)
+{
+    tg_mtproto_rpc_result result;
+    unsigned long i;
+    int person = 0;
+    int ok = tg_gui_page_ask(peer_index, 2, &result, &person, stream) == 0;
+
+    tg_gui_search_openable_n = 0;
+    tg_gui_search_results.count = 0UL;
+    if (ok && person) {
+        ok = tg_mtproto_parse_users(result.result_constructor,
+                                    result.result_body,
+                                    result.result_body_length,
+                                    &tg_gui_search_results);
+    } else if (ok) {
+        ok = result.result_constructor == 0x64ff9fd5UL ||
+             result.result_constructor == 0x9cd81144UL;
+        if (ok) { /* messages.chats, messages.chatsSlice */
+            tg_mtproto_parse_message_peers(result.result_body,
+                                           result.result_body_length,
+                                           &tg_gui_search_results);
+        }
+    }
+    if (!ok) {
+        tg_gui_log("similar ones: not read");
+        return -1;
+    }
+    for (i = 0UL; i < tg_gui_search_results.count &&
+                  tg_gui_search_openable_n <
+                      (int)(sizeof(tg_gui_search_openable_idx) /
+                            sizeof(tg_gui_search_openable_idx[0]));
+         ++i) {
+        if (tg_mtproto_peer_cache_entry_is_openable(
+                &tg_gui_search_results.entries[i])) {
+            tg_gui_search_openable_idx[tg_gui_search_openable_n++] = (int)i;
+        }
+    }
+    tg_gui_search_results.total_dialog_count =
+        (unsigned long)tg_gui_search_openable_n;
+    tg_gui_log("similar ones: read");
+    return tg_gui_search_openable_n;
+}
+#endif
+
+int tg_gui_session_kind_counts(unsigned long peer_index,
+                               unsigned long *counts, FILE *stream)
+{
+    tg_mtproto_rpc_result result;
+    int person;
+
+    memset(counts, 0, TG_GUI_KINDS * sizeof(*counts));
+    return tg_gui_page_ask(peer_index, 1, &result, &person, stream) == 0 &&
+                   tg_mtproto_parse_search_counters(
+                       result.result_constructor, result.result_body,
+                       result.result_body_length, counts)
+               ? 0
+               : -1;
+}
+
 int tg_gui_session_chat_about(unsigned long peer_index, char *about,
                               unsigned long about_size, FILE *stream)
 {
@@ -43944,6 +49848,9 @@ int tg_gui_session_chat_photo_before(unsigned long peer_index, char *why,
 
 static tg_mtproto_chat_settings tg_gui_chat_settings; /* the last read */
 static char tg_gui_chat_linked_title[64];             /* its linked chat */
+#if defined(TG_GUI_DEVICES_APART)
+static unsigned long tg_gui_chat_linked[4]; /* the same: id, hash or zeros */
+#endif
 
 /* The groups a channel may take for its discussion, as last asked. */
 #define TG_GUI_DISCUSS_MAX 24
@@ -43969,6 +49876,9 @@ int tg_gui_session_chat_settings_read(unsigned long peer_index, FILE *stream)
 
     memset(&tg_gui_chat_settings, 0, sizeof(tg_gui_chat_settings));
     tg_gui_chat_linked_title[0] = '\0';
+#if defined(TG_GUI_DEVICES_APART)
+    memset(tg_gui_chat_linked, 0, sizeof(tg_gui_chat_linked));
+#endif
     if (!tg_gui_session_state.open || stream == 0) {
         return -1;
     }
@@ -44010,6 +49920,14 @@ int tg_gui_session_chat_settings_read(unsigned long peer_index, FILE *stream)
                     tg_mtproto_cache_text_to_display(
                         e->title, tg_gui_chat_linked_title,
                         sizeof(tg_gui_chat_linked_title));
+#if defined(TG_GUI_DEVICES_APART)
+                    if (e->has_access_hash) {
+                        tg_gui_chat_linked[0] = e->id_hi;
+                        tg_gui_chat_linked[1] = e->id_lo;
+                        tg_gui_chat_linked[2] = e->access_hash_hi;
+                        tg_gui_chat_linked[3] = e->access_hash_lo;
+                    }
+#endif
                 }
             }
         }
@@ -44108,6 +50026,29 @@ int tg_gui_session_discussion_current(void)
     return -1;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+/* A switch of the settings read last, as Telegram took it. */
+static void tg_gui_chat_switch_note(int what, unsigned long pc,
+                                    unsigned long ph, unsigned long pl,
+                                    int on)
+{
+    tg_mtproto_chat_settings *s = &tg_gui_chat_settings;
+
+    switch (what) {
+    case TG_MTPROTO_SWITCH_HISTORY: s->hidden_history = on; break;
+    case TG_MTPROTO_SWITCH_CLOSED:
+        s->closed = on;
+        tg_mtproto_closed_note(pc, ph, pl, on);
+        break;
+    case TG_MTPROTO_SWITCH_JOIN_TO_SEND: s->join_to_send = on; break;
+    case TG_MTPROTO_SWITCH_JOIN_REQUEST: s->join_request = on; break;
+    case TG_MTPROTO_SWITCH_MEMBERS: s->hidden_members = on; break;
+    case TG_MTPROTO_SWITCH_ANTISPAM: s->antispam = on; break;
+    default: break;
+    }
+}
+#endif
+
 /* Public: change one setting of the group or channel at this cache index
    (TG_GUI_SET_*): value is the rights taken away, the seconds of slow mode
    or auto-delete, for the reactions whether "all" takes custom emoji, the signatures (bit 0 signed, bit 1 with the profile)
@@ -44173,6 +50114,25 @@ int tg_gui_session_chat_settings_set(unsigned long peer_index, int what,
                 (value & 2UL) != 0UL);
         }
         break;
+#if defined(TG_GUI_DEVICES_APART)
+    case TG_GUI_SET_FORUM:
+        if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+            built = tg_mtproto_build_channel_forum(&writer, ph, pl, ahh, ahl,
+                                                   value != 0UL);
+        }
+        break;
+    case TG_GUI_SET_SWITCH + TG_MTPROTO_SWITCH_HISTORY:
+    case TG_GUI_SET_SWITCH + TG_MTPROTO_SWITCH_CLOSED:
+    case TG_GUI_SET_SWITCH + TG_MTPROTO_SWITCH_JOIN_TO_SEND:
+    case TG_GUI_SET_SWITCH + TG_MTPROTO_SWITCH_JOIN_REQUEST:
+    case TG_GUI_SET_SWITCH + TG_MTPROTO_SWITCH_MEMBERS:
+    case TG_GUI_SET_SWITCH + TG_MTPROTO_SWITCH_ANTISPAM:
+    case TG_GUI_SET_SWITCH + TG_MTPROTO_SWITCH_AS_MESSAGES:
+        built = tg_mtproto_build_chat_switch(
+            &writer, what - TG_GUI_SET_SWITCH, pc, ph, pl, ahh, ahl,
+            (value & 1UL) != 0UL, (value & 2UL) != 0UL);
+        break;
+#endif
     case TG_GUI_SET_DISCUSSION:
         if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
             value <= (unsigned long)tg_gui_discuss_n) {
@@ -44224,6 +50184,19 @@ int tg_gui_session_chat_settings_set(unsigned long peer_index, int what,
         result.result_constructor == 0xbc799737UL) {
         rc = 2; /* boolFalse */
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (rc == 0 && what == TG_GUI_SET_FORUM) {
+        tg_mtproto_channel_note_forum(ph, pl, value != 0UL);
+    }
+    if (rc == 1 && what >= TG_GUI_SET_SWITCH && why != 0 &&
+        strcmp(why, "CHAT_NOT_MODIFIED") == 0) {
+        rc = 0; /* it is so already */
+    }
+    if (rc == 0 && what >= TG_GUI_SET_SWITCH) {
+        tg_gui_chat_switch_note(what - TG_GUI_SET_SWITCH, pc, ph, pl,
+                                (value & 1UL) != 0UL);
+    }
+#endif
     tg_net_set_connect_timeout_seconds(prev_timeout);
     tg_mtproto_close_quiet_stream(quiet, stream);
     tg_gui_log(rc == 0 ? "chat settings: changed"
@@ -44248,10 +50221,22 @@ int tg_gui_session_chat_settings_set(unsigned long peer_index, int what,
 #define TG_GUI_LOOK_ALT_MAX 16
 static tg_mtproto_look_color tg_gui_look_colors[2][TG_GUI_LOOK_COLORS_MAX];
 static int tg_gui_look_color_n[2] = { -1, -1 };
-/* two lists of custom emoji: 0 the statuses, 1 a colour's patterns */
-static unsigned long tg_gui_look_emoji_ids[2][2 * TG_GUI_LOOK_EMOJI_MAX];
-static char tg_gui_look_emoji_alt[2][TG_GUI_LOOK_EMOJI_MAX][TG_GUI_LOOK_ALT_MAX];
-static int tg_gui_look_emoji_n[2] = { -1, -1 };
+/* lists of custom emoji: 0 the statuses, 1 a colour's patterns, 2 the
+   statuses a person may have */
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_GUI_LOOK_LISTS 3
+#else
+#define TG_GUI_LOOK_LISTS 2
+#endif
+static unsigned long tg_gui_look_emoji_ids[TG_GUI_LOOK_LISTS]
+                                          [2 * TG_GUI_LOOK_EMOJI_MAX];
+static char tg_gui_look_emoji_alt[TG_GUI_LOOK_LISTS][TG_GUI_LOOK_EMOJI_MAX]
+                                 [TG_GUI_LOOK_ALT_MAX];
+#if defined(TG_GUI_DEVICES_APART)
+static int tg_gui_look_emoji_n[TG_GUI_LOOK_LISTS] = { -1, -1, -1 };
+#else
+static int tg_gui_look_emoji_n[TG_GUI_LOOK_LISTS] = { -1, -1 };
+#endif
 static tg_mtproto_sticker_sets tg_gui_look_emoji_sets;
 static int tg_gui_look_emoji_sets_n = -1;
 
@@ -44332,7 +50317,7 @@ int tg_gui_session_look_emoji(int list, FILE *stream)
     unsigned long *ids;
     int n;
 
-    if (list < 0 || list > 1) {
+    if (list < 0 || list >= TG_GUI_LOOK_LISTS) {
         return -1;
     }
     if (tg_gui_look_emoji_n[list] >= 0) {
@@ -44340,15 +50325,18 @@ int tg_gui_session_look_emoji(int list, FILE *stream)
     }
     ids = tg_gui_look_emoji_ids[list];
     tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
-    if (tg_mtproto_build_look_list(&writer, list == 0 ? 2 : 4) !=
+    if (tg_mtproto_build_look_list(&writer, list == 0   ? 2
+                                            : list == 2 ? 5
+                                                        : 4) !=
             TG_MTPROTO_TL_OK ||
         tg_gui_look_ask(query, writer.length, &result,
-                        list == 0 ? "gui getChannelDefaultEmojiStatuses"
+                        list == 2   ? "gui getDefaultEmojiStatuses"
+                        : list == 0 ? "gui getChannelDefaultEmojiStatuses"
                                   : "gui getDefaultBackgroundEmojis",
                         stream) != 0) {
         return -1;
     }
-    n = list == 0 ? tg_mtproto_parse_emoji_statuses(
+    n = list != 1 ? tg_mtproto_parse_emoji_statuses(
                         result.result_body - 4U,
                         result.result_body_length + 4U, ids,
                         TG_GUI_LOOK_EMOJI_MAX)
@@ -44429,7 +50417,8 @@ void tg_gui_session_look_emoji_name(int list, int k, char *out,
         return;
     }
     out[0] = '\0';
-    if (list < 0 || list > 1 || k < 0 || k >= tg_gui_look_emoji_n[list]) {
+    if (list < 0 || list >= TG_GUI_LOOK_LISTS || k < 0 ||
+        k >= tg_gui_look_emoji_n[list]) {
         return;
     }
     cp = tg_gui_look_first_cp(tg_gui_look_emoji_alt[list][k]);
@@ -44452,7 +50441,8 @@ void tg_gui_session_look_emoji_name(int list, int k, char *out,
 /* The k-th status's emoji as Telegram gives it (UTF-8), "" none. */
 const char *tg_gui_session_look_emoji_alt(int list, int k)
 {
-    return list >= 0 && list <= 1 && k >= 0 && k < tg_gui_look_emoji_n[list]
+    return list >= 0 && list < TG_GUI_LOOK_LISTS && k >= 0 &&
+                   k < tg_gui_look_emoji_n[list]
                ? tg_gui_look_emoji_alt[list][k]
                : "";
 }
@@ -44463,7 +50453,7 @@ int tg_gui_session_look_emoji_find(int list, unsigned long id_hi,
 {
     int k;
 
-    if (list < 0 || list > 1) {
+    if (list < 0 || list >= TG_GUI_LOOK_LISTS) {
         return -1;
     }
     for (k = 0; k < tg_gui_look_emoji_n[list]; ++k) {
@@ -44646,7 +50636,11 @@ int tg_gui_session_chat_look_set(unsigned long peer_index, int what, long a,
 
 /* 0.9 step 5: this account's invite links of a group or channel, and
    the one just made (or the new permanent link a revoke brought). */
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_GUI_INVITES_MAX 40
+#else
 #define TG_GUI_INVITES_MAX 16
+#endif
 static tg_mtproto_invite tg_gui_invites[TG_GUI_INVITES_MAX];
 static tg_mtproto_invite tg_gui_invite_made;
 static int tg_gui_invites_n;
@@ -44790,6 +50784,613 @@ int tg_gui_session_invite_act(unsigned long peer_index, int what, int k,
     }
     return what == TG_GUI_INVITE_LIST ? tg_gui_invites_n : 0;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+/* The admins of the group who have links there, this account left out. */
+#define TG_GUI_LINK_ADMINS_MAX 40
+static tg_mtproto_link_admin tg_gui_link_admins[TG_GUI_LINK_ADMINS_MAX];
+static int tg_gui_link_admins_n;
+
+const struct tg_mtproto_link_admin *tg_gui_session_link_admin(int k)
+{
+    return k >= 0 && k < tg_gui_link_admins_n ? &tg_gui_link_admins[k] : 0;
+}
+
+/* One request about links, its answer unpacked. As
+   tg_gui_session_peer_request, 2 for a false too. */
+static int tg_gui_link_ask(const unsigned char *query, unsigned long length,
+                           tg_mtproto_rpc_result *result, char *why,
+                           unsigned long why_size, FILE *stream)
+{
+    static const char label[] = "gui manage";
+    unsigned long prev_timeout = tg_net_connect_timeout_seconds();
+    FILE *quiet = tg_mtproto_open_quiet_stream(stream);
+    int rc;
+
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, length, result, label, why,
+                                     why_size, quiet);
+    if (rc == 0 &&
+        (tg_mtproto_unpack_gzip_result(result, quiet, label) != 0 ||
+         result->result_constructor == 0xbc799737UL)) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0 ? "manage: done"
+               : rc == 1 ? "manage: Telegram refused"
+                         : "manage: no answer");
+    return rc;
+}
+
+/* The group or channel at a cache index: 0 = found. */
+static int tg_gui_link_peer(unsigned long peer_index, unsigned long *pc,
+                            unsigned long peer[4], char *why,
+                            unsigned long why_size, FILE *stream)
+{
+    char index_text[24];
+    FILE *quiet;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_gui_chat_edit_peer(peer_index, index_text, pc, &peer[0], &peer[1],
+                               &peer[2], &peer[3], quiet);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc == 0 ? 0 : -1;
+}
+
+int tg_gui_session_links(unsigned long peer_index, int what, int admin, int k,
+                         char *why, unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[192];
+    static const unsigned long self[4] = {0UL, 0UL, 0UL, 0UL};
+    const tg_mtproto_link_admin *of = tg_gui_session_link_admin(admin);
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long peer[4];
+    unsigned long pc;
+    int rc;
+    int n;
+    int i;
+
+    if (tg_gui_link_peer(peer_index, &pc, peer, why, why_size, stream) != 0 ||
+        (admin >= 0 && of == 0)) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_links(
+            &writer, what, pc, peer, of != 0 ? of->id : self,
+            k >= 0 && k < tg_gui_invites_n ? tg_gui_invites[k].link : 0,
+            (unsigned long)TG_GUI_INVITES_MAX) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_link_ask(query, writer.length, &result, why, why_size,
+                         stream);
+    if (rc != 0) {
+        return rc == 1 ? -2 : -1;
+    }
+    if (what == TG_MTPROTO_LINKS_ADMINS) {
+        n = tg_mtproto_parse_link_admins(
+            result.result_constructor, result.result_body,
+            result.result_body_length, tg_gui_link_admins,
+            TG_GUI_LINK_ADMINS_MAX);
+        for (i = 0, tg_gui_link_admins_n = 0; i < n; ++i) {
+            if (!tg_gui_link_admins[i].is_self) {
+                tg_gui_link_admins[tg_gui_link_admins_n++] =
+                    tg_gui_link_admins[i];
+            }
+        }
+        return n < 0 ? -1 : tg_gui_link_admins_n;
+    }
+    if (what == TG_MTPROTO_LINKS_LIST || what == TG_MTPROTO_LINKS_REVOKED) {
+        n = tg_mtproto_parse_chat_invites(
+            result.result_constructor, result.result_body,
+            result.result_body_length, tg_gui_invites, TG_GUI_INVITES_MAX,
+            &tg_gui_invites_total);
+        tg_gui_invites_n = n < 0 ? 0 : n;
+        return n < 0 ? -1 : n;
+    }
+    return 0;
+}
+
+int tg_gui_session_link_save(unsigned long peer_index, int k,
+                             const char *name, unsigned long until,
+                             unsigned long limit, int request, char *why,
+                             unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[384];
+    static char utf8[128];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long peer[4];
+    unsigned long pc;
+    int rc;
+
+    if (tg_gui_link_peer(peer_index, &pc, peer, why, why_size, stream) != 0 ||
+        k >= tg_gui_invites_n) {
+        return -1;
+    }
+    if (name != 0) {
+        sprintf(utf8, "%.32s", name);
+#if TG_MTPROTO_DISPLAY_LATIN1
+        if (!tg_mtproto_latin1_to_utf8(name, utf8, sizeof(utf8))) {
+            return -1;
+        }
+#endif
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_link_save(
+            &writer, pc, peer, k >= 0 ? tg_gui_invites[k].link : 0,
+            name != 0 ? utf8 : 0, k >= 0 && tg_gui_invites[k].paid, until,
+            limit, request) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_link_ask(query, writer.length, &result, why, why_size,
+                         stream);
+    return rc == 0 ? 0 : rc == 1 ? -2 : -1;
+}
+
+/* Whether the peers file has this account among the chat's admins; what it
+   does not know may be. */
+static int tg_gui_may_be_admin(unsigned long peer_index)
+{
+    static char line[640];
+    unsigned long wanted = peer_index % 100000000UL;
+    FILE *file = fopen(tg_gui_session_state.peer_cache_file, "r");
+    int may = 0;
+
+    if (file == 0) {
+        return 0;
+    }
+    while (fgets(line, sizeof(line), file) != 0) {
+        tg_mtproto_peer_line pl;
+
+        if (tg_mtproto_parse_peer_line(line, &pl) == 9 &&
+            pl.index == wanted) {
+            may = !pl.info_known || pl.is_admin;
+            break;
+        }
+    }
+    fclose(file);
+    return may;
+}
+
+/* This account's admin rights in a chat, all of them the owner's; those of
+   the last chat are kept. */
+static unsigned long tg_gui_my_rights(unsigned long peer_index, FILE *stream)
+{
+    static unsigned char query[64];
+    static unsigned long asked[2]; /* the places in the list change */
+    static unsigned long mine;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long peer[4];
+    unsigned long rights = 0UL;
+    unsigned long pc;
+    int broadcast = 0;
+    int role = -1;
+    int rc;
+
+    if (!tg_gui_may_be_admin(peer_index)) {
+        return 0UL;
+    }
+    if (tg_gui_link_peer(peer_index, &pc, peer, 0, 0UL, stream) != 0) {
+        return 0UL;
+    }
+    if (pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR && peer[1] == asked[1] &&
+        peer[0] == asked[0]) {
+        return mine;
+    }
+    if (pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) {
+        return TG_MTPROTO_ADMIN_DELETE_MESSAGES; /* a basic group's admins */
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_channels_get_participant(
+            &writer, peer[0], peer[1], peer[2], peer[3], 0UL, 0UL, 0UL,
+            0UL) != TG_MTPROTO_TL_OK) {
+        return 0UL;
+    }
+    rc = tg_gui_link_ask(query, writer.length, &result, 0, 0UL, stream);
+    if (rc == 2 ||
+        (rc == 0 && tg_mtproto_parse_participant(
+                        result.result_constructor, result.result_body,
+                        result.result_body_length, &role, &rights, &broadcast,
+                        0, 0UL) != TG_MTPROTO_TL_OK)) {
+        return 0UL; /* asked again the next time */
+    }
+    asked[0] = peer[0];
+    asked[1] = peer[1];
+    mine = role == TG_MTPROTO_ROLE_OWNER   ? 0xffffffffUL
+           : role == TG_MTPROTO_ROLE_ADMIN ? rights
+                                           : 0UL;
+    return mine;
+}
+
+/* ---- What is done with a topic, beside its name ---- */
+
+static int tg_gui_topic_ask(int what, unsigned long topic_id, unsigned long a,
+                            unsigned long b, FILE *stream)
+{
+    static unsigned char query[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long peer[4];
+    unsigned long pc;
+    unsigned long k;
+    int i;
+    int rc;
+
+    tg_gui_topic_why[0] = '\0';
+    if (!tg_gui_forum || topic_id == 0UL ||
+        tg_gui_link_peer(tg_gui_session_current_peer_index(), &pc, peer, 0,
+                         0UL, stream) != 0 ||
+        pc != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_topic_change(&writer, what, peer, topic_id, a, b) !=
+        TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    rc = tg_gui_link_ask(query, writer.length, &result, tg_gui_topic_why,
+                         sizeof(tg_gui_topic_why), stream);
+    if (rc != 0) {
+        return rc;
+    }
+    (void)tg_gui_session_fetch_topics(stream);
+    /* the list can be the one of a moment ago: what was done is so */
+    for (k = 0UL; k < tg_gui_topic_list.count; ++k) {
+        tg_mtproto_forum_topic *t = &tg_gui_topic_list.topics[k];
+
+        if (t->id != topic_id) {
+            continue;
+        }
+        if (what == TG_MTPROTO_TOPIC_PIN) {
+            t->pinned = a != 0UL;
+        } else if (what == TG_MTPROTO_TOPIC_ICON) {
+            t->icon_hi = a;
+            t->icon_lo = b;
+        } else {
+            t->mute_own = 1;
+            t->mute_until = a;
+            tg_mtproto_topic_mute_note(peer[0], peer[1], topic_id, 1, a);
+        }
+        for (i = 0; i < tg_gui_topic_row_count; ++i) {
+            if (tg_gui_topic_rows[i].id == topic_id) {
+                tg_gui_topic_rows[i].pinned = t->pinned;
+                tg_gui_topic_rows[i].muted = tg_gui_topic_quiet(t);
+            }
+        }
+    }
+    (void)tg_gui_topics_project();
+    tg_gui_session_changes |= TG_GUI_SESSION_CHANGE_FULL;
+    return 0;
+}
+
+int tg_gui_session_topic_pin(unsigned long topic_id, int on, FILE *stream)
+{
+    return tg_gui_topic_ask(TG_MTPROTO_TOPIC_PIN, topic_id, on ? 1UL : 0UL,
+                            0UL, stream);
+}
+
+int tg_gui_session_topic_mute(unsigned long topic_id, int on, FILE *stream)
+{
+    return tg_gui_topic_ask(TG_MTPROTO_TOPIC_MUTE, topic_id,
+                            on ? 0x7fffffffUL : 0UL, 0UL, stream);
+}
+
+int tg_gui_session_topic_face(unsigned long topic_id, unsigned long hi,
+                              unsigned long lo, FILE *stream)
+{
+    return topic_id <= TG_MTPROTO_TOPIC_GENERAL
+               ? 2 /* the general one has its own */
+               : tg_gui_topic_ask(TG_MTPROTO_TOPIC_ICON, topic_id, hi, lo,
+                                  stream);
+}
+
+int tg_gui_session_topic_state(unsigned long topic_id, FILE *stream)
+{
+    const tg_mtproto_forum_topic *t = tg_gui_topic_find(topic_id);
+    unsigned long rights;
+    int state = 0;
+
+    if (t == 0 || !tg_gui_forum) {
+        return 0;
+    }
+    rights = tg_gui_my_rights(tg_gui_session_current_peer_index(), stream);
+    if ((rights & TG_MTPROTO_ADMIN_MANAGE_TOPICS) != 0UL) {
+        state |= TG_GUI_TOPIC_EDIT | TG_GUI_TOPIC_PIN;
+    }
+    if (t->mine) {
+        state |= TG_GUI_TOPIC_EDIT;
+    }
+    if (topic_id != TG_MTPROTO_TOPIC_GENERAL &&
+        (t->mine || (rights & TG_MTPROTO_ADMIN_DELETE_MESSAGES) != 0UL)) {
+        state |= TG_GUI_TOPIC_DELETE;
+    }
+    return state | (t->pinned ? TG_GUI_TOPIC_PINNED : 0) |
+           (tg_gui_topic_quiet(t) ? TG_GUI_TOPIC_MUTED : 0) |
+           (t->icon_hi != 0UL || t->icon_lo != 0UL ? TG_GUI_TOPIC_FACE : 0);
+}
+
+/* A 64-bit id in figures; out holds 21. */
+static void tg_gui_id_text(char *out, unsigned long hi, unsigned long lo)
+{
+    unsigned long part[4];
+    char turned[21];
+    int n = 0;
+    int k;
+
+    part[0] = (hi >> 16) & 0xffffUL;
+    part[1] = hi & 0xffffUL;
+    part[2] = (lo >> 16) & 0xffffUL;
+    part[3] = lo & 0xffffUL;
+    do {
+        unsigned long left = 0UL;
+
+        for (k = 0; k < 4; ++k) {
+            left = (left << 16) | part[k];
+            part[k] = left / 10UL;
+            left %= 10UL;
+        }
+        turned[n++] = (char)('0' + (int)left);
+    } while (n < 20 && (part[0] | part[1] | part[2] | part[3]) != 0UL);
+    for (k = 0; k < n; ++k) {
+        out[k] = turned[n - 1 - k];
+    }
+    out[n] = '\0';
+}
+
+int tg_gui_session_topic_link(unsigned long topic_id, const char *username,
+                              char *out, unsigned long size)
+{
+    char text[96];
+    char id[24];
+
+    if (out == 0 || size == 0UL) {
+        return 0;
+    }
+    out[0] = '\0';
+    if (!tg_gui_forum || topic_id == 0UL) {
+        return 0;
+    }
+    if (username != 0 && username[0] != '\0') {
+        sprintf(text, "https://t.me/%.40s/%lu", username, topic_id);
+    } else {
+        tg_gui_id_text(id, tg_gui_session_state.open_peer_id_hi,
+                       tg_gui_session_state.open_peer_id_lo);
+        sprintf(text, "https://t.me/c/%s/%lu", id, topic_id);
+    }
+    if (strlen(text) >= size) {
+        return 0;
+    }
+    strcpy(out, text);
+    return 1;
+}
+
+int tg_gui_session_forum_view(void)
+{
+    if (!tg_gui_session_state.open || tg_gui_thread ||
+        tg_gui_session_state.open_peer_constructor !=
+            TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR ||
+        !tg_mtproto_channel_has_topics(tg_gui_session_state.open_peer_id_hi,
+                                       tg_gui_session_state.open_peer_id_lo)) {
+        return 0;
+    }
+    return tg_gui_forum ? 1 : 2;
+}
+
+int tg_gui_session_forum_as_messages(int on, FILE *stream)
+{
+    static unsigned char query[48];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long peer[4];
+    unsigned long pc;
+    int rc;
+
+    tg_gui_topic_why[0] = '\0';
+    if (tg_gui_link_peer(tg_gui_session_current_peer_index(), &pc, peer, 0,
+                         0UL, stream) != 0) {
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_chat_switch(&writer, TG_MTPROTO_SWITCH_AS_MESSAGES,
+                                     pc, peer[0], peer[1], peer[2], peer[3],
+                                     on, 0) != TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    rc = tg_gui_link_ask(query, writer.length, &result, tg_gui_topic_why,
+                         sizeof(tg_gui_topic_why), stream);
+    if (rc == 0 || strstr(tg_gui_topic_why, "NOT_MODIFIED") != 0) {
+        tg_mtproto_channel_note_as_messages(peer[0], peer[1], on);
+        rc = 0;
+    }
+    return rc;
+}
+
+#if !defined(TG_NO_SELFTEST)
+/* The links of a topic, a long id in them. */
+static int tg_gui_topic_link_self_test(void)
+{
+    int forum = tg_gui_forum;
+    unsigned long hi = tg_gui_session_state.open_peer_id_hi;
+    unsigned long lo = tg_gui_session_state.open_peer_id_lo;
+    char link[80];
+    int ok;
+
+    tg_gui_forum = 1;
+    tg_gui_session_state.open_peer_id_hi = 0x1UL;
+    tg_gui_session_state.open_peer_id_lo = 0x2a05f200UL;
+    ok = tg_gui_session_topic_link(77UL, "", link, sizeof(link)) &&
+         strcmp(link, "https://t.me/c/5000000000/77") == 0 &&
+         tg_gui_session_topic_link(1UL, "somewhere", link, sizeof(link)) &&
+         strcmp(link, "https://t.me/somewhere/1") == 0 &&
+         !tg_gui_session_topic_link(77UL, "", link, 20UL) &&
+         !tg_gui_session_topic_link(0UL, "", link, sizeof(link));
+    tg_gui_session_state.open_peer_id_hi = 0UL;
+    tg_gui_session_state.open_peer_id_lo = 0UL;
+    ok = ok && tg_gui_session_topic_link(3UL, 0, link, sizeof(link)) &&
+         strcmp(link, "https://t.me/c/0/3") == 0;
+    tg_gui_forum = forum;
+    tg_gui_session_state.open_peer_id_hi = hi;
+    tg_gui_session_state.open_peer_id_lo = lo;
+    if (!ok) {
+        puts("probe self-test: the link of a topic");
+    }
+    return ok ? 0 : 2;
+}
+#endif
+
+static const tg_gui_message *tg_gui_moderated(unsigned long message_id)
+{
+    const tg_gui_state *gs = tg_gui_session_state.gui_driver.state;
+    int k;
+
+    for (k = 0; gs != 0 && message_id != 0UL && k < gs->message_count; ++k) {
+        if (gs->messages[k].id == message_id) {
+            return &gs->messages[k];
+        }
+    }
+    return 0;
+}
+
+int tg_gui_session_moderate_may(unsigned long message_id, FILE *stream)
+{
+    const tg_gui_message *m = tg_gui_moderated(message_id);
+    unsigned long rights;
+    int may;
+
+    if (!tg_gui_session_state.open || stream == 0 || m == 0 || m->is_own ||
+        m->is_system ||
+        tg_gui_session_state.open_peer_constructor ==
+            TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
+        return 0;
+    }
+    rights = tg_gui_my_rights(tg_gui_session_current_peer_index(), stream);
+    if ((rights & TG_MTPROTO_ADMIN_DELETE_MESSAGES) == 0UL) {
+        return 0;
+    }
+    may = TG_GUI_MODERATE_ONE;
+    if (tg_gui_session_state.open_peer_constructor ==
+            TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
+        m->from_user && !m->is_post) {
+        may |= TG_GUI_MODERATE_ALL | TG_GUI_MODERATE_SPAM;
+        if ((rights & TG_MTPROTO_ADMIN_BAN_USERS) != 0UL) {
+            may |= TG_GUI_MODERATE_BAN;
+        }
+    }
+    return may;
+}
+
+/* One of them, asked as often as Telegram says there is more. */
+static int tg_gui_moderate_ask(int what, const unsigned long peer[4],
+                               unsigned long message_id,
+                               unsigned long user_hi, unsigned long user_lo,
+                               char *why, unsigned long why_size,
+                               FILE *stream)
+{
+    static unsigned char query[128];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long left = 1UL;
+    int rounds;
+    int rc = 0;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_moderate(&writer, what, peer, message_id, user_hi,
+                                  user_lo) != TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    for (rounds = 0; rc == 0 && left != 0UL && rounds < 50; ++rounds) {
+        rc = tg_gui_link_ask(query, writer.length, &result, why, why_size,
+                             stream);
+        if (what != TG_MTPROTO_MODERATE_ALL) {
+            break;
+        }
+        if (rc == 0 &&
+            tg_mtproto_parse_affected_history_offset(
+                result.result_constructor, result.result_body,
+                result.result_body_length, &left) != TG_MTPROTO_TL_OK) {
+            rc = 2;
+        }
+    }
+    return rc;
+}
+
+int tg_gui_session_moderate(unsigned long message_id, int what, char *why,
+                            unsigned long why_size, FILE *stream)
+{
+    static const int asks[3][2] = {
+        {TG_GUI_MODERATE_SPAM, TG_MTPROTO_MODERATE_SPAM},
+        {TG_GUI_MODERATE_BAN, TG_MTPROTO_MODERATE_BAN},
+        {TG_GUI_MODERATE_ALL, TG_MTPROTO_MODERATE_ALL}};
+    const tg_gui_message *m = tg_gui_moderated(message_id);
+    const tg_gui_state *gs = tg_gui_session_state.gui_driver.state;
+    char no[48];
+    unsigned long peer[4];
+    unsigned long pc;
+    unsigned long hi;
+    unsigned long lo;
+    int first = 0;
+    int rc;
+    int i;
+    int k;
+
+    if (m == 0 || tg_gui_link_peer(tg_gui_session_current_peer_index(), &pc,
+                                   peer, why, why_size, stream) != 0) {
+        return -1;
+    }
+    hi = m->from_id_hi;
+    lo = m->from_id_lo;
+    if (pc != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR || !m->from_user) {
+        what &= TG_GUI_MODERATE_ONE;
+    }
+    /* the message goes last: the others name its writer by it */
+    for (k = 0; k < 3; ++k) {
+        if ((what & asks[k][0]) == 0) {
+            continue;
+        }
+        no[0] = '\0';
+        rc = tg_gui_moderate_ask(asks[k][1], peer, message_id, hi, lo, no,
+                                 sizeof(no), stream);
+        if (rc != 0 && first == 0) {
+            first = rc;
+            if (why != 0 && why_size > 0UL) {
+                sprintf(why, "%.*s", (int)(why_size - 1UL), no);
+            }
+        }
+        if (rc != 0 || asks[k][0] != TG_GUI_MODERATE_ALL) {
+            continue;
+        }
+        what &= ~TG_GUI_MODERATE_ONE; /* it went with them */
+        for (i = gs->message_count - 1; i >= 0; --i) {
+            unsigned long id = gs->messages[i].id;
+
+            if (id != 0UL && gs->messages[i].from_user &&
+                gs->messages[i].from_id_hi == hi &&
+                gs->messages[i].from_id_lo == lo) {
+                (void)tg_gui_driver_remove_by_id(
+                    &tg_gui_session_state.gui_driver, id);
+                tg_gui_last_drop_in(tg_gui_session_state.open_peer_constructor,
+                                    tg_gui_session_state.open_peer_id_hi,
+                                    tg_gui_session_state.open_peer_id_lo, id);
+            }
+        }
+    }
+    if ((what & TG_GUI_MODERATE_ONE) != 0) {
+        rc = tg_gui_session_delete(message_id, stream);
+        first = first != 0 ? first : rc == 0 ? 0 : 2;
+    }
+    return first == 0 ? 0 : first == 1 ? -2 : -1;
+}
+#endif
 
 /* --- 0.9 step 6: recent actions -------------------------------------- */
 
@@ -44994,6 +51595,153 @@ static void tg_gui_to_utf8(const char *latin1, char *out,
    named title, with about (may be empty), then opened as the chat in
    front. 0 = made and open, 1 = made but not opened, -1 = no answer,
    -2 = refused (the reason in why). */
+#if defined(TG_GUI_DEVICES_APART)
+/* channels.setDiscussionGroup for a channel and a group (0 = none). */
+static int tg_gui_discussion_set(const unsigned long channel[4],
+                                 const unsigned long *group, char *why,
+                                 unsigned long why_size, FILE *stream)
+{
+    static const unsigned long none[4] = {0UL, 0UL, 0UL, 0UL};
+    static unsigned char query[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    if (group == 0) {
+        group = none;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_set_discussion_group(
+            &writer, channel[0], channel[1], channel[2], channel[3], group[0],
+            group[1], group[2], group[3]) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_link_ask(query, writer.length, &result, why, why_size,
+                         stream);
+    return rc == 0 ? 0 : rc == 1 ? -2 : -1;
+}
+
+int tg_gui_session_discussion_leave(unsigned long peer_index, char *why,
+                                    unsigned long why_size, FILE *stream)
+{
+    unsigned long peer[4];
+    unsigned long pc;
+
+    if (tg_gui_link_peer(peer_index, &pc, peer, why, why_size, stream) != 0 ||
+        !tg_gui_chat_settings.has_linked || tg_gui_chat_settings.broadcast ||
+        (tg_gui_chat_linked[0] == 0UL && tg_gui_chat_linked[1] == 0UL)) {
+        return -1;
+    }
+    return tg_gui_discussion_set(tg_gui_chat_linked, 0, why, why_size,
+                                 stream);
+}
+
+int tg_gui_session_discussion_make(unsigned long peer_index,
+                                   const char *title_latin1, char *why,
+                                   unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[400];
+    static char title[300];
+    static tg_mtproto_peer_cache_entry made; /* out of the scratch below */
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long peer[4];
+    unsigned long group[4];
+    unsigned long pc;
+    unsigned long i;
+    int have = 0;
+    int rc;
+
+    if (tg_gui_link_peer(peer_index, &pc, peer, why, why_size, stream) != 0 ||
+        pc != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR || title_latin1 == 0 ||
+        title_latin1[0] == '\0') {
+        return -1;
+    }
+    tg_gui_to_utf8(title_latin1, title, sizeof(title));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_create_channel(&writer, 0, title, "") !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_link_ask(query, writer.length, &result, why, why_size,
+                         stream);
+    if (rc != 0) {
+        return rc == 1 ? -2 : -1;
+    }
+    tg_mtproto_parse_message_peers(result.result_body,
+                                   result.result_body_length,
+                                   &tg_peer_work_b);
+    for (i = 0UL; i < tg_peer_work_b.count && !have; ++i) {
+        if (tg_peer_work_b.entries[i].peer_constructor ==
+                TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
+            tg_peer_work_b.entries[i].has_access_hash) {
+            made = tg_peer_work_b.entries[i];
+            have = 1;
+        }
+    }
+    if (!have) {
+        return 1;
+    }
+    group[0] = made.id_hi;
+    group[1] = made.id_lo;
+    group[2] = made.access_hash_hi;
+    group[3] = made.access_hash_lo;
+    rc = tg_gui_discussion_set(peer, group, why, why_size, stream);
+    if (tg_gui_search_cache_entry(&made, stream, 1, &i) == 0) {
+        tg_gui_session_reload_chats();
+    }
+    return rc == 0 ? 0 : 1;
+}
+
+int tg_gui_session_migrate(unsigned long peer_index, unsigned long *now,
+                           char *why, unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[16];
+    static tg_mtproto_peer_cache_entry made; /* out of the scratch below */
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long peer[4];
+    unsigned long pc;
+    unsigned long i;
+    int have = 0;
+    int rc;
+
+    *now = 0UL;
+    if (tg_gui_link_peer(peer_index, &pc, peer, why, why_size, stream) != 0 ||
+        pc != TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_migrate_chat(&writer, peer[0], peer[1]) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_link_ask(query, writer.length, &result, why, why_size,
+                         stream);
+    if (rc != 0) {
+        return rc == 1 ? -2 : -1;
+    }
+    tg_mtproto_parse_message_peers(result.result_body,
+                                   result.result_body_length,
+                                   &tg_peer_work_b);
+    for (i = 0UL; i < tg_peer_work_b.count && !have; ++i) {
+        if (tg_peer_work_b.entries[i].peer_constructor ==
+            TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+            made = tg_peer_work_b.entries[i];
+            have = 1;
+        }
+    }
+    (void)tg_gui_session_chat_owner(0UL, stream);
+    if (!have || tg_gui_search_cache_entry(&made, stream, 1, now) != 0) {
+        *now = 0UL;
+        return 1;
+    }
+    (void)tg_gui_hidden_add(peer[0], peer[1]);
+    tg_gui_session_reload_chats();
+    return 0;
+}
+#endif
+
 int tg_gui_session_chat_create(int broadcast, const char *title_latin1,
                                const char *about_latin1, char *why,
                                unsigned long why_size, FILE *stream)
@@ -45372,6 +52120,49 @@ int tg_gui_session_privacy_add(int k, int allow, int ci, char *why,
     return tg_gui_privacy_write(k, &p, why, why_size, stream);
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+/* Public: person i of key k's exceptions taken away, from the rules as
+   they are now on Telegram. 0 = done (or gone already), -1 = no answer,
+   -2 = refused. */
+int tg_gui_session_privacy_drop(int k, int allow, int i, char *why,
+                                unsigned long why_size, FILE *stream)
+{
+    static tg_mtproto_privacy p;
+    tg_mtproto_privacy_person who;
+    tg_mtproto_privacy_person *list;
+    int *n;
+    int j;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 || k < 0 ||
+        k >= TG_GUI_PRIVACY_KEYS || !tg_gui_privacy_known[k] || i < 0 ||
+        i >= (allow ? tg_gui_privacy[k].allow_count
+                    : tg_gui_privacy[k].deny_count)) {
+        return -1;
+    }
+    who = allow ? tg_gui_privacy[k].allow[i] : tg_gui_privacy[k].deny[i];
+    rc = tg_gui_session_privacy_read(k, why, why_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    p = tg_gui_privacy[k];
+    list = allow ? p.allow : p.deny;
+    n = allow ? &p.allow_count : &p.deny_count;
+    for (j = 0; j < *n; ++j) {
+        if (list[j].id_hi == who.id_hi && list[j].id_lo == who.id_lo) {
+            --*n;
+            memmove(&list[j], &list[j + 1],
+                    (size_t)(*n - j) * sizeof(list[0]));
+            return tg_gui_privacy_write(k, &p, why, why_size, stream);
+        }
+    }
+    return 0;
+}
+#endif
+
 /* Public: after how many days an unused account is deleted; days 0 asks,
    else it is set. The days (asked or set), -1 = no answer, -2 = refused. */
 long tg_gui_session_account_ttl(unsigned long days, char *why,
@@ -45415,6 +52206,1249 @@ long tg_gui_session_account_ttl(unsigned long days, char *why,
     tg_mtproto_close_quiet_stream(quiet, stream);
     return rc == 1 ? -2L : got;
 }
+
+#if defined(TG_GUI_DEVICES_APART) && !defined(TG_NO_GUI)
+/* One question of the account's settings, or one change. 0 = answered,
+   -1 = no answer, -2 = refused (why). */
+static int tg_gui_account_ask(const unsigned char *query,
+                              unsigned long length,
+                              tg_mtproto_rpc_result *result,
+                              const char *label, char *why,
+                              unsigned long why_size, FILE *stream)
+{
+    unsigned long prev_timeout;
+    FILE *quiet;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, length, result, label, why,
+                                     why_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(result, quiet, label) != 0) {
+        rc = 2;
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc == 0 ? 0 : rc == 1 ? -2 : -1;
+}
+
+/* Public: whether tg_gui_session_chat_clear may be asked of a chat: 0 = no,
+   1 = for oneself, 2 = of a channel, for everyone. A public group's history
+   is its staff's to clear. */
+int tg_gui_session_clear_may(unsigned long peer_index)
+{
+    static char line[512];
+    FILE *file;
+    int may = 0;
+
+    if (peer_index == TG_GUI_SAVED_PEER_INDEX) {
+        return 1;
+    }
+    file = !tg_gui_session_state.open || peer_index == 0UL
+               ? 0
+               : fopen(tg_gui_session_state.peer_cache_file, "r");
+    while (file != 0 && fgets(line, sizeof(line), file) != 0) {
+        tg_mtproto_peer_line pl;
+
+        if (tg_mtproto_parse_peer_line(line, &pl) == 9 &&
+            pl.index == peer_index % 100000000UL) {
+            int staff = pl.info_known && pl.can_edit_info;
+
+            may = strcmp(pl.type, "channel") != 0           ? 1
+                  : pl.kind == TG_MTPROTO_PEER_KIND_BROADCAST ? 2 * staff
+                  : staff || strstr(line, " username - ") != 0;
+            break;
+        }
+    }
+    if (file != 0) {
+        fclose(file);
+    }
+    return may;
+}
+
+/* Public: all the messages of a chat go, the chat stays in the list. `both`
+   = for the others as well, which a channel always does. 0 = done, -1 = no
+   answer, -2 = refused (why). */
+int tg_gui_session_chat_clear(unsigned long peer_index, int both, char *why,
+                              unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[64];
+    static const char label[] = "gui clear history";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long peer[5];
+    unsigned long left = 1UL;
+    FILE *quiet;
+    int channel;
+    int round;
+    int rc = -1;
+
+    if (!tg_gui_session_state.open || stream == 0 || peer_index == 0UL) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (peer_index == TG_GUI_SAVED_PEER_INDEX) {
+        memset(peer, 0, sizeof(peer));
+        peer[0] = TG_MTPROTO_PEER_SELF_CONSTRUCTOR;
+        both = 0;
+        rc = 0;
+    } else {
+        rc = tg_gui_owner_peer(peer_index, peer, quiet) == 0 ? 0 : -1;
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    channel = peer[0] == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (rc != 0 ||
+        tg_mtproto_build_clear_history(
+            &writer, peer[0], peer[1], peer[2], peer[3], peer[4],
+            peer[0] == TG_MTPROTO_PEER_USER_CONSTRUCTOR, both) !=
+            TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    /* a long one goes a part at a time, as when a chat is deleted */
+    for (round = 0; rc == 0 && left != 0UL && round < 50; ++round) {
+        rc = tg_gui_account_ask(query, writer.length, &result, label, why,
+                                why_size, stream);
+        if (rc != 0 || channel ||
+            tg_mtproto_parse_affected_history_offset(
+                result.result_constructor, result.result_body,
+                result.result_body_length, &left) != TG_MTPROTO_TL_OK) {
+            break;
+        }
+    }
+    tg_gui_log(rc == 0 ? "clear history: done" : "clear history: not done");
+    if (rc == 0) {
+        tg_gui_session_reload_chats();
+    }
+    return rc;
+}
+
+/* Public: the link of a message of the open chat, a channel or a
+   supergroup. 0 = in out, -1 = no answer, -2 = refused (why). */
+int tg_gui_session_message_link(unsigned long message_id, char *out,
+                                unsigned long size, char *why,
+                                unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long peer[5];
+    FILE *quiet;
+    int rc;
+
+    if (out == 0 || size == 0UL) {
+        return -1;
+    }
+    out[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_gui_owner_peer(tg_gui_session_current_peer_index(), peer, quiet);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (rc != 0 || peer[0] != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR ||
+        tg_mtproto_build_export_message_link(
+            &writer, peer[1], peer[2], peer[3], peer[4], message_id,
+            tg_gui_forum || tg_gui_session_in_comments()) !=
+            TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui exportMessageLink", why, why_size, stream);
+    if (rc == 0 && tg_mtproto_parse_message_link(
+                       result.result_constructor, result.result_body,
+                       result.result_body_length, out, size) !=
+                       TG_MTPROTO_TL_OK) {
+        rc = -1;
+    }
+    return rc;
+}
+
+/* Public: what Telegram would show for a link (UTF-8). 1 = its name and
+   words in out as the window writes them, 0 = nothing, or not yet. */
+int tg_gui_session_link_preview(const char *url, char *out,
+                                unsigned long size, FILE *stream)
+{
+    static unsigned char query[600];
+    static tg_mtproto_web_page page;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+
+    if (out == 0 || size == 0UL) {
+        return 0;
+    }
+    out[0] = '\0';
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_web_page_preview(&writer, url) !=
+            TG_MTPROTO_TL_OK ||
+        tg_gui_account_ask(query, writer.length, &result,
+                           "gui getWebPagePreview", 0, 0UL, stream) != 0 ||
+        tg_mtproto_parse_web_page_preview(
+            result.result_constructor, result.result_body,
+            result.result_body_length, &page) != TG_MTPROTO_TL_OK) {
+        return 0;
+    }
+    tg_gui_driver_text_from_utf8(out, size, page.text);
+    return out[0] != '\0';
+}
+
+void tg_gui_session_send_plain(int on)
+{
+    tg_mtproto_send_no_webpage(on);
+}
+
+void tg_gui_session_search_kind(int kind)
+{
+    tg_mtproto_search_global_kind(kind);
+}
+
+/* Public: after how many seconds the messages of new chats go, 0 never;
+   under 0 asks, else it is set. The seconds (asked or set), -1 = no
+   answer, -2 = refused (why). */
+long tg_gui_session_default_ttl(long seconds, char *why,
+                                unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[16];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_default_history_ttl(
+            &writer, seconds >= 0L,
+            seconds >= 0L ? (unsigned long)seconds : 0UL) !=
+        TG_MTPROTO_TL_OK) {
+        return -1L;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui default history TTL", why, why_size, stream);
+    if (rc != 0) {
+        return (long)rc;
+    }
+    if (seconds >= 0L) {
+        return result.result_constructor == 0x997275b5UL ? seconds : -1L;
+    }
+    return tg_mtproto_parse_default_history_ttl(result.result_constructor,
+                                                result.result_body,
+                                                result.result_body_length);
+}
+
+/* Public: whether Telegram suggests the people written to most; on under 0
+   asks, else it is set. 1 it does, 0 not, -1 = no answer, -2 = refused
+   (why). */
+int tg_gui_session_top_peers(int on, char *why, unsigned long why_size,
+                             FILE *stream)
+{
+    static unsigned char query[32];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if ((on < 0 ? tg_mtproto_build_get_top_peers(&writer)
+                : tg_mtproto_build_toggle_top_peers(&writer, on)) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result, "gui top peers",
+                            why, why_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    if (on >= 0) {
+        return result.result_constructor == 0x997275b5UL ? on != 0 : -1;
+    }
+    return tg_mtproto_top_peers_on(result.result_constructor);
+}
+
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_often(unsigned long (*ids)[2], int most, FILE *stream)
+{
+    static unsigned char query[32];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    char why[48];
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_often(&writer, (unsigned long)most) !=
+            TG_MTPROTO_TL_OK ||
+        tg_gui_account_ask(query, writer.length, &result, "gui often", why,
+                           sizeof(why), stream) != 0) {
+        return -1;
+    }
+    return tg_mtproto_parse_often(result.result_constructor,
+                                  result.result_body,
+                                  result.result_body_length, ids, most);
+}
+#endif
+
+/* Public: who may write, the archive, what was read. */
+int tg_gui_session_global_privacy(const tg_mtproto_global_privacy *set,
+                                  tg_mtproto_global_privacy *out, char *why,
+                                  unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[48];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_global_privacy(&writer, set) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui global privacy", why, why_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    return tg_mtproto_parse_global_privacy(
+               result.result_constructor, result.result_body,
+               result.result_body_length, out) == 1
+               ? 0
+               : -1;
+}
+
+/* Public: a TG_MTPROTO_SETTING_*, asked or changed. */
+long tg_gui_session_account_setting(int what, long value, char *why,
+                                    unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[8];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    if (what == TG_MTPROTO_SETTING_SESSIONS && value < 0L) {
+        return tg_devices_days;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_account_setting(&writer, what, value) !=
+        TG_MTPROTO_TL_OK) {
+        return -1L;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui account setting", why, why_size, stream);
+    if (rc != 0) {
+        return (long)rc;
+    }
+    if (value < 0L) {
+        return tg_mtproto_parse_account_setting(
+            what, result.result_constructor, result.result_body,
+            result.result_body_length);
+    }
+    if (result.result_constructor != 0x997275b5UL) {
+        return -1L;
+    }
+    if (what == TG_MTPROTO_SETTING_SESSIONS) {
+        tg_devices_days = value;
+    }
+    return value;
+}
+
+/* What goes with the account's own name, to be changed: nothing if it is
+   not known. 1 = its id is. */
+static int tg_gui_own_look(unsigned long *hi, unsigned long *lo,
+                           tg_mtproto_name_look *look)
+{
+    const tg_mtproto_name_look *now;
+
+    memset(look, 0, sizeof(*look));
+    if (!tg_mtproto_self_id(hi, lo)) {
+        return 0;
+    }
+    now = tg_mtproto_name_look_of(1, *hi, *lo);
+    if (now != 0) {
+        *look = *now;
+    }
+    return 1;
+}
+
+/* Public: the k-th of TG_GUI_LOOK_LIST_MINE beside the name. */
+int tg_gui_session_own_status(int k, unsigned long span, char *why,
+                              unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[32];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_name_look look;
+    const unsigned long *id = tg_gui_look_emoji_ids[2];
+    unsigned long until = 0UL;
+    unsigned long hi;
+    unsigned long lo;
+    int rc;
+
+    if (k >= tg_gui_look_emoji_n[2]) {
+        return -1;
+    }
+    if (k >= 0 && span != 0UL) {
+        until = tg_gui_session_server_time() + span;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_own_status(&writer, k >= 0,
+                                    k >= 0 ? id[2 * k] : 0UL,
+                                    k >= 0 ? id[2 * k + 1] : 0UL,
+                                    until) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui updateEmojiStatus", why, why_size, stream);
+    if (rc != 0 || result.result_constructor != 0x997275b5UL) {
+        return rc != 0 ? rc : -1;
+    }
+    if (tg_gui_own_look(&hi, &lo, &look)) {
+        look.status_hi = k >= 0 ? id[2 * k] : 0UL;
+        look.status_lo = k >= 0 ? id[2 * k + 1] : 0UL;
+        look.until = until;
+        tg_mtproto_name_look_note(1, hi, lo, &look);
+    }
+    return 0;
+}
+
+/* Public: the colour of the account's name, one of Telegram's. */
+int tg_gui_session_own_color(unsigned long color, char *why,
+                             unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[24];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_name_look look;
+    unsigned long hi;
+    unsigned long lo;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_update_color(&writer, color) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result, "gui updateColor",
+                            why, why_size, stream);
+    if (rc != 0 || result.result_constructor != 0x997275b5UL) {
+        return rc != 0 ? rc : -1;
+    }
+    if (tg_gui_own_look(&hi, &lo, &look)) {
+        look.has_color = 1;
+        look.color = color;
+        tg_mtproto_name_look_note(1, hi, lo, &look);
+    }
+    return 0;
+}
+
+/* Public: a switch of Telegram's own for its clients. */
+int tg_gui_session_app_config_on(const char *key, FILE *stream)
+{
+    static unsigned char query[8];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    tg_mtproto_gzip_overflow = 0;
+    if (tg_mtproto_build_app_config(&writer) != TG_MTPROTO_TL_OK ||
+        (tg_gui_account_ask(query, writer.length, &result, "gui getAppConfig",
+                            0, 0UL, stream) != 0 &&
+         tg_mtproto_gzip_take_prefix(&result) != 0)) {
+        return -1;
+    }
+    return tg_mtproto_app_config_on(result.result_constructor,
+                                    result.result_body,
+                                    result.result_body_length, key);
+}
+
+/* Public: what Telegram keeps for payments, forgotten: the cards, the
+   addresses. 0 = done, -1 = no answer, -2 = refused (why). */
+int tg_gui_session_payment_clear(int cards, int addresses, char *why,
+                                 unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[16];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_clear_saved_info(&writer, cards, addresses) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui payments.clearSavedInfo", why, why_size,
+                            stream);
+    return rc != 0 ? rc
+           : result.result_constructor == 0x997275b5UL ? 0
+                                                       : -1;
+}
+
+/* ---- Telegram Business ---- */
+
+/* What this account has of it, as last read or changed. */
+static tg_business tg_gui_business;
+
+const tg_business *tg_gui_session_business(void)
+{
+    return &tg_gui_business;
+}
+
+int tg_gui_session_business_read(FILE *stream)
+{
+    static unsigned char query[16];
+    static tg_business got;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_users_get_full_user_self(&writer) !=
+            TG_MTPROTO_TL_OK ||
+        tg_gui_account_ask(query, writer.length, &result,
+                           "gui own business", 0, 0UL, stream) != 0 ||
+        !tg_mtproto_parse_business(result.result_constructor,
+                                   result.result_body,
+                                   result.result_body_length, &got)) {
+        tg_gui_log("business: not read");
+        return -1;
+    }
+    tg_gui_business = got;
+    tg_gui_log("business: read");
+    return 0;
+}
+
+/* One of the account.updateBusiness...: 0 = done, -1, -2 as above. */
+static int tg_gui_business_send(const unsigned char *query,
+                                unsigned long length, const char *label,
+                                char *why, unsigned long why_size,
+                                FILE *stream)
+{
+    tg_mtproto_rpc_result result;
+    int rc = tg_gui_account_ask(query, length, &result, label, why, why_size,
+                                stream);
+
+    return rc != 0 ? rc
+           : result.result_constructor == 0x997275b5UL ? 0
+                                                       : -1;
+}
+
+int tg_gui_session_business_hours(const tg_business_hours *hours, char *why,
+                                  unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[512];
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_business_hours(&writer, hours) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_business_send(query, writer.length, "gui business hours", why,
+                              why_size, stream);
+    if (rc == 0) {
+        tg_gui_business.hours = *hours;
+    }
+    return rc;
+}
+
+int tg_gui_session_business_place(const tg_business_place *place, char *why,
+                                  unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[320];
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_business_place(&writer, place) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_business_send(query, writer.length, "gui business location",
+                              why, why_size, stream);
+    if (rc == 0) {
+        tg_gui_business.place = *place;
+    }
+    return rc;
+}
+
+int tg_gui_session_business_auto(int away, const tg_business_auto *message,
+                                 char *why, unsigned long why_size,
+                                 FILE *stream)
+{
+    static unsigned char query[96 + 20 * TG_BUSINESS_USERS];
+    static tg_business_auto whole;
+    tg_mtproto_tl_writer writer;
+    int rc;
+    int k;
+
+    whole = *message;
+    (void)tg_gui_folder_cache();
+    for (k = 0; k < whole.who.count; ++k) { /* Telegram tells no hash */
+        unsigned long *user = whole.who.user[k];
+        const tg_mtproto_peer_cache_entry *e =
+            tg_gui_folder_known(1, user[0], user[1]);
+
+        if (e != 0 && e->has_access_hash) {
+            user[2] = e->access_hash_hi;
+            user[3] = e->access_hash_lo;
+        }
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_business_auto(&writer, away, &whole) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_business_send(query, writer.length,
+                              away ? "gui business away message"
+                                   : "gui business greeting",
+                              why, why_size, stream);
+    if (rc == 0) {
+        *(away ? &tg_gui_business.away : &tg_gui_business.hello) = whole;
+    }
+    return rc;
+}
+
+int tg_gui_session_business_intro(const tg_business_intro *intro, char *why,
+                                  unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[1024];
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_business_intro(&writer, intro) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_business_send(query, writer.length, "gui business intro", why,
+                              why_size, stream);
+    if (rc == 0) {
+        tg_gui_business.intro = *intro;
+    }
+    return rc;
+}
+
+/* The links to a chat, as last read: only the memory they need. */
+static tg_business_link *tg_gui_chat_link;
+static int tg_gui_chat_link_n;
+
+void tg_gui_session_chat_link_sample(const tg_business_link *link)
+{
+    free(tg_gui_chat_link);
+    tg_gui_chat_link = 0;
+    tg_gui_chat_link_n = 0;
+    if (link != 0) {
+        tg_gui_chat_link = (tg_business_link *)malloc(sizeof(*link));
+        if (tg_gui_chat_link != 0) {
+            *tg_gui_chat_link = *link;
+            tg_gui_chat_link_n = 1;
+        }
+    }
+}
+
+int tg_gui_session_chat_links(FILE *stream)
+{
+    unsigned char query[8];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int n;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_chat_links(&writer) != TG_MTPROTO_TL_OK ||
+        tg_gui_account_ask(query, writer.length, &result,
+                           "gui getBusinessChatLinks", 0, 0UL, stream) != 0) {
+        return -1;
+    }
+    tg_gui_session_chat_link_sample(0);
+    n = tg_mtproto_parse_chat_links(result.result_constructor,
+                                    result.result_body,
+                                    result.result_body_length, 0,
+                                    TG_BUSINESS_LINKS);
+    if (n <= 0) {
+        return n;
+    }
+    tg_gui_chat_link =
+        (tg_business_link *)malloc((size_t)n * sizeof(*tg_gui_chat_link));
+    if (tg_gui_chat_link == 0) {
+        return -1;
+    }
+    tg_gui_chat_link_n = tg_mtproto_parse_chat_links(
+        result.result_constructor, result.result_body,
+        result.result_body_length, tg_gui_chat_link, n);
+    return tg_gui_chat_link_n;
+}
+
+const tg_business_link *tg_gui_session_chat_link(int k)
+{
+    return k >= 0 && k < tg_gui_chat_link_n ? &tg_gui_chat_link[k] : 0;
+}
+
+int tg_gui_session_chat_link_save(const tg_business_link *link, char *why,
+                                  unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[5000];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_chat_link(&writer, link) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui business chat link", why, why_size, stream);
+    if (rc == 0) {
+        (void)tg_gui_session_chat_links(stream);
+    }
+    return rc;
+}
+
+int tg_gui_session_chat_link_delete(int k, char *why, unsigned long why_size,
+                                    FILE *stream)
+{
+    unsigned char query[96];
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (k < 0 || k >= tg_gui_chat_link_n ||
+        tg_mtproto_build_chat_link_gone(&writer, &tg_gui_chat_link[k]) !=
+            TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_business_send(query, writer.length,
+                              "gui business chat link gone", why, why_size,
+                              stream);
+    if (rc == 0) {
+        (void)tg_gui_session_chat_links(stream);
+    }
+    return rc;
+}
+
+/* Telegram's time zones, 0 = not asked yet. */
+static tg_business_zone tg_gui_zones[TG_BUSINESS_ZONES];
+static int tg_gui_zone_n;
+
+int tg_gui_session_zones(FILE *stream)
+{
+    static unsigned char query[16];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int n;
+
+    if (tg_gui_zone_n > 0) {
+        return tg_gui_zone_n;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_timezones(&writer) != TG_MTPROTO_TL_OK ||
+        tg_gui_account_ask(query, writer.length, &result, "gui time zones", 0,
+                           0UL, stream) != 0) {
+        return -1;
+    }
+    n = tg_mtproto_parse_timezones(result.result_constructor,
+                                   result.result_body,
+                                   result.result_body_length, tg_gui_zones,
+                                   TG_BUSINESS_ZONES);
+    tg_gui_zone_n = n < 0 ? 0 : n;
+    return n;
+}
+
+const tg_business_zone *tg_gui_session_zone(int k)
+{
+    return k >= 0 && k < tg_gui_zone_n ? &tg_gui_zones[k] : 0;
+}
+
+int tg_gui_session_zone_find(const char *id)
+{
+    int k;
+
+    for (k = 0; k < tg_gui_zone_n; ++k) {
+        if (strcmp(tg_gui_zones[k].id, id) == 0) {
+            return k;
+        }
+    }
+    return -1;
+}
+
+/* The zone whose clock is nearest to the one on this machine's screen; of
+   those that show the same time, one of Europe comes first. */
+int tg_gui_session_zone_here(void)
+{
+    long here = (long)tg_gui_session_display_now() -
+                (long)tg_gui_session_server_time();
+    long best = 0L;
+    int at = -1;
+    int k;
+
+    for (k = 0; k < tg_gui_zone_n; ++k) {
+        const tg_business_zone *z = &tg_gui_zones[k];
+        long off = z->offset > here ? z->offset - here : here - z->offset;
+
+        /* the clocks are never a second apart from each other */
+        off = (off + 450L) / 900L * 2L;
+        off += strncmp(z->id, "Europe/", 7U) != 0;
+        if (at < 0 || off < best) {
+            best = off;
+            at = k;
+        }
+    }
+    return at;
+}
+
+/* The quick replies as last read, and the messages of one of them. */
+static tg_business_reply tg_gui_quicks[TG_BUSINESS_REPLIES];
+static int tg_gui_quick_n;
+static unsigned long tg_gui_quick_when; /* 0 = never */
+static tg_business_note tg_gui_quick_notes[TG_BUSINESS_NOTES];
+static int tg_gui_quick_note_n;
+
+int tg_gui_session_quick_read(int again, FILE *stream)
+{
+    unsigned char query[16];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long now = (unsigned long)time(0);
+    int n;
+
+    if (!again && tg_gui_quick_when != 0UL &&
+        now - tg_gui_quick_when < 300UL) {
+        return tg_gui_quick_n;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_quick_replies(&writer) != TG_MTPROTO_TL_OK ||
+        tg_gui_account_ask(query, writer.length, &result,
+                           "gui getQuickReplies", 0, 0UL, stream) != 0) {
+        return -1;
+    }
+    n = tg_mtproto_parse_quick_replies(result.result_constructor,
+                                       result.result_body,
+                                       result.result_body_length,
+                                       tg_gui_quicks, TG_BUSINESS_REPLIES);
+    tg_gui_quick_n = n < 0 ? 0 : n;
+    tg_gui_quick_when = n < 0 ? 0UL : now;
+    return n;
+}
+
+void tg_gui_session_quick_sample(int replies, int notes)
+{
+    memset(tg_gui_quicks, 0, sizeof(tg_gui_quicks));
+    memset(tg_gui_quick_notes, 0, sizeof(tg_gui_quick_notes));
+    tg_gui_quick_n = replies;
+    tg_gui_quick_note_n = notes;
+    tg_gui_quick_when = 0UL;
+}
+
+const tg_business_reply *tg_gui_session_quick(int k)
+{
+    return k >= 0 && k < tg_gui_quick_n ? &tg_gui_quicks[k] : 0;
+}
+
+int tg_gui_session_quick_find(const char *name)
+{
+    int k;
+
+    for (k = 0; k < tg_gui_quick_n; ++k) {
+        if (strcmp(tg_gui_quicks[k].name, name) == 0) {
+            return k;
+        }
+    }
+    return -1;
+}
+
+/* One of the requests that change them, then the list as it is now. */
+static int tg_gui_quick_do(const unsigned char *query,
+                           const tg_mtproto_tl_writer *writer, int updates,
+                           const char *label, char *why,
+                           unsigned long why_size, FILE *stream)
+{
+    tg_mtproto_rpc_result result;
+    int rc = tg_gui_account_ask(query, writer->length, &result, label, why,
+                                why_size, stream);
+
+    if (rc == 0 && !updates && result.result_constructor != 0x997275b5UL) {
+        rc = -1;
+    }
+    if (rc == 0) {
+        (void)tg_gui_session_quick_read(1, stream);
+    }
+    return rc;
+}
+
+int tg_gui_session_quick_add(const char *name, const char *text, char *why,
+                             unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[4600];
+    unsigned char rnd[8];
+    tg_mtproto_tl_writer writer;
+
+    tg_mtproto_saved_session_random(rnd, sizeof(rnd));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_quick_add(&writer, name, text,
+                                   tg_mtproto_read_u32_le(rnd + 4U),
+                                   tg_mtproto_read_u32_le(rnd)) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    return tg_gui_quick_do(query, &writer, 1, "gui quick reply message", why,
+                           why_size, stream);
+}
+
+int tg_gui_session_quick_rename(int k, const char *name, char *why,
+                                unsigned long why_size, FILE *stream)
+{
+    unsigned char query[160];
+    tg_mtproto_tl_writer writer;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (k < 0 || k >= tg_gui_quick_n ||
+        tg_mtproto_build_quick_rename(&writer, tg_gui_quicks[k].id, name) !=
+            TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    return tg_gui_quick_do(query, &writer, 0, "gui quick reply name", why,
+                           why_size, stream);
+}
+
+int tg_gui_session_quick_delete(int k, char *why, unsigned long why_size,
+                                FILE *stream)
+{
+    unsigned char query[16];
+    tg_mtproto_tl_writer writer;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (k < 0 || k >= tg_gui_quick_n ||
+        tg_mtproto_build_quick_delete(&writer, tg_gui_quicks[k].id) !=
+            TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    return tg_gui_quick_do(query, &writer, 0, "gui quick reply deleted", why,
+                           why_size, stream);
+}
+
+int tg_gui_session_quick_move(int k, int by, char *why,
+                              unsigned long why_size, FILE *stream)
+{
+    static tg_business_reply moved;
+    static unsigned char query[12 + 4 * TG_BUSINESS_REPLIES];
+    tg_mtproto_tl_writer writer;
+    int to = k + by;
+    int rc = -1;
+
+    if (k < 0 || k >= tg_gui_quick_n || to < 0 || to >= tg_gui_quick_n) {
+        return -1;
+    }
+    moved = tg_gui_quicks[k];
+    tg_gui_quicks[k] = tg_gui_quicks[to];
+    tg_gui_quicks[to] = moved;
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_quick_order(&writer, tg_gui_quicks,
+                                     tg_gui_quick_n) == TG_MTPROTO_TL_OK) {
+        rc = tg_gui_quick_do(query, &writer, 0, "gui quick reply order", why,
+                             why_size, stream);
+    }
+    if (rc != 0) { /* as they were */
+        tg_gui_quicks[to] = tg_gui_quicks[k];
+        tg_gui_quicks[k] = moved;
+    }
+    return rc;
+}
+
+int tg_gui_session_quick_notes(int k, FILE *stream)
+{
+    unsigned char query[32];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int n;
+
+    tg_gui_quick_note_n = 0;
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (k < 0 || k >= tg_gui_quick_n) {
+        return 0;
+    }
+    if (tg_mtproto_build_quick_notes(&writer, tg_gui_quicks[k].id) !=
+            TG_MTPROTO_TL_OK ||
+        tg_gui_account_ask(query, writer.length, &result,
+                           "gui getQuickReplyMessages", 0, 0UL, stream) !=
+            0) {
+        return -1;
+    }
+    n = tg_mtproto_parse_quick_notes(result.result_constructor,
+                                     result.result_body,
+                                     result.result_body_length,
+                                     tg_gui_quick_notes, TG_BUSINESS_NOTES);
+    tg_gui_quick_note_n = n < 0 ? 0 : n;
+    return n;
+}
+
+const tg_business_note *tg_gui_session_quick_note(int n)
+{
+    return n >= 0 && n < tg_gui_quick_note_n ? &tg_gui_quick_notes[n] : 0;
+}
+
+int tg_gui_session_quick_drop(int k, int n, char *why,
+                              unsigned long why_size, FILE *stream)
+{
+    unsigned char query[32];
+    tg_mtproto_tl_writer writer;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (k < 0 || k >= tg_gui_quick_n || n < 0 || n >= tg_gui_quick_note_n ||
+        tg_mtproto_build_quick_drop(&writer, tg_gui_quicks[k].id,
+                                    tg_gui_quick_notes[n].id) !=
+            TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    return tg_gui_quick_do(query, &writer, 1, "gui quick reply message gone",
+                           why, why_size, stream);
+}
+
+static const tg_mtproto_peer_cache_entry *tg_gui_inline_chat(FILE *quiet);
+
+int tg_gui_session_quick_send(int k, char *why, unsigned long why_size,
+                              FILE *stream)
+{
+    static unsigned char query[64 + 12 * TG_BUSINESS_NOTES];
+    static unsigned char rnd[8 * TG_BUSINESS_NOTES];
+    static unsigned long word[2 * TG_BUSINESS_NOTES];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    const tg_mtproto_peer_cache_entry *chat;
+    FILE *quiet;
+    int n = tg_gui_session_quick_notes(k, stream);
+    int i;
+
+    why[0] = '\0';
+    if (n < 1) {
+        return -1;
+    }
+    tg_mtproto_saved_session_random(rnd, sizeof(rnd));
+    for (i = 0; i < 2 * n; ++i) {
+        word[i] = tg_mtproto_read_u32_le(rnd + 4 * i);
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    chat = tg_gui_inline_chat(quiet);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_quick_send(&writer, chat,
+                                    tg_gui_quicks[k].id, tg_gui_quick_notes,
+                                    n, word) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    return tg_gui_account_ask(query, writer.length, &result,
+                              "gui sendQuickReplyMessages", why, why_size,
+                              stream);
+}
+
+/* The channels the profile may show, as last asked. */
+#define TG_GUI_OWN_CHANNEL_MAX 15
+static unsigned long tg_gui_own_channel_id[TG_GUI_OWN_CHANNEL_MAX][4];
+static char tg_gui_own_channel_name[TG_GUI_OWN_CHANNEL_MAX][64];
+static int tg_gui_own_channel_n;
+
+/* Public: the channels the profile may show, from Telegram: the public
+   ones this account made. Their number, -1 = no answer, -2 = refused. */
+int tg_gui_session_own_channels(char *why, unsigned long why_size,
+                                FILE *stream)
+{
+    static unsigned char query[16];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long i;
+    int rc;
+
+    tg_gui_own_channel_n = 0;
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_personal_channels(&writer) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui getAdminedPublicChannels", why, why_size,
+                            stream);
+    if (rc != 0) {
+        return rc;
+    }
+    /* messages.chats#64ff9fd5 or messages.chatsSlice#9cd81144 */
+    if (result.result_constructor != 0x64ff9fd5UL &&
+        result.result_constructor != 0x9cd81144UL) {
+        return -1;
+    }
+    tg_mtproto_parse_message_peers(result.result_body,
+                                   result.result_body_length,
+                                   &tg_peer_work_b);
+    for (i = 0UL; i < tg_peer_work_b.count &&
+                  tg_gui_own_channel_n < TG_GUI_OWN_CHANNEL_MAX;
+         ++i) {
+        const tg_mtproto_peer_cache_entry *e = &tg_peer_work_b.entries[i];
+        unsigned long *id = tg_gui_own_channel_id[tg_gui_own_channel_n];
+
+        if (e->peer_constructor != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR ||
+            !e->has_access_hash ||
+            e->kind != TG_MTPROTO_PEER_KIND_BROADCAST) {
+            continue;
+        }
+        id[0] = e->id_hi;
+        id[1] = e->id_lo;
+        id[2] = e->access_hash_hi;
+        id[3] = e->access_hash_lo;
+        tg_mtproto_cache_text_to_display(
+            e->title[0] != '\0' ? e->title : e->username,
+            tg_gui_own_channel_name[tg_gui_own_channel_n],
+            sizeof(tg_gui_own_channel_name[0]));
+        ++tg_gui_own_channel_n;
+    }
+    return tg_gui_own_channel_n;
+}
+
+const char *tg_gui_session_own_channel(int k)
+{
+    return k >= 0 && k < tg_gui_own_channel_n ? tg_gui_own_channel_name[k]
+                                              : "";
+}
+
+/* Which of them has this id: its number, -1 = none. */
+int tg_gui_session_own_channel_at(unsigned long id_hi, unsigned long id_lo)
+{
+    int k;
+
+    for (k = tg_gui_own_channel_n - 1;
+         k >= 0 && (tg_gui_own_channel_id[k][0] != id_hi ||
+                    tg_gui_own_channel_id[k][1] != id_lo);
+         --k) {
+    }
+    return k;
+}
+
+/* Public: that channel on the profile, under 0 none. 0 = done, -1 = no
+   answer, -2 = refused (why). */
+int tg_gui_session_own_channel_set(int k, char *why, unsigned long why_size,
+                                   FILE *stream)
+{
+    static const unsigned long none[4] = {0UL, 0UL, 0UL, 0UL};
+    static unsigned char query[48];
+    const unsigned long *id = none;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    if (k >= tg_gui_own_channel_n) {
+        return -1;
+    }
+    if (k >= 0) {
+        id = tg_gui_own_channel_id[k];
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_update_personal_channel(&writer, id[0], id[1], id[2],
+                                                 id[3]) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui updatePersonalChannel", why, why_size,
+                            stream);
+    return rc != 0 ? rc
+           : result.result_constructor == 0x997275b5UL ? 0
+                                                       : -1;
+}
+
+/* The name of this device as the user wrote it, "" = the system's own. The
+   file has it in the text's character set, queries carry it in UTF-8. */
+static const char *tg_gui_device_file = "data/telegram-device.txt";
+static char tg_gui_device_text[TG_GUI_DEVICE_NAME_MAX + 1];
+static char tg_gui_device_wire[TG_MTPROTO_DEVICE_WIRE];
+static int tg_gui_device_read; /* the file was looked at */
+
+/* What a device's name may be: no control characters nor emoji, no space at
+   its ends, one line. */
+static void tg_gui_device_take(const char *text)
+{
+    const unsigned char *s = (const unsigned char *)text;
+    unsigned long n = 0UL;
+    unsigned long o = 0UL;
+    unsigned long k;
+
+    while (*s != 0 && *s != '\n' && *s != '\r' &&
+           n < TG_GUI_DEVICE_NAME_MAX) {
+        if (TG_GUI_PAIR_PREFIX(*s) && s[1] != 0) {
+            s += 2; /* an emoji's two bytes */
+            continue;
+        }
+        if (*s >= 0x20U && (*s < 0x7fU || *s > 0x9fU) &&
+            (n != 0UL || *s != ' ')) {
+            tg_gui_device_text[n++] = (char)*s;
+        }
+        ++s;
+    }
+    while (n != 0UL && tg_gui_device_text[n - 1UL] == ' ') {
+        --n;
+    }
+    tg_gui_device_text[n] = '\0';
+    for (k = 0UL; k < n && o + 4UL < sizeof(tg_gui_device_wire); ++k) {
+        o += tg_charset_utf8_put(
+            tg_charset_to_unicode((unsigned char)tg_gui_device_text[k]),
+            tg_gui_device_wire + o);
+    }
+    tg_gui_device_wire[o] = '\0';
+}
+
+/* Public: the file used, read again (a self-test points it elsewhere). */
+void tg_gui_session_device_path(const char *path)
+{
+    tg_gui_device_file = path != 0 ? path : "data/telegram-device.txt";
+    tg_gui_device_read = 0;
+}
+
+/* Public: the user's name for this device, "" = the system's own. */
+const char *tg_gui_session_device_name(void)
+{
+    if (!tg_gui_device_read) {
+        char line[TG_GUI_DEVICE_NAME_MAX * 2 + 4];
+        FILE *f = fopen(tg_gui_device_file, "r");
+
+        tg_gui_device_read = 1;
+        line[0] = '\0';
+        if (f != 0) {
+            if (fgets(line, (int)sizeof(line), f) == 0) {
+                line[0] = '\0';
+            }
+            fclose(f);
+        }
+        tg_gui_device_take(line);
+    }
+    return tg_gui_device_text;
+}
+
+/* Public: what this device is called when the user gives no name. */
+const char *tg_gui_session_device_own(void)
+{
+    return TG_MTPROTO_DEVICE_MODEL;
+}
+
+/* Public: a name for this device, "" = the system's own again. The next
+   query tells Telegram. 0 = done, -1 = the file cannot be written (the name
+   holds until the program ends). */
+int tg_gui_session_device_name_set(const char *text)
+{
+    FILE *f;
+    int bad;
+
+    tg_gui_device_take(text != 0 ? text : "");
+    tg_gui_device_read = 1;
+    if (tg_gui_device_text[0] == '\0') {
+        (void)remove(tg_gui_device_file);
+        return 0;
+    }
+    f = fopen(tg_gui_device_file, "w");
+    if (f == 0) {
+        return -1;
+    }
+    bad = fprintf(f, "%s\n", tg_gui_device_text) < 0;
+    bad = fclose(f) != 0 || bad;
+    return bad ? -1 : 0;
+}
+
+static const char *tg_mtproto_device_model(void)
+{
+    (void)tg_gui_session_device_name();
+    return tg_gui_device_wire[0] != '\0' ? tg_gui_device_wire
+                                         : TG_MTPROTO_DEVICE_MODEL;
+}
+#endif
 
 /* The blocked list as read last: the peers, their names (UTF-8), how
    many there are in all. */
@@ -45894,6 +53928,126 @@ int tg_gui_session_password_confirm(const char *code, char *why,
 }
 
 
+#if defined(TG_GUI_DEVICES_APART)
+long tg_gui_session_password_wait(void)
+{
+    unsigned long now;
+
+    if (!tg_gui_pw_known || tg_gui_pw_more.pending_reset_date == 0UL) {
+        return -1L;
+    }
+    now = tg_mtproto_context_time(&tg_gui_session_state.context);
+    return tg_gui_pw_more.pending_reset_date > now
+               ? (long)(tg_gui_pw_more.pending_reset_date - now)
+               : 0L;
+}
+
+int tg_gui_session_password_reset(int stop, unsigned long *wait, char *why,
+                                  unsigned long why_size, FILE *stream)
+{
+    unsigned char query[8];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_tl_reader reader;
+    unsigned long now;
+    int rc;
+
+    *wait = 0UL;
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    (void)tg_mtproto_tl_write_u32(&writer, /* account.declinePasswordReset */
+                                  stop ? 0x4c9409f6UL : 0x9308ce1bUL);
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui resetPassword", why, why_size, stream);
+    if (rc != 0 || stop || result.result_constructor == 0xe926d63eUL) {
+        return rc;
+    }
+    /* account.resetPasswordRequestedWait, or ...FailedWait */
+    tg_mtproto_tl_reader_init(&reader, result.result_body,
+                              result.result_body_length);
+    if ((result.result_constructor != 0xe9effc7dUL &&
+         result.result_constructor != 0xe3779861UL) ||
+        tg_mtproto_tl_read_u32(&reader, wait) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    now = tg_mtproto_context_time(&tg_gui_session_state.context);
+    *wait = *wait > now ? *wait - now : 0UL;
+    return result.result_constructor == 0xe9effc7dUL ? 1 : 2;
+}
+
+/* A code that was mailed is wrong, or too old. */
+static int tg_gui_mail_code_bad(const char *why)
+{
+    return strncmp(why, "CODE_INVALID", 12U) == 0 ||
+           strncmp(why, "CODE_EXPIRED", 12U) == 0 ||
+           strncmp(why, "PASSWORD_RECOVERY_EXPIRED", 25U) == 0 ||
+           strncmp(why, "EMAIL_VERIFY_EXPIRED", 20U) == 0;
+}
+
+int tg_gui_session_password_recover(const char *code, char *pattern,
+                                    unsigned long pattern_size, char *why,
+                                    unsigned long why_size, FILE *stream)
+{
+    unsigned char query[80];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if ((code != 0 ? tg_mtproto_build_auth_recover_password(&writer, code)
+                   : tg_mtproto_build_auth_request_password_recovery(
+                         &writer)) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui recoverPassword", why, why_size, stream);
+    if (code != 0) {
+        return rc == -2 && tg_gui_mail_code_bad(why) ? 1 : rc;
+    }
+    return rc != 0 ? rc
+           : tg_mtproto_parse_password_recovery(
+                 result.result_constructor, result.result_body,
+                 result.result_body_length, pattern, pattern_size)
+               ? 0
+               : -1;
+}
+
+int tg_gui_session_login_mail(const char *mail, const char *code,
+                              char *pattern, unsigned long pattern_size,
+                              char *why, unsigned long why_size,
+                              FILE *stream)
+{
+    unsigned char query[320];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_tl_reader reader;
+    const unsigned char *bytes;
+    unsigned long n;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_login_email(&writer, mail, code) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui login email", why, why_size, stream);
+    if (rc != 0 || code != 0) {
+        return rc == -2 && code != 0 && tg_gui_mail_code_bad(why) ? 1 : rc;
+    }
+    /* account.sentEmailCode#811f854f email_pattern:string length:int */
+    tg_mtproto_tl_reader_init(&reader, result.result_body,
+                              result.result_body_length);
+    if (result.result_constructor != 0x811f854fUL ||
+        tg_mtproto_tl_read_bytes(&reader, &bytes, &n) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    n = n < pattern_size ? n : pattern_size - 1UL;
+    memcpy(pattern, bytes, (size_t)n);
+    pattern[n] = '\0';
+    return 0;
+}
+#endif
+
 /* --- 0.9 step 9: the passcode Amigram asks for at start --------------- */
 
 /* A lock, not encryption: the file keeps a salt and a slow hash of the
@@ -46082,6 +54236,15 @@ static int tg_gui_name_unreadable(const char *latin1)
 }
 #endif
 
+const char *tg_gui_session_search_username(int i)
+{
+    if (i < 0 || i >= tg_gui_search_openable_n) {
+        return "";
+    }
+    return tg_gui_search_results.entries[tg_gui_search_openable_idx[i]]
+        .username;
+}
+
 const char *tg_gui_session_search_name(int i)
 {
     const tg_mtproto_peer_cache_entry *e;
@@ -46151,10 +54314,20 @@ int tg_gui_session_search_peer(int i, unsigned long *id_hi,
     *id_lo = e->id_lo;
     /* the row's thumb back in the store, where the people of a long list
        read after it may have pushed it out */
+#if defined(TG_GUI_DEVICES_APART)
+    if (e->stripped_len > 0UL || e->photo_id_hi != 0UL ||
+        e->photo_id_lo != 0UL) {
+#else
     if (e->stripped_len > 0UL) {
+#endif
         tg_mtproto_avatar_offer(e->id_hi, e->id_lo, e->stripped,
                                 e->stripped_len, e->photo_id_hi,
                                 e->photo_id_lo, e->photo_dc_id);
+#if defined(TG_GUI_DEVICES_APART)
+        tg_mtproto_avatar_who_offer(e->peer_constructor, e->id_hi, e->id_lo,
+                                    e->access_hash_hi, e->access_hash_lo,
+                                    e->has_access_hash, 1);
+#endif
     }
     return 0;
 }
@@ -46276,6 +54449,65 @@ static long tg_gui_username_at(const tg_mtproto_peer_cache *cache,
     }
     return -1L;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_member_named(const char *username, FILE *stream)
+{
+    static unsigned char query[160];
+    static const char label[] = "gui resolveUsername (member)";
+    char why[48];
+    tg_mtproto_peer_cache_entry *e = &tg_gui_search_results.entries[0];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    FILE *quiet;
+    long at = -1L;
+    int rc;
+
+    if (!tg_gui_session_state.open || stream == 0 || username == 0 ||
+        username[0] == '\0' || strlen(username) > 64UL ||
+        tg_gui_members_peer == 0UL ||
+        tg_gui_members_pc != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_contacts_resolve_username_flags(
+            &writer, username) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(12UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, sizeof(why), quiet);
+    if (rc == 0 &&
+        tg_mtproto_unpack_gzip_result(&result, quiet, label) == 0 &&
+        tg_mtproto_parse_resolved_peer_cache(
+            result.result_constructor, result.result_body,
+            result.result_body_length, &tg_peer_work_a) == TG_MTPROTO_TL_OK) {
+        at = tg_gui_username_at(&tg_peer_work_a, username);
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0) {
+        return rc == 1 && strstr(why, "USERNAME") != 0 ? 0 : -1;
+    }
+    if (at < 0L || tg_peer_work_a.entries[at].is_self ||
+        tg_peer_work_a.entries[at].peer_constructor !=
+            TG_MTPROTO_PEER_USER_CONSTRUCTOR ||
+        !tg_peer_work_a.entries[at].has_access_hash) {
+        return 0;
+    }
+    *e = tg_peer_work_a.entries[at];
+    e->member_role = TG_MTPROTO_ROLE_MEMBER;
+    e->member_rights = 0UL;
+    tg_gui_search_results.count = 1UL;
+    tg_gui_search_results.total_dialog_count = 1UL;
+    tg_gui_search_openable_idx[0] = 0;
+    tg_gui_search_openable_n = 1;
+    return 1;
+}
+#endif
 
 /* Public: a public chat opened by its name. */
 int tg_gui_session_open_username(const char *username,
@@ -46544,6 +54776,13 @@ static int tg_gui_typing_due(const char *text, unsigned long last_sum,
            now - last_at >= TG_GUI_TYPING_RENEW_SECONDS;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+/* What tg_gui_session_typing_step says instead of "is typing...": the
+   action, 0 = that. */
+static unsigned long tg_gui_doing_action = 0UL;
+static int tg_gui_doing_far; /* it says how much is there, from 0 on */
+#endif
+
 int tg_gui_session_typing_step(FILE *stream)
 {
 #if defined(TG_NO_GUI)
@@ -46574,6 +54813,11 @@ int tg_gui_session_typing_step(FILE *stream)
         (tg_gui_forum && tg_gui_topic == 0UL)) {
         return 0;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_doing_action != 0UL) {
+        sum = 0UL; /* the text is to be told of afterwards */
+    } else
+#endif
     if (!tg_gui_typing_due(gst->input, tg_gui_typing_sum, tg_gui_typing_at,
                            now, &sum)) {
         return 0;
@@ -46598,6 +54842,15 @@ int tg_gui_session_typing_step(FILE *stream)
         tg_mtproto_close_quiet_stream(quiet, stream);
         return 0;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_doing_action != 0UL) { /* the last word is the action */
+        writer.length -= 4UL;
+        (void)tg_mtproto_tl_write_u32(&writer, tg_gui_doing_action);
+        if (tg_gui_doing_far) {
+            (void)tg_mtproto_tl_write_u32(&writer, 0UL);
+        }
+    }
+#endif
     prev_timeout = tg_net_connect_timeout_seconds();
     tg_net_set_connect_timeout_seconds(5UL);
     rc = tg_gui_session_peer_request(query, writer.length, &result,
@@ -46609,6 +54862,40 @@ int tg_gui_session_typing_step(FILE *stream)
     return rc == 0;
 #endif
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_doing_step(int what, FILE *stream)
+{
+    static const unsigned long action[] = {
+        0xfd5ec8f5UL,  /* sendMessageCancelAction */
+        0xd52f73f7UL,  /* sendMessageRecordAudioAction */
+        0xb05ac6b1UL,  /* sendMessageChooseStickerAction */
+        0xd1d34a26UL,  /* sendMessageUploadPhotoAction progress:int */
+        0xaa0cd9e4UL,  /* sendMessageUploadDocumentAction progress:int */
+        0xf351d7abUL}; /* sendMessageUploadAudioAction progress:int */
+    static unsigned long peer;
+    static unsigned long at;
+    static int was;
+    unsigned long now = (unsigned long)time(0);
+    int rc;
+
+    if (tg_gui_session_current_peer_index() != peer) {
+        peer = tg_gui_session_current_peer_index();
+        was = 0; /* what was said to another chat ends by itself */
+    }
+    if (what < 0 || what > 5 ||
+        (what == was && (what == 0 || (now >= at && now - at < 5UL)))) {
+        return 0;
+    }
+    was = what;
+    at = now;
+    tg_gui_doing_action = action[what];
+    tg_gui_doing_far = what > 2;
+    rc = tg_gui_session_typing_step(stream);
+    tg_gui_doing_action = 0UL;
+    return rc;
+}
+#endif
 
 int tg_gui_session_presence_online(void)
 {
@@ -46796,11 +55083,114 @@ void tg_gui_session_send_at(unsigned long when)
     tg_gui_send_at = when;
 }
 
+#if defined(TG_GUI_DEVICES_APART) && !defined(TG_NO_GUI)
+/* Public: messages of a chat that need not be the open one, to another:
+   hide 1 = without who wrote them, 2 = without their captions either. They
+   go as the texts do now (without a sound, at a time), and to the topic
+   that is open when its forum is where they go. As forward_list. */
+int tg_gui_session_forward_from(unsigned long from,
+                                const unsigned long *message_ids, int count,
+                                unsigned long to, int hide, FILE *stream)
+{
+    char names[2][32];
+    unsigned long prev_timeout;
+    FILE *quiet;
+    int k;
+    int rc;
+
+    if (!tg_gui_session_state.open || stream == 0 || message_ids == 0 ||
+        count <= 0 || from == 0UL || to == 0UL) {
+        return 2;
+    }
+    for (k = 0; k < 2; ++k) {
+        unsigned long index = k == 0 ? from : to;
+
+        if (index == TG_GUI_SAVED_PEER_INDEX) {
+            strcpy(names[k], "self");
+        } else {
+            sprintf(names[k], "%lu", index);
+        }
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    tg_mtproto_send_set_silent(tg_gui_send_silent);
+    tg_mtproto_send_set_schedule(tg_gui_send_at);
+    tg_mtproto_forward_set_how(
+        hide, tg_gui_forum && to == tg_gui_session_current_peer_index());
+    rc = tg_mtproto_auth_forward_list_on_context(
+        tg_gui_session_state.host, tg_gui_session_state.port,
+        tg_gui_session_state.api_id, tg_gui_session_state.auth_file,
+        tg_gui_session_state.dc_id_text, &tg_gui_session_state.context,
+        tg_gui_session_state.peer_cache_file, names[0], names[1],
+        message_ids, (unsigned long)count, quiet);
+    tg_mtproto_forward_set_how(-1, 0);
+    tg_mtproto_send_set_silent(0);
+    tg_mtproto_send_set_schedule(0UL);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc;
+}
+#endif
+
+#if defined(TG_GUI_DEVICES_APART)
+/* The effect the next text comes with: only its first part. */
+static unsigned long tg_gui_send_effect[2];
+
+void tg_gui_session_send_effect(unsigned long id_hi, unsigned long id_lo)
+{
+    tg_gui_send_effect[0] = id_hi;
+    tg_gui_send_effect[1] = id_lo;
+}
+#endif
+
 #if !defined(TG_NO_GUI)
 /* Public: the part of the answered message that the next replies quote
    (Latin-1, as the window shows it), 0 = none; and whether the last one
    went without it, Telegram not finding it in that message (read once). */
 static char tg_gui_send_quote[TG_MTPROTO_SEND_QUOTE_MAX / 2];
+#if defined(TG_GUI_DEVICES_APART)
+static struct {
+    tg_mtproto_reply_there now;   /* what the sends name */
+    tg_mtproto_reply_there taken; /* until its chat is chosen */
+} tg_gui_reply;
+
+int tg_gui_session_reply_take(unsigned long message_id)
+{
+    tg_mtproto_reply_there *t = &tg_gui_reply.taken;
+    FILE *quiet;
+    int ok;
+
+    memset(t, 0, sizeof(*t));
+    if (!tg_gui_session_state.open || message_id == 0UL ||
+        tg_gui_session_state.current_peer_index[0] == '\0') {
+        return 0;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stdout);
+    ok = tg_mtproto_load_peer_cache_peer(
+             tg_gui_session_state.peer_cache_file,
+             tg_gui_session_state.current_peer_index, &t->constructor,
+             &t->id[0], &t->id[1], &t->hash[0], &t->hash[1], &t->has_hash,
+             quiet, "reply peer") == 0;
+    tg_mtproto_close_quiet_stream(quiet, stdout);
+    t->msg_id = ok ? message_id : 0UL;
+    return ok;
+}
+
+void tg_gui_session_reply_there(int on)
+{
+    memset(&tg_gui_reply.now, 0, sizeof(tg_gui_reply.now));
+    if (on) {
+        tg_gui_reply.now = tg_gui_reply.taken;
+    }
+    tg_mtproto_send_set_reply_there(&tg_gui_reply.now);
+}
+
+int tg_gui_session_reply_is_there(unsigned long message_id)
+{
+    return message_id != 0UL && tg_gui_reply.now.msg_id == message_id;
+}
+#endif
 static int tg_gui_quote_dropped = 0;
 
 void tg_gui_session_send_quote(const char *latin1)
@@ -46939,6 +55329,11 @@ int tg_gui_session_later_list(char *items, unsigned long item_len, int max,
         tg_later_when_text(tg_mtproto_chat_local_epoch(tg_later[i].date,
                                                        delta), at);
         tg_later_copy(line, item_len, at);
+#if defined(TG_GUI_DEVICES_APART)
+        if (tg_later[i].date == TG_GUI_WHEN_ONLINE) {
+            tg_later_copy(line, item_len / 2UL, TG_STR(MSG_M_WHEN_ONLINE));
+        }
+#endif
         n = (unsigned long)strlen(line);
         if (n + 2UL < item_len) {
             line[n++] = ' ';
@@ -46987,7 +55382,109 @@ int tg_gui_session_later_act(int index, int send_now, FILE *stream)
     }
     return rc;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+unsigned long tg_gui_session_later_date(int index, unsigned long *local)
+{
+    if (index < 0 || index >= tg_later_count) {
+        return 0UL;
+    }
+    *local = tg_later[index].date == TG_GUI_WHEN_ONLINE
+                 ? 0UL
+                 : tg_mtproto_chat_local_epoch(tg_later[index].date,
+                                               tg_gui_later_delta());
+    return tg_later[index].date;
+}
+
+unsigned long tg_gui_session_later_text(int index, char *text,
+                                        unsigned long size)
+{
+    if (index < 0 || index >= tg_later_count || !tg_later[index].words) {
+        return 0UL;
+    }
+    tg_gui_driver_text_from_utf8(text, size, tg_later[index].whole);
+    return text[0] != '\0' && strlen(text) + 1U < size ? tg_later[index].id
+                                                       : 0UL;
+}
+
+int tg_gui_session_later_move(int index, unsigned long when, FILE *stream)
+{
+    unsigned char query[64];
+    unsigned long constructor;
+    unsigned long hi, lo, hash_hi, hash_lo;
+    int has_hash;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    FILE *quiet;
+    int rc;
+
+    if (!tg_gui_session_state.open || stream == 0 || index < 0 ||
+        index >= tg_later_count ||
+        tg_gui_session_state.current_peer_index[0] == '\0') {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_mtproto_load_peer_cache_peer(
+        tg_gui_session_state.peer_cache_file,
+        tg_gui_session_state.current_peer_index, &constructor, &hi, &lo,
+        &hash_hi, &hash_lo, &has_hash, quiet, "gui later move");
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (rc != 0 ||
+        tg_mtproto_build_later_move(&writer, constructor, hi, lo, hash_hi,
+                                    hash_lo, has_hash, tg_later[index].id,
+                                    when) != TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    return tg_gui_account_ask(query, writer.length, &result,
+                              "gui later move", 0, 0UL, stream) == 0
+               ? 0
+               : 1;
+}
+
+static unsigned long tg_gui_edit_when = 0UL;
+
+void tg_gui_session_edit_later(unsigned long when)
+{
+    tg_gui_edit_when = when;
+    tg_mtproto_edit_set_later(when);
+}
+#endif
 #endif /* !TG_NO_GUI */
+
+#if defined(TG_GUI_DEVICES_APART)
+/* Now, as the times of the messages are shown. */
+static unsigned long tg_gui_own_clock(void)
+{
+    return tg_mtproto_chat_local_epoch(
+        tg_mtproto_context_time(&tg_gui_session_state.context),
+        tg_mtproto_display_delta(
+            tg_gui_session_state.context.server_time_delta_seconds,
+            tg_mtproto_local_clock_skew()));
+}
+
+void tg_gui_session_waiting(const char *text)
+{
+    static char shown[TG_GUI_MSG_TEXT_MAX];
+    tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+
+    tg_gui_driver_drop_waiting(&tg_gui_session_state.gui_driver);
+    if (gst == 0 || text == 0 || strlen(text) >= sizeof(shown)) {
+        return;
+    }
+    if (gst->markdown &&
+        tg_gui_markdown_display(text, shown, sizeof(shown))) {
+        text = shown;
+    }
+    tg_gui_driver_append_own(&tg_gui_session_state.gui_driver, text,
+                             tg_gui_session_state.own_label,
+                             gst->reply_to_id != 0UL ? gst->reply_snippet : 0,
+                             0UL);
+    gst->messages[gst->message_count - 1].read_state = TG_GUI_READ_WAITING;
+    tg_gui_driver_stamp_own(&tg_gui_session_state.gui_driver,
+                            tg_gui_own_clock());
+}
+#endif
 
 int tg_gui_session_send(const char *text, unsigned long reply_to_msg_id,
                         FILE *stream)
@@ -47007,7 +55504,7 @@ int tg_gui_session_send(const char *text, unsigned long reply_to_msg_id,
        that went stale when the composer grew, so a long PASTED text quietly
        fell back to raw Latin-1 and its accents reached other clients as
        replacement characters. */
-    static char send_line[(TG_GUI_MSG_TEXT_MAX * 2) + 1];
+    static char send_line[(TG_GUI_MSG_TEXT_MAX * TG_GUI_WIRE_TIMES) + 1];
 #endif
 
     if (!tg_gui_session_state.open || stream == 0 || text == 0 ||
@@ -47031,7 +55528,7 @@ int tg_gui_session_send(const char *text, unsigned long reply_to_msg_id,
        of being sent as a lone high byte (invalid UTF-8 -> U+FFFD). Mirrors the
        TUI send path. Newlines pass through untouched, so a pasted text file
        keeps its line breaks on every client. */
-    if (tg_mtproto_latin1_to_utf8(text, send_line, sizeof(send_line))) {
+    if (tg_gui_text_for_send(text, send_line, sizeof(send_line))) {
         send_text = send_line;
     }
 #endif
@@ -47046,6 +55543,9 @@ int tg_gui_session_send(const char *text, unsigned long reply_to_msg_id,
     send_text = tg_gui_mentions_for_send(send_text);
     tg_mtproto_send_set_silent(tg_gui_send_silent);
     tg_mtproto_send_set_schedule(tg_gui_send_at);
+#if defined(TG_GUI_DEVICES_APART)
+    tg_mtproto_send_set_effect(tg_gui_send_effect[0], tg_gui_send_effect[1]);
+#endif
 #if !defined(TG_NO_GUI)
     tg_gui_quote_dropped = 0;
     if (reply_to_msg_id != 0UL && tg_gui_send_quote[0] != '\0') {
@@ -47091,8 +55591,14 @@ int tg_gui_session_send(const char *text, unsigned long reply_to_msg_id,
 #endif
     tg_mtproto_send_set_schedule(0UL);
     tg_mtproto_send_set_silent(0);
+#if defined(TG_GUI_DEVICES_APART)
+    tg_mtproto_send_set_effect(0UL, 0UL);
+#endif
     if (rc == 0 && tg_gui_send_at != 0UL) {
         /* it waits on Telegram: not in the chat, nor the chat's newest */
+#if defined(TG_GUI_DEVICES_APART)
+        tg_gui_session_send_effect(0UL, 0UL);
+#endif
         tg_gui_mentions_sent(1);
         tg_mtproto_send_set_styles(0, 0);
         tg_gui_draft_send_end(had_draft, 1);
@@ -47147,6 +55653,9 @@ int tg_gui_session_send(const char *text, unsigned long reply_to_msg_id,
            includes outgoing (for multi-device), and the driver dedups/reconciles
            this echo by server id (or by text until the id is known), so it is
            never re-fetched into a duplicate. */
+#if defined(TG_GUI_DEVICES_APART)
+        tg_gui_driver_drop_waiting(&tg_gui_session_state.gui_driver);
+#endif
         tg_gui_driver_append_own(&tg_gui_session_state.gui_driver, text,
                                  tg_gui_session_state.own_label,
                                  (reply_to_msg_id != 0UL &&
@@ -47165,6 +55674,16 @@ int tg_gui_session_send(const char *text, unsigned long reply_to_msg_id,
                         tg_gui_session_state.context.server_time_delta_seconds,
                         tg_mtproto_local_clock_skew())));
         }
+#if defined(TG_GUI_DEVICES_APART)
+        tg_gui_driver_effect_own(&tg_gui_session_state.gui_driver, sent_id,
+                                 tg_gui_send_effect[0],
+                                 tg_gui_send_effect[1]);
+        tg_gui_session_send_effect(0UL, 0UL);
+        if (tg_chat_sent_date == 0UL) {
+            tg_gui_driver_stamp_own(&tg_gui_session_state.gui_driver,
+                                    tg_gui_own_clock());
+        }
+#endif
         tg_gui_driver_set_pending_webpage(&tg_gui_session_state.gui_driver,
                                           sent_id, tg_chat_sent_webpage.id_hi,
                                           tg_chat_sent_webpage.id_lo);
@@ -47204,7 +55723,7 @@ int tg_gui_session_send_to(unsigned long peer_index, const char *text,
     const char *send_text = text;
     int rc;
 #if TG_MTPROTO_DISPLAY_LATIN1
-    static char send_line[(TG_GUI_MSG_TEXT_MAX * 2) + 1];
+    static char send_line[(TG_GUI_MSG_TEXT_MAX * TG_GUI_WIRE_TIMES) + 1];
 #endif
 
     if (!tg_gui_session_state.open || stream == 0 || text == 0 ||
@@ -47432,6 +55951,25 @@ unsigned long tg_gui_session_current_peer_index(void)
     return index;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+static const tg_reaction *tg_react_what; /* 0 = the codepoint says it */
+
+int tg_gui_session_react_to(unsigned long message_id, const tg_reaction *what,
+                            FILE *stream)
+{
+    int rc;
+
+    tg_react_what = what;
+    rc = tg_gui_session_react(message_id,
+                              tg_reaction_codepoint(what) != 0UL
+                                  ? tg_reaction_codepoint(what)
+                                  : (unsigned long)'*',
+                              stream);
+    tg_react_what = 0;
+    return rc;
+}
+#endif
+
 int tg_gui_session_react(unsigned long message_id, unsigned long reaction_cp,
                           FILE *stream)
 {
@@ -47446,8 +55984,28 @@ int tg_gui_session_react(unsigned long message_id, unsigned long reaction_cp,
         tg_gui_session_state.current_peer_index[0] == '\0') return 2;
     for (i = 0; i < state->message_count; ++i) {
         if (state->messages[i].id != message_id) continue;
+#if defined(TG_GUI_DEVICES_APART)
+        {
+            tg_reaction what;
+            int off;
+
+            memset(&what, 0, sizeof(what));
+            if (tg_react_what != 0) {
+                what = *tg_react_what;
+            } else {
+                tg_reaction_set(&what, reaction_cp, 1UL, 0);
+            }
+            tg_react_own_n = tg_reaction_own_with(
+                &state->messages[i].reactions, &what,
+                tg_gui_session_premium() ? TG_REACTION_OWN_MAX : 1,
+                tg_react_own, &off);
+            reaction_cp = off ? 0UL : reaction_cp;
+            tg_saved_tags_old = 1;
+        }
+#else
         reaction_cp = tg_reaction_choice_cp(&state->messages[i].reactions,
                                             reaction_cp);
+#endif
         break;
     }
     quiet = tg_mtproto_open_quiet_stream(stream);
@@ -47460,6 +56018,9 @@ int tg_gui_session_react(unsigned long message_id, unsigned long reaction_cp,
         tg_gui_session_state.peer_cache_file,
         tg_gui_session_state.current_peer_index, message_id, reaction_cp,
         quiet);
+#if defined(TG_GUI_DEVICES_APART)
+    tg_react_own_n = -1;
+#endif
     if (rc == 0 && tg_gui_log_is_enabled()) {
         unsigned int q;
 
@@ -47614,7 +56175,7 @@ int tg_gui_session_edit(const char *text, unsigned long message_id, FILE *stream
     /* As large as the one of a new message: with 1024 bytes a long text
        did not fit, went out as raw Latin-1, and its accents reached the
        other clients as replacement characters. */
-    static char edit_line[(TG_GUI_MSG_TEXT_MAX * 2) + 1];
+    static char edit_line[(TG_GUI_MSG_TEXT_MAX * TG_GUI_WIRE_TIMES) + 1];
 #endif
 
     if (!tg_gui_session_state.open || stream == 0 || text == 0 ||
@@ -47627,7 +56188,7 @@ int tg_gui_session_edit(const char *text, unsigned long message_id, FILE *stream
     tg_net_set_connect_timeout_seconds(10UL);
     edit_text = text;
 #if TG_MTPROTO_DISPLAY_LATIN1
-    if (tg_mtproto_latin1_to_utf8(text, edit_line, sizeof(edit_line))) {
+    if (tg_gui_text_for_send(text, edit_line, sizeof(edit_line))) {
         edit_text = edit_line; /* send UTF-8; the local echo keeps Latin-1 */
     }
 #endif
@@ -47646,6 +56207,13 @@ int tg_gui_session_edit(const char *text, unsigned long message_id, FILE *stream
         quiet);
     tg_gui_mentions_sent(rc == 0);
     tg_mtproto_send_set_styles(0, 0);
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_edit_when != 0UL) { /* it is not in the chat yet */
+        tg_net_set_connect_timeout_seconds(prev_timeout);
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return rc;
+    }
+#endif
 #if !defined(TG_NO_GUI)
     if (rc == 0 && styled) {
         /* The bubble shows the styles, not the markers. */
@@ -48309,6 +56877,17 @@ int tg_gui_session_mention_pick(int index, char *insert, unsigned long size)
     return 1;
 }
 
+int tg_gui_session_mention_peer(int index, unsigned long *id_hi,
+                                unsigned long *id_lo)
+{
+    if (index < 0 || index >= tg_gui_mention_offered_count) {
+        return 0;
+    }
+    *id_hi = tg_gui_mention_offered[index].id_hi;
+    *id_lo = tg_gui_mention_offered[index].id_lo;
+    return 1;
+}
+
 /* Public: the composer was emptied. The names picked for it are let go
    of: the same word typed later, in another message, is only a word. */
 void tg_gui_session_mentions_forget(void)
@@ -48547,6 +57126,84 @@ static const char *tg_gui_mentions_for_send(const char *utf8)
     return text;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+/* The custom emoji in a text about to be sent: their own characters become
+   the plain emoji they stand for, and the message says which document each
+   is, beside its n other styles, whose places move with the text. */
+static const char *tg_gui_own_for_send(const char *utf8,
+                                       tg_mtproto_send_style *list, int n)
+{
+    static char out[(TG_GUI_MSG_TEXT_MAX * TG_GUI_WIRE_TIMES) + 1];
+    unsigned long i = 0UL;
+    unsigned long o = 0UL;
+    unsigned long units = 0UL; /* so far, as Telegram counts them */
+    int had = n;
+    int k;
+
+    if (utf8 == 0 || strchr(utf8, 0xf3) == 0) {
+        return utf8;
+    }
+    while (utf8[i] != '\0') {
+        const unsigned char *p = (const unsigned char *)utf8 + i;
+        const char *alt = 0;
+        int slot = -1;
+        unsigned long len = 1UL;
+
+        if (p[0] == 0xf3U && p[1] != 0U && p[2] != 0U && p[3] != 0U) {
+            slot = (int)((((unsigned long)(p[1] & 0x3fU) << 12) |
+                          ((unsigned long)(p[2] & 0x3fU) << 6) |
+                          (unsigned long)(p[3] & 0x3fU)) + (3UL << 18) -
+                         TG_MTPROTO_OWN_EMOJI_CP);
+            alt = tg_mtproto_own_emoji(slot, 0, 0);
+        }
+        if (alt != 0) {
+            unsigned long wide;
+
+            len = (unsigned long)strlen(alt);
+            if (o + len >= sizeof(out)) {
+                break;
+            }
+            memcpy(out + o, alt, (size_t)len);
+            wide = tg_gui_utf16_units(out + o, len);
+            for (k = 0; k < had; ++k) { /* the character counted as two */
+                if (list[k].offset > units) {
+                    list[k].offset += wide - 2UL;
+                } else if (list[k].offset + list[k].length > units) {
+                    list[k].length += wide - 2UL;
+                }
+            }
+            if (n < TG_MTPROTO_SEND_STYLES_MAX && wide != 0UL) {
+                for (k = n++; k > 0 && list[k - 1].offset > units; --k) {
+                    list[k] = list[k - 1];
+                }
+                memset(&list[k], 0, sizeof(list[k]));
+                list[k].kind = TG_MTPROTO_STYLE_OWN_EMOJI;
+                list[k].offset = units;
+                list[k].length = wide;
+                list[k].arg_len = (unsigned long)slot;
+                had = n;
+            }
+            units += wide;
+            o += len;
+            i += 4UL;
+            continue;
+        }
+        if (o + 1UL >= sizeof(out)) {
+            break;
+        }
+        out[o++] = utf8[i++];
+        if ((p[0] & 0xc0U) != 0x80U) {
+            units += p[0] >= 0xf0U ? 2UL : 1UL;
+        }
+    }
+    out[o] = '\0';
+    tg_mtproto_send_set_styles(list, n);
+    return out;
+}
+#else
+#define tg_gui_own_for_send(utf8, list, n) (utf8)
+#endif
+
 /* The text about to be sent, in UTF-8, read for its formatting markers.
    With none understood, or with the setting off, the text comes back as
    it is; otherwise what comes back is the text without those markers, and
@@ -48558,7 +57215,7 @@ static const char *tg_gui_markdown_for_send(const char *utf8)
 {
     static char plain[(TG_GUI_MSG_TEXT_MAX * 2) + 1];
     tg_gui_md_span spans[TG_GUI_MD_SPANS_MAX];
-    tg_mtproto_send_style list[TG_MTPROTO_SEND_STYLES_MAX];
+    static tg_mtproto_send_style list[TG_MTPROTO_SEND_STYLES_MAX];
     const tg_gui_state *gs = tg_gui_session_state.gui_driver.state;
     int wanted = tg_gui_markdown_override >= 0 ? tg_gui_markdown_override
                                                : (gs != 0 && gs->markdown);
@@ -48568,12 +57225,12 @@ static const char *tg_gui_markdown_for_send(const char *utf8)
 
     tg_mtproto_send_set_styles(0, 0);
     if (utf8 == 0 || !wanted) {
-        return utf8;
+        return tg_gui_own_for_send(utf8, list, 0);
     }
     count = tg_gui_markdown_parse(utf8, plain, sizeof(plain), spans,
                                   TG_GUI_MD_SPANS_MAX);
     if (count <= 0) {
-        return utf8;
+        return tg_gui_own_for_send(utf8, list, 0);
     }
     for (k = 0; k < count && n < TG_MTPROTO_SEND_STYLES_MAX; ++k) {
         unsigned long kind = 0UL;
@@ -48587,6 +57244,9 @@ static const char *tg_gui_markdown_for_send(const char *utf8)
         case TG_GUI_MD_SPOILER: kind = TG_MTPROTO_STYLE_SPOILER; break;
         case TG_GUI_MD_LINK: kind = TG_MTPROTO_STYLE_LINK; break;
         case TG_GUI_MD_UNDERLINE: kind = TG_MTPROTO_STYLE_UNDERLINE; break;
+#if defined(TG_GUI_DEVICES_APART)
+        case TG_GUI_MD_QUOTE: kind = TG_MTPROTO_STYLE_QUOTE; break;
+#endif
         default: break;
         }
         if (kind == 0UL || spans[k].to <= spans[k].from) {
@@ -48604,7 +57264,7 @@ static const char *tg_gui_markdown_for_send(const char *utf8)
     }
     tg_mtproto_send_set_styles(list, n);
     tg_gui_log("send: formatting markers became styles");
-    return plain;
+    return tg_gui_own_for_send(plain, list, n);
 }
 
 static void tg_gui_mentions_sent(int sent)
@@ -48888,6 +57548,55 @@ static int tg_gui_markdown_send_self_test(void)
          tg_mtproto_tl_read_u32(&r, &a) == TG_MTPROTO_TL_OK && a == 12UL &&
          tg_mtproto_tl_read_u32(&r, &a) == TG_MTPROTO_TL_OK && a == 1UL &&
          r.offset == w.length;
+#if defined(TG_GUI_DEVICES_APART)
+    {
+        /* "**a", a custom emoji that stands for a heart of two characters,
+           "b** c": bold over the four units, the emoji on the two it
+           became, with its document. */
+        static char own[32];
+        int slot = tg_mtproto_own_emoji_slot(0x7e570003UL, 7UL,
+                                             "\xe2\x9d\xa4\xef\xb8\x8f", 6UL);
+        unsigned long at = 3UL;
+
+        strcpy(own, "**a");
+        at += tg_charset_utf8_put(TG_MTPROTO_OWN_EMOJI_CP +
+                                      (unsigned long)slot, own + at);
+        strcpy(own + at, "b** c");
+        text = tg_gui_markdown_for_send(own);
+        ok = ok && slot >= 0 &&
+             strcmp(text, "a\xe2\x9d\xa4\xef\xb8\x8f" "b c") == 0;
+        tg_mtproto_tl_writer_init(&w, wire, sizeof(wire));
+        ok = ok &&
+             tg_mtproto_build_messages_send_self(&w, text, 0UL, 1UL, 2UL) ==
+                 TG_MTPROTO_TL_OK;
+        tg_mtproto_tl_reader_init(&r, wire, w.length);
+        r.offset = 12UL;
+        ok = ok &&
+             tg_mtproto_tl_read_bytes(&r, &bytes, &length) ==
+                 TG_MTPROTO_TL_OK &&
+             tg_mtproto_tl_read_u64(&r, &a, &b) == TG_MTPROTO_TL_OK &&
+             tg_mtproto_tl_read_u32(&r, &a) == TG_MTPROTO_TL_OK &&
+             tg_mtproto_tl_read_u32(&r, &a) == TG_MTPROTO_TL_OK &&
+             a == 2UL &&
+             tg_mtproto_tl_read_u32(&r, &a) == TG_MTPROTO_TL_OK &&
+             a == 0xbd610bc9UL &&
+             tg_mtproto_tl_read_u32(&r, &a) == TG_MTPROTO_TL_OK &&
+             a == 0UL &&
+             tg_mtproto_tl_read_u32(&r, &a) == TG_MTPROTO_TL_OK &&
+             a == 4UL &&
+             tg_mtproto_tl_read_u32(&r, &a) == TG_MTPROTO_TL_OK &&
+             a == 0xc8cf05f8UL && /* messageEntityCustomEmoji */
+             tg_mtproto_tl_read_u32(&r, &a) == TG_MTPROTO_TL_OK &&
+             a == 1UL &&
+             tg_mtproto_tl_read_u32(&r, &a) == TG_MTPROTO_TL_OK &&
+             a == 2UL &&
+             tg_mtproto_tl_read_u64(&r, &a, &b) == TG_MTPROTO_TL_OK &&
+             a == 0x7e570003UL && b == 7UL && r.offset == w.length;
+        if (!ok) {
+            puts("markdown self-test: a custom emoji is not sent right");
+        }
+    }
+#endif
     /* nothing to format: the same text, and the styles of the message
        before are gone */
     text = tg_gui_markdown_for_send("2 ** 3");
@@ -49150,6 +57859,25 @@ int tg_gui_session_poll_choices(unsigned long poll_id_hi,
    whose bit is set in `mask` (none takes the vote back). The message
    shows the result at once: Telegram's answer carries the votes.
    0 = done, 1 = Telegram refused (emsg says why), 2 = failed. */
+/* The answer to a vote is the update with the poll as it is now. */
+static void tg_gui_poll_news(const tg_mtproto_rpc_result *result)
+{
+    unsigned long at;
+
+    for (at = 0UL; at + 8UL <= result->result_body_length; at += 4UL) {
+        unsigned long c = tg_mtproto_read_u32_le(result->result_body + at);
+
+        if (TG_MTPROTO_IS_UPDATE_MESSAGE_POLL(c)) {
+            tg_mtproto_tl_reader reader;
+
+            tg_mtproto_tl_reader_init(&reader, result->result_body,
+                                      result->result_body_length);
+            reader.offset = at + 4UL;
+            tg_chat_poll_parse_update(&reader, c);
+        }
+    }
+}
+
 int tg_gui_session_poll_vote(unsigned long message_id,
                              unsigned long poll_id_hi,
                              unsigned long poll_id_lo, unsigned long mask,
@@ -49169,7 +57897,6 @@ int tg_gui_session_poll_vote(unsigned long message_id,
     unsigned long ahh;
     unsigned long ahl;
     unsigned long prev_timeout;
-    unsigned long at;
     int hah;
     int rc;
     FILE *quiet;
@@ -49209,19 +57936,7 @@ int tg_gui_session_poll_vote(unsigned long message_id,
                            : "poll: vote failed");
         return rc;
     }
-    /* The answer is the update with the poll's votes as they are now. */
-    for (at = 0UL; at + 8UL <= result.result_body_length; at += 4UL) {
-        unsigned long c = tg_mtproto_read_u32_le(result.result_body + at);
-
-        if (TG_MTPROTO_IS_UPDATE_MESSAGE_POLL(c)) {
-            tg_mtproto_tl_reader reader;
-
-            tg_mtproto_tl_reader_init(&reader, result.result_body,
-                                      result.result_body_length);
-            reader.offset = at + 4UL;
-            tg_chat_poll_parse_update(&reader, c);
-        }
-    }
+    tg_gui_poll_news(&result);
     tg_gui_log(mask != 0UL ? "poll: voted" : "poll: vote taken back");
     (void)tg_gui_session_apply_poll_updates(); /* the caller repaints */
     return 0;
@@ -49599,6 +58314,26 @@ int tg_gui_session_reactors(unsigned long message_id, unsigned long width,
    counted in a last line; nobody at all says so. `names` gives a reader's
    name or 0; times are in the local frame. */
 #define TG_GUI_WHO_READ_MAX 40
+/* "17:05", or with its day before it when that is not today's. */
+static void tg_gui_who_read_clock(char *clock, unsigned long local,
+                                  unsigned long local_now)
+{
+    time_t when = (time_t)local;
+    struct tm *parts = gmtime(&when);
+
+    clock[0] = '\0';
+    if (parts != 0 && local / 86400UL == local_now / 86400UL) {
+        sprintf(clock, "%02u:%02u", (unsigned int)parts->tm_hour % 24U,
+                (unsigned int)parts->tm_min % 60U);
+    } else if (parts != 0) {
+        sprintf(clock, "%02u/%02u %02u:%02u",
+                (unsigned int)parts->tm_mday % 32U,
+                (unsigned int)(parts->tm_mon + 1) % 13U,
+                (unsigned int)parts->tm_hour % 24U,
+                (unsigned int)parts->tm_min % 60U);
+    }
+}
+
 static void tg_gui_who_read_text(const tg_mtproto_read_participant *who,
                                  int count,
                                  const char *(*names)(unsigned long id_hi,
@@ -49615,8 +58350,6 @@ static void tg_gui_who_read_text(const tg_mtproto_read_participant *who,
         const char *name = names != 0 ? names(who[i].id_hi, who[i].id_lo) : 0;
         unsigned long local = tg_mtproto_chat_local_epoch(who[i].date,
                                                           display_delta);
-        time_t when = (time_t)local;
-        struct tm *parts = gmtime(&when);
         char clock[20];
         char line[96];
         unsigned long len;
@@ -49625,17 +58358,7 @@ static void tg_gui_who_read_text(const tg_mtproto_read_participant *who,
             ++unnamed;
             continue;
         }
-        clock[0] = '\0';
-        if (parts != 0 && local / 86400UL == local_now / 86400UL) {
-            sprintf(clock, "%02u:%02u", (unsigned int)parts->tm_hour % 24U,
-                    (unsigned int)parts->tm_min % 60U);
-        } else if (parts != 0) {
-            sprintf(clock, "%02u/%02u %02u:%02u",
-                    (unsigned int)parts->tm_mday % 32U,
-                    (unsigned int)(parts->tm_mon + 1) % 13U,
-                    (unsigned int)parts->tm_hour % 24U,
-                    (unsigned int)parts->tm_min % 60U);
-        }
+        tg_gui_who_read_clock(clock, local, local_now);
         tg_mtproto_copy_utf8_name(line, 64UL, name);
         len = (unsigned long)strlen(clock) + 2UL +
               (unsigned long)strlen(line) + 1UL;
@@ -49659,6 +58382,381 @@ static void tg_gui_who_read_text(const tg_mtproto_read_participant *who,
     } else if (n > 0UL) {
         out[n - 1UL] = '\0'; /* no empty line at the end */
     }
+}
+#endif
+
+#if defined(TG_GUI_DEVICES_APART) && !defined(TG_NO_GUI)
+/* The readers this client can name, for tg_gui_session_told. */
+static void tg_gui_told_readers(const tg_mtproto_read_participant *who,
+                                int count)
+{
+    int i;
+    int p;
+
+    tg_mtproto_told_n = 0;
+    tg_mtproto_told_all = (unsigned long)count;
+    for (i = 0; i < count && tg_mtproto_told_n < TG_MTPROTO_TOLD_MAX; ++i) {
+        tg_mtproto_told *t = &tg_mtproto_tolds[tg_mtproto_told_n];
+
+        for (p = 0; p < tg_gui_people_count; ++p) {
+            if (tg_gui_people[p].id_hi == who[i].id_hi &&
+                tg_gui_people[p].id_lo == who[i].id_lo &&
+                tg_gui_people[p].title[0] != '\0') {
+                break;
+            }
+        }
+        if (p == tg_gui_people_count) {
+            continue;
+        }
+        memset(t, 0, sizeof(*t));
+        t->id_hi = who[i].id_hi;
+        t->id_lo = who[i].id_lo;
+        t->is_user = 1;
+        t->has_hash = tg_gui_people[p].has_access_hash;
+        t->hash_hi = tg_gui_people[p].access_hash_hi;
+        t->hash_lo = tg_gui_people[p].access_hash_lo;
+        t->date = who[i].date;
+        tg_mtproto_copy_utf8_name(t->name, sizeof(t->name),
+                                  tg_gui_people[p].title);
+        ++tg_mtproto_told_n;
+    }
+}
+#endif
+
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_premium(void)
+{
+    return tg_mtproto_self_premium() == 1;
+}
+
+int tg_gui_session_open_peer(unsigned long *id_hi, unsigned long *id_lo)
+{
+    if (!tg_gui_session_state.open ||
+        tg_gui_session_state.open_peer_constructor == 0UL) {
+        return 0;
+    }
+    *id_hi = tg_gui_session_state.open_peer_id_hi;
+    *id_lo = tg_gui_session_state.open_peer_id_lo;
+    return 1;
+}
+
+static void (*tg_gui_translated)(int k, const char *text) = 0;
+static int tg_gui_translate_count = 0;
+
+static void tg_gui_translate_one(int k, const char *utf8)
+{
+    static char text[TG_GUI_MSG_TEXT_MAX];
+
+    if (k < tg_gui_translate_count) {
+        tg_gui_driver_text_from_utf8(text, sizeof(text), utf8);
+        tg_gui_translated(k, text);
+    }
+}
+
+int tg_gui_session_translate_many(const unsigned long *ids, int count,
+                                  const char *to_lang,
+                                  void (*got)(int k, const char *text),
+                                  char *emsg, unsigned long emsg_size,
+                                  FILE *stream)
+{
+    static const char label[] = "gui translate chat";
+    static unsigned char query[256];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long pc;
+    unsigned long ph;
+    unsigned long pl;
+    unsigned long ahh;
+    unsigned long ahl;
+    unsigned long before;
+    FILE *quiet;
+    int hah;
+    int rc;
+
+    emsg[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0 || count <= 0 ||
+        count > 32 || tg_gui_session_state.open_peer_constructor == 0UL) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    before = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_mtproto_load_peer_cache_peer(
+             tg_gui_session_state.peer_cache_file,
+             tg_gui_session_state.current_peer_index, &pc, &ph, &pl, &ahh,
+             &ahl, &hah, quiet, label) == 0 &&
+                 tg_gui_draft_is_open_peer(pc, ph, pl) &&
+                 tg_mtproto_build_messages_translate_many(
+                     &writer, pc, ph, pl, ahh, ahl, hah, ids, count,
+                     to_lang) == TG_MTPROTO_TL_OK
+             ? tg_gui_session_peer_request(query, writer.length, &result,
+                                           label, emsg, emsg_size, quiet)
+             : 2;
+    tg_gui_translated = got;
+    tg_gui_translate_count = count;
+    if (rc == 0 &&
+        (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+         tg_mtproto_parse_translate_many(
+             result.result_constructor, result.result_body,
+             result.result_body_length, tg_gui_translate_one) < 0)) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(before);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc != 0 ? "translate chat: refused or no answer"
+                       : "translate chat: done");
+    return rc;
+}
+
+static char *tg_gui_translate_out;
+
+static void tg_gui_translate_put(int k, const char *text)
+{
+    if (k == 0) {
+        strcpy(tg_gui_translate_out, text);
+    }
+}
+
+static tg_mtproto_tone tg_gui_tones[TG_MTPROTO_TONES];
+static int tg_gui_tone_count = -1; /* not asked for yet */
+
+int tg_gui_session_tones(FILE *stream)
+{
+    unsigned char query[16];
+    char why[48];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+
+    if (tg_gui_tone_count >= 0 || !tg_gui_session_state.open) {
+        return tg_gui_tone_count < 0 ? 0 : tg_gui_tone_count;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_get_tones(&writer) == TG_MTPROTO_TL_OK &&
+        tg_gui_account_ask(query, writer.length, &result, "gui tones", why,
+                           sizeof(why), stream) == 0) {
+        tg_gui_tone_count = tg_mtproto_parse_tones(
+            result.result_constructor, result.result_body,
+            result.result_body_length, tg_gui_tones, TG_MTPROTO_TONES);
+    }
+    return tg_gui_tone_count < 0 ? 0 : tg_gui_tone_count;
+}
+
+const char *tg_gui_session_tone(int k)
+{
+    return k >= 0 && k < tg_gui_tone_count ? tg_gui_tones[k].title : "";
+}
+
+/* The text of the composer that comes back other than it went: in the
+   language `to_lang` or, 0, rewritten as `how` says. */
+static int tg_gui_session_reword(const tg_gui_state *state,
+                                 const char *input, const char *to_lang,
+                                 int how, char *out, unsigned long size,
+                                 char *emsg, unsigned long emsg_size,
+                                 FILE *stream)
+{
+    static const char label[] = "gui translate text";
+    static char shown[TG_GUI_MSG_TEXT_MAX];
+    unsigned long room = (TG_GUI_MSG_TEXT_MAX * TG_GUI_WIRE_TIMES) + 1UL;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned char *query;
+    const char *text = input;
+    char *wire;
+    unsigned long before;
+    FILE *quiet;
+    int rc = 2;
+
+    emsg[0] = '\0';
+    out[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0 || input[0] == '\0') {
+        return 2;
+    }
+    if (strlen(input) >= TG_GUI_MSG_TEXT_MAX) {
+        return 3;
+    }
+    /* the text on its way, and the request: its styles may name links */
+    wire = (char *)malloc((size_t)(3UL * room));
+    if (wire == 0) {
+        return 2;
+    }
+    query = (unsigned char *)wire + room;
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    before = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    tg_mtproto_tl_writer_init(&writer, query, 2UL * room);
+#if TG_MTPROTO_DISPLAY_LATIN1
+    if (tg_gui_text_for_send(input, wire, room)) {
+        text = wire;
+    }
+#endif
+    text = tg_gui_markdown_for_send(text);
+    if ((to_lang != 0
+             ? tg_mtproto_build_messages_translate_text(&writer, text,
+                                                        to_lang)
+             : tg_mtproto_build_rewrite(
+                   &writer, text, how == TG_GUI_REWRITE_FIX,
+                   how == TG_GUI_REWRITE_EMOJI,
+                   how >= TG_GUI_REWRITE_TONE &&
+                           how - TG_GUI_REWRITE_TONE < tg_gui_tone_count
+                       ? &tg_gui_tones[how - TG_GUI_REWRITE_TONE]
+                       : 0)) == TG_MTPROTO_TL_OK) {
+        rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                         emsg, emsg_size, quiet);
+    }
+    tg_mtproto_send_set_styles(0, 0);
+    shown[0] = '\0';
+    tg_gui_translated = tg_gui_translate_put;
+    tg_gui_translate_count = 1;
+    tg_gui_translate_out = shown;
+    if (rc == 0 &&
+        (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+         (to_lang != 0 ? tg_mtproto_parse_translate_many
+                       : tg_mtproto_parse_rewrite)(
+             result.result_constructor, result.result_body,
+             result.result_body_length, tg_gui_translate_one) < 1 ||
+         shown[0] == '\0')) {
+        rc = 2;
+    }
+    if (rc == 0 && strlen(shown) + 8UL >= sizeof(shown)) {
+        rc = 3; /* its end would be missing */
+    } else if (rc == 0) { /* the plain words when the styles cannot stay */
+        (void)tg_gui_edit_text(state, shown, out, size);
+    }
+    free(wire);
+    tg_net_set_connect_timeout_seconds(before);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc != 0 ? "translate text: refused or no answer"
+                       : "translate text: done");
+    return rc;
+}
+
+int tg_gui_session_translate_text(const tg_gui_state *state,
+                                  const char *input, const char *to_lang,
+                                  char *out, unsigned long size, char *emsg,
+                                  unsigned long emsg_size, FILE *stream)
+{
+    return tg_gui_session_reword(state, input, to_lang, 0, out, size, emsg,
+                                 emsg_size, stream);
+}
+
+int tg_gui_session_rewrite(const tg_gui_state *state, const char *input,
+                           int how, char *out, unsigned long size, char *emsg,
+                           unsigned long emsg_size, FILE *stream)
+{
+    return tg_gui_session_reword(state, input, 0, how, out, size, emsg,
+                                 emsg_size, stream);
+}
+
+int tg_gui_session_summary(unsigned long message_id, char *out,
+                           unsigned long size, char *emsg,
+                           unsigned long emsg_size, FILE *stream)
+{
+    static const char label[] = "gui summary";
+    static char utf8[TG_MTPROTO_MESSAGE_TEXT_MAX];
+    unsigned char query[96];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    unsigned long before;
+    FILE *quiet;
+    int hah;
+    int rc = 2;
+
+    emsg[0] = '\0';
+    out[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    before = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(20UL);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_load_peer_cache_peer(
+            tg_gui_session_state.peer_cache_file,
+            tg_gui_session_state.current_peer_index, &p[0], &p[1], &p[2],
+            &p[3], &p[4], &hah, quiet, "summary") == 0 &&
+        tg_gui_draft_is_open_peer(p[0], p[1], p[2]) &&
+        tg_mtproto_build_summary(&writer, p, hah, message_id,
+                                 TG_STR_U8(MSG_S_LANGUAGE_CODE)) ==
+            TG_MTPROTO_TL_OK) {
+        rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                         emsg, emsg_size, quiet);
+    }
+    if (rc == 0 &&
+        (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+         !tg_mtproto_parse_summary(
+             result.result_constructor, result.result_body,
+             result.result_body_length, utf8, sizeof(utf8)))) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(before);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0 ? "summary: here" : "summary: not told");
+    if (rc == 0) {
+        tg_gui_driver_text_from_utf8(out, size, utf8);
+    }
+    return rc;
+}
+
+int tg_gui_session_transcribe(unsigned long message_id, char *out,
+                              unsigned long size, int *pending, char *emsg,
+                              unsigned long emsg_size, FILE *stream)
+{
+    static const char label[] = "gui transcribe";
+    static char utf8[TG_MTPROTO_MESSAGE_TEXT_MAX];
+    unsigned char query[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long pc;
+    unsigned long ph;
+    unsigned long pl;
+    unsigned long ahh;
+    unsigned long ahl;
+    unsigned long before;
+    FILE *quiet;
+    int hah;
+    int rc;
+
+    emsg[0] = '\0';
+    out[0] = '\0';
+    *pending = 0;
+    if (!tg_gui_session_state.open || stream == 0 || message_id == 0UL ||
+        tg_gui_session_state.open_peer_constructor == 0UL) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    before = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_mtproto_load_peer_cache_peer(
+             tg_gui_session_state.peer_cache_file,
+             tg_gui_session_state.current_peer_index, &pc, &ph, &pl, &ahh,
+             &ahl, &hah, quiet, label) == 0 &&
+                 tg_gui_draft_is_open_peer(pc, ph, pl) &&
+                 tg_mtproto_build_messages_transcribe(
+                     &writer, pc, ph, pl, ahh, ahl, hah, message_id) ==
+                     TG_MTPROTO_TL_OK
+             ? tg_gui_session_peer_request(query, writer.length, &result,
+                                           label, emsg, emsg_size, quiet)
+             : 2;
+    if (rc == 0 &&
+        (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+         !tg_mtproto_parse_transcribed(result.result_constructor,
+                                       result.result_body,
+                                       result.result_body_length, pending,
+                                       utf8, sizeof(utf8)))) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(before);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc == 0) {
+        tg_gui_driver_text_from_utf8(out, size, utf8);
+    }
+    tg_gui_log(rc != 0    ? "transcribe: refused or no answer"
+               : *pending ? "transcribe: under way"
+                          : "transcribe: done");
+    return rc;
 }
 #endif
 
@@ -49754,9 +58852,561 @@ int tg_gui_session_who_read(unsigned long message_id, char *out,
         utf8, sizeof(utf8));
     tg_gui_driver_text_from_utf8(out, size, utf8);
     tg_gui_log("read: who read it, read");
+#if defined(TG_GUI_DEVICES_APART)
+    tg_gui_told_readers(who, count);
+#endif
     return 0;
 #endif
 }
+
+#if defined(TG_GUI_DEVICES_APART) && !defined(TG_NO_GUI)
+int tg_gui_session_read_when(unsigned long message_id, char *out,
+                             FILE *stream)
+{
+    static unsigned char query[64];
+    static const char label[] = "mtproto messages.getOutboxReadDate";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_reader reader;
+    tg_mtproto_tl_writer writer;
+    unsigned long date = 0UL;
+    unsigned long pc;
+    unsigned long ph;
+    unsigned long pl;
+    unsigned long ahh;
+    unsigned long ahl;
+    unsigned long prev_timeout;
+    long delta;
+    char why[48];
+    int hah;
+    int rc;
+    FILE *quiet;
+
+    out[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0 || message_id == 0UL ||
+        tg_gui_session_state.open_peer_constructor == 0UL) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    if (tg_mtproto_load_peer_cache_peer(
+            tg_gui_session_state.peer_cache_file,
+            tg_gui_session_state.current_peer_index, &pc, &ph, &pl, &ahh,
+            &ahl, &hah, quiet, "read when") != 0 ||
+        !tg_gui_draft_is_open_peer(pc, ph, pl)) {
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    rc = tg_mtproto_build_messages_get_outbox_read_date(
+             &writer, pc, ph, pl, ahh, ahl, hah, message_id) ==
+                 TG_MTPROTO_TL_OK
+             ? tg_gui_session_peer_request(query, writer.length, &result,
+                                           label, why, sizeof(why), quiet)
+             : 2;
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc == 0 &&
+        result.result_constructor != TG_MTPROTO_OUTBOX_READ_DATE) {
+        rc = 2;
+    }
+    if (rc == 0) {
+        tg_mtproto_tl_reader_init(&reader, result.result_body,
+                                  result.result_body_length);
+        rc = tg_mtproto_tl_read_u32(&reader, &date) == TG_MTPROTO_TL_OK ? 0
+                                                                        : 2;
+    }
+    if (rc != 0) {
+        return rc;
+    }
+    delta = tg_mtproto_display_delta(
+        tg_gui_session_state.context.server_time_delta_seconds,
+        tg_mtproto_local_clock_skew());
+    tg_gui_who_read_clock(
+        out,
+        tg_mtproto_chat_local_epoch(date, delta),
+        tg_mtproto_chat_local_epoch(
+            tg_mtproto_context_time(&tg_gui_session_state.context), delta));
+    return out[0] != '\0' ? 0 : 2;
+}
+
+int tg_gui_session_told_count(void)
+{
+    return tg_mtproto_told_n;
+}
+
+unsigned long tg_gui_session_told_total(void)
+{
+    return tg_mtproto_told_all;
+}
+
+void tg_gui_session_told(int k, tg_gui_told *out)
+{
+    const tg_mtproto_told *t;
+    long delta;
+
+    memset(out, 0, sizeof(*out));
+    if (k < 0 || k >= tg_mtproto_told_n) {
+        return;
+    }
+    t = &tg_mtproto_tolds[k];
+    out->id_hi = t->id_hi;
+    out->id_lo = t->id_lo;
+    out->group = t->group;
+    out->cp = t->cp;
+    out->can_open = t->has_hash;
+    strcpy(out->name, t->name);
+    if (t->date != 0UL) {
+        delta = tg_mtproto_display_delta(
+            tg_gui_session_state.context.server_time_delta_seconds,
+            tg_mtproto_local_clock_skew());
+        tg_gui_who_read_clock(
+            out->when, tg_mtproto_chat_local_epoch(t->date, delta),
+            tg_mtproto_chat_local_epoch(
+                tg_mtproto_context_time(&tg_gui_session_state.context),
+                delta));
+    }
+}
+
+int tg_gui_session_told_open(int k, FILE *stream)
+{
+    static tg_mtproto_peer_cache_entry entry;
+    const tg_mtproto_told *t;
+
+    if (!tg_gui_session_state.open || stream == 0 || k < 0 ||
+        k >= tg_mtproto_told_n) {
+        return 2;
+    }
+    t = &tg_mtproto_tolds[k];
+    if (!t->has_hash) {
+        return 3;
+    }
+    memset(&entry, 0, sizeof(entry));
+    entry.peer_constructor = TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    entry.id_hi = t->id_hi;
+    entry.id_lo = t->id_lo;
+    entry.access_hash_hi = t->hash_hi;
+    entry.access_hash_lo = t->hash_lo;
+    entry.has_access_hash = 1;
+    entry.kind = TG_MTPROTO_PEER_KIND_PERSON;
+    strcpy(entry.title, t->name);
+    return tg_gui_search_open_entry(&entry, stream) == 0 ? 0 : 2;
+}
+
+/* The chats of one kind with notice settings of their own, as last asked,
+   with what a request needs of each. */
+static tg_mtproto_notify_exception
+    tg_gui_exceptions[TG_GUI_NOTICE_EXCEPTIONS_MAX];
+#define TG_GUI_EXCEPTIONS_TOLD 256 /* of every kind, in an answer */
+static unsigned long tg_gui_exception_hash[TG_GUI_NOTICE_EXCEPTIONS_MAX][2];
+static char tg_gui_exception_name[TG_GUI_NOTICE_EXCEPTIONS_MAX][64];
+static int tg_gui_exception_n;
+static int tg_gui_exception_all;
+
+/* Public: they are asked for: kind 1 people, 2 groups, 3 channels. How many
+   may be listed, -1 = no answer, -2 = refused (why). */
+int tg_gui_session_exceptions_read(int kind, char *why,
+                                   unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[16];
+    static tg_mtproto_notify_exception told[TG_GUI_EXCEPTIONS_TOLD];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long i;
+    int all;
+    int k;
+    int rc;
+
+    tg_gui_exception_n = 0;
+    tg_gui_exception_all = 0;
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_get_notify_exceptions(&writer, kind) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui getNotifyExceptions", why, why_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    all = tg_mtproto_parse_notify_exceptions(
+        result.result_constructor, result.result_body,
+        result.result_body_length, told, TG_GUI_EXCEPTIONS_TOLD);
+    if (all < 0) {
+        return -1;
+    }
+    tg_mtproto_parse_message_peers(result.result_body,
+                                   result.result_body_length,
+                                   &tg_peer_work_b);
+    all = all < TG_GUI_EXCEPTIONS_TOLD ? all : TG_GUI_EXCEPTIONS_TOLD;
+    for (k = 0; k < all; ++k) { /* those of every kind came */
+        const tg_mtproto_notify_exception *x = &told[k];
+        const tg_mtproto_peer_cache_entry *e = 0;
+        int n = tg_gui_exception_n;
+
+        for (i = 0UL; i < tg_peer_work_b.count && e == 0; ++i) {
+            if (tg_peer_work_b.entries[i].peer_constructor ==
+                    x->peer_constructor &&
+                tg_peer_work_b.entries[i].id_hi == x->id_hi &&
+                tg_peer_work_b.entries[i].id_lo == x->id_lo) {
+                e = &tg_peer_work_b.entries[i];
+            }
+        }
+        if (kind != (x->peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR
+                         ? 1
+                     : e != 0 && e->kind == TG_MTPROTO_PEER_KIND_BROADCAST
+                         ? 3
+                         : 2)) {
+            continue;
+        }
+        ++tg_gui_exception_all;
+        if (n == TG_GUI_NOTICE_EXCEPTIONS_MAX || e == 0 ||
+            (e->title[0] == '\0' && e->username[0] == '\0') ||
+            (!e->has_access_hash &&
+             e->peer_constructor != TG_MTPROTO_PEER_CHAT_CONSTRUCTOR)) {
+            continue; /* one with no name cannot be listed */
+        }
+        tg_gui_exception_hash[n][0] = e->access_hash_hi;
+        tg_gui_exception_hash[n][1] = e->access_hash_lo;
+        tg_mtproto_cache_text_to_display(
+            e->title[0] != '\0' ? e->title : e->username,
+            tg_gui_exception_name[n], sizeof(tg_gui_exception_name[0]));
+        tg_gui_exceptions[n] = *x;
+        ++tg_gui_exception_n;
+    }
+    return tg_gui_exception_n;
+}
+
+int tg_gui_session_exceptions(int *all)
+{
+    *all = tg_gui_exception_all;
+    return tg_gui_exception_n;
+}
+
+/* Public: one of them, muted or not as it is at this moment. */
+void tg_gui_session_exception(int k, tg_gui_notice_exception *out)
+{
+    const tg_mtproto_notify_exception *x;
+    long delta;
+
+    memset(out, 0, sizeof(*out));
+    if (k < 0 || k >= tg_gui_exception_n) {
+        return;
+    }
+    x = &tg_gui_exceptions[k];
+    out->id_hi = x->id_hi;
+    out->id_lo = x->id_lo;
+    out->person = x->peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    strcpy(out->name, tg_gui_exception_name[k]);
+    if (x->mute_until > tg_gui_session_server_time()) {
+        out->muted = 1;
+        /* over a year from now: for good, whatever number says so */
+        if (x->mute_until - tg_gui_session_server_time() < 366UL * 86400UL) {
+            delta = tg_mtproto_display_delta(
+                tg_gui_session_state.context.server_time_delta_seconds,
+                tg_mtproto_local_clock_skew());
+            tg_gui_who_read_clock(
+                out->until, tg_mtproto_chat_local_epoch(x->mute_until, delta),
+                tg_mtproto_chat_local_epoch(tg_gui_session_server_time(),
+                                            delta));
+        }
+    }
+}
+
+/* Public: one of them muted for so many seconds, for good (-1), not muted
+   (0), or following the general settings again (-2: it leaves the list).
+   0 = done, -1 = no answer, -2 = refused (why). */
+int tg_gui_session_exception_set(int k, long seconds, char *why,
+                                 unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[64];
+    tg_mtproto_notify_exception *x;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long until;
+    tg_mtproto_tl_status status;
+    int hash;
+    int rc;
+
+    if (k < 0 || k >= tg_gui_exception_n || seconds < -2L ||
+        seconds > 366L * 86400L) {
+        return -1;
+    }
+    x = &tg_gui_exceptions[k];
+    hash = x->peer_constructor != TG_MTPROTO_PEER_CHAT_CONSTRUCTOR;
+    until = seconds == -1L ? 0x7fffffffUL
+            : seconds > 0L
+                ? tg_gui_session_server_time() + (unsigned long)seconds
+                : 0UL;
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    status = seconds == -2L
+                 ? tg_mtproto_build_notify_follow(
+                       &writer, x->peer_constructor, x->id_hi, x->id_lo,
+                       tg_gui_exception_hash[k][0],
+                       tg_gui_exception_hash[k][1], hash)
+                 : tg_mtproto_build_account_update_notify_mute(
+                       &writer, until, x->peer_constructor, x->id_hi,
+                       x->id_lo, tg_gui_exception_hash[k][0],
+                       tg_gui_exception_hash[k][1], hash);
+    if (status != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui updateNotifySettings", why, why_size,
+                            stream);
+    if (rc != 0) {
+        return rc;
+    }
+    if (result.result_constructor != 0x997275b5UL) {
+        return -1;
+    }
+    if (seconds == -2L) {
+        tg_mtproto_peer_notify_set_unasked(x->peer_constructor, x->id_hi,
+                                           x->id_lo);
+    } else {
+        tg_mtproto_peer_notify_set_mute(x->peer_constructor, x->id_hi,
+                                        x->id_lo, until);
+    }
+    (void)tg_gui_session_apply_mute_updates(); /* the list's marks */
+    x->mute_until = until;
+    if (seconds == -2L) {
+        --tg_gui_exception_all;
+        --tg_gui_exception_n;
+        for (; k < tg_gui_exception_n; ++k) {
+            tg_gui_exceptions[k] = tg_gui_exceptions[k + 1];
+            memcpy(tg_gui_exception_hash[k], tg_gui_exception_hash[k + 1],
+                   sizeof(tg_gui_exception_hash[0]));
+            memcpy(tg_gui_exception_name[k], tg_gui_exception_name[k + 1],
+                   sizeof(tg_gui_exception_name[0]));
+        }
+    }
+    return 0;
+}
+
+int tg_gui_session_give_may(unsigned long peer_index, int k, FILE *stream)
+{
+    const tg_mtproto_peer_cache_entry *e = tg_gui_members_row(k);
+
+    return e != 0 && tg_gui_members_peer == peer_index &&
+           tg_gui_members_pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR &&
+           e->peer_constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
+           e->has_access_hash && !e->is_self && !e->is_bot &&
+           tg_gui_session_chat_owner(peer_index, stream);
+}
+
+/* The password's answer to the challenge of the moment, as when it is
+   changed: the slow part first, then a new challenge. */
+static int tg_gui_give_proof(const char *password,
+                             tg_mtproto_password_summary *sum,
+                             tg_mtproto_srp_proof *proof, char *why,
+                             unsigned long why_size, FILE *quiet)
+{
+    static tg_mtproto_srp_prepared cur;
+    static unsigned char random_a[TG_MTPROTO_SRP_VALUE_LENGTH];
+    static char utf8[320];
+    int rc = tg_gui_pw_fetch(sum, why, why_size, quiet);
+
+    if (rc == 0 && (!sum->has_password || !tg_gui_pw_more.current_known ||
+                    !sum->has_current_algo)) {
+        rc = 3;
+    }
+    if (rc == 0) {
+        tg_gui_to_utf8(password, utf8, sizeof(utf8));
+        if (!tg_gui_pw_random_a(random_a) ||
+            tg_mtproto_srp_prepare(sum, (const unsigned char *)utf8,
+                                   (unsigned long)strlen(utf8), random_a,
+                                   &cur) != TG_MTPROTO_TL_OK) {
+            rc = -1;
+        }
+    }
+    if (rc == 0) {
+        rc = tg_gui_pw_fetch(sum, why, why_size, quiet);
+    }
+    if (rc == 0 && (!tg_mtproto_srp_same_password(&cur, sum) ||
+                    tg_mtproto_srp_finish(&cur, sum, proof) !=
+                        TG_MTPROTO_TL_OK)) {
+        rc = -1;
+    }
+    tg_mtproto_secure_zero(&cur, sizeof(cur));
+    tg_mtproto_secure_zero(random_a, sizeof(random_a));
+    tg_mtproto_secure_zero(utf8, sizeof(utf8));
+    return rc;
+}
+
+int tg_gui_session_key_secret(const char *password, char *why,
+                              unsigned long why_size, FILE *stream)
+{
+    static tg_mtproto_password_summary sum;
+    unsigned long prev_timeout;
+    FILE *quiet;
+    int rc;
+
+    why[0] = '\0';
+    memset(&tg_key_secret, 0, sizeof(tg_key_secret));
+    if (!tg_gui_session_state.open || stream == 0 || password[0] == '\0') {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(20UL);
+    rc = tg_gui_give_proof(password, &sum, &tg_key_secret.proof, why,
+                           why_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_key_secret.id_hi = sum.srp_id_hi;
+    tg_key_secret.id_lo = sum.srp_id_lo;
+    tg_key_secret.ready = rc == 0;
+    return rc;
+}
+
+int tg_gui_session_give(unsigned long peer_index, int k, const char *password,
+                        char *why, unsigned long why_size, FILE *stream)
+{
+    static tg_mtproto_password_summary sum;
+    static tg_mtproto_srp_proof proof;
+    static unsigned char query[512];
+    static tg_mtproto_peer_cache_entry user;
+    tg_mtproto_peer_cache_entry chat;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    FILE *quiet;
+    int rc = 0;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 || why == 0 ||
+        !tg_gui_session_give_may(peer_index, k, stream)) {
+        return -1;
+    }
+    if (password != 0 && password[0] == '\0') {
+        return 1;
+    }
+    user = *tg_gui_members_row(k);
+    memset(&chat, 0, sizeof(chat));
+    chat.peer_constructor = tg_gui_members_pc;
+    chat.id_hi = tg_gui_members_ph;
+    chat.id_lo = tg_gui_members_pl;
+    chat.access_hash_hi = tg_gui_members_ahh;
+    chat.access_hash_lo = tg_gui_members_ahl;
+    chat.has_access_hash = 1;
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(20UL);
+    memset(&proof, 0, sizeof(proof));
+    if (password != 0) {
+        rc = tg_gui_give_proof(password, &sum, &proof, why, why_size, quiet);
+    }
+    if (rc == 0) {
+        tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+        rc = tg_mtproto_build_edit_chat_creator(
+                 &writer, &chat, &user, sum.srp_id_hi, sum.srp_id_lo,
+                 password != 0 ? proof.a : 0, proof.a_length, proof.m1) ==
+                     TG_MTPROTO_TL_OK
+                 ? tg_gui_session_peer_request(query, writer.length, &result,
+                                               "gui editChatCreator", why,
+                                               why_size, quiet)
+                 : 2;
+        if (rc == 1) { /* without a password that is what it lacks */
+            rc = strncmp(why, "PASSWORD_HASH_INVALID", 21U) != 0 ? -2
+                 : password != 0                                 ? 1
+                                                                 : 0;
+        } else if (rc != 0) {
+            rc = -1;
+        } else {
+            (void)tg_gui_session_chat_owner(0UL, stream);
+        }
+    }
+    tg_mtproto_secure_zero(&proof, sizeof(proof));
+    tg_mtproto_secure_zero(query, sizeof(query));
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc;
+}
+
+static tg_mtproto_report_result tg_gui_report_told;
+static tg_gui_report tg_gui_report_shown;
+
+const tg_gui_report *tg_gui_session_report_now(void)
+{
+    return &tg_gui_report_shown;
+}
+
+int tg_gui_session_report(unsigned long peer_index, unsigned long message,
+                          int which, const char *comment, char *why,
+                          unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[TG_GUI_REPORT_COMMENT_MAX * 3 + 256];
+    static char words[TG_GUI_REPORT_COMMENT_MAX * 3 + 4];
+    static tg_mtproto_report_option chosen;
+    tg_mtproto_peer_cache_entry peer;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    FILE *quiet;
+    int k;
+    int rc;
+
+    if (why != 0 && why_size > 0UL) {
+        why[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 ||
+        which >= tg_gui_report_told.count) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_gui_owner_peer(peer_index, p, quiet);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0) {
+        return -1;
+    }
+    memset(&peer, 0, sizeof(peer));
+    peer.peer_constructor = p[0];
+    peer.id_hi = p[1];
+    peer.id_lo = p[2];
+    peer.access_hash_hi = p[3];
+    peer.access_hash_lo = p[4];
+    peer.has_access_hash = p[0] != TG_MTPROTO_PEER_CHAT_CONSTRUCTOR;
+    memset(&chosen, 0, sizeof(chosen));
+    if (which >= 0) {
+        chosen = tg_gui_report_told.item[which];
+    }
+    tg_gui_to_utf8(comment != 0 ? comment : "", words, sizeof(words));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_report(&writer, &peer, message, chosen.option,
+                                chosen.length, words) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result, "gui report", why,
+                            why_size, stream);
+    if (rc != 0) {
+        return rc; /* what was asked before still stands */
+    }
+    if (!tg_mtproto_parse_report_result(
+            result.result_constructor, result.result_body,
+            result.result_body_length, &tg_gui_report_told)) {
+        tg_gui_report_told.count = 0;
+        return -1;
+    }
+    memset(&tg_gui_report_shown, 0, sizeof(tg_gui_report_shown));
+    tg_gui_report_shown.what = tg_gui_report_told.kind;
+    tg_gui_report_shown.optional = tg_gui_report_told.optional;
+    tg_gui_report_shown.count = tg_gui_report_told.count;
+    tg_mtproto_cache_text_to_display(tg_gui_report_told.title,
+                                     tg_gui_report_shown.title,
+                                     sizeof(tg_gui_report_shown.title));
+    for (k = 0; k < tg_gui_report_told.count; ++k) {
+        tg_mtproto_cache_text_to_display(
+            tg_gui_report_told.item[k].text, tg_gui_report_shown.answer[k],
+            sizeof(tg_gui_report_shown.answer[0]));
+    }
+    return 0;
+}
+#endif
 
 /* One text of a new poll as the wire wants it: UTF-8, from the keyboard's
    Latin-1 where that is what the composer holds. 0 when it does not fit. */
@@ -49875,6 +59525,338 @@ int tg_gui_session_poll_create(const char *question,
                                  : "poll: could not be created");
     return rc;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+/* One request about the open chat's checklists: like the polls'. */
+static int tg_gui_todo_ask(tg_mtproto_tl_status built,
+                           const unsigned char *query, unsigned long length,
+                           tg_mtproto_rpc_result *result, char *emsg,
+                           unsigned long emsg_size, FILE *stream)
+{
+    static const char label[] = "gui checklist";
+    unsigned long prev_timeout = tg_net_connect_timeout_seconds();
+    FILE *quiet;
+    int rc;
+
+    if (built != TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    tg_net_set_connect_timeout_seconds(10UL);
+    rc = tg_gui_session_peer_request(query, length, result, label, emsg,
+                                     emsg_size, quiet);
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(result, quiet, label) != 0) {
+        rc = 2;
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc;
+}
+
+int tg_gui_session_bot_page(int how, const char *url, char *out,
+                            unsigned long out_size, char *emsg,
+                            unsigned long emsg_size, FILE *stream)
+{
+    static unsigned char query[(TG_MTPROTO_KEY_DATA_MAX * 2) + 128];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    int hah;
+    int rc;
+
+    out[0] = '\0';
+    emsg[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0 ||
+        tg_mtproto_load_peer_cache_peer(
+            tg_gui_session_state.peer_cache_file,
+            tg_gui_session_state.current_peer_index, &p[0], &p[1], &p[2],
+            &p[3], &p[4], &hah, stream, "bot page peer") != 0 ||
+        p[0] != TG_MTPROTO_PEER_USER_CONSTRUCTOR || !hah) {
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_gui_todo_ask(
+        tg_mtproto_build_bot_page(&writer,
+                                  how == TG_GUI_KEY_APP ? TG_MTPROTO_KEY_APP
+                                  : how == TG_GUI_KEY_PAGE
+                                      ? TG_MTPROTO_KEY_PAGE
+                                      : 0,
+                                  p[1], p[2], p[3], p[4], url),
+        query, writer.length, &result, emsg, emsg_size, stream);
+    if (rc == 0 && !tg_mtproto_parse_bot_page(
+                       result.result_constructor, result.result_body,
+                       result.result_body_length, out, out_size)) {
+        rc = 2;
+    }
+    return rc;
+}
+
+int tg_gui_session_todo_create(const char *title, const char *const *items,
+                               int count, int others_add, int others_mark,
+                               char *emsg, unsigned long emsg_size,
+                               FILE *stream)
+{
+    static char wire_title[(TG_GUI_POLL_NEW_QUESTION * 2) + 1];
+    static char wire_item[TG_GUI_POLL_NEW_ANSWERS]
+                         [(TG_GUI_POLL_NEW_ANSWER * 2) + 1];
+    static unsigned char query[sizeof(wire_title) + sizeof(wire_item) +
+                               (TG_GUI_POLL_NEW_ANSWERS * 32U) + 128U];
+    const char *list[TG_GUI_POLL_NEW_ANSWERS];
+    unsigned char rnd[8];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    int hah;
+    int k;
+
+    if (emsg != 0 && emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 ||
+        tg_gui_session_state.current_peer_index[0] == '\0') {
+        return 2;
+    }
+    if (title == 0 || title[0] == '\0' || items == 0 || count < 1 ||
+        count > TG_GUI_POLL_NEW_ANSWERS ||
+        !tg_gui_poll_wire_text(title, wire_title, sizeof(wire_title))) {
+        return 3;
+    }
+    for (k = 0; k < count; ++k) {
+        if (items[k] == 0 || items[k][0] == '\0' ||
+            !tg_gui_poll_wire_text(items[k], wire_item[k],
+                                   sizeof(wire_item[k]))) {
+            return 3;
+        }
+        list[k] = wire_item[k];
+    }
+    if (tg_mtproto_load_peer_cache_peer(
+            tg_gui_session_state.peer_cache_file,
+            tg_gui_session_state.current_peer_index, &p[0], &p[1], &p[2],
+            &p[3], &p[4], &hah, stream, "checklist peer") != 0) {
+        return 2;
+    }
+    tg_mtproto_saved_session_random(rnd, sizeof(rnd));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    return tg_gui_todo_ask(
+        tg_mtproto_build_send_todo(&writer, p[0], p[1], p[2], p[3], p[4], hah,
+                                   wire_title, list, count, others_add,
+                                   others_mark,
+                                   tg_mtproto_read_u32_le(rnd + 4U),
+                                   tg_mtproto_read_u32_le(rnd)),
+        query, writer.length, &result, emsg, emsg_size, stream);
+}
+
+/* Item k's line in a checklist's text: where its mark is, 0 = none. */
+static unsigned long tg_gui_todo_at(const char *text, int k)
+{
+    const char *p = strchr(text, '\n');
+
+    for (; p != 0 && k > 0; --k) {
+        p = strchr(p + 1, '\n');
+    }
+    return p != 0 && p[1] == '[' && p[2] != '\0' && p[3] == ']'
+               ? (unsigned long)(p + 2 - text)
+               : 0UL;
+}
+
+/* The list of a message of the open chat, read again: its items' numbers are
+   in tg_mtproto_todo_ids. The chat goes to p and *hah. */
+int tg_gui_session_poll_add(unsigned long message_id, const char *answer,
+                            char *emsg, unsigned long emsg_size, FILE *stream)
+{
+    static char wire[(TG_GUI_POLL_NEW_ANSWER * 2) + 1];
+    static unsigned char query[sizeof(wire) + 128U];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    int hah;
+    int rc;
+
+    if (emsg != 0 && emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    if (answer == 0 || answer[0] == '\0' ||
+        !tg_gui_poll_wire_text(answer, wire, sizeof(wire))) {
+        return 3;
+    }
+    if (!tg_gui_session_state.open || stream == 0 || message_id == 0UL ||
+        tg_mtproto_load_peer_cache_peer(
+            tg_gui_session_state.peer_cache_file,
+            tg_gui_session_state.current_peer_index, &p[0], &p[1], &p[2],
+            &p[3], &p[4], &hah, stream, "poll peer") != 0 ||
+        !tg_gui_draft_is_open_peer(p[0], p[1], p[2])) {
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_gui_todo_ask(
+        tg_mtproto_build_poll_add(&writer, p, hah, message_id, wire), query,
+        writer.length, &result, emsg, emsg_size, stream);
+    if (rc == 0) {
+        tg_gui_poll_news(&result);
+        (void)tg_gui_session_apply_poll_updates();
+    }
+    return rc;
+}
+
+static int tg_gui_todo_read(unsigned long message_id, unsigned long *p,
+                            int *hah, char *emsg, unsigned long emsg_size,
+                            FILE *stream)
+{
+    static unsigned char query[128];
+    tg_mtproto_message_text_list *list = &tg_shared_message_texts;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    if (emsg != 0 && emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    if (!tg_gui_session_state.open || stream == 0 || message_id == 0UL ||
+        tg_gui_session_state.gui_driver.state == 0 ||
+        tg_gui_session_state.open_peer_constructor == 0UL ||
+        tg_mtproto_load_peer_cache_peer(
+            tg_gui_session_state.peer_cache_file,
+            tg_gui_session_state.current_peer_index, &p[0], &p[1], &p[2],
+            &p[3], &p[4], hah, stream, "checklist peer") != 0 ||
+        !tg_gui_draft_is_open_peer(p[0], p[1], p[2])) {
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_gui_todo_ask(
+        tg_mtproto_build_messages_get_history_peer(
+            &writer, p[0], p[1], p[2], p[3], p[4], *hah, message_id + 1UL,
+            1UL),
+        query, writer.length, &result, emsg, emsg_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    tg_mtproto_todo_n = 0;
+    return tg_mtproto_parse_message_text_list(
+                   result.result_constructor, result.result_body,
+                   result.result_body_length, list) == TG_MTPROTO_TL_OK &&
+                   list->count > 0UL && list->messages[0].id == message_id &&
+                   tg_mtproto_todo_n > 0
+               ? 0
+               : 2;
+}
+
+/* What a message of the open chat says here, to be changed: 0 = it is not
+   here any more. */
+static int tg_gui_todo_text(unsigned long message_id, char *text)
+{
+    const tg_gui_state *gs = tg_gui_session_state.gui_driver.state;
+    int i;
+
+    for (i = 0; i < gs->message_count; ++i) {
+        if (gs->messages[i].id == message_id) {
+            strcpy(text, gs->messages[i].text + gs->messages[i].fwd_len);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int tg_gui_session_todo_mark(unsigned long message_id, int k, int done,
+                             char *emsg, unsigned long emsg_size,
+                             FILE *stream)
+{
+    static unsigned char query[128];
+    static char text[TG_GUI_MSG_TEXT_MAX];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    unsigned long at;
+    int hah;
+    int rc;
+
+    rc = tg_gui_todo_read(message_id, p, &hah, emsg, emsg_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    if (k < 0 || k >= tg_mtproto_todo_n) {
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_gui_todo_ask(
+        tg_mtproto_build_todo_mark(&writer, p[0], p[1], p[2], p[3], p[4], hah,
+                                   message_id, tg_mtproto_todo_ids[k], done),
+        query, writer.length, &result, emsg, emsg_size, stream);
+    if (rc == 0 && tg_gui_todo_text(message_id, text)) {
+        at = tg_gui_todo_at(text + (text[0] == '\n'), k);
+        if (at != 0UL) {
+            text[at + (text[0] == '\n')] = done ? 'x' : ' ';
+            (void)tg_gui_driver_update_text(&tg_gui_session_state.gui_driver,
+                                            message_id, text);
+        }
+    }
+    return rc;
+}
+
+int tg_gui_session_todo_look(unsigned long message_id, int *count,
+                             int *others_add, char *emsg,
+                             unsigned long emsg_size, FILE *stream)
+{
+    unsigned long p[5];
+    int hah;
+    int rc = tg_gui_todo_read(message_id, p, &hah, emsg, emsg_size, stream);
+
+    *count = rc == 0 ? tg_mtproto_todo_n : 0;
+    *others_add = rc == 0 && tg_mtproto_todo_adds;
+    return rc;
+}
+
+int tg_gui_session_todo_add(unsigned long message_id,
+                            const char *const *items, int count, char *emsg,
+                            unsigned long emsg_size, FILE *stream)
+{
+    static char wire[TG_GUI_POLL_NEW_ANSWERS]
+                    [(TG_GUI_POLL_NEW_ANSWER * 2) + 1];
+    static unsigned char query[sizeof(wire) +
+                               (TG_GUI_POLL_NEW_ANSWERS * 32U) + 128U];
+    static char text[TG_GUI_MSG_TEXT_MAX];
+    const char *list[TG_GUI_POLL_NEW_ANSWERS];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    unsigned long last = 0UL;
+    int hah;
+    int rc;
+    int k;
+
+    if (items == 0 || count < 1 || count > TG_GUI_POLL_NEW_ANSWERS) {
+        return 3;
+    }
+    for (k = 0; k < count; ++k) {
+        if (items[k] == 0 || items[k][0] == '\0' ||
+            !tg_gui_poll_wire_text(items[k], wire[k], sizeof(wire[k]))) {
+            return 3;
+        }
+        list[k] = wire[k];
+    }
+    rc = tg_gui_todo_read(message_id, p, &hah, emsg, emsg_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    for (k = 0; k < tg_mtproto_todo_n; ++k) {
+        last = tg_mtproto_todo_ids[k] > last ? tg_mtproto_todo_ids[k] : last;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_gui_todo_ask(
+        tg_mtproto_build_todo_add(&writer, p[0], p[1], p[2], p[3], p[4], hah,
+                                  message_id, list, count, last + 1UL),
+        query, writer.length, &result, emsg, emsg_size, stream);
+    if (rc == 0 && tg_gui_todo_text(message_id, text)) {
+        for (k = 0; k < count &&
+                    strlen(text) + strlen(items[k]) + 6U < sizeof(text); ++k) {
+            strcat(text, "\n[ ] ");
+            strcat(text, items[k]);
+        }
+        (void)tg_gui_driver_update_text(&tg_gui_session_state.gui_driver,
+                                        message_id, text);
+    }
+    return rc;
+}
+#endif
 #endif /* !TG_NO_GUI: polls */
 
 #if !defined(TG_NO_GUI) /* the text client never fetches an avatar */
@@ -49887,7 +59869,11 @@ int tg_gui_session_poll_create(const char *question,
    new id arrives) and skipped when the photo lives on another DC (the v3
    export/import path is deliberately out of scope). All failures are silent:
    the renderer keeps the stripped thumb / initials. */
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_GUI_AVFETCH_MAX 512 /* the people of the groups too */
+#else
 #define TG_GUI_AVFETCH_MAX 64
+#endif
 static unsigned long tg_gui_avfetch_hi[TG_GUI_AVFETCH_MAX];
 static unsigned long tg_gui_avfetch_lo[TG_GUI_AVFETCH_MAX];
 /* the photo each mark is for: the one tried, or the one on disk */
@@ -49912,6 +59898,17 @@ static void tg_gui_avfetch_mark(unsigned long id_hi, unsigned long id_lo,
         tg_gui_avfetch_pl[tg_gui_avfetch_n] = photo_lo;
         ++tg_gui_avfetch_n;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    else { /* an old one goes: its picture is on the disk, or missed */
+        static int next = 0;
+
+        tg_gui_avfetch_hi[next] = id_hi;
+        tg_gui_avfetch_lo[next] = id_lo;
+        tg_gui_avfetch_ph[next] = photo_hi;
+        tg_gui_avfetch_pl[next] = photo_lo;
+        next = (next + 1) % TG_GUI_AVFETCH_MAX;
+    }
+#endif
 }
 
 static void tg_gui_avfetch_unmark(unsigned long id_hi, unsigned long id_lo)
@@ -49929,6 +59926,13 @@ static void tg_gui_avfetch_unmark(unsigned long id_hi, unsigned long id_lo)
         }
     }
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+void tg_gui_session_avatar_gone(unsigned long id_hi, unsigned long id_lo)
+{
+    tg_gui_avfetch_unmark(id_hi, id_lo);
+}
+#endif
 
 /* 1 = the peer was tried, or found on disk, this session, for the photo
    it has now. A mark for another photo (the picture changed on another
@@ -50066,6 +60070,9 @@ static void tg_gui_avatar_drop_files(unsigned long id_hi, unsigned long id_lo)
 
     sprintf(name, "avatars/tgav%08lx%08lx.jpg", id_hi, id_lo);
     (void)remove(name);
+#if defined(TG_GUI_DEVICES_APART)
+    tg_gui_window_photo_cache_file_removed(name);
+#endif
     sprintf(name, "avatars/tgav%08lx%08lx.rgb", id_hi, id_lo);
     (void)remove(name);
     tg_gui_avatar_pid_name(name, id_hi, id_lo);
@@ -50191,6 +60198,48 @@ static void tg_gui_chat_avatar_renew(unsigned long id_hi, unsigned long id_lo)
     tg_mtproto_avatar_forget(id_hi, id_lo);
     tg_gui_window_avatar_invalidate(id_hi, id_lo);
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+/* Public: the account's own photo deleted; the one before it, if any, is
+   shown again by Telegram. */
+int tg_gui_session_own_photo_delete(char *why, unsigned long why_size,
+                                    FILE *stream)
+{
+    static unsigned char query[48 + TG_MTPROTO_FILE_REF_MAX];
+    static tg_mtproto_own_photo photo;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long hi;
+    unsigned long lo;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_own_photo(&writer) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui getUserPhotos", why, why_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    rc = tg_mtproto_parse_own_photo(result.result_constructor,
+                                    result.result_body,
+                                    result.result_body_length, &photo);
+    if (rc <= 0) {
+        return rc < 0 ? -1 : 1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_photo_delete(&writer, &photo) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui deletePhotos", why, why_size, stream);
+    if (rc == 0 && tg_mtproto_self_id(&hi, &lo)) {
+        tg_gui_chat_avatar_renew(hi, lo);
+    }
+    return rc;
+}
+#endif
 #endif
 #endif /* !TG_NO_GUI: avatar marks */
 
@@ -50614,6 +60663,11 @@ static int tg_mtproto_file_find_document(const tg_mtproto_file_ctx *fc,
         if (msg_id != 0UL && texts.messages[i].id != msg_id) {
             continue;
         }
+#if defined(TG_GUI_DEVICES_APART)
+        if (msg_id != 0UL && texts.messages[i].page_film) {
+            texts.messages[i].document.has_document = 1;
+        }
+#endif
         if (!texts.messages[i].document.has_document) {
             if (msg_id == 0UL) {
                 continue; /* latest-mode: keep scanning the page */
@@ -50749,7 +60803,8 @@ typedef struct tg_gui_ul_state {
     int doc_album; /* ...a file, for an album of files */
     int chat_photo; /* 0.9: a group's new picture, editPhoto, no message */
     int profile_photo; /* 0.9: one's own picture, uploadProfilePhoto */
-    int wallpaper; /* 1.0: a chat's wallpaper, uploadWallPaper + set */
+    int wallpaper; /* 1.0: a chat's wallpaper, uploadWallPaper + set;
+                      + 2 for both, + 4 blurred */
     int batch; /* one of several picked together: the batch's chat */
     int part_retry;
     /* the link failed (the window dropped or a part went unanswered) and
@@ -50774,7 +60829,7 @@ typedef struct tg_gui_ul_state {
        once Latin-1 becomes UTF-8 (it was 1024 bytes, so an accented caption
        near the limit no longer fitted). The photo-over-10-MiB document
        fallback carries it too. */
-    char caption[(TG_MTPROTO_CAPTION_MAX * 2U) + 1U];
+    char caption[TG_MTPROTO_CAPTION_WIRE];
     /* An MP4 or QuickTime file that said its length and size (1.0): it
        goes as a video, streamable when its index comes first. */
     int vid_ok;
@@ -50784,6 +60839,11 @@ typedef struct tg_gui_ul_state {
     const char *aud_mime;
     unsigned long vid_w;
     unsigned long vid_h;
+#if defined(TG_GUI_DEVICES_APART)
+    FILE *thumb; /* its small picture, until it has gone up */
+    unsigned long thumb_id[2];
+    int thumb_up;
+#endif
 } tg_gui_ul_state;
 
 /* The sendMedia that attaches the parts: the longest caption above, the
@@ -50792,10 +60852,35 @@ typedef struct tg_gui_ul_state {
    which take about a hundred bytes. */
 #define TG_GUI_UL_STYLES_MAX (TG_MTPROTO_SEND_STYLES_MAX * 20U)
 #define TG_GUI_UL_MEDIA_QUERY_MAX \
-    (((TG_MTPROTO_CAPTION_MAX * 2U) + 1U) + (2U * TG_MTPROTO_DOC_NAME_MAX) + \
+    (TG_MTPROTO_CAPTION_WIRE + (2U * TG_MTPROTO_DOC_NAME_MAX) + \
      TG_GUI_UL_STYLES_MAX + 256U)
 
 static tg_gui_ul_state tg_gui_ul;
+#if defined(TG_GUI_DEVICES_APART)
+/* The message whose file it replaces, 0 = none, and the people its words
+   name: they are forgotten when the composer has another text. */
+static struct {
+    unsigned long id;
+    int named;
+    tg_gui_named_mention name[TG_MTPROTO_SEND_MENTIONS_MAX];
+} tg_gui_upload_new;
+
+void tg_gui_session_upload_replace(unsigned long message_id)
+{
+    tg_gui_upload_new.id = message_id;
+    tg_gui_upload_new.named = message_id != 0UL ? tg_gui_named_count : 0;
+    memcpy(tg_gui_upload_new.name, tg_gui_named,
+           sizeof(tg_gui_upload_new.name));
+}
+/* Who makes the small picture of a video, for those who receive it. */
+#define TG_GUI_UL_THUMB_FILE "data/telegram-thumb.jpg"
+static tg_gui_thumb_maker tg_gui_ul_thumb_make = 0;
+
+void tg_gui_session_upload_thumb_maker(tg_gui_thumb_maker make)
+{
+    tg_gui_ul_thumb_make = make;
+}
+#endif
 
 /* The mime type a file goes with (0.8): a .gif as image/gif, which the
    media writer sends as an animation, everything else as a plain file. */
@@ -51620,8 +61705,8 @@ static void tg_mtproto_upload_caption(const char *caption)
         /* The composer/console text is ISO-8859-1 (Amiga keymap): encode it
            for the wire. On overflow keep the raw bytes, the same best-effort
            the message send path uses. */
-        if (!tg_mtproto_latin1_to_utf8(caption, tg_gui_ul.caption,
-                                       sizeof(tg_gui_ul.caption))) {
+        if (!tg_gui_text_for_send(caption, tg_gui_ul.caption,
+                                  sizeof(tg_gui_ul.caption))) {
             unsigned long ci;
 
             for (ci = 0UL; caption[ci] != '\0' &&
@@ -51871,6 +61956,13 @@ static int tg_mtproto_upload_begin(const tg_mtproto_file_ctx *fc,
     }
 #endif
     tg_gui_ul.rc = 1; /* any early break below is a generic failure */
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_ul.vid_ok && tg_gui_ul_thumb_make != 0 &&
+        tg_gui_ul_thumb_make(path, TG_GUI_UL_THUMB_FILE, &tg_gui_ul.vid_w,
+                             &tg_gui_ul.vid_h)) {
+        tg_gui_ul.thumb = fopen(TG_GUI_UL_THUMB_FILE, "rb");
+    }
+#endif
     tg_gui_ul.sync_next = 1; /* the first part opens the way, one alone */
     tg_gui_ul.active = 1;
     return 0;
@@ -52028,6 +62120,155 @@ static int tg_mtproto_upload_window_step(unsigned char *part_buf,
    buffer: saveFilePart is idempotent for (file_id, part)); once every part
    is in, the same call sends the sendMedia. Returns 1 while running, 0 once
    finished (rc set); then call tg_mtproto_upload_end(). */
+#if defined(TG_GUI_DEVICES_APART)
+/* The small picture goes up as a file of its own, in one part, tried once:
+   the video goes without it when it cannot. */
+static void tg_mtproto_upload_thumb(unsigned char *part_buf,
+                                    unsigned char *part_query)
+{
+    unsigned char rnd[8];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    unsigned long len = (unsigned long)fread(part_buf, 1, TG_GUI_DL_CHUNK,
+                                             tg_gui_ul.thumb);
+    int more = fgetc(tg_gui_ul.thumb) != EOF;
+
+    fclose(tg_gui_ul.thumb);
+    tg_gui_ul.thumb = 0;
+    (void)remove(TG_GUI_UL_THUMB_FILE);
+    if (len == 0UL || more) {
+        return;
+    }
+    tg_mtproto_saved_session_random(rnd, sizeof(rnd));
+    tg_gui_ul.thumb_id[0] = tg_mtproto_read_u32_le(rnd);
+    tg_gui_ul.thumb_id[1] = tg_mtproto_read_u32_le(rnd + 4U);
+    tg_mtproto_tl_writer_init(&writer, part_query,
+                              TG_GUI_UL_PART_QUERY_SIZE);
+    memset(&result, 0, sizeof(result));
+    tg_gui_ul.thumb_up =
+        tg_mtproto_build_upload_save_file_part(
+            &writer, tg_gui_ul.thumb_id[0], tg_gui_ul.thumb_id[1], 0UL,
+            part_buf, len) == TG_MTPROTO_TL_OK &&
+        tg_mtproto_send_saved_query_on_context(
+            tg_gui_ul.fc.host, tg_gui_ul.fc.port, tg_gui_ul.fc.api_id,
+            tg_gui_ul.fc.auth_file, tg_gui_ul.fc.dc_id_text,
+            tg_gui_ul.fc.context, part_query, writer.length, &result,
+            tg_gui_ul.quiet, "mtproto saveFilePart(thumb)", 600U) == 0 &&
+        result.result_constructor == 0x997275b5UL; /* boolTrue */
+    tg_gui_log(tg_gui_ul.thumb_up ? "upload: small picture up"
+                                  : "upload: small picture not taken");
+}
+#endif
+
+#if defined(TG_GUI_DEVICES_APART)
+/* The edit that puts the file, all of it up, in its message's place. */
+static tg_mtproto_tl_status tg_gui_upload_edit(tg_mtproto_tl_writer *writer,
+                                               const char *caption)
+{
+    static tg_gui_named_mention kept[TG_MTPROTO_SEND_MENTIONS_MAX];
+    int count = tg_gui_named_count;
+    tg_mtproto_tl_status status;
+
+    memcpy(kept, tg_gui_named, sizeof(kept));
+    memcpy(tg_gui_named, tg_gui_upload_new.name, sizeof(kept));
+    tg_gui_named_count = tg_gui_upload_new.named;
+    caption = tg_gui_mentions_for_send(caption);
+    if (tg_gui_ul.vid_ok) {
+        tg_mtproto_upload_video_set(tg_gui_ul.vid_secs, tg_gui_ul.vid_w,
+                                    tg_gui_ul.vid_h, tg_gui_ul.vid_stream);
+        if (tg_gui_ul.thumb_up) {
+            tg_mtproto_upload_thumb_set(tg_gui_ul.thumb_id[0],
+                                        tg_gui_ul.thumb_id[1]);
+        }
+    }
+    tg_mtproto_upload_audio_set(tg_gui_ul.aud_secs);
+    status = tg_mtproto_build_messages_edit_media(
+        writer, tg_gui_ul.pc, tg_gui_ul.ph, tg_gui_ul.pl, tg_gui_ul.ahh,
+        tg_gui_ul.ahl, tg_gui_ul.hah, tg_gui_upload_new.id,
+        tg_gui_ul.file_id_hi, tg_gui_ul.file_id_lo, tg_gui_ul.parts,
+        tg_gui_ul.name,
+        tg_gui_ul.as_photo ? 0 : tg_upload_mime(tg_gui_ul.name),
+        tg_gui_ul.big_file, caption);
+    tg_gui_mentions_sent(0);
+    memcpy(tg_gui_named, kept, sizeof(kept));
+    tg_gui_named_count = count;
+    return status;
+}
+#endif
+
+#if defined(TG_GUI_DEVICES_APART) && !defined(TG_NO_GUI)
+/* A story on its way up: as one's own picture goes, but for what is made of
+   the parts in the end. */
+static struct {
+    int on;
+    int contacts;
+    int keep;
+    char caption[TG_GUI_STORY_WORDS * 3 + 1]; /* UTF-8 */
+} tg_gui_story_new;
+
+/* And a picture for somebody else. */
+static struct {
+    int on;
+    int suggest;
+    unsigned long user[4];
+} tg_gui_photo_for;
+
+static tg_mtproto_tl_status tg_gui_upload_story(tg_mtproto_tl_writer *writer,
+                                                unsigned long random_hi,
+                                                unsigned long random_lo)
+{
+    unsigned long id[2];
+    unsigned long random[2];
+
+    id[0] = tg_gui_ul.file_id_hi;
+    id[1] = tg_gui_ul.file_id_lo;
+    random[0] = random_hi;
+    random[1] = random_lo;
+    if (tg_gui_photo_for.on) {
+        return tg_mtproto_build_contact_photo(
+            writer, tg_gui_photo_for.user, tg_gui_photo_for.suggest, id,
+            tg_gui_ul.parts, tg_gui_ul.name);
+    }
+    return tg_mtproto_build_stories_send(
+        writer, id, tg_gui_ul.parts, tg_gui_ul.name, tg_gui_story_new.caption,
+        tg_gui_story_new.contacts, tg_gui_story_new.keep, random);
+}
+#endif
+
+#if !defined(TG_NO_GUI)
+/* The wallpaper made of the parts, wp its id and access hash, for the chat
+   they were uploaded for. */
+static tg_mtproto_tl_status tg_gui_chat_paper_uploaded(
+    tg_mtproto_tl_writer *writer, const unsigned long *wp)
+{
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_ul.pc == TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
+        static tg_mtproto_wallpaper paper;
+        unsigned long peer[5];
+
+        memset(&paper, 0, sizeof(paper));
+        paper.id_hi = wp[0];
+        paper.id_lo = wp[1];
+        paper.hash_hi = wp[2];
+        paper.hash_lo = wp[3];
+        paper.file.has_document = 1;
+        peer[0] = tg_gui_ul.pc;
+        peer[1] = tg_gui_ul.ph;
+        peer[2] = tg_gui_ul.pl;
+        peer[3] = tg_gui_ul.ahh;
+        peer[4] = tg_gui_ul.ahl;
+        tg_gui_chat_looks_stale();
+        return tg_mtproto_build_chat_paper(
+            writer, peer, &paper, (tg_gui_ul.wallpaper & 4) != 0,
+            (tg_gui_ul.wallpaper & 2) != 0, 0);
+    }
+#endif
+    return tg_mtproto_build_chat_wallpaper(
+        writer, tg_gui_ul.pc, tg_gui_ul.ph, tg_gui_ul.pl, tg_gui_ul.ahh,
+        tg_gui_ul.ahl, 2, 0UL, wp);
+}
+#endif
+
 static int tg_mtproto_upload_step(void)
 {
     /* holds a part's data, and in the window the wrapped query as well */
@@ -52056,6 +62297,12 @@ static int tg_mtproto_upload_step(void)
         return 0; /* begin took them; without them there is nothing to send */
     }
 #endif
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_ul.part >= tg_gui_ul.parts && tg_gui_ul.thumb != 0) {
+        tg_mtproto_upload_thumb(part_buf, part_query);
+        return 1;
+    }
+#endif
     if (tg_gui_ul.part >= tg_gui_ul.parts) {
         /* Every part is up: attach them to the chat with the sendMedia. */
         unsigned long rand_hi, rand_lo;
@@ -52070,9 +62317,18 @@ static int tg_mtproto_upload_step(void)
 #if !defined(TG_NO_GUI)
         if (tg_gui_ul.profile_photo) {
             /* the parts become this account's own picture */
+#if defined(TG_GUI_DEVICES_APART)
+            if ((tg_gui_story_new.on || tg_gui_photo_for.on
+                     ? tg_gui_upload_story(&writer, rand_hi, rand_lo)
+                     : tg_mtproto_build_upload_profile_photo(
+                           &writer, tg_gui_ul.file_id_hi,
+                           tg_gui_ul.file_id_lo, tg_gui_ul.parts,
+                           tg_gui_ul.name)) != TG_MTPROTO_TL_OK) {
+#else
             if (tg_mtproto_build_upload_profile_photo(
                     &writer, tg_gui_ul.file_id_hi, tg_gui_ul.file_id_lo,
                     tg_gui_ul.parts, tg_gui_ul.name) != TG_MTPROTO_TL_OK) {
+#endif
                 return 0; /* rc 1 */
             }
             memset(&result, 0, sizeof(result));
@@ -52124,9 +62380,7 @@ static int tg_mtproto_upload_step(void)
             }
             tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
             memset(&result, 0, sizeof(result));
-            if (tg_mtproto_build_chat_wallpaper(
-                    &writer, tg_gui_ul.pc, tg_gui_ul.ph, tg_gui_ul.pl,
-                    tg_gui_ul.ahh, tg_gui_ul.ahl, 2, 0UL, wp) !=
+            if (tg_gui_chat_paper_uploaded(&writer, wp) !=
                     TG_MTPROTO_TL_OK ||
                 tg_mtproto_send_saved_query_on_context(
                     tg_gui_ul.fc.host, tg_gui_ul.fc.port,
@@ -52256,6 +62510,12 @@ static int tg_mtproto_upload_step(void)
         /* the caption's markers become styles only now: other messages may
            have gone while the file went up */
         caption = tg_gui_markdown_for_send(tg_gui_ul.caption);
+#if defined(TG_GUI_DEVICES_APART)
+        if (tg_gui_upload_new.id != 0UL) {
+            build_status = tg_gui_upload_edit(&writer, caption);
+            query_name = "mtproto editMessage(media)";
+        } else
+#endif
         if (tg_gui_ul.as_photo) {
             build_status = tg_mtproto_build_messages_send_media_photo(
                 &writer, tg_gui_ul.pc, tg_gui_ul.ph, tg_gui_ul.pl,
@@ -52269,8 +62529,15 @@ static int tg_mtproto_upload_step(void)
                 tg_mtproto_upload_video_set(tg_gui_ul.vid_secs,
                                             tg_gui_ul.vid_w, tg_gui_ul.vid_h,
                                             tg_gui_ul.vid_stream);
+#if defined(TG_GUI_DEVICES_APART)
+                if (tg_gui_ul.thumb_up) {
+                    tg_mtproto_upload_thumb_set(tg_gui_ul.thumb_id[0],
+                                                tg_gui_ul.thumb_id[1]);
+                }
+#endif
             }
             tg_mtproto_upload_audio_set(tg_gui_ul.aud_secs);
+            tg_gui_upload_voice_tell();
             build_status = tg_mtproto_build_messages_send_media_big_document(
                 &writer, tg_gui_ul.pc, tg_gui_ul.ph, tg_gui_ul.pl,
                 tg_gui_ul.ahh, tg_gui_ul.ahl, tg_gui_ul.hah,
@@ -52284,8 +62551,15 @@ static int tg_mtproto_upload_step(void)
                 tg_mtproto_upload_video_set(tg_gui_ul.vid_secs,
                                             tg_gui_ul.vid_w, tg_gui_ul.vid_h,
                                             tg_gui_ul.vid_stream);
+#if defined(TG_GUI_DEVICES_APART)
+                if (tg_gui_ul.thumb_up) {
+                    tg_mtproto_upload_thumb_set(tg_gui_ul.thumb_id[0],
+                                                tg_gui_ul.thumb_id[1]);
+                }
+#endif
             }
             tg_mtproto_upload_audio_set(tg_gui_ul.aud_secs);
+            tg_gui_upload_voice_tell();
             build_status = tg_mtproto_build_messages_send_media_document(
                 &writer, tg_gui_ul.pc, tg_gui_ul.ph, tg_gui_ul.pl,
                 tg_gui_ul.ahh, tg_gui_ul.ahl, tg_gui_ul.hah,
@@ -52424,6 +62698,13 @@ static int tg_mtproto_upload_end(void)
         fclose(tg_gui_ul.f);
         tg_gui_ul.f = 0;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_ul.thumb != 0) { /* it was given up before its turn */
+        fclose(tg_gui_ul.thumb);
+        tg_gui_ul.thumb = 0;
+        (void)remove(TG_GUI_UL_THUMB_FILE);
+    }
+#endif
     if (tg_gui_ul.quiet != 0) {
         tg_mtproto_close_quiet_stream(tg_gui_ul.quiet, tg_gui_ul.stream);
         tg_gui_ul.quiet = 0;
@@ -52860,7 +63141,11 @@ typedef struct tg_gui_dl_state {
     unsigned long msg_id;
     unsigned long resolved_msg_id;
     tg_mtproto_document_meta doc;
+#if defined(TG_GUI_DEVICES_APART)
+    char path[256]; /* an export's lie deep */
+#else
     char path[TG_MTPROTO_DOC_NAME_MAX + 16];
+#endif
     FILE *f;
     FILE *quiet;
     FILE *stream;
@@ -52869,9 +63154,34 @@ typedef struct tg_gui_dl_state {
     int refetched;
     int rc;       /* final outcome, meaningful once a step returned 0 */
     char fail[96]; /* failure reason for the caller's status line */
+#if defined(TG_GUI_DEVICES_APART)
+    unsigned long landed; /* the file has all before this: a refetched
+                             reference takes offset back, not this */
+    int unwritten;        /* what was read back cost it a write */
+    unsigned char *ahead; /* bytes wanted before their turn go here */
+    unsigned long ahead_at;
+    unsigned long ahead_len;
+    unsigned long ahead_got;
+    int ahead_is; /* 0 = on their way, 1 = here, -1 = not to be had */
+    tg_mtproto_photo_meta photo; /* has_photo: this, not `doc`, is asked */
+#endif
 } tg_gui_dl_state;
 
 static tg_gui_dl_state tg_gui_dl;
+
+/* upload.getFile for the chunk at `offset`. */
+static tg_mtproto_tl_status tg_gui_dl_ask(tg_mtproto_tl_writer *writer,
+                                          unsigned long offset)
+{
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_dl.photo.has_photo) {
+        return tg_mtproto_build_upload_get_photo(writer, &tg_gui_dl.photo,
+                                                 offset, TG_GUI_DL_CHUNK);
+    }
+#endif
+    return tg_mtproto_build_upload_get_document(writer, &tg_gui_dl.doc,
+                                                offset, TG_GUI_DL_CHUNK);
+}
 
 /* Who else wants each piece of the download as it lands in its file, with
    its place in it: Play's feed to a player that starts before the end. 0 = nobody. */
@@ -52882,6 +63192,11 @@ static void (*tg_gui_dl_tap)(unsigned long at,
 static void tg_gui_dl_tap_bytes(const unsigned char *bytes,
                                 unsigned long len)
 {
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_dl.offset + len > tg_gui_dl.landed) {
+        tg_gui_dl.landed = tg_gui_dl.offset + len;
+    }
+#endif
     if (tg_gui_dl_tap != 0 && len > 0UL) {
         tg_gui_dl_tap(tg_gui_dl.offset, bytes, len);
     }
@@ -52914,11 +63229,12 @@ static void tg_mtproto_download_park_alloc(void)
     tg_gui_dl.win_max = TG_GUI_DL_WINDOW;
 }
 
-/* `given` and `fixed_path` are for a file that is not a message of a chat
-   in the list (a public channel's post, found by a search): the document
-   as the search gave it, and where it is written. With them no chat is
-   read for the document, at the start or later, and the download drawer
-   is left alone. Both 0 = the file of message `msg_id` of the chat. */
+/* `given` is for a file that is not a message of a chat in the list (a
+   public channel's post, found by a search): the document as the search
+   gave it; no chat is read for it, at the start or later, and it needs a
+   `fixed_path`. 0 = the file of message `msg_id` of the chat. `fixed_path`
+   is where the file is written, the download drawer being left alone; 0 =
+   in that drawer, with the file's own name. */
 static int tg_mtproto_download_begin_at(const tg_mtproto_file_ctx *fc,
                                         unsigned long msg_id,
                                         const tg_mtproto_document_meta *given,
@@ -52934,7 +63250,7 @@ static int tg_mtproto_download_begin_at(const tg_mtproto_file_ctx *fc,
         return 1; /* one transfer at a time; fail[] belongs to the running one */
     }
     memset(&tg_gui_dl, 0, sizeof(tg_gui_dl)); /* fail[] cleared for the caller */
-    if (fc == 0 || stream == 0 || (given == 0) != (fixed_path == 0) ||
+    if (fc == 0 || stream == 0 || (given != 0 && fixed_path == 0) ||
         (given == 0 &&
          (fc->peer_index == 0 || fc->peer_index[0] == '\0')) ||
         (fixed_path != 0 &&
@@ -53035,7 +63351,12 @@ static int tg_mtproto_download_begin_at(const tg_mtproto_file_ctx *fc,
         }
     }
     tg_gui_log("download: opening the file");
+#if defined(TG_GUI_DEVICES_APART)
+    /* a player reads it too, before its end */
+    tg_gui_dl.f = tg_file_fopen_replace(tg_gui_dl.path, "w+b");
+#else
     tg_gui_dl.f = tg_file_fopen_replace(tg_gui_dl.path, "wb");
+#endif
     if (tg_gui_dl.f != 0) {
         /* One big write buffer instead of the runtime's default: a tester on
            an 030 could HEAR the drive working through a download, which is
@@ -53451,6 +63772,11 @@ static void tg_mtproto_download_window_fill(void)
     if (!tg_mtproto_window_allowed(tg_gui_dl.fc_file.context)) {
         return; /* on the chat's connection: one request at a time */
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_dl.ahead != 0 && tg_gui_dl.ahead_is == 0) {
+        return; /* it empties, and those are asked for */
+    }
+#endif
     while (tg_gui_dl.win_count < tg_gui_dl.win_max) {
         next = tg_gui_dl.win_count == 0U
                    ? tg_gui_dl.offset
@@ -53460,9 +63786,7 @@ static void tg_mtproto_download_window_fill(void)
             break;
         }
         tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
-        if (tg_mtproto_build_upload_get_document(&writer, &tg_gui_dl.doc,
-                                                 next, TG_GUI_DL_CHUNK) !=
-                TG_MTPROTO_TL_OK ||
+        if (tg_gui_dl_ask(&writer, next) != TG_MTPROTO_TL_OK ||
             tg_mtproto_pipe_send_getfile(
                 &tg_gui_dl.fc_file, query, writer.length,
                 &tg_gui_dl.win_id[tg_gui_dl.win_count],
@@ -53473,6 +63797,51 @@ static void tg_mtproto_download_window_fill(void)
         ++tg_gui_dl.win_count;
     }
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+/* One chunk of what is wanted before its turn, with nothing else in flight.
+   Any trouble ends only this: the file goes on, and has them at last. */
+static void tg_mtproto_download_ahead(void)
+{
+    unsigned char query[384];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    const unsigned char *bytes;
+    unsigned long bytes_len;
+    unsigned long at = tg_gui_dl.ahead_at + tg_gui_dl.ahead_got;
+    unsigned long skip = at % TG_GUI_DL_CHUNK;
+    unsigned long left = tg_gui_dl.ahead_len - tg_gui_dl.ahead_got;
+    int cdn = 0;
+
+    tg_gui_dl.ahead_is = -1;
+    memset(&result, 0, sizeof(result));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_gui_dl_ask(&writer, at - skip) != TG_MTPROTO_TL_OK ||
+        tg_mtproto_send_saved_query_on_context(
+            tg_gui_dl.fc_file.host, tg_gui_dl.fc_file.port,
+            tg_gui_dl.fc_file.api_id, tg_gui_dl.fc_file.auth_file,
+            tg_gui_dl.fc_file.dc_id_text, tg_gui_dl.fc_file.context, query,
+            writer.length, &result, tg_gui_dl.quiet,
+            "mtproto getFile(ahead)", 600U) != 0 ||
+        result.result_constructor == TG_MTPROTO_RPC_ERROR_CONSTRUCTOR ||
+        tg_mtproto_unpack_gzip_result(&result, tg_gui_dl.quiet,
+                                      "mtproto getFile(ahead)") != 0 ||
+        tg_mtproto_parse_upload_file(
+            result.result_constructor, result.result_body,
+            result.result_body_length, &bytes, &bytes_len, &cdn) !=
+            TG_MTPROTO_TL_OK ||
+        cdn || bytes_len <= skip) {
+        tg_gui_log("download: the part wanted ahead did not come");
+        return;
+    }
+    bytes_len -= skip;
+    bytes_len = bytes_len > left ? left : bytes_len;
+    memcpy(tg_gui_dl.ahead + tg_gui_dl.ahead_got, bytes + skip,
+           (size_t)bytes_len);
+    tg_gui_dl.ahead_got += bytes_len;
+    tg_gui_dl.ahead_is = bytes_len == left;
+}
+#endif
 
 static int tg_mtproto_download_step(void)
 {
@@ -53501,11 +63870,20 @@ static int tg_mtproto_download_step(void)
         }
         tg_gui_dl.need_dc = 0UL;
     }
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_dl.unwritten) {
+        tg_gui_dl.rc = 3;
+        tg_mtproto_download_note_full();
+        return 0;
+    }
+    if (tg_gui_dl.ahead != 0 && tg_gui_dl.ahead_is == 0 &&
+        tg_gui_dl.win_count == 0U) {
+        tg_mtproto_download_ahead();
+        return 1;
+    }
+#endif
     tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
-    if (tg_mtproto_build_upload_get_document(&writer, &tg_gui_dl.doc,
-                                             tg_gui_dl.offset,
-                                             TG_GUI_DL_CHUNK) !=
-        TG_MTPROTO_TL_OK) {
+    if (tg_gui_dl_ask(&writer, tg_gui_dl.offset) != TG_MTPROTO_TL_OK) {
         return 0; /* rc stays 4 */
     }
     memset(&result, 0, sizeof(result));
@@ -54069,6 +64447,11 @@ static int tg_gui_photo_queue_pop(tg_gui_photo_queue_entry *entry)
     return 1;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+static unsigned long tg_gui_map_dc; /* where the maps are, 0 = not known */
+static void tg_gui_map_dc_ask(FILE *stream);
+#endif
+
 static int tg_gui_photo_begin(FILE *stream)
 {
     tg_gui_photo_queue_entry entry;
@@ -54114,6 +64497,13 @@ static int tg_gui_photo_begin(FILE *stream)
     tg_gui_session_file_ctx(&tg_gui_photo_fetch.home);
     tg_gui_photo_fetch.file = tg_gui_photo_fetch.home;
     home_dc = tg_gui_session_home_dc();
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_mtproto_photo_is_map(&entry.photo)) {
+        tg_gui_map_dc_ask(stream);
+        entry.photo.dc_id = tg_gui_map_dc;
+        tg_gui_photo_fetch.photo.dc_id = tg_gui_map_dc;
+    }
+#endif
     if (home_dc != 0UL && entry.photo.dc_id != 0UL &&
         entry.photo.dc_id != home_dc) {
         tg_gui_photo_fetch.need_dc = entry.photo.dc_id;
@@ -54318,8 +64708,8 @@ int tg_gui_session_send_photo(const char *path, FILE *stream,
    made a wallpaper (account.uploadWallPaper) and set when the last part
    is up (see the wallpaper branch of the upload's end). 0 done, 2 too
    big, 3 unreadable, 7 not a picture, 1 failed. */
-int tg_gui_session_chat_wallpaper_picture(unsigned long peer_index,
-                                          const char *path, FILE *stream)
+static int tg_gui_chat_paper_upload(unsigned long peer_index,
+                                    const char *path, int how, FILE *stream)
 {
     char index_text[24];
     unsigned long pc, ph, pl, ahh, ahl;
@@ -54349,13 +64739,29 @@ int tg_gui_session_chat_wallpaper_picture(unsigned long peer_index,
         (void)tg_mtproto_upload_end();
         return 2;
     }
-    tg_gui_ul.wallpaper = 1;
+    tg_gui_ul.wallpaper = 1 | how;
     while (tg_mtproto_upload_step()) {
     }
     rc = tg_mtproto_upload_end();
     tg_gui_log(rc == 0 ? "chat wallpaper: done" : "chat wallpaper: failed");
     return rc;
 }
+
+int tg_gui_session_chat_wallpaper_picture(unsigned long peer_index,
+                                          const char *path, FILE *stream)
+{
+    return tg_gui_chat_paper_upload(peer_index, path, 0, stream);
+}
+
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_chat_wall_file(const char *path, int blur, int both,
+                                  FILE *stream)
+{
+    return tg_gui_chat_paper_upload(tg_gui_session_current_peer_index(),
+                                    path, (blur ? 4 : 0) | (both ? 2 : 0),
+                                    stream);
+}
+#endif
 
 int tg_gui_session_chat_photo(unsigned long peer_index, const char *path,
                               FILE *stream)
@@ -54489,6 +64895,128 @@ int tg_gui_session_profile_photo(const char *path, FILE *stream)
     tg_gui_log(rc == 0 ? "profile photo: done" : "profile photo: failed");
     return rc;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_story_post(const char *path, const char *caption,
+                              int contacts, int keep, char *why,
+                              unsigned long why_size, FILE *stream)
+{
+    int rc;
+
+    why[0] = '\0';
+    if (!tg_gui_poll_wire_text(caption, tg_gui_story_new.caption,
+                               sizeof(tg_gui_story_new.caption))) {
+        return 3;
+    }
+    tg_gui_story_new.contacts = contacts;
+    tg_gui_story_new.keep = keep;
+    tg_gui_story_new.on = 1;
+    tg_mtproto_query_fail[0] = '\0';
+    rc = tg_gui_session_profile_photo(path, stream);
+    tg_gui_story_new.on = 0;
+    if (rc != 0) {
+        sprintf(why, "%.*s", (int)why_size - 1, tg_mtproto_query_fail);
+        rc = why[0] != '\0' ? 1 : 2;
+    }
+    return rc;
+}
+
+int tg_gui_session_set_silent(unsigned long peer_index, int silent, char *why,
+                              unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[64];
+    static const char label[] = "gui chat sound";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    int rc;
+
+    why[0] = '\0';
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_gui_page_peer(peer_index, p, label, stream) != 0 ||
+        tg_mtproto_build_notify_sound(&writer, silent, p[0], p[1], p[2], p[3],
+                                      p[4]) != TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result, label, why,
+                            why_size, stream);
+    if (rc == 0) {
+        tg_mtproto_peer_notify_set_silent(p[0], p[1], p[2], silent);
+    }
+    return rc;
+}
+
+int tg_gui_session_person_photo(unsigned long peer_index, const char *path,
+                                int suggest, char *why,
+                                unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[48];
+    static const char label[] = "gui contact photo";
+    static const unsigned long none[2] = {0UL, 0UL};
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    int rc;
+
+    why[0] = '\0';
+    if (tg_gui_page_peer(peer_index, p, label, stream) != 0 ||
+        p[0] != TG_MTPROTO_PEER_USER_CONSTRUCTOR) {
+        return -1;
+    }
+    if (path == 0) {
+        tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+        if (tg_mtproto_build_contact_photo(&writer, p + 1, 0, none, 0UL,
+                                           "") != TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+        rc = tg_gui_account_ask(query, writer.length, &result, label, why,
+                                why_size, stream);
+    } else {
+        memcpy(tg_gui_photo_for.user, p + 1, sizeof(tg_gui_photo_for.user));
+        tg_gui_photo_for.suggest = suggest;
+        tg_gui_photo_for.on = 1;
+        tg_mtproto_query_fail[0] = '\0';
+        rc = tg_gui_session_profile_photo(path, stream);
+        tg_gui_photo_for.on = 0;
+        if (rc != 0) {
+            sprintf(why, "%.*s", (int)why_size - 1, tg_mtproto_query_fail);
+            rc = why[0] != '\0' ? -2 : -1;
+        }
+    }
+    if (rc == 0 && !suggest) {
+        tg_gui_chat_avatar_renew(p[1], p[2]);
+        tg_gui_session_reload_chats();
+    }
+    tg_gui_log(rc == 0 ? "contact photo: done" : "contact photo: failed");
+    return rc;
+}
+
+int tg_gui_session_photo_take(unsigned long id_hi, unsigned long id_lo,
+                              char *why, unsigned long why_size,
+                              FILE *stream)
+{
+    static unsigned char query[48 + TG_MTPROTO_FILE_REF_MAX];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long hi;
+    unsigned long lo;
+    int rc;
+
+    why[0] = '\0';
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_take_photo(
+            &writer, tg_gui_photo_catalog_find(id_hi, id_lo)) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui updateProfilePhoto", why, why_size, stream);
+    if (rc == 0 && tg_mtproto_self_id(&hi, &lo)) {
+        tg_gui_chat_avatar_renew(hi, lo);
+    }
+    return rc;
+}
+#endif
 #endif
 
 /* --- 0.0.8 punto 1b: non-blocking transfer API for the GUI event loop. ----
@@ -54691,6 +65219,93 @@ int tg_gui_session_saved_path(unsigned long message_id, char *out,
     }
     return 1;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+/* The chat of a record among those known, 0 = it is not one of them, or it
+   is Saved Messages. */
+static const tg_mtproto_peer_cache_entry *tg_gui_saved_peer(
+    tg_mtproto_peer_cache *cache, int is_user, unsigned long id_hi,
+    unsigned long id_lo)
+{
+    const tg_mtproto_peer_cache_entry *e;
+
+    if (is_user) {
+        return tg_mtproto_peer_cache_find_local(
+            cache, TG_MTPROTO_PEER_USER_CONSTRUCTOR, id_hi, id_lo);
+    }
+    if (id_hi == 0UL && id_lo == 0UL) {
+        return 0;
+    }
+    e = tg_mtproto_peer_cache_find_local(
+        cache, TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR, id_hi, id_lo);
+    return e != 0 ? e
+                  : tg_mtproto_peer_cache_find_local(
+                        cache, TG_MTPROTO_PEER_CHAT_CONSTRUCTOR, id_hi,
+                        id_lo);
+}
+
+int tg_gui_session_saved_list(tg_gui_saved *out, int max)
+{
+    int known = tg_gui_session_state.peer_cache_file != 0 &&
+                tg_mtproto_load_peer_cache_file(
+                    tg_gui_session_state.peer_cache_file,
+                    &tg_peer_work_a) == 0;
+    int n = 0;
+    int k;
+
+    tg_gui_saved_load();
+    for (k = tg_gui_saved_count - 1; k >= 0 && n < max; --k) {
+        const tg_gui_saved_entry *e = &tg_gui_saved_list[k];
+        const tg_mtproto_peer_cache_entry *peer;
+        tg_gui_saved *to = &out[n];
+        FILE *f = fopen(e->path, "rb");
+        long size;
+
+        if (f == 0) {
+            continue; /* its disk may only be out of the drive */
+        }
+        size = fseek(f, 0L, SEEK_END) == 0 ? ftell(f) : 0L;
+        fclose(f);
+        memset(to, 0, sizeof(*to));
+        to->is_user = e->is_user;
+        to->id_hi = e->id_hi;
+        to->id_lo = e->id_lo;
+        to->msg_id = e->msg_id;
+        to->size = size > 0L ? (unsigned long)size : 0UL;
+        strcpy(to->path, e->path);
+        peer = known ? tg_gui_saved_peer(&tg_peer_work_a, e->is_user,
+                                         e->id_hi, e->id_lo)
+                     : 0;
+        if (peer != 0) {
+            sprintf(to->chat, "%.63s", peer->title);
+        } else if (!e->is_user && e->id_hi == 0UL && e->id_lo == 0UL) {
+            sprintf(to->chat, "%.63s", TG_STR(MSG_S_SAVED_MESSAGES));
+        }
+        ++n;
+    }
+    return n;
+}
+
+int tg_gui_session_saved_open(const tg_gui_saved *file, FILE *stream)
+{
+    static tg_mtproto_peer_cache_entry entry;
+    const tg_mtproto_peer_cache_entry *have;
+
+    if (!tg_gui_session_state.open || stream == 0) {
+        return 2;
+    }
+    have = tg_mtproto_load_peer_cache_file(
+               tg_gui_session_state.peer_cache_file, &tg_peer_work_a) == 0
+               ? tg_gui_saved_peer(&tg_peer_work_a, file->is_user,
+                                   file->id_hi, file->id_lo)
+               : 0;
+    if (have == 0 || !tg_mtproto_peer_cache_entry_is_openable(have)) {
+        return 1;
+    }
+    entry = *have;
+    return tg_gui_search_open_entry(&entry, stream) != 0 ? 2 : 0;
+}
+#endif
 #endif /* !TG_NO_GUI: files saved */
 
 #if !defined(TG_NO_GUI) && !defined(TG_NO_SELFTEST)
@@ -54744,6 +65359,23 @@ static int tg_gui_saved_self_test(void)
     ok = ok && tg_gui_session_saved_path(55UL, got, sizeof(got)) == 0;
     tg_gui_session_state.open_peer_constructor =
         TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    /* A file noted for later is its own chat's, whichever is open. */
+    {
+        char index[sizeof(tg_gui_session_state.current_peer_index)];
+        tg_gui_file_of file;
+
+        strcpy(index, tg_gui_session_state.current_peer_index);
+        strcpy(tg_gui_session_state.current_peer_index, "3");
+        ok = ok && tg_gui_session_file_of(0UL, &file) == 0 &&
+             tg_gui_session_file_here(&file) == 0 &&
+             tg_gui_session_file_of(55UL, &file) == 1 &&
+             strcmp(file.chat, "3") == 0 && file.msg_id == 55UL &&
+             tg_gui_session_file_here(&file) == 1;
+        tg_gui_session_state.open_peer_id_lo = 8UL;
+        ok = ok && tg_gui_session_file_here(&file) == 0;
+        tg_gui_session_state.open_peer_id_lo = 7UL;
+        strcpy(tg_gui_session_state.current_peer_index, index);
+    }
     /* After a restart: read back from the file. */
     tg_gui_saved_count = 0;
     tg_gui_saved_loaded = 0;
@@ -54752,6 +65384,23 @@ static int tg_gui_saved_self_test(void)
     /* The same message saved again takes the new place, once. */
     tg_gui_saved_note(1, 0UL, 7UL, 55UL, target);
     ok = ok && tg_gui_saved_count == 1;
+#if defined(TG_GUI_DEVICES_APART)
+    { /* The list: the newest first, without a file that is not there. */
+        static tg_gui_saved list[4];
+
+        tg_gui_saved_note(0, 0UL, 0UL, 9UL, target);
+        tg_gui_saved_note(0, 0UL, 5UL, 57UL, "tg-saved-gone.bin");
+        ok = ok && tg_gui_session_saved_list(list, 4) == 2 &&
+             list[0].msg_id == 9UL && !list[0].is_user &&
+             list[0].chat[0] != '\0' && list[1].msg_id == 55UL &&
+             list[1].is_user && list[1].id_lo == 7UL &&
+             list[1].size == 1UL && strcmp(list[1].path, target) == 0 &&
+             tg_gui_session_saved_list(list, 1) == 1 &&
+             tg_gui_saved_count == 3;
+        tg_gui_saved_drop(2);
+        tg_gui_saved_drop(1);
+    }
+#endif
     /* The file deleted by hand: not found, and forgotten for good. */
     (void)remove(target);
     ok = ok && tg_gui_session_saved_path(55UL, got, sizeof(got)) == 0 &&
@@ -54785,7 +65434,12 @@ static int tg_gui_saved_self_test(void)
 }
 #endif
 
-int tg_gui_session_transfer_start_download(unsigned long msg_id, FILE *stream)
+/* The file of message msg_id, in the open chat or, with `chat`, in the one
+   at that place in the peer cache; written to `path`, 0 = in the download
+   drawer. */
+static int tg_gui_session_download_start(const char *chat,
+                                         unsigned long msg_id,
+                                         const char *path, FILE *stream)
 {
     tg_mtproto_file_ctx fc;
     int rc;
@@ -54795,7 +65449,10 @@ int tg_gui_session_transfer_start_download(unsigned long msg_id, FILE *stream)
         return 1;
     }
     tg_gui_session_file_ctx(&fc);
-    rc = tg_mtproto_download_begin(&fc, msg_id, stream);
+    if (chat != 0) {
+        fc.peer_index = chat;
+    }
+    rc = tg_mtproto_download_begin_at(&fc, msg_id, 0, path, stream);
     if (rc != 0) {
         /* Surface the begin() reason (e.g. "document not in cache") where
            the status bar already looks: tg_gui_session_last_transfer_error. */
@@ -54816,6 +65473,1165 @@ int tg_gui_session_transfer_start_download(unsigned long msg_id, FILE *stream)
 #endif
     return 0;
 }
+
+int tg_gui_session_transfer_start_download(unsigned long msg_id, FILE *stream)
+{
+    return tg_gui_session_download_start(0, msg_id, 0, stream);
+}
+
+#if !defined(TG_NO_GUI)
+int tg_gui_session_file_of(unsigned long msg_id, tg_gui_file_of *out)
+{
+    const char *index = tg_gui_session_state.current_peer_index;
+
+    memset(out, 0, sizeof(*out));
+    if (!tg_gui_session_state.open || msg_id == 0UL ||
+        tg_gui_session_state.open_peer_constructor == 0UL ||
+        strlen(index) >= sizeof(out->chat)) {
+        return 0;
+    }
+    strcpy(out->chat, index);
+    out->peer_kind = tg_gui_session_state.open_peer_constructor;
+    out->peer_hi = tg_gui_session_state.open_peer_id_hi;
+    out->peer_lo = tg_gui_session_state.open_peer_id_lo;
+    out->msg_id = msg_id;
+    return 1;
+}
+
+int tg_gui_session_file_here(const tg_gui_file_of *file)
+{
+    return tg_gui_session_state.open && file->msg_id != 0UL &&
+           file->peer_kind == tg_gui_session_state.open_peer_constructor &&
+           file->peer_hi == tg_gui_session_state.open_peer_id_hi &&
+           file->peer_lo == tg_gui_session_state.open_peer_id_lo;
+}
+
+static int tg_gui_session_file_start(const tg_gui_file_of *file,
+                                     const char *path, FILE *stream)
+{
+    unsigned long kind;
+    unsigned long hi;
+    unsigned long lo;
+    unsigned long hash_hi;
+    unsigned long hash_lo;
+    FILE *quiet;
+    int has_hash;
+    int rc;
+
+    if (!tg_gui_session_state.open || file->msg_id == 0UL ||
+        stream == 0) {
+        return 1;
+    }
+    if (!tg_gui_session_file_here(file)) {
+        /* the list may have been written again since: the place must still
+           be that chat's, or another chat's message would be asked for */
+        quiet = tg_mtproto_open_quiet_stream(stream);
+        rc = tg_mtproto_load_peer_cache_peer(
+            tg_gui_session_state.peer_cache_file, file->chat, &kind, &hi, &lo,
+            &hash_hi, &hash_lo, &has_hash, quiet, "mtproto file");
+        tg_mtproto_close_quiet_stream(quiet, stream);
+        if (rc != 0 || kind != file->peer_kind || hi != file->peer_hi ||
+            lo != file->peer_lo) {
+            tg_gui_log("download: its chat is not where it was");
+            return 1;
+        }
+    }
+    rc = tg_gui_session_download_start(
+        tg_gui_session_file_here(file) ? 0 : file->chat, file->msg_id, path,
+        stream);
+    if (rc == 0) { /* its own chat, whichever is open */
+        tg_gui_dl_is_user =
+            file->peer_kind == TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+        tg_gui_dl_peer_hi = file->peer_hi;
+        tg_gui_dl_peer_lo = file->peer_lo;
+        tg_gui_dl_msg_id = path == 0 ? file->msg_id : 0UL; /* 0: no record */
+    }
+    return rc;
+}
+
+int tg_gui_session_transfer_start_file(const tg_gui_file_of *file,
+                                       FILE *stream)
+{
+    return tg_gui_session_file_start(file, 0, stream);
+}
+
+int tg_gui_session_transfer_start_shown(const tg_gui_file_of *file,
+                                        const char *path, unsigned long most,
+                                        FILE *stream)
+{
+    int rc = tg_gui_session_file_start(file, path, stream);
+
+    if (rc == 0 &&
+        (tg_gui_dl.doc.size_hi != 0UL || tg_gui_dl.doc.size_lo > most)) {
+        tg_gui_session_transfer_cancel();
+        (void)tg_gui_session_transfer_end(0, 0UL);
+        rc = TG_GUI_FILE_TOO_LARGE;
+    }
+    return rc;
+}
+#endif
+
+#if defined(TG_GUI_DEVICES_APART) && !defined(TG_NO_GUI)
+/* ---- Stories ---- */
+
+/* One request about them; 0 = answered and unpacked, 1 = refused (emsg), 2 =
+   no answer. */
+static int tg_gui_story_ask(tg_mtproto_tl_status built,
+                            const unsigned char *query, unsigned long length,
+                            tg_mtproto_rpc_result *result, const char *label,
+                            char *emsg, unsigned long emsg_size, FILE *stream)
+{
+    unsigned long prev_timeout = tg_net_connect_timeout_seconds();
+    FILE *quiet;
+    int rc;
+
+    if (emsg_size > 0UL) {
+        emsg[0] = '\0';
+    }
+    if (built != TG_MTPROTO_TL_OK || !tg_gui_session_state.open ||
+        stream == 0) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    tg_net_set_connect_timeout_seconds(10UL);
+    rc = tg_gui_session_peer_request(query, length, result, label, emsg,
+                                     emsg_size, quiet);
+    if (rc == 0 && tg_mtproto_unpack_gzip_result(result, quiet, label) != 0) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc == 1) {
+        char line[96];
+
+        sprintf(line, "stories: refused %.60s", emsg);
+        tg_gui_log(line);
+    } else if (rc != 0) {
+        tg_gui_log("stories: no answer");
+    }
+    return rc;
+}
+
+/* The answer given to the sink; those it is about first, for
+   tg_gui_session_story_who. */
+static int tg_gui_story_read(const tg_mtproto_rpc_result *result,
+                             const tg_mtproto_story_sink *sink,
+                             tg_mtproto_stories_head *head)
+{
+    char line[80];
+    int rc;
+
+    tg_mtproto_parse_message_peers(result->result_body,
+                                   result->result_body_length,
+                                   &tg_peer_work_b);
+    rc = tg_mtproto_parse_stories(result->result_constructor,
+                                  result->result_body,
+                                  result->result_body_length, sink, head);
+    sprintf(line, "stories: read %d, %lu in all, %d not known", rc,
+            head->total % 100000UL, head->lost % 100000);
+    tg_gui_log(line);
+    return rc < 0 ? 2 : rc == 1 ? 0 : TG_GUI_STORIES_SAME;
+}
+
+int tg_gui_session_stories_all(int next, const char *state,
+                               const tg_mtproto_story_sink *sink,
+                               tg_mtproto_stories_head *head, FILE *stream)
+{
+    static unsigned char query[TG_MTPROTO_STORIES_STATE + 16U];
+    char emsg[48];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    memset(head, 0, sizeof(*head));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_gui_story_ask(
+        tg_mtproto_build_stories_get_all(&writer, next, state), query,
+        writer.length, &result, "gui stories", emsg, sizeof(emsg), stream);
+    return rc != 0 ? rc : tg_gui_story_read(&result, sink, head);
+}
+
+int tg_gui_session_stories_of(const tg_mtproto_story_peer *who,
+                              const unsigned long *ids, int count,
+                              const tg_mtproto_story_sink *sink,
+                              tg_mtproto_stories_head *head, FILE *stream)
+{
+    static unsigned char query[512];
+    char emsg[48];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    memset(head, 0, sizeof(*head));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_gui_story_ask(
+        count > 0 ? tg_mtproto_build_stories_get_by_id(&writer, who, ids,
+                                                       count)
+                  : tg_mtproto_build_stories_get_peer(&writer, who),
+        query, writer.length, &result, "gui stories of", emsg, sizeof(emsg),
+        stream);
+    return rc != 0 ? rc : tg_gui_story_read(&result, sink, head);
+}
+
+int tg_gui_session_stories_kept(const tg_mtproto_story_peer *who,
+                                unsigned long before, unsigned long limit,
+                                const tg_mtproto_story_sink *sink,
+                                tg_mtproto_stories_head *head, FILE *stream)
+{
+    static unsigned char query[64];
+    char emsg[48];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    memset(head, 0, sizeof(*head));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_gui_story_ask(tg_mtproto_build_stories_get_pinned(
+                              &writer, who, before, limit),
+                          query, writer.length, &result, "gui stories kept",
+                          emsg, sizeof(emsg), stream);
+    return rc != 0 ? rc : tg_gui_story_read(&result, sink, head);
+}
+
+int tg_gui_session_story_seen(const tg_mtproto_story_peer *who,
+                              unsigned long id, int kept, FILE *stream)
+{
+    static unsigned char query[64];
+    char emsg[48];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    return tg_gui_story_ask(
+        kept ? tg_mtproto_build_stories_viewed(&writer, who, &id, 1)
+             : tg_mtproto_build_stories_read(&writer, who, id),
+        query, writer.length, &result, "gui story seen", emsg, sizeof(emsg),
+        stream);
+}
+
+int tg_gui_session_story_react(const tg_mtproto_story_peer *who,
+                               unsigned long id, unsigned long cp, char *emsg,
+                               unsigned long emsg_size, FILE *stream)
+{
+    static unsigned char query[80];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    return tg_gui_story_ask(
+        tg_mtproto_build_stories_react(&writer, who, id, cp), query,
+        writer.length, &result, "gui story reaction", emsg, emsg_size,
+        stream);
+}
+
+int tg_gui_session_story_viewers(unsigned long id, char *emsg,
+                                 unsigned long emsg_size, FILE *stream)
+{
+    static unsigned char query[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_gui_story_ask(tg_mtproto_build_stories_viewers(
+                              &writer, id, 100UL),
+                          query, writer.length, &result, "gui story viewers",
+                          emsg, emsg_size, stream);
+    return rc != 0 ? rc
+           : tg_mtproto_parse_stories_viewers(result.result_constructor,
+                                              result.result_body,
+                                              result.result_body_length) < 0
+               ? 2
+               : 0;
+}
+
+int tg_gui_session_story_link(const tg_mtproto_story_peer *who,
+                              unsigned long id, char *out, unsigned long size,
+                              char *emsg, unsigned long emsg_size,
+                              FILE *stream)
+{
+    static unsigned char query[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    out[0] = '\0';
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_gui_story_ask(tg_mtproto_build_stories_link(&writer, who, id),
+                          query, writer.length, &result, "gui story link",
+                          emsg, emsg_size, stream);
+    return rc != 0 ? rc
+           : tg_mtproto_parse_stories_link(result.result_constructor,
+                                           result.result_body,
+                                           result.result_body_length, out,
+                                           size)
+               ? 0
+               : 2;
+}
+
+int tg_gui_session_story_reply(const tg_mtproto_story_peer *who,
+                               unsigned long id, const char *text, char *emsg,
+                               unsigned long emsg_size, FILE *stream)
+{
+    static unsigned char query[TG_GUI_STORY_WORDS * 3 + 128];
+    static char utf8[TG_GUI_STORY_WORDS * 3 + 1];
+    unsigned char rnd[8];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+
+    emsg[0] = '\0';
+    if (!tg_gui_poll_wire_text(text, utf8, sizeof(utf8))) {
+        return 2;
+    }
+    tg_mtproto_saved_session_random(rnd, sizeof(rnd));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    return tg_gui_story_ask(
+        tg_mtproto_build_stories_reply(&writer, who, id, utf8,
+                                       tg_mtproto_read_u32_le(rnd + 4U),
+                                       tg_mtproto_read_u32_le(rnd)),
+        query, writer.length, &result, "gui story reply", emsg, emsg_size,
+        stream);
+}
+
+static void tg_gui_story_who_is(const tg_mtproto_peer_cache_entry *e,
+                                tg_mtproto_story_peer *who, char *name,
+                                unsigned long size)
+{
+    who->hash_hi = e->access_hash_hi;
+    who->hash_lo = e->access_hash_lo;
+    who->has_hash = e->has_access_hash;
+    if (e->is_self) {
+        who->constructor = TG_MTPROTO_PEER_SELF_CONSTRUCTOR;
+    }
+    tg_gui_driver_text_from_utf8(name, size, e->title);
+}
+
+int tg_gui_session_story_who(tg_mtproto_story_peer *who, char *name,
+                             unsigned long size)
+{
+    unsigned long pc = who->constructor;
+    const tg_mtproto_peer_cache_entry *e = tg_mtproto_peer_cache_find_local(
+        &tg_peer_work_b, pc, who->id_hi, who->id_lo);
+
+    name[0] = '\0';
+    if (e != 0) {
+        tg_gui_story_who_is(e, who, name, size);
+    }
+    if (who->constructor == pc && pc == TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
+        tg_gui_self_known && who->id_hi == tg_gui_self_hi &&
+        who->id_lo == tg_gui_self_lo) {
+        who->constructor = TG_MTPROTO_PEER_SELF_CONSTRUCTOR;
+    }
+    return who->has_hash || who->constructor != pc ||
+           pc == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR;
+}
+
+int tg_gui_session_story_known(tg_mtproto_story_peer *who, char *name,
+                               unsigned long size)
+{
+    unsigned long hi;
+    unsigned long lo;
+    unsigned long pc;
+    int has;
+
+    memset(&tg_peer_work_b, 0, sizeof(tg_peer_work_b));
+    if (tg_mtproto_load_peer_cache_file(tg_gui_session_state.peer_cache_file,
+                                        &tg_peer_work_b) != 0) {
+        tg_peer_work_b.count = 0UL;
+    }
+    if (tg_gui_session_story_who(who, name, size)) {
+        return 1;
+    }
+    if (tg_mtproto_avatar_who(who->id_hi, who->id_lo, &pc, &hi, &lo, &has) &&
+        pc == who->constructor && has) {
+        who->hash_hi = hi;
+        who->hash_lo = lo;
+        who->has_hash = 1;
+        return 1;
+    }
+    return 0;
+}
+
+int tg_gui_session_story_chat(const tg_mtproto_story_peer *who,
+                              const char *name, FILE *stream)
+{
+    static tg_mtproto_peer_cache_entry entry;
+
+    if (!tg_gui_session_state.open || stream == 0 || !who->has_hash) {
+        return 2;
+    }
+    memset(&entry, 0, sizeof(entry));
+    entry.peer_constructor = who->constructor;
+    entry.id_hi = who->id_hi;
+    entry.id_lo = who->id_lo;
+    entry.access_hash_hi = who->hash_hi;
+    entry.access_hash_lo = who->hash_lo;
+    entry.has_access_hash = 1;
+    if (tg_mtproto_load_peer_cache_file(tg_gui_session_state.peer_cache_file,
+                                        &tg_peer_work_a) == 0) {
+        const tg_mtproto_peer_cache_entry *have =
+            tg_mtproto_peer_cache_find_local(&tg_peer_work_a,
+                                             who->constructor, who->id_hi,
+                                             who->id_lo);
+
+        if (have != 0) {
+            entry = *have;
+        }
+    }
+    if (entry.title[0] == '\0') {
+        (void)tg_gui_poll_wire_text(name, entry.title, sizeof(entry.title));
+    }
+    return tg_gui_search_open_entry(&entry, stream) != 0 ? 2 : 0;
+}
+
+int tg_gui_session_open_person(unsigned long id_hi, unsigned long id_lo,
+                               FILE *stream)
+{
+    static tg_mtproto_peer_cache_entry entry;
+    const tg_mtproto_peer_cache_entry *have;
+
+    if (!tg_gui_session_state.open || stream == 0) {
+        return 2;
+    }
+    have = tg_mtproto_load_peer_cache_file(
+               tg_gui_session_state.peer_cache_file, &tg_peer_work_a) == 0
+               ? tg_mtproto_peer_cache_find_local(
+                     &tg_peer_work_a, TG_MTPROTO_PEER_USER_CONSTRUCTOR, id_hi,
+                     id_lo)
+               : 0;
+    if (have == 0 || !have->has_access_hash) {
+        return 1;
+    }
+    entry = *have;
+    return tg_gui_search_open_entry(&entry, stream) != 0 ? 2 : 0;
+}
+
+void tg_gui_session_story_photo(const tg_mtproto_photo_meta *photo, int again)
+{
+    int kept = 0;
+    int i;
+
+    for (i = 0; again && i < tg_gui_photo_tried_count; ++i) {
+        if (tg_gui_photo_tried_hi[i] != photo->id_hi ||
+            tg_gui_photo_tried_lo[i] != photo->id_lo) {
+            tg_gui_photo_tried_hi[kept] = tg_gui_photo_tried_hi[i];
+            tg_gui_photo_tried_lo[kept] = tg_gui_photo_tried_lo[i];
+            tg_gui_photo_tried_large[kept] = tg_gui_photo_tried_large[i];
+            memmove(tg_gui_photo_tried_type[kept], tg_gui_photo_tried_type[i],
+                    sizeof(tg_gui_photo_tried_type[0]));
+            ++kept;
+        }
+    }
+    if (again) {
+        tg_gui_photo_tried_count = kept;
+    }
+    tg_gui_photo_catalog_offer(photo);
+}
+
+int tg_gui_session_story_film(const tg_mtproto_document_meta *film,
+                              const char *path, FILE *stream)
+{
+    tg_mtproto_file_ctx fc;
+    int rc;
+
+    if (!tg_gui_session_state.open || stream == 0 || film == 0 ||
+        !film->has_document || tg_gui_transfer_dir != 0) {
+        return 1;
+    }
+    tg_gui_session_file_ctx(&fc);
+    (void)mkdir("photos", 0777);
+    rc = tg_mtproto_download_begin_at(&fc, 0UL, film, path, stream);
+    if (rc == 0) {
+        tg_gui_transfer_dir = 1;
+        tg_gui_dl_msg_id = 0UL; /* no message's: no record of it */
+    }
+    return rc;
+}
+
+/* ---- A chat written to files ---- */
+
+int tg_gui_session_export_open(unsigned long peer_index,
+                               tg_gui_export_chat *out, FILE *stream)
+{
+    static const char label[] = "gui export";
+    const tg_mtproto_peer_cache_entry *e;
+    tg_mtproto_rpc_result result;
+    char index_text[24];
+    FILE *quiet;
+    int person = 0;
+    int rc;
+
+    memset(out, 0, sizeof(*out));
+    if (!tg_gui_session_state.open || stream == 0 || peer_index == 0UL) {
+        return -1;
+    }
+    if (peer_index == TG_GUI_SAVED_PEER_INDEX) {
+        strcpy(index_text, "self");
+    } else {
+        sprintf(index_text, "%lu", peer_index % 100000000UL);
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_mtproto_load_peer_cache_peer(
+        tg_gui_session_state.peer_cache_file, index_text, &out->constructor,
+        &out->id_hi, &out->id_lo, &out->hash_hi, &out->hash_lo,
+        &out->has_hash, quiet, label);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0) {
+        return -1;
+    }
+    if (peer_index == TG_GUI_SAVED_PEER_INDEX) {
+        tg_mtproto_copy_utf8_name(out->title, sizeof(out->title),
+                                  TG_STR_U8(MSG_S_SAVED_MESSAGES));
+        return 0;
+    }
+    if (tg_mtproto_load_peer_cache_file(tg_gui_session_state.peer_cache_file,
+                                        &tg_peer_work_a) == 0) {
+        e = tg_mtproto_peer_cache_find_local(&tg_peer_work_a,
+                                             out->constructor, out->id_hi,
+                                             out->id_lo);
+        if (e != 0) {
+            sprintf(out->title, "%.127s", e->title);
+            out->open = e->username[0] != '\0';
+            out->kind = e->is_bot ? TG_GUI_EXPORT_BOT : TG_GUI_EXPORT_PERSON;
+        }
+    }
+    if (out->constructor == TG_MTPROTO_PEER_CHAT_CONSTRUCTOR) {
+        out->kind = TG_GUI_EXPORT_GROUP;
+    } else if (out->constructor == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR) {
+        out->kind = (tg_mtproto_channel_bits(out->id_hi, out->id_lo) &
+                     TG_MTPROTO_CHANNEL_BROADCAST) != 0
+                        ? TG_GUI_EXPORT_CHANNEL
+                        : TG_GUI_EXPORT_SUPERGROUP;
+    }
+    /* what its own page says now, noted as it is read */
+    if (tg_gui_page_ask(peer_index, 0, &result, &person, stream) != 0) {
+        return -1;
+    }
+    if (person) {
+        static tg_mtproto_page page;
+
+        (void)tg_mtproto_parse_page(result.result_constructor,
+                                    result.result_body,
+                                    result.result_body_length, &page);
+    } else {
+        tg_mtproto_parse_message_peers(result.result_body,
+                                       result.result_body_length,
+                                       &tg_peer_work_b);
+    }
+    return tg_mtproto_closed(out->constructor, out->id_hi, out->id_lo) ? -2
+                                                                       : 0;
+}
+
+int tg_gui_session_export_may(unsigned long peer_index)
+{
+    unsigned long pc;
+    unsigned long who[4];
+    char index_text[24];
+    FILE *quiet;
+    int hah = 0;
+    int rc;
+
+    if (!tg_gui_session_state.open || peer_index == 0UL) {
+        return 0;
+    }
+    if (peer_index == TG_GUI_SAVED_PEER_INDEX) {
+        return 1;
+    }
+    sprintf(index_text, "%lu", peer_index % 100000000UL);
+    quiet = tg_mtproto_open_quiet_stream(stdout);
+    rc = tg_mtproto_load_peer_cache_peer(
+        tg_gui_session_state.peer_cache_file, index_text, &pc, &who[0],
+        &who[1], &who[2], &who[3], &hah, quiet, "gui export");
+    tg_mtproto_close_quiet_stream(quiet, stdout);
+    return rc == 0 && !tg_mtproto_closed(pc, who[0], who[1]);
+}
+
+/* The name the answer in tg_peer_work_b gives someone, "" = none. */
+static void tg_gui_export_name(unsigned long constructor, unsigned long hi,
+                               unsigned long lo, char *out)
+{
+    const tg_mtproto_peer_cache_entry *e = tg_mtproto_peer_cache_find_local(
+        &tg_peer_work_b, constructor, hi, lo);
+
+    out[0] = '\0';
+    if (e != 0) {
+        sprintf(out, "%.127s", e->title[0] != '\0' ? e->title : e->username);
+    }
+}
+
+static void tg_gui_export_named(const tg_gui_export_chat *chat,
+                                const tg_mtproto_message_text *m,
+                                tg_gui_export_names *out)
+{
+    memset(out, 0, sizeof(*out));
+    out->own = m->is_out || chat->kind == TG_GUI_EXPORT_SAVED;
+    if (m->from_constructor != 0UL) {
+        out->constructor = m->from_constructor;
+        out->id_hi = m->from_id_hi;
+        out->id_lo = m->from_id_lo;
+    } else if (out->own && chat->kind <= TG_GUI_EXPORT_BOT) {
+        out->constructor =
+            tg_gui_self_known ? TG_MTPROTO_PEER_USER_CONSTRUCTOR : 0UL;
+        out->id_hi = tg_gui_self_hi;
+        out->id_lo = tg_gui_self_lo;
+    } else {
+        out->constructor = chat->constructor;
+        out->id_hi = chat->id_hi;
+        out->id_lo = chat->id_lo;
+    }
+    if (out->constructor != 0UL) {
+        tg_gui_export_name(out->constructor, out->id_hi, out->id_lo,
+                           out->from);
+    }
+    if (out->from[0] == '\0' && out->constructor == chat->constructor &&
+        out->id_hi == chat->id_hi && out->id_lo == chat->id_lo) {
+        strcpy(out->from, chat->title);
+    }
+    if (m->is_forward) {
+        if (m->fwd_constructor != 0UL) {
+            tg_gui_export_name(m->fwd_constructor, m->fwd_id_hi,
+                               m->fwd_id_lo, out->first);
+        }
+        if (out->first[0] == '\0') {
+            sprintf(out->first, "%.*s", TG_GUI_EXPORT_NAME - 1, m->fwd_name);
+        }
+    }
+    if (m->service_user_hi != 0UL || m->service_user_lo != 0UL) {
+        tg_gui_export_name(TG_MTPROTO_PEER_USER_CONSTRUCTOR,
+                           m->service_user_hi, m->service_user_lo,
+                           out->whom);
+    }
+}
+
+int tg_gui_session_export_page(const tg_gui_export_chat *chat,
+                               unsigned long after, unsigned long since,
+                               tg_mtproto_message_text_list *list,
+                               tg_gui_export_names *names, char *why,
+                               unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[96];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_tl_status built;
+    unsigned long most = TG_MTPROTO_MESSAGE_TEXT_LIST_MAX < 50UL
+                             ? TG_MTPROTO_MESSAGE_TEXT_LIST_MAX
+                             : 50UL;
+    unsigned long k;
+    int rc;
+
+    list->count = 0UL;
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    built = since != 0UL
+                ? tg_mtproto_build_messages_get_history_peer_dated(
+                      &writer, chat->constructor, chat->id_hi, chat->id_lo,
+                      chat->hash_hi, chat->hash_lo, chat->has_hash, since,
+                      -(long)most, most)
+                : tg_mtproto_build_messages_get_history_peer_at(
+                      &writer, chat->constructor, chat->id_hi, chat->id_lo,
+                      chat->hash_hi, chat->hash_lo, chat->has_hash,
+                      after + 1UL, -(long)most, most);
+    rc = tg_gui_story_ask(built, query, writer.length, &result, "gui export",
+                          why, why_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    if (tg_mtproto_parse_message_text_list(
+            result.result_constructor, result.result_body,
+            result.result_body_length, list) != TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    tg_mtproto_parse_message_peers(result.result_body,
+                                   result.result_body_length,
+                                   &tg_peer_work_b);
+    for (k = 0UL; k < list->count; ++k) {
+        tg_gui_export_named(chat, &list->messages[k], &names[k]);
+    }
+    return 0;
+}
+
+int tg_gui_session_photo_largest(const tg_mtproto_photo_meta *photo)
+{
+    unsigned long area = photo->width * photo->height;
+    unsigned long k;
+    int best = -1;
+
+    for (k = 0UL; k < photo->variant_count &&
+                  k < TG_MTPROTO_PHOTO_VARIANT_MAX; ++k) {
+        if (photo->variants[k].width * photo->variants[k].height > area) {
+            area = photo->variants[k].width * photo->variants[k].height;
+            best = (int)k;
+        }
+    }
+    return best;
+}
+
+int tg_gui_session_export_file(const tg_mtproto_photo_meta *photo,
+                               const tg_mtproto_document_meta *doc,
+                               const char *path, FILE *stream)
+{
+    static tg_mtproto_document_meta given;
+    tg_mtproto_file_ctx fc;
+    int best = -1;
+    int rc;
+
+    if (!tg_gui_session_state.open || stream == 0 ||
+        tg_gui_transfer_dir != 0 || (photo == 0) == (doc == 0)) {
+        return 1;
+    }
+    if (doc != 0) {
+        given = *doc;
+    } else { /* what the transfer has to know of it */
+        best = tg_gui_session_photo_largest(photo);
+        memset(&given, 0, sizeof(given));
+        given.has_document = photo->has_photo;
+        given.id_hi = photo->id_hi;
+        given.id_lo = photo->id_lo;
+        given.dc_id = photo->dc_id;
+        given.size_lo =
+            best < 0 ? photo->size : photo->variants[best].size;
+        strcpy(given.mime, "image/jpeg");
+    }
+    if (!given.has_document) {
+        return 1;
+    }
+    tg_gui_session_file_ctx(&fc);
+    rc = tg_mtproto_download_begin_at(&fc, 0UL, &given, path, stream);
+    if (rc == 0) {
+        if (photo != 0) {
+            tg_gui_dl.photo = *photo;
+            if (best >= 0) {
+                strcpy(tg_gui_dl.photo.thumb_type, photo->variants[best].type);
+            }
+        }
+        tg_gui_transfer_dir = 1;
+        tg_gui_dl_msg_id = 0UL; /* no record of it */
+    }
+    return rc;
+}
+
+unsigned long tg_gui_session_day_begins(int year, int month, int day)
+{
+    return tg_gui_day_start(
+        year, month, day,
+        tg_mtproto_display_delta(
+            tg_gui_session_state.context.server_time_delta_seconds,
+            tg_mtproto_local_clock_skew()));
+}
+
+/* ---- Statistics ---- */
+
+/* The channels asked about, the oldest out when there is no room. */
+#define TG_GUI_STATS_KNOWN 16
+static struct {
+    unsigned long hi;
+    unsigned long lo;
+    unsigned long dc;
+    int may;
+} tg_gui_stats_known[TG_GUI_STATS_KNOWN];
+static int tg_gui_stats_count;
+
+static int tg_gui_stats_find(unsigned long hi, unsigned long lo)
+{
+    int k;
+
+    for (k = 0; k < tg_gui_stats_count; ++k) {
+        if (tg_gui_stats_known[k].hi == hi &&
+            tg_gui_stats_known[k].lo == lo) {
+            return k;
+        }
+    }
+    return -1;
+}
+
+static int tg_gui_stats_note(unsigned long hi, unsigned long lo, int may,
+                             unsigned long dc)
+{
+    int k = tg_gui_stats_find(hi, lo);
+
+    if (k < 0 && tg_gui_stats_count < TG_GUI_STATS_KNOWN) {
+        k = tg_gui_stats_count++;
+    } else if (k < 0) {
+        k = TG_GUI_STATS_KNOWN - 1;
+        memmove(&tg_gui_stats_known[0], &tg_gui_stats_known[1],
+                sizeof(tg_gui_stats_known[0]) * (size_t)k);
+    }
+    tg_gui_stats_known[k].hi = hi;
+    tg_gui_stats_known[k].lo = lo;
+    tg_gui_stats_known[k].may = may;
+    tg_gui_stats_known[k].dc = dc;
+    return k;
+}
+
+/* The channel at this index, `who` its ids and hash. 1 = it is one. */
+static int tg_gui_stats_who(unsigned long peer_index, unsigned long who[4])
+{
+    char index_text[24];
+    unsigned long pc;
+    FILE *quiet;
+    int hah = 0;
+    int rc;
+
+    if (!tg_gui_session_state.open || peer_index == 0UL ||
+        peer_index == TG_GUI_SAVED_PEER_INDEX) {
+        return 0;
+    }
+    sprintf(index_text, "%lu", peer_index % 100000000UL);
+    quiet = tg_mtproto_open_quiet_stream(stdout);
+    rc = tg_mtproto_load_peer_cache_peer(
+        tg_gui_session_state.peer_cache_file, index_text, &pc, &who[0],
+        &who[1], &who[2], &who[3], &hah, quiet, "gui statistics");
+    tg_mtproto_close_quiet_stream(quiet, stdout);
+    return rc == 0 && pc == TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR && hah;
+}
+
+int tg_gui_session_stats_may(unsigned long peer_index)
+{
+    unsigned long who[4];
+    int k;
+
+    if (!tg_gui_stats_who(peer_index, who)) {
+        return 0;
+    }
+    k = tg_mtproto_channel_bits(who[0], who[1]);
+    if (k != 0 && (k & TG_MTPROTO_CHANNEL_STAFF) == 0) {
+        return 0;
+    }
+    k = tg_gui_stats_find(who[0], who[1]);
+    return k < 0 ? -1 : tg_gui_stats_known[k].may;
+}
+
+int tg_gui_session_stats_ask(unsigned long peer_index, FILE *stream)
+{
+    static tg_mtproto_chat_settings settings;
+    tg_mtproto_rpc_result result;
+    unsigned long who[4];
+    int person = 0;
+
+    if (!tg_gui_stats_who(peer_index, who)) {
+        return 0;
+    }
+    memset(&settings, 0, sizeof(settings));
+    if (tg_gui_page_ask(peer_index, 0, &result, &person, stream) != 0 ||
+        !tg_mtproto_parse_chat_settings(result.result_body - 4U,
+                                        result.result_body_length + 4U,
+                                        who[0], who[1], &settings)) {
+        settings.stats = 0; /* not asked again and again */
+    }
+    (void)tg_gui_stats_note(who[0], who[1], settings.stats,
+                            settings.stats_dc);
+    return settings.stats;
+}
+
+int tg_gui_session_article(const char *url,
+                           const tg_mtproto_article_sink *sink, FILE *stream)
+{
+    static const char label[] = "gui article";
+    static char wire[1024];
+    static unsigned char query[1100];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    char emsg[96];
+    unsigned long before;
+    FILE *quiet;
+    int rc = 2;
+
+    if (!tg_gui_session_state.open || stream == 0 || sink == 0) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    before = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(15UL);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_gui_poll_wire_text(url, wire, sizeof(wire)) &&
+        tg_mtproto_build_get_web_page(&writer, wire) == TG_MTPROTO_TL_OK) {
+        rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                         emsg, sizeof(emsg), quiet);
+        if (rc == 0) {
+            rc = tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ? 2
+                 : tg_mtproto_parse_article(result.result_constructor,
+                                            result.result_body,
+                                            result.result_body_length, sink)
+                     ? 0
+                     : 1;
+        }
+    }
+    tg_net_set_connect_timeout_seconds(before);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0   ? "article: read"
+               : rc == 1 ? "article: none"
+                         : "article: no answer");
+    return rc;
+}
+
+/* A question about statistics at the data centre that keeps them. */
+static int tg_gui_stats_send(int known, const unsigned char *query,
+                             unsigned long length,
+                             tg_mtproto_rpc_result *result, char *why,
+                             unsigned long why_size, FILE *stream)
+{
+    static const char label[] = "gui statistics";
+    tg_mtproto_file_ctx home;
+    tg_mtproto_file_ctx at;
+    unsigned long timeout = tg_net_connect_timeout_seconds();
+    unsigned long dc;
+    long code = 0L;
+    char emsg[96];
+    FILE *quiet;
+    int hops = 0;
+    int rc;
+
+    why[0] = '\0';
+    if (tg_gui_session_transfer_busy()) {
+        return -3; /* it may hold the only channel to another one */
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    tg_net_set_connect_timeout_seconds(15UL);
+    tg_gui_session_file_ctx(&home);
+    do {
+        rc = -2;
+        dc = tg_gui_stats_known[known].dc;
+        at = home;
+        if (dc != 0UL && dc != tg_gui_session_home_dc() &&
+            tg_gui_session_setup_foreign_channel(&home, dc, &at, quiet) !=
+                0) {
+            break;
+        }
+        memset(result, 0, sizeof(*result));
+        if (tg_mtproto_send_saved_query_on_context(
+                at.host, at.port, at.api_id, at.auth_file, at.dc_id_text,
+                at.context, query, length, result, quiet, label, 600U) != 0) {
+            break;
+        }
+        if (result->result_constructor !=
+            TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
+            rc = tg_mtproto_unpack_gzip_result(result, quiet, label) == 0
+                     ? 0
+                     : -2;
+            break;
+        }
+        emsg[0] = '\0';
+        (void)tg_mtproto_parse_rpc_error(result->result_body - 4U,
+                                         result->result_body_length + 4U,
+                                         &code, emsg, sizeof(emsg));
+        rc = -1;
+        sprintf(why, "%.*s", (int)why_size - 1, emsg);
+        if (strncmp(emsg, "STATS_MIGRATE_", 14) != 0 || emsg[14] < '1' ||
+            emsg[14] > '9') {
+            break;
+        }
+        tg_gui_stats_known[known].dc = (unsigned long)(emsg[14] - '0');
+    } while (++hops < 3);
+    tg_net_set_connect_timeout_seconds(timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0 ? "statistics: answered" : "statistics: not read");
+    return rc;
+}
+
+int tg_gui_session_stats_read(unsigned long peer_index, unsigned long msg_id,
+                              int dark, const tg_mtproto_stats_sink *sink,
+                              unsigned long period[2], char *why,
+                              unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[64];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    unsigned long who[4];
+    int what;
+    int known;
+    int rc;
+
+    why[0] = '\0';
+    if (stream == 0 || !tg_gui_stats_who(peer_index, who)) {
+        return -2;
+    }
+    known = tg_gui_stats_find(who[0], who[1]);
+    if (known < 0) {
+        known = tg_gui_stats_note(who[0], who[1], 1, 0UL);
+    }
+    what = msg_id != 0UL ? TG_MTPROTO_STATS_MESSAGE
+           : (tg_mtproto_channel_bits(who[0], who[1]) &
+              TG_MTPROTO_CHANNEL_BROADCAST) != 0
+               ? TG_MTPROTO_STATS_CHANNEL
+               : TG_MTPROTO_STATS_GROUP;
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_stats_get(&writer, what, who[0], who[1], who[2],
+                                   who[3], msg_id, dark) !=
+        TG_MTPROTO_TL_OK) {
+        return -2;
+    }
+    rc = tg_gui_stats_send(known, query, writer.length, &result, why,
+                           why_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    rc = tg_mtproto_parse_stats(result.result_constructor, result.result_body,
+                                result.result_body_length, sink, period);
+    return rc < 0 ? -2 : rc;
+}
+
+int tg_gui_session_stats_graph(unsigned long peer_index, const char *token,
+                               int which, const tg_mtproto_stats_sink *sink,
+                               char *why, unsigned long why_size,
+                               FILE *stream)
+{
+    static unsigned char query[512];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    unsigned long who[4];
+    int known;
+    int rc;
+
+    why[0] = '\0';
+    if (stream == 0 || !tg_gui_stats_who(peer_index, who) ||
+        (known = tg_gui_stats_find(who[0], who[1])) < 0) {
+        return -2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_stats_graph(&writer, token) != TG_MTPROTO_TL_OK) {
+        return -2;
+    }
+    rc = tg_gui_stats_send(known, query, writer.length, &result, why,
+                           why_size, stream);
+    if (rc != 0) {
+        return rc;
+    }
+    return tg_mtproto_parse_stats_graph(result.result_constructor,
+                                        result.result_body,
+                                        result.result_body_length, which,
+                                        sink)
+               ? 0
+               : -2;
+}
+
+#if !defined(TG_NO_SELFTEST)
+static int tg_gui_export_self_test(void)
+{
+    static tg_mtproto_message_text m;
+    static tg_gui_export_chat chat;
+    static tg_gui_export_names names;
+    int kept = tg_gui_stats_count;
+    int ok;
+    int k;
+
+    memset(&tg_peer_work_b, 0, sizeof(tg_peer_work_b));
+    tg_peer_work_b.count = 1UL;
+    tg_peer_work_b.entries[0].peer_constructor =
+        TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    tg_peer_work_b.entries[0].id_lo = 9UL;
+    strcpy(tg_peer_work_b.entries[0].title, "Ada");
+    memset(&chat, 0, sizeof(chat));
+    memset(&m, 0, sizeof(m));
+    chat.kind = TG_GUI_EXPORT_CHANNEL;
+    chat.constructor = TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+    chat.id_lo = 5UL;
+    strcpy(chat.title, "News");
+    m.is_forward = 1;
+    m.fwd_constructor = TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    m.fwd_id_lo = 9UL;
+    m.service_user_lo = 9UL;
+    tg_gui_export_named(&chat, &m, &names); /* a post is its channel's */
+    ok = strcmp(names.from, "News") == 0 && names.id_lo == 5UL &&
+         strcmp(names.first, "Ada") == 0 && strcmp(names.whom, "Ada") == 0;
+    m.from_constructor = TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    m.from_id_lo = 9UL;
+    m.fwd_constructor = 0UL;
+    strcpy(m.fwd_name, "Hidden");
+    tg_gui_export_named(&chat, &m, &names);
+    ok = ok && strcmp(names.from, "Ada") == 0 && names.id_lo == 9UL &&
+         strcmp(names.first, "Hidden") == 0;
+    /* a photo's largest size, in whatever order they came */
+    m.photo.width = 320UL;
+    m.photo.height = 200UL;
+    ok = ok && tg_gui_session_photo_largest(&m.photo) == -1;
+    m.photo.variant_count = 3UL;
+    m.photo.variants[0].width = m.photo.variants[0].height = 90UL;
+    m.photo.variants[1].width = m.photo.variants[1].height = 1280UL;
+    m.photo.variants[2].width = m.photo.variants[2].height = 800UL;
+    ok = ok && tg_gui_session_photo_largest(&m.photo) == 1;
+    /* what is known of the channels' statistics: the latest stay */
+    tg_gui_stats_count = 0;
+    for (k = 0; k <= TG_GUI_STATS_KNOWN; ++k) {
+        (void)tg_gui_stats_note(7UL, (unsigned long)k, 1, 4UL);
+    }
+    ok = ok && tg_gui_stats_find(7UL, 0UL) < 0 &&
+         tg_gui_stats_find(7UL, (unsigned long)TG_GUI_STATS_KNOWN) ==
+             TG_GUI_STATS_KNOWN - 1 &&
+         tg_gui_stats_note(7UL, 1UL, 0, 0UL) == 0;
+    tg_gui_stats_count = kept;
+    if (!ok) {
+        puts("mtproto self-test: what an export says, or the statistics");
+        return 2;
+    }
+    return 0;
+}
+
+static int tg_gui_stories_self_test(void)
+{
+    static tg_mtproto_photo_meta photo;
+    static tg_mtproto_photo_meta kept;
+    int count = tg_gui_photo_catalog_count;
+    int tried = tg_gui_photo_tried_count;
+    tg_mtproto_story_peer who;
+    char name[32];
+    int ok;
+
+    if (count > 0) {
+        kept = tg_gui_photo_catalog[0]; /* it may be the one to go */
+    }
+    memset(&photo, 0, sizeof(photo));
+    photo.has_photo = 1;
+    photo.id_lo = 0x51UL;
+    photo.width = 450UL;
+    photo.height = 800UL;
+    photo.size = 1000UL;
+    photo.file_reference_len = 1UL;
+    photo.file_reference[0] = 1U;
+    strcpy(photo.thumb_type, "x");
+    tg_gui_session_story_photo(&photo, 0);
+    tg_gui_photo_remember_tried(0UL, 0x51UL, 0, "x");
+    photo.file_reference[0] = 2U;
+    tg_gui_session_story_photo(&photo, 0);
+    ok = tg_gui_photo_was_tried(0UL, 0x51UL, 0, "x") &&
+         tg_gui_photo_catalog_find(0UL, 0x51UL) != 0 &&
+         tg_gui_photo_catalog_find(0UL, 0x51UL)->file_reference[0] == 2U;
+    tg_gui_session_story_photo(&photo, 1);
+    ok = ok && !tg_gui_photo_was_tried(0UL, 0x51UL, 0, "x") &&
+         tg_gui_photo_tried_count == tried;
+    if (count < TG_GUI_PHOTO_CATALOG_MAX) {
+        tg_gui_photo_catalog_count = count;
+    } else {
+        tg_gui_photo_catalog[count - 1] = kept;
+    }
+    /* who it is, as the answer at hand says */
+    memset(&tg_peer_work_b, 0, sizeof(tg_peer_work_b));
+    tg_peer_work_b.count = 1UL;
+    tg_peer_work_b.entries[0].peer_constructor =
+        TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    tg_peer_work_b.entries[0].id_lo = 9UL;
+    tg_peer_work_b.entries[0].access_hash_lo = 8UL;
+    tg_peer_work_b.entries[0].has_access_hash = 1;
+    strcpy(tg_peer_work_b.entries[0].title, "Ada");
+    memset(&who, 0, sizeof(who));
+    who.constructor = TG_MTPROTO_PEER_USER_CONSTRUCTOR;
+    who.id_lo = 9UL;
+    ok = ok && tg_gui_session_story_who(&who, name, sizeof(name)) &&
+         who.hash_lo == 8UL && who.has_hash && strcmp(name, "Ada") == 0;
+    tg_peer_work_b.entries[0].is_self = 1;
+    ok = ok && tg_gui_session_story_who(&who, name, sizeof(name)) &&
+         who.constructor == TG_MTPROTO_PEER_SELF_CONSTRUCTOR;
+    memset(&who, 0, sizeof(who));
+    who.constructor = TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+    who.id_lo = 9UL;
+    ok = ok && !tg_gui_session_story_who(&who, name, sizeof(name)) &&
+         name[0] == '\0';
+    if (!ok) {
+        puts("mtproto self-test: a story's picture, or whose it is");
+        return 2;
+    }
+    return 0;
+}
+#endif
+#endif
 
 int tg_gui_session_transfer_start_upload(const char *path,
                                          const char *caption, FILE *stream)
@@ -54851,6 +66667,144 @@ int tg_gui_session_transfer_start_photo(const char *path,
     }
     tg_gui_transfer_dir = 2;
     return 0;
+}
+
+/* What the file on its way answers: kept here, and told to the builders only
+   while they build it, as other things may be sent meanwhile. */
+static unsigned long tg_gui_upload_reply_id = 0UL;
+#if defined(TG_GUI_DEVICES_APART)
+static tg_mtproto_reply_there tg_gui_upload_reply_there;
+#endif
+
+void tg_gui_session_upload_reply(unsigned long msg_id)
+{
+    tg_gui_upload_reply_id = msg_id;
+#if defined(TG_GUI_DEVICES_APART)
+    memset(&tg_gui_upload_reply_there, 0, sizeof(tg_gui_upload_reply_there));
+    if (tg_gui_session_reply_is_there(msg_id)) {
+        tg_gui_upload_reply_there = tg_gui_reply.now;
+    }
+#endif
+}
+
+#if defined(TG_GUI_DEVICES_APART)
+static int tg_gui_upload_silent = 0;
+static unsigned long tg_gui_upload_when = 0UL;
+
+static unsigned long tg_gui_upload_effect[2];
+static int tg_gui_upload_spoiler = 0; /* the photos are covered */
+
+void tg_gui_session_upload_spoiler(int on)
+{
+    tg_gui_upload_spoiler = on;
+}
+
+static int tg_gui_upload_above = 0; /* the caption is over them */
+
+void tg_gui_session_upload_above(int on)
+{
+    tg_gui_upload_above = on;
+}
+
+void tg_gui_session_send_above(int on)
+{
+    tg_mtproto_send_set_above(on);
+}
+
+static unsigned long tg_gui_upload_ttl = 0UL;
+
+void tg_gui_session_upload_ttl(unsigned long seconds)
+{
+    tg_gui_upload_ttl = seconds;
+}
+
+int tg_gui_session_upload_is_video(const char *path)
+{
+    unsigned long secs;
+    unsigned long w;
+    unsigned long h;
+    int stream;
+    int ok = 0;
+    FILE *f;
+
+    if (tg_upload_ext_is(path, "mp4") || tg_upload_ext_is(path, "m4v") ||
+        tg_upload_ext_is(path, "mov")) {
+        f = fopen(path, "rb");
+        if (f != 0) {
+            ok = tg_mtproto_mp4_probe(f, &secs, &w, &h, &stream);
+            fclose(f);
+        }
+    }
+    return ok;
+}
+
+void tg_gui_session_upload_how(int silent, unsigned long when)
+{
+    tg_gui_upload_silent = silent;
+    tg_gui_upload_when = when;
+    tg_gui_session_upload_effect(0UL, 0UL);
+    tg_gui_session_upload_spoiler(0);
+    tg_gui_session_upload_above(0);
+    tg_gui_session_upload_ttl(0UL);
+}
+
+void tg_gui_session_upload_effect(unsigned long id_hi, unsigned long id_lo)
+{
+    tg_gui_upload_effect[0] = id_hi;
+    tg_gui_upload_effect[1] = id_lo;
+}
+#endif
+
+/* What the request that names the files says beside them (1), or no more. */
+static void tg_gui_upload_with(int on)
+{
+    tg_mtproto_send_media_reply(on ? tg_gui_upload_reply_id : 0UL);
+#if defined(TG_GUI_DEVICES_APART)
+    tg_mtproto_send_set_reply_there(on ? &tg_gui_upload_reply_there
+                                       : &tg_gui_reply.now);
+    tg_mtproto_send_set_silent(on && tg_gui_upload_silent);
+    tg_mtproto_send_set_schedule(on ? tg_gui_upload_when : 0UL);
+    tg_mtproto_send_set_spoiler(on && tg_gui_upload_spoiler);
+    tg_mtproto_send_set_above(on && tg_gui_upload_above);
+    tg_mtproto_send_set_ttl(on ? tg_gui_upload_ttl : 0UL);
+    tg_mtproto_send_set_effect(on ? tg_gui_upload_effect[0] : 0UL,
+                               on ? tg_gui_upload_effect[1] : 0UL);
+#endif
+}
+
+static struct {
+    int on;
+    unsigned long len;
+    unsigned char wave[TG_MTPROTO_WAVE_MAX];
+} tg_gui_upload_voice;
+
+#if defined(TG_GUI_DEVICES_APART)
+static int tg_gui_upload_once = 0;
+
+void tg_gui_session_upload_once(int on)
+{
+    tg_gui_upload_once = on;
+}
+#endif
+
+void tg_gui_session_upload_voice(const unsigned char *wave,
+                                 unsigned long len)
+{
+    tg_gui_upload_voice.on = 1;
+    tg_gui_upload_voice.len =
+        len > TG_MTPROTO_WAVE_MAX ? TG_MTPROTO_WAVE_MAX : len;
+    memcpy(tg_gui_upload_voice.wave, wave, (size_t)tg_gui_upload_voice.len);
+}
+
+static void tg_gui_upload_voice_tell(void)
+{
+    if (tg_gui_upload_voice.on) {
+        tg_mtproto_upload_voice_set(tg_gui_upload_voice.wave,
+                                    tg_gui_upload_voice.len);
+#if defined(TG_GUI_DEVICES_APART)
+        tg_mtproto_upload_voice_once(tg_gui_upload_once);
+#endif
+    }
 }
 
 #if !defined(TG_NO_GUI)
@@ -54965,13 +66919,14 @@ void tg_gui_session_batch_end(void)
 {
     /* photos already up and not sent are left for Telegram to expire */
     memset(&tg_gui_batch, 0, sizeof(tg_gui_batch));
+    tg_gui_upload_reply_id = 0UL;
 }
 
 /* The sendMultiMedia: ten photos with the longest file references, the
    longest caption and the fixed fields. */
 #define TG_GUI_ALBUM_QUERY_MAX \
     ((TG_MTPROTO_ALBUM_MAX * (TG_MTPROTO_FILE_REF_MAX + 56U)) + \
-     ((TG_MTPROTO_CAPTION_MAX * 2U) + 1U) + TG_GUI_UL_STYLES_MAX + 64U)
+     TG_MTPROTO_CAPTION_WIRE + TG_GUI_UL_STYLES_MAX + 64U)
 
 int tg_gui_session_batch_send_album(const char *caption, FILE *stream)
 {
@@ -54998,6 +66953,7 @@ int tg_gui_session_batch_send_album(const char *caption, FILE *stream)
     }
     tg_mtproto_query_fail[0] = '\0';
     tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    tg_gui_upload_with(1);
     if (tg_mtproto_build_messages_send_multi_media(
             &writer, tg_gui_batch.pc, tg_gui_batch.ph, tg_gui_batch.pl,
             tg_gui_batch.ahh, tg_gui_batch.ahl, tg_gui_batch.hah,
@@ -55017,6 +66973,8 @@ int tg_gui_session_batch_send_album(const char *caption, FILE *stream)
         }
         tg_mtproto_close_quiet_stream(quiet, stream);
     }
+    tg_gui_upload_with(0);
+    tg_gui_upload_reply_id = 0UL;
     {
         char al[96];
 
@@ -55459,6 +67417,49 @@ static int tg_mtproto_ctx_request(const tg_mtproto_file_ctx *q,
     return 0;
 }
 
+/* Where the program and its catalogs are: another account of the MUI
+   program has a drawer of its own, which is the current one then. */
+#if defined(TG_GUI_DEVICES_APART) && defined(__MORPHOS__)
+#define TG_UPDATE_HOME "PROGDIR:"
+#else
+#define TG_UPDATE_HOME ""
+#endif
+
+#ifdef TG_GUI_DEVICES_APART
+int (*tg_gui_session_file_tap)(unsigned long done, unsigned long size) = 0;
+
+/* The channel or group of that title ("_" stands for a space) among the
+   account's chats, 0 when it is in none of that name. */
+static const tg_mtproto_peer_cache_entry *tg_mtproto_channel_titled(
+    const char *path, const char *title)
+{
+    unsigned long i;
+    unsigned long n;
+
+    if (path == 0 || title[0] == '\0' ||
+        tg_mtproto_load_peer_cache_file(path, &tg_peer_cache_scratch) != 0) {
+        return 0;
+    }
+    for (i = 0UL; i < tg_peer_cache_scratch.count; ++i) {
+        const tg_mtproto_peer_cache_entry *e =
+            &tg_peer_cache_scratch.entries[i];
+
+        if (e->peer_constructor != TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR ||
+            !e->has_access_hash) {
+            continue;
+        }
+        for (n = 0UL; title[n] != '\0' &&
+                      e->title[n] == (title[n] == '_' ? ' ' : title[n]);
+             ++n) {
+        }
+        if (title[n] == '\0' && e->title[n] == '\0') {
+            return e;
+        }
+    }
+    return 0;
+}
+#endif
+
 /* A public channel by its name into *peer (constructor, id, hash); an
    empty name is this account's Saved Messages. 0 = found, 1 = refused,
    2 = no answer, 3 = no such channel. */
@@ -55481,6 +67482,20 @@ static int tg_mtproto_channel_peer(const tg_mtproto_file_ctx *q,
     if (channel == 0 || channel[0] == '\0') {
         return 0;
     }
+#ifdef TG_GUI_DEVICES_APART
+    if (channel[0] == '=') {
+        e = tg_mtproto_channel_titled(q->peer_cache_file, channel + 1);
+        if (e == 0) {
+            return 3;
+        }
+        *pc = e->peer_constructor;
+        *ph = e->id_hi;
+        *pl = e->id_lo;
+        *ahh = e->access_hash_hi;
+        *ahl = e->access_hash_lo;
+        return 0;
+    }
+#endif
     tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
     rc = tg_mtproto_build_contacts_resolve_username_flags(&writer, channel) ==
                  TG_MTPROTO_TL_OK
@@ -55607,6 +67622,13 @@ static int tg_mtproto_fetch_channel_file_on(const tg_mtproto_file_ctx *q,
     rc = tg_mtproto_download_begin_at(fc, msg_id, &doc, out_path, stream);
     if (rc == 0) {
         while (tg_mtproto_download_step()) {
+#ifdef TG_GUI_DEVICES_APART
+            if (tg_gui_session_file_tap != 0 &&
+                tg_gui_session_file_tap(tg_gui_dl.landed, doc.size_lo)) {
+                tg_mtproto_download_cancel();
+                break;
+            }
+#endif
         }
         rc = tg_mtproto_download_end(0, 0UL);
     }
@@ -55706,9 +67728,11 @@ static int tg_mtproto_update_newest_on(const tg_mtproto_file_ctx *q,
    Amigram and read back; if that fails the old one is copied back. The
    paths are variables, so that a live check can aim elsewhere. */
 static const char *tg_gui_update_files_channel = TG_UPDATE_FILES_CHANNEL;
-static const char *tg_gui_update_program = "Amigram";
-static const char *tg_gui_update_program_new = "Amigram.new";
-static const char *tg_gui_update_program_old = "Amigram.old";
+static const char *tg_gui_update_program = TG_UPDATE_HOME "Amigram";
+static const char *tg_gui_update_program_new =
+    TG_UPDATE_HOME "Amigram.new";
+static const char *tg_gui_update_program_old =
+    TG_UPDATE_HOME "Amigram.old";
 static const char *tg_gui_update_manifest_path =
     "data/telegram-update-manifest.txt";
 static const char *tg_update_own_version = TG_VERSION;
@@ -55716,6 +67740,28 @@ static const char *tg_update_own_version = TG_VERSION;
 /* A live check on the Mac sets it: the host build then installs the
    manifest's "host" line, in the drawer it runs in. */
 static int tg_gui_update_host_ok = 0;
+
+#if defined(TG_GUI_DEVICES_APART)
+/* The program's file when it has another name: MorphOS-Storage wants the
+   drawer and the program called alike. */
+void tg_gui_session_update_program(const char *path)
+{
+    static char name[3][300];
+    static const char *const ends[3] = {"", ".new", ".old"};
+    int i;
+
+    if (path == 0 || path[0] == '\0' || strlen(path) + 5U > sizeof(name[0])) {
+        return;
+    }
+    for (i = 0; i < 3; ++i) {
+        strcpy(name[i], path);
+        strcat(name[i], ends[i]);
+    }
+    tg_gui_update_program = name[0];
+    tg_gui_update_program_new = name[1];
+    tg_gui_update_program_old = name[2];
+}
+#endif
 
 /* 1.0: installed by the AROS package manager (SYS:Packages): updated
    there, not here. */
@@ -55810,16 +67856,16 @@ static int tg_mtproto_update_catalog_one(const tg_mtproto_file_ctx *q,
         (void)remove(part);
         return 4; /* not the language its line names */
     }
-    (void)mkdir("Catalogs", 0777);
-    sprintf(path, "Catalogs/%.31s", folded);
+    (void)mkdir(TG_UPDATE_HOME "Catalogs", 0777);
+    sprintf(path, TG_UPDATE_HOME "Catalogs/%.31s", folded);
     (void)mkdir(path, 0777);
-    sprintf(path, "Catalogs/%.31s/amigram.catalog", folded);
+    sprintf(path, TG_UPDATE_HOME "Catalogs/%.31s/amigram.catalog", folded);
     (void)remove(path);
     rc = tg_gui_install_copy(part, path, e->sha256_hex) != 0 ? 6 : 0;
     if (rc == 0 && strcmp(folded, language) != 0) {
-        sprintf(path, "Catalogs/%.31s/amigram.catalog", language);
+        sprintf(path, TG_UPDATE_HOME "Catalogs/%.31s/amigram.catalog", language);
         (void)remove(path);
-        sprintf(path, "Catalogs/%.31s", language);
+        sprintf(path, TG_UPDATE_HOME "Catalogs/%.31s", language);
         (void)remove(path); /* the drawer too, when nothing else is in it */
     }
     (void)remove(part);
@@ -56065,7 +68111,11 @@ static int tg_mtproto_update_install_on(const tg_mtproto_file_ctx *q,
    downloaded and nothing is run. A channel is looked up by name once and
    remembered; a build without channels, or with the switch off, never asks
    anything. */
+#ifdef TG_GUI_DEVICES_APART /* its versions are not those of the others */
+#define TG_GUI_UPDATE_FILE "data/telegram-update-mos.txt"
+#else
 #define TG_GUI_UPDATE_FILE "data/telegram-update.txt"
+#endif
 #define TG_GUI_UPDATE_EVERY 86400UL /* seconds: one round a day */
 #define TG_GUI_UPDATE_POSTS 5UL
 #define TG_GUI_UPDATE_CHANNELS_MAX 8 /* names read from the list */
@@ -56098,6 +68148,12 @@ static tg_gui_update_state tg_gui_update;
 static const char *tg_gui_update_file = TG_GUI_UPDATE_FILE;
 static const char *tg_gui_update_channels = TG_UPDATE_CHANNELS;
 static const char *tg_gui_update_name = TG_UPDATE_WORD;
+#ifdef TG_GUI_DEVICES_APART
+/* Telegram finds nothing for words with a "for" among them. */
+static const char *tg_gui_update_seek = TG_APP_NAME " MorphOS";
+#else
+#define tg_gui_update_seek tg_gui_update_name
+#endif
 static const char *tg_gui_update_own = TG_VERSION;
 
 static int tg_update_list_gap(char c)
@@ -56323,6 +68379,12 @@ void tg_gui_session_update_set_enabled(int on)
 {
     tg_gui_update_load();
     tg_gui_update.off = on ? 0 : 1;
+#ifdef TG_GUI_DEVICES_APART
+    if (on) { /* switched on: a look now, and what is out is told again */
+        tg_gui_update.checked = 0UL;
+        tg_gui_update.has_told = 0;
+    }
+#endif
     tg_gui_update_store();
 }
 
@@ -56392,6 +68454,28 @@ static int tg_gui_update_ask(const char *channel, FILE *quiet)
         return -1;
     }
     at = tg_update_peer_find(channel);
+#ifdef TG_GUI_DEVICES_APART
+    if (channel[0] == '=') { /* one of the account's own chats */
+        const tg_mtproto_peer_cache_entry *e = tg_mtproto_channel_titled(
+            tg_gui_session_state.peer_cache_file, channel + 1);
+
+        if (e == 0) {
+            tg_gui_log("update: the testers' channel is not in the chats");
+            return 0;
+        }
+        memset(&peer, 0, sizeof(peer));
+        strcpy(peer.channel, channel);
+        peer.id_hi = e->id_hi;
+        peer.id_lo = e->id_lo;
+        peer.hash_hi = e->access_hash_hi;
+        peer.hash_lo = e->access_hash_lo;
+        tg_update_peer_keep(&peer);
+        at = tg_update_peer_find(channel);
+        if (at < 0) {
+            return 0;
+        }
+    }
+#endif
     if (at < 0) {
         const tg_mtproto_peer_cache_entry *e;
 
@@ -56438,7 +68522,7 @@ static int tg_gui_update_ask(const char *channel, FILE *quiet)
     tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
     if (tg_mtproto_build_messages_search_peer(
             &writer, TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR, peer.id_hi,
-            peer.id_lo, peer.hash_hi, peer.hash_lo, 1, tg_gui_update_name,
+            peer.id_lo, peer.hash_hi, peer.hash_lo, 1, tg_gui_update_seek,
             0UL, TG_GUI_UPDATE_POSTS) != TG_MTPROTO_TL_OK) {
         return 0;
     }
@@ -57384,6 +69468,76 @@ void tg_gui_session_transfer_set_tap(void (*tap)(unsigned long at,
     tg_gui_dl_tap = tap;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+unsigned long tg_gui_session_transfer_size(void)
+{
+    return tg_gui_transfer_dir == 1 && tg_gui_dl.doc.has_document &&
+                   tg_gui_dl.doc.size_hi == 0UL
+               ? tg_gui_dl.doc.size_lo
+               : 0UL;
+}
+
+unsigned long tg_gui_session_transfer_landed(void)
+{
+    return tg_gui_transfer_dir == 1 && tg_gui_dl.f != 0 ? tg_gui_dl.landed
+                                                        : 0UL;
+}
+
+/* By the file's own number, with nothing left in the stream: a stream that
+   is written and read by turns is not the same in every C library. */
+int tg_gui_session_transfer_read(unsigned long at, unsigned char *buf,
+                                 unsigned long len)
+{
+    unsigned long here = tg_gui_session_transfer_landed();
+    int fd;
+    int ok;
+
+    if (len == 0UL || at > here || len > here - at || tg_gui_dl.unwritten) {
+        return 0;
+    }
+    if (fflush(tg_gui_dl.f) != 0) {
+        tg_gui_dl.unwritten = 1;
+        return 0;
+    }
+    fd = fileno(tg_gui_dl.f);
+    ok = lseek(fd, (off_t)at, SEEK_SET) == (off_t)at;
+    while (ok && len > 0UL) {
+        long n = (long)read(fd, buf, (size_t)len);
+
+        ok = n > 0L;
+        if (ok) {
+            buf += n;
+            len -= (unsigned long)n;
+        }
+    }
+    if (lseek(fd, (off_t)tg_gui_dl.offset, SEEK_SET) !=
+        (off_t)tg_gui_dl.offset) {
+        tg_gui_dl.unwritten = 1;
+    }
+    return ok;
+}
+
+void tg_gui_session_transfer_ahead(unsigned long at, unsigned char *to,
+                                   unsigned long len)
+{
+    unsigned long size = tg_gui_session_transfer_size();
+
+    tg_gui_dl.ahead = to != 0 && len > 0UL && at < size && len <= size - at
+                          ? to
+                          : 0;
+    tg_gui_dl.ahead_at = at;
+    tg_gui_dl.ahead_len = len;
+    tg_gui_dl.ahead_got = 0UL;
+    tg_gui_dl.ahead_is = 0;
+}
+
+int tg_gui_session_transfer_ahead_is(void)
+{
+    return tg_gui_dl.ahead != 0 && tg_gui_dl.f != 0 ? tg_gui_dl.ahead_is
+                                                    : -1;
+}
+#endif
+
 int tg_gui_session_transfer_streamable(unsigned long *size,
                                        unsigned long *duration)
 {
@@ -57425,7 +69579,9 @@ int tg_gui_session_transfer_step(unsigned long *done, unsigned long *total)
             *total = tg_gui_dl.doc.size_lo;
         }
     } else if (tg_gui_transfer_dir == 2) {
+        tg_gui_upload_with(1);
         running = tg_mtproto_upload_step();
+        tg_gui_upload_with(0);
         if (done != 0) {
             *done = tg_gui_ul.part;
         }
@@ -57460,6 +69616,65 @@ void tg_gui_session_transfer_cancel(void)
     }
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_renew(unsigned long message_id, FILE *stream)
+{
+    tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+    tg_gui_chat_driver again;
+    tg_chat_driver driver;
+    unsigned long prev_timeout;
+    unsigned long last_seen = 0UL;
+    unsigned long printed = 0UL;
+    unsigned long gen;
+    FILE *quiet;
+
+    if (!tg_gui_session_state.open || stream == 0 || gst == 0 ||
+        tg_gui_driver_index_of(&tg_gui_session_state.gui_driver,
+                               message_id) < 0 ||
+        tg_gui_session_state.current_peer_index[0] == '\0') {
+        return 0;
+    }
+    gen = gst->msg_gen;
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    tg_gui_renew_driver_bind(&again, gst, &driver);
+    tg_mtproto_history_offset_id_override = message_id + 1UL;
+    tg_chat_message_driver_override = &driver;
+    (void)tg_mtproto_auth_print_history_text_peer_on_context(
+        tg_gui_session_state.host, tg_gui_session_state.port,
+        tg_gui_session_state.api_id, tg_gui_session_state.auth_file,
+        tg_gui_session_state.dc_id_text, &tg_gui_session_state.context,
+        tg_gui_session_state.peer_cache_file,
+        tg_gui_session_state.current_peer_index, "1", quiet, &last_seen,
+        &printed, 0, 1, 0, tg_gui_session_state.current_peer_label,
+        tg_gui_session_state.own_label);
+    tg_chat_message_driver_override = 0;
+    tg_mtproto_history_offset_id_override = 0UL;
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return gst->msg_gen != gen;
+}
+
+/* A file took another's place: the one saved of it is not its own any more,
+   and where the message is on show it is read again. */
+static void tg_gui_upload_took_place(void)
+{
+    int at = tg_gui_saved_find(
+        tg_gui_ul.pc == TG_MTPROTO_PEER_USER_CONSTRUCTOR, tg_gui_ul.ph,
+        tg_gui_ul.pl, tg_gui_upload_new.id);
+
+    if (at >= 0) {
+        tg_gui_saved_drop(at);
+        tg_gui_saved_store();
+    }
+    if (strcmp(tg_gui_ul.peer_index_copy,
+               tg_gui_session_state.current_peer_index) == 0) {
+        (void)tg_gui_session_renew(tg_gui_upload_new.id, stdout);
+    }
+}
+#endif
+
 int tg_gui_session_transfer_end(char *out_path, unsigned long out_path_size)
 {
     int rc = 1;
@@ -57492,7 +69707,23 @@ int tg_gui_session_transfer_end(char *out_path, unsigned long out_path_size)
         rc = tg_mtproto_download_end(out_path, out_path_size);
 #endif
     } else if (tg_gui_transfer_dir == 2) {
+#if !defined(TG_NO_GUI)
+        int waits = tg_gui_ul.album; /* for its album, not sent yet */
+#else
+        int waits = 0;
+#endif
+
         rc = tg_mtproto_upload_end();
+        if (!waits) {
+            tg_gui_upload_reply_id = 0UL;
+        }
+        tg_gui_upload_voice.on = 0;
+#if defined(TG_GUI_DEVICES_APART)
+        if (rc == 0 && tg_gui_upload_new.id != 0UL) {
+            tg_gui_upload_took_place();
+        }
+        tg_gui_session_upload_replace(0UL);
+#endif
     }
     tg_gui_transfer_dir = 0;
     return rc;
@@ -57514,6 +69745,65 @@ static int tg_gui_session_fetch_avatar(const char *peer_index_text,
     return 0;
 }
 #else
+/* 1 = the peer's picture is on the disk and is the one it has now: marked,
+   so it is not looked for again. One changed on another device goes. */
+static int tg_gui_avatar_on_disk(unsigned long id_hi, unsigned long id_lo,
+                                 int have_meta, unsigned long photo_hi,
+                                 unsigned long photo_lo)
+{
+    unsigned long file_hi = 0UL;
+    unsigned long file_lo = 0UL;
+    char cached[48];
+    FILE *probe;
+    int have_file_id;
+
+    sprintf(cached, "avatars/tgav%08lx%08lx.jpg", id_hi, id_lo);
+    probe = fopen(cached, "rb");
+    if (probe == 0) {
+        return 0;
+    }
+    fclose(probe);
+    have_file_id = tg_gui_avatar_pid_read(id_hi, id_lo, &file_hi, &file_lo);
+    if (!tg_gui_avatar_outdated(have_file_id, file_hi, file_lo, have_meta,
+                                photo_hi, photo_lo)) {
+        tg_gui_avfetch_mark(id_hi, id_lo, file_hi, file_lo);
+        return 1;
+    }
+    tg_gui_log("avatar: picture changed, fetched again");
+    tg_gui_avatar_drop_files(id_hi, id_lo);
+    tg_gui_window_avatar_invalidate(id_hi, id_lo);
+    return 0;
+}
+
+/* 1 = written, and the window told. */
+static int tg_gui_avatar_write(unsigned long id_hi, unsigned long id_lo,
+                               unsigned long photo_hi, unsigned long photo_lo,
+                               const unsigned char *bytes,
+                               unsigned long bytes_len)
+{
+    char name[48];
+    FILE *f;
+
+    sprintf(name, "avatars/tgav%08lx%08lx.jpg", id_hi, id_lo);
+    (void)mkdir("avatars", 0777); /* best-effort; EEXIST is the norm */
+    f = tg_file_fopen_replace(name, "wb");
+    if (f == 0) {
+        return 0;
+    }
+    if (fwrite(bytes, 1, bytes_len, f) != bytes_len) {
+        fclose(f);
+        remove(name); /* half-written cache is worse than none */
+        return 0;
+    }
+    fclose(f);
+    tg_gui_avatar_pid_write(id_hi, id_lo, photo_hi, photo_lo);
+#if defined(TG_GUI_DEVICES_APART)
+    tg_gui_window_photo_cache_file_changed(name);
+#endif
+    tg_gui_window_avatar_invalidate(id_hi, id_lo);
+    return 1;
+}
+
 /* Downloads the 160 px avatar of one peer into avatars/, and returns 1 once
    it has tried (marked: never again this session), 0 when it left the peer
    for later. allow_first_contact = 0 skips a photo on a datacenter never
@@ -57560,29 +69850,8 @@ static int tg_gui_session_fetch_avatar(const char *peer_index_text,
        link and made opening feel sluggish. The photo id kept beside it
        tells a picture changed on another device: then it goes, and the new
        one is fetched below. */
-    {
-        char cached[48];
-        FILE *probe;
-
-        sprintf(cached, "avatars/tgav%08lx%08lx.jpg", id_hi, id_lo);
-        probe = fopen(cached, "rb");
-        if (probe != 0) {
-            unsigned long file_hi = 0UL;
-            unsigned long file_lo = 0UL;
-            int have_file_id;
-
-            fclose(probe);
-            have_file_id = tg_gui_avatar_pid_read(id_hi, id_lo, &file_hi,
-                                                  &file_lo);
-            if (!tg_gui_avatar_outdated(have_file_id, file_hi, file_lo,
-                                        have_meta, photo_hi, photo_lo)) {
-                tg_gui_avfetch_mark(id_hi, id_lo, file_hi, file_lo);
-                return 0;
-            }
-            tg_gui_log("avatar: picture changed, fetched again");
-            tg_gui_avatar_drop_files(id_hi, id_lo);
-            tg_gui_window_avatar_invalidate(id_hi, id_lo);
-        }
+    if (tg_gui_avatar_on_disk(id_hi, id_lo, have_meta, photo_hi, photo_lo)) {
+        return 0;
     }
     if (!have_meta) {
         return 0; /* no capture yet (peer straight from the file cache) */
@@ -57676,24 +69945,8 @@ static int tg_gui_session_fetch_avatar(const char *peer_index_text,
         tg_mtproto_close_quiet_stream(quiet, stream);
         return 1; /* cdn redirect / empty / suspiciously full chunk: skip */
     }
-    {
-        char name[48];
-        FILE *f;
-
-        sprintf(name, "avatars/tgav%08lx%08lx.jpg", id_hi, id_lo);
-        (void)mkdir("avatars", 0777); /* best-effort; EEXIST is the norm */
-        f = tg_file_fopen_replace(name, "wb");
-        if (f != 0) {
-            if (fwrite(bytes, 1, bytes_len, f) == bytes_len) {
-                fclose(f);
-                tg_gui_avatar_pid_write(id_hi, id_lo, photo_hi, photo_lo);
-                tg_gui_window_avatar_invalidate(id_hi, id_lo);
-            } else {
-                fclose(f);
-                remove(name); /* half-written cache is worse than none */
-            }
-        }
-    }
+    (void)tg_gui_avatar_write(id_hi, id_lo, photo_hi, photo_lo, bytes,
+                              bytes_len);
     tg_mtproto_close_quiet_stream(quiet, stream);
     return 1;
 }
@@ -57819,6 +70072,2963 @@ int tg_gui_session_prefetch_list_avatar(int quick, FILE *stream)
 }
 #endif /* TG_NO_GUI: no avatar */
 
+#if defined(TG_GUI_DEVICES_APART) && !defined(TG_NO_GUI)
+/* ---- The pictures being looked at ----
+   The window names every picture it paints; the ones not here wait in this
+   line, the ones of the last painting first, and come several at a time, as
+   the parts of a file do: one answer's wait for all of them. */
+#define TG_GUI_AVWANT_MAX 96
+#define TG_GUI_AVWANT_BATCH 8 /* asked for together */
+#define TG_GUI_AVWANT_LOOKS 24 /* looked for on the disk in one turn */
+
+typedef struct tg_gui_avwant {
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long photo_hi;
+    unsigned long photo_lo;
+    unsigned long turn; /* when it was last asked for */
+} tg_gui_avwant;
+
+static tg_gui_avwant tg_gui_avwants[TG_GUI_AVWANT_MAX];
+static int tg_gui_avwant_n = 0;
+static unsigned long tg_gui_avwant_turn = 1UL;
+static int tg_gui_avwant_alone = 0; /* the next goes by itself: several at
+                                       once did not get through */
+static unsigned long tg_gui_avwant_after = 0UL; /* Telegram said to wait */
+
+static void tg_gui_avwant_drop(unsigned long id_hi, unsigned long id_lo)
+{
+    int i;
+
+    for (i = 0; i < tg_gui_avwant_n; ++i) {
+        if (tg_gui_avwants[i].id_hi == id_hi &&
+            tg_gui_avwants[i].id_lo == id_lo) {
+            --tg_gui_avwant_n;
+            memmove(&tg_gui_avwants[i], &tg_gui_avwants[i + 1],
+                    (size_t)(tg_gui_avwant_n - i) *
+                        sizeof(tg_gui_avwants[0]));
+            return;
+        }
+    }
+}
+
+/* Memory only: it is called while painting. */
+void tg_gui_session_avatar_want(unsigned long id_hi, unsigned long id_lo)
+{
+    unsigned long photo_hi;
+    unsigned long photo_lo;
+    unsigned long dc;
+    tg_gui_avwant *want;
+
+    if (!tg_gui_session_state.open || !tg_gui_session_avatars_on ||
+        (id_hi == 0UL && id_lo == 0UL) ||
+        tg_gui_avfetch_tried(id_hi, id_lo) ||
+        !tg_mtproto_avatar_meta_lookup(id_hi, id_lo, &photo_hi, &photo_lo,
+                                       &dc) ||
+        (photo_hi == 0UL && photo_lo == 0UL)) {
+        return;
+    }
+    tg_gui_avwant_drop(id_hi, id_lo);
+    if (tg_gui_avwant_n == TG_GUI_AVWANT_MAX) {
+        tg_gui_avwant_drop(tg_gui_avwants[0].id_hi, tg_gui_avwants[0].id_lo);
+    }
+    want = &tg_gui_avwants[tg_gui_avwant_n++];
+    want->id_hi = id_hi;
+    want->id_lo = id_lo;
+    want->photo_hi = photo_hi;
+    want->photo_lo = photo_lo;
+    want->turn = tg_gui_avwant_turn;
+}
+
+int tg_gui_session_avatars_pending(void)
+{
+    return tg_gui_avwant_n > 0;
+}
+
+/* The chats of the list nobody has scrolled to yet, a few at a time. */
+void tg_gui_session_avatars_ahead(void)
+{
+    const tg_gui_state *gs = tg_gui_session_state.gui_driver.state;
+    int r;
+
+    if (!tg_gui_session_state.open || gs == 0 || gs->in_search) {
+        return;
+    }
+    for (r = 0; r < gs->chat_count && tg_gui_avwant_n < TG_GUI_AVWANT_BATCH;
+         ++r) {
+        if (gs->chats[r].index != TG_GUI_SAVED_PEER_INDEX) {
+            tg_gui_session_avatar_want(gs->chats[r].peer_id_hi,
+                                       gs->chats[r].peer_id_lo);
+        }
+    }
+}
+
+/* Who it is, as the last answers said, or as the file of the chats does for
+   a row of the list. */
+static int tg_gui_avwant_who(const tg_gui_avwant *want, unsigned long *pc,
+                             unsigned long *hash_hi, unsigned long *hash_lo,
+                             int *has_hash, FILE *quiet)
+{
+    const tg_gui_state *gs = tg_gui_session_state.gui_driver.state;
+    unsigned long hi;
+    unsigned long lo;
+    char index_text[24];
+    int r;
+
+    if (tg_mtproto_avatar_who(want->id_hi, want->id_lo, pc, hash_hi, hash_lo,
+                              has_hash)) {
+        return 1;
+    }
+    for (r = 0; gs != 0 && r < gs->chat_count; ++r) {
+        if (gs->chats[r].peer_id_hi != want->id_hi ||
+            gs->chats[r].peer_id_lo != want->id_lo) {
+            continue;
+        }
+        sprintf(index_text, "%lu", gs->chats[r].index);
+        if (tg_mtproto_load_peer_cache_peer(
+                tg_gui_session_state.peer_cache_file, index_text, pc, &hi,
+                &lo, hash_hi, hash_lo, has_hash, quiet,
+                "mtproto upload.getFile(avatars)") == 0 &&
+            hi == want->id_hi && lo == want->id_lo) {
+            tg_mtproto_avatar_who_offer(*pc, hi, lo, *hash_hi, *hash_lo,
+                                        *has_hash, 0);
+            return 1;
+        }
+        break;
+    }
+    return 0;
+}
+
+/* The answer for one of them. 1 = its picture is here; -1 = Telegram wants
+   a pause, and it is asked for again after that. */
+static int tg_gui_avwant_answer(const tg_gui_avwant *want,
+                                tg_mtproto_rpc_result *result, FILE *quiet)
+{
+    static const char label[] = "mtproto upload.getFile(avatars)";
+    const unsigned char *bytes;
+    unsigned long bytes_len;
+    int cdn = 0;
+
+    if (result->result_constructor == TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
+        long code = 0L;
+        char text[64];
+        char line[112];
+
+        text[0] = '\0';
+        (void)tg_mtproto_parse_rpc_error(result->result_body - 4U,
+                                         result->result_body_length + 4U,
+                                         &code, text, sizeof(text));
+        sprintf(line, "avatars: refused %ld %.60s", code, text);
+        tg_gui_log(line);
+        if (strncmp(text, "FLOOD_WAIT_", 11) == 0) {
+            tg_gui_avwant_after = (unsigned long)time(0) +
+                                  strtoul(text + 11, 0, 10) + 1UL;
+            return -1;
+        }
+    } else if (tg_mtproto_unpack_gzip_result(result, quiet, label) == 0 &&
+               tg_mtproto_parse_upload_file(
+                   result->result_constructor, result->result_body,
+                   result->result_body_length, &bytes, &bytes_len, &cdn) ==
+                   TG_MTPROTO_TL_OK &&
+               !cdn && bytes_len > 0UL && bytes_len < 65536UL) {
+        tg_gui_avfetch_mark(want->id_hi, want->id_lo, want->photo_hi,
+                            want->photo_lo);
+        return tg_gui_avatar_write(want->id_hi, want->id_lo, want->photo_hi,
+                                   want->photo_lo, bytes, bytes_len);
+    }
+    /* once for each picture in a session, whatever came of it */
+    tg_gui_avfetch_mark(want->id_hi, want->id_lo, want->photo_hi,
+                        want->photo_lo);
+    return 0;
+}
+
+typedef struct tg_gui_avbatch {
+    tg_gui_avwant want[TG_GUI_AVWANT_BATCH];
+    unsigned char query[TG_GUI_AVWANT_BATCH][96];
+    unsigned long query_len[TG_GUI_AVWANT_BATCH];
+    tg_mtproto_message_id id[TG_GUI_AVWANT_BATCH];
+    int count;
+    unsigned long dc;
+} tg_gui_avbatch;
+
+/* Fills the batch: pictures of one datacenter, the ones of the last painting
+   before the others. */
+static void tg_gui_avwant_pick(tg_gui_avbatch *batch, unsigned long home,
+                               FILE *quiet)
+{
+    unsigned long newest = 0UL;
+    int looks = 0;
+    int pass;
+    int i;
+
+    memset(batch, 0, sizeof(*batch));
+    for (i = 0; i < tg_gui_avwant_n; ++i) {
+        if (tg_gui_avwants[i].turn > newest) {
+            newest = tg_gui_avwants[i].turn;
+        }
+    }
+    for (pass = 0; pass < 2; ++pass) {
+        i = 0;
+        while (i < tg_gui_avwant_n && looks < TG_GUI_AVWANT_LOOKS &&
+               batch->count < (tg_gui_avwant_alone ? 1
+                                                   : TG_GUI_AVWANT_BATCH)) {
+            tg_gui_avwant want = tg_gui_avwants[i];
+            tg_mtproto_tl_writer writer;
+            unsigned long dc = 0UL;
+            unsigned long pc;
+            unsigned long hash_hi;
+            unsigned long hash_lo;
+            int has_hash;
+
+            if ((want.turn == newest) != (pass == 0)) {
+                ++i;
+                continue;
+            }
+            if (tg_gui_avfetch_tried(want.id_hi, want.id_lo) ||
+                !tg_mtproto_avatar_meta_lookup(want.id_hi, want.id_lo,
+                                               &want.photo_hi, &want.photo_lo,
+                                               &dc) ||
+                !tg_gui_avwant_who(&want, &pc, &hash_hi, &hash_lo, &has_hash,
+                                   quiet)) {
+                tg_gui_avwant_drop(want.id_hi, want.id_lo);
+                continue;
+            }
+            if (dc == 0UL || home == 0UL) {
+                dc = home;
+            }
+            if ((batch->count > 0 && dc != batch->dc) ||
+                (dc != home && dc != tg_gui_foreign_dc &&
+                 tg_gui_session_photo_pending())) {
+                ++i; /* the next turn: the photos keep their channel */
+                continue;
+            }
+            ++looks;
+            if (tg_gui_avatar_on_disk(want.id_hi, want.id_lo, 1,
+                                      want.photo_hi, want.photo_lo) ||
+                (dc != home && dc != batch->dc &&
+                 tg_gui_session_needs_first_contact(dc) &&
+                 !tg_gui_prefetch_may_contact(dc))) {
+                tg_gui_avwant_drop(want.id_hi, want.id_lo);
+                continue;
+            }
+            tg_mtproto_tl_writer_init(&writer, batch->query[batch->count],
+                                      sizeof(batch->query[0]));
+            if (tg_mtproto_build_upload_get_peer_photo(
+                    &writer, pc, want.id_hi, want.id_lo, hash_hi, hash_lo,
+                    has_hash, want.photo_hi, want.photo_lo, 0UL,
+                    65536UL) != TG_MTPROTO_TL_OK) {
+                tg_gui_avfetch_mark(want.id_hi, want.id_lo, want.photo_hi,
+                                    want.photo_lo);
+                tg_gui_avwant_drop(want.id_hi, want.id_lo);
+                continue;
+            }
+            batch->query_len[batch->count] = writer.length;
+            batch->want[batch->count++] = want;
+            batch->dc = dc;
+            ++i;
+        }
+    }
+}
+
+/* Number k of the batch has its answer. */
+static void tg_gui_avbatch_done(tg_gui_avbatch *batch, int k)
+{
+    tg_gui_avwant_drop(batch->want[k].id_hi, batch->want[k].id_lo);
+    --batch->count;
+    for (; k < batch->count; ++k) {
+        batch->want[k] = batch->want[k + 1];
+        batch->id[k] = batch->id[k + 1];
+    }
+}
+
+/* All of them asked for, then the answers in the order they come. How many
+   pictures arrived; what got no answer stays in line, to go alone. */
+static int tg_gui_avbatch_run(tg_gui_avbatch *batch,
+                              const tg_mtproto_file_ctx *fc, FILE *quiet)
+{
+    tg_mtproto_rpc_result result;
+    int asked = batch->count;
+    int got = 0;
+    int k;
+
+    for (k = 0; k < asked; ++k) {
+        if (tg_mtproto_pipe_send_getfile(fc, batch->query[k],
+                                         batch->query_len[k], &batch->id[k],
+                                         quiet) != 0) {
+            break;
+        }
+    }
+    asked = k < asked ? 0 : asked;
+    batch->count = k;
+    while (asked > 0 && batch->count > 0) {
+        unsigned int which = 0U;
+        int more = 0;
+        int rc;
+
+        memset(&result, 0, sizeof(result));
+        if (tg_mtproto_recv_rpc_result_any(
+                fc->context, batch->id, (unsigned int)batch->count, &which,
+                &more, &result, quiet, "mtproto upload.getFile(avatars)",
+                6UL) != 0) {
+            break;
+        }
+        k = (int)which;
+        do { /* one message may carry several answers */
+            rc = tg_gui_avwant_answer(&batch->want[k], &result, quiet);
+            got += rc > 0;
+            if (rc < 0) { /* it stays in line */
+                tg_gui_avwant keep = batch->want[k];
+
+                tg_gui_avbatch_done(batch, k);
+                tg_gui_session_avatar_want(keep.id_hi, keep.id_lo);
+            } else {
+                tg_gui_avbatch_done(batch, k);
+            }
+            for (; more && k < batch->count; ++k) {
+                if (tg_mtproto_find_rpc_result(
+                        tg_mtproto_q_decrypted.body,
+                        tg_mtproto_q_decrypted.body_length, batch->id[k].hi,
+                        batch->id[k].lo, &result)) {
+                    break;
+                }
+            }
+        } while (more && k < batch->count);
+    }
+    if (batch->count > 0 || asked == 0) {
+        char line[80];
+
+        sprintf(line, "avatars: %d without an answer (%.40s)", batch->count,
+                tg_mtproto_query_fail);
+        tg_gui_log(line);
+        tg_mtproto_close_auth_context(fc->context); /* late answers go */
+        tg_gui_avwant_alone = 1;
+    }
+    return got;
+}
+
+int tg_gui_session_avatars_step(FILE *stream)
+{
+    static tg_gui_avbatch batch;
+    tg_mtproto_file_ctx home;
+    tg_mtproto_file_ctx file;
+    tg_mtproto_rpc_result result;
+    unsigned long home_dc = tg_gui_session_home_dc();
+    unsigned long timeout;
+    char fail[sizeof(tg_mtproto_query_fail)];
+    FILE *quiet;
+    int got = 0;
+
+    if (!tg_gui_session_state.open || stream == 0 || tg_gui_avwant_n == 0 ||
+        !tg_gui_session_avatars_on || tg_gui_session_transfer_busy() ||
+        (tg_gui_avwant_after != 0UL &&
+         (unsigned long)time(0) < tg_gui_avwant_after)) {
+        return 0;
+    }
+    tg_gui_avwant_after = 0UL;
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    tg_gui_avwant_pick(&batch, home_dc, quiet);
+    ++tg_gui_avwant_turn;
+    if (batch.count > 0) {
+        strcpy(fail, tg_mtproto_query_fail);
+        timeout = tg_net_connect_timeout_seconds();
+        tg_net_set_connect_timeout_seconds(3UL);
+        tg_gui_session_file_ctx(&home);
+        file = home;
+        if (batch.dc != home_dc &&
+            tg_gui_session_setup_foreign_channel(&home, batch.dc, &file,
+                                                 quiet) != 0) {
+            int k;
+
+            tg_gui_log("avatars: no channel to their datacenter");
+            for (k = 0; k < batch.count; ++k) {
+                tg_gui_avfetch_mark(
+                    batch.want[k].id_hi, batch.want[k].id_lo,
+                    batch.want[k].photo_hi, batch.want[k].photo_lo);
+                tg_gui_avwant_drop(batch.want[k].id_hi, batch.want[k].id_lo);
+            }
+        } else if (batch.count > 1 &&
+                   tg_mtproto_window_allowed(file.context)) {
+            got = tg_gui_avbatch_run(&batch, &file, quiet);
+        } else { /* one, and the connection made again if it has to be */
+            memset(&result, 0, sizeof(result));
+            if (tg_mtproto_send_saved_query_on_context(
+                    file.host, file.port, file.api_id, file.auth_file,
+                    file.dc_id_text, file.context, batch.query[0],
+                    batch.query_len[0], &result, quiet,
+                    "mtproto upload.getFile(avatars)", 600U) != 0) {
+                tg_gui_avfetch_mark(
+                    batch.want[0].id_hi, batch.want[0].id_lo,
+                    batch.want[0].photo_hi, batch.want[0].photo_lo);
+                tg_gui_avwant_drop(batch.want[0].id_hi, batch.want[0].id_lo);
+            } else {
+                int rc = tg_gui_avwant_answer(&batch.want[0], &result, quiet);
+
+                got = rc > 0;
+                if (rc >= 0) {
+                    tg_gui_avwant_drop(batch.want[0].id_hi,
+                                       batch.want[0].id_lo);
+                }
+                tg_gui_avwant_alone = 0;
+            }
+        }
+        tg_net_set_connect_timeout_seconds(timeout);
+        strcpy(tg_mtproto_query_fail, fail);
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return got;
+}
+
+/* ---- The stickers and custom emoji that move ----
+   The window names the ones in sight, again and again while they are; their
+   whole documents come beside the stills, several parts at a time, into the
+   drawer whose size the settings limit. */
+#define TG_GUI_MOVING_MAX 64
+#define TG_GUI_MOVING_PART 32768UL
+#define TG_GUI_MOVING_FILE_MAX (31UL * TG_GUI_MOVING_PART) /* `have` */
+#define TG_GUI_MOVING_BATCH 8 /* parts asked for together, and... */
+#define TG_GUI_MOVING_BYTES 98304UL /* ...how much of them at the most */
+#define TG_GUI_MOVING_FRESH 3 /* seconds it is wanted for, once named */
+
+#define TG_GUI_MOVING_WANTED 1
+#define TG_GUI_MOVING_NOT 2 /* refused, until its reference is another */
+#define TG_GUI_MOVING_BAD 3 /* it cannot be played */
+
+typedef struct tg_gui_moving_doc {
+    int is; /* 0 = free */
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long sum;  /* of the reference it was refused with */
+    unsigned long size;
+    unsigned long have; /* a bit for each part that is here */
+    unsigned char *data;
+    time_t named;
+} tg_gui_moving_doc;
+
+typedef struct tg_gui_moving_part {
+    tg_gui_moving_doc *doc;
+    unsigned long part;
+    unsigned char query[96 + TG_MTPROTO_FILE_REF_MAX];
+    unsigned long query_len;
+} tg_gui_moving_part;
+
+static tg_gui_moving_doc tg_gui_moving[TG_GUI_MOVING_MAX];
+static int tg_gui_moving_alone = 0; /* see tg_gui_avwant_alone */
+static time_t tg_gui_moving_after = (time_t)0; /* Telegram said to wait */
+
+/* ---- An emoji alone in a message: Telegram's own set of drawings ----
+   Asked for once, when the first of them is in sight; what is kept on disk
+   says from the start which ones there are. */
+#define TG_GUI_FACES_MAX 720
+#define TG_GUI_FACES_FILE "data/telegram-faces.txt"
+#define TG_GUI_FACES_AGAIN 600 /* seconds, after it could not be had */
+
+typedef struct tg_gui_face {
+    unsigned long index;
+    unsigned long id_hi;
+    unsigned long id_lo;
+    unsigned long hash_hi;
+    unsigned long hash_lo;
+    unsigned long size;
+    unsigned long dc_id;
+    unsigned char ref_len; /* 0 = it is the one of the disk */
+    unsigned char ref[100];
+    char alt[24];
+} tg_gui_face;
+
+static tg_gui_face *tg_gui_faces;
+static int tg_gui_faces_count;
+static int tg_gui_faces_read;   /* the file was looked for */
+static int tg_gui_faces_wanted;
+static time_t tg_gui_faces_asked = (time_t)0;
+
+/* The emoji an UTF-8 text is, if it is one and nothing else. */
+static int tg_gui_face_index(const char *alt, unsigned long *index)
+{
+    char text[32];
+
+    tg_gui_driver_text_from_utf8(text, sizeof(text), alt);
+    return strlen(text) == 2U &&
+           tg_gui_emoji_pair_at(text, 2UL, 0UL, index);
+}
+
+static tg_gui_face *tg_gui_face_of(unsigned long index)
+{
+    int k;
+
+    for (k = 0; k < tg_gui_faces_count; ++k) {
+        if (tg_gui_faces[k].index == index) {
+            return &tg_gui_faces[k];
+        }
+    }
+    return 0;
+}
+
+/* A new one at the end, not counted yet, 0 = there is one, or no room. */
+static tg_gui_face *tg_gui_face_new(const char *alt)
+{
+    tg_gui_face *f;
+    unsigned long index;
+
+    if (tg_gui_faces == 0) {
+        tg_gui_faces = (tg_gui_face *)malloc(TG_GUI_FACES_MAX *
+                                             sizeof(*tg_gui_faces));
+        tg_gui_faces_count = 0;
+    }
+    if (tg_gui_faces == 0 || tg_gui_faces_count == TG_GUI_FACES_MAX ||
+        strlen(alt) >= sizeof(f->alt) || !tg_gui_face_index(alt, &index) ||
+        tg_gui_face_of(index) != 0) {
+        return 0;
+    }
+    f = &tg_gui_faces[tg_gui_faces_count];
+    memset(f, 0, sizeof(*f));
+    f->index = index;
+    strcpy(f->alt, alt);
+    return f;
+}
+
+static void tg_gui_faces_load(void)
+{
+    char line[96];
+    FILE *file;
+
+    tg_gui_faces_read = 1;
+    file = fopen(TG_GUI_FACES_FILE, "r");
+    while (file != 0 && fgets(line, sizeof(line), file) != 0) {
+        char alt[24];
+        unsigned long hi;
+        unsigned long lo;
+        unsigned long size;
+        tg_gui_face *f;
+
+        if (sscanf(line, "%23s %lx %lx %lu", alt, &hi, &lo, &size) == 4 &&
+            (f = tg_gui_face_new(alt)) != 0) {
+            f->id_hi = hi;
+            f->id_lo = lo;
+            f->size = size;
+            ++tg_gui_faces_count;
+        }
+    }
+    if (file != 0) {
+        fclose(file);
+    }
+}
+
+static void tg_gui_faces_save(void)
+{
+    FILE *file = tg_file_fopen_replace(TG_GUI_FACES_FILE, "w");
+    int k;
+
+    for (k = 0; file != 0 && k < tg_gui_faces_count; ++k) {
+        const tg_gui_face *f = &tg_gui_faces[k];
+
+        fprintf(file, "%s %08lx %08lx %lu\n", f->alt, f->id_hi, f->id_lo,
+                f->size);
+    }
+    if (file != 0) {
+        fclose(file);
+    }
+}
+
+static void tg_gui_face_take(const tg_mtproto_document_meta *d)
+{
+    tg_gui_face *f;
+
+    if (d->size_hi != 0UL || d->size_lo == 0UL ||
+        !tg_mtproto_moves(d->mime) || d->file_reference_len == 0UL ||
+        d->file_reference_len > sizeof(f->ref) ||
+        (f = tg_gui_face_new(d->alt)) == 0) {
+        return;
+    }
+    f->id_hi = d->id_hi;
+    f->id_lo = d->id_lo;
+    f->hash_hi = d->access_hash_hi;
+    f->hash_lo = d->access_hash_lo;
+    f->size = d->size_lo;
+    f->dc_id = d->dc_id;
+    f->ref_len = (unsigned char)d->file_reference_len;
+    memcpy(f->ref, d->file_reference, (size_t)d->file_reference_len);
+    ++tg_gui_faces_count;
+}
+
+int tg_gui_session_face(unsigned long index, unsigned long *id_hi,
+                        unsigned long *id_lo)
+{
+    const tg_gui_face *f;
+
+    if (!tg_mtproto_sticker_stills() || !tg_gui_photo_inline_enabled) {
+        return 0;
+    }
+    if (!tg_gui_faces_read) {
+        tg_gui_faces_load();
+    }
+    if (tg_gui_faces_count == 0) {
+        tg_gui_faces_wanted = 1;
+    }
+    f = tg_gui_face_of(index);
+    if (f == 0) {
+        return 0;
+    }
+    *id_hi = f->id_hi;
+    *id_lo = f->id_lo;
+    return 1;
+}
+
+int tg_gui_session_faces_step(FILE *stream)
+{
+    unsigned char query[32];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    tg_gui_face *old = tg_gui_faces;
+    int had = tg_gui_faces_count;
+    char line[64];
+
+    if (!tg_gui_faces_wanted || !tg_gui_session_state.open || stream == 0 ||
+        tg_gui_session_transfer_busy() || tg_shared_message_texts_busy ||
+        (tg_gui_faces_asked != (time_t)0 &&
+         time(0) - tg_gui_faces_asked < (time_t)TG_GUI_FACES_AGAIN)) {
+        return 0;
+    }
+    tg_gui_faces_asked = time(0);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_tl_write_u32(&writer, 0xc8a0ec74UL) !=
+            TG_MTPROTO_TL_OK || /* messages.getStickerSet */
+        tg_mtproto_tl_write_u32(&writer, 0x028703c8UL) !=
+            TG_MTPROTO_TL_OK || /* inputStickerSetAnimatedEmoji */
+        tg_mtproto_tl_write_u32(&writer, 0UL) != TG_MTPROTO_TL_OK ||
+        tg_gui_look_ask(query, writer.length, &result, "gui moving emoji",
+                        stream) != 0) {
+        return 0;
+    }
+    tg_gui_faces = 0;
+    (void)tg_mtproto_each_of_sticker_set(result.result_constructor,
+                                         result.result_body,
+                                         result.result_body_length,
+                                         tg_gui_face_take);
+    sprintf(line, "moving emoji: %d", tg_gui_faces_count);
+    tg_gui_log(line);
+    if (tg_gui_faces == 0 || tg_gui_faces_count == 0) {
+        free(tg_gui_faces);
+        tg_gui_faces = old;
+        tg_gui_faces_count = had;
+        return 0;
+    }
+    free(old);
+    tg_gui_faces_wanted = 0;
+    tg_gui_faces_save();
+    return 1;
+}
+
+/* ---- The effects of messages ----
+   Asked for once, when a message has one or one is to be sent. What plays
+   is known by the effect's id: a document of its own, or a part of its
+   sticker's. */
+#define TG_GUI_EFFECTS_MAX 1024
+
+typedef struct tg_gui_effect {
+    tg_mtproto_effect is;
+    unsigned long hash_hi;
+    unsigned long hash_lo;
+    unsigned long doc_hi;
+    unsigned long doc_lo;
+    unsigned long size; /* 0 = nothing plays */
+    unsigned long dc_id;
+    unsigned char part; /* its sticker's video thumb "f" */
+    unsigned char ref_len;
+    unsigned char ref[100];
+} tg_gui_effect;
+
+static tg_gui_effect *tg_gui_effects;
+static int tg_gui_effects_count;
+static int tg_gui_effects_wanted;
+static time_t tg_gui_effects_asked = (time_t)0;
+
+static void tg_gui_effect_take(const tg_mtproto_effect *what)
+{
+    if (tg_gui_effects_count < TG_GUI_EFFECTS_MAX) {
+        memset(&tg_gui_effects[tg_gui_effects_count], 0,
+               sizeof(*tg_gui_effects));
+        tg_gui_effects[tg_gui_effects_count++].is = *what;
+    }
+}
+
+static void tg_gui_effect_doc(const tg_mtproto_document_meta *d)
+{
+    int k;
+
+    for (k = 0; k < tg_gui_effects_count; ++k) {
+        tg_gui_effect *e = &tg_gui_effects[k];
+        int own = (e->is.film_hi | e->is.film_lo) != 0UL;
+
+        if (d->id_hi != (own ? e->is.film_hi : e->is.sticker_hi) ||
+            d->id_lo != (own ? e->is.film_lo : e->is.sticker_lo) ||
+            d->file_reference_len == 0UL ||
+            d->file_reference_len > sizeof(e->ref) || d->size_hi != 0UL ||
+            !tg_mtproto_moves(d->mime)) {
+            continue;
+        }
+        e->doc_hi = d->id_hi;
+        e->doc_lo = d->id_lo;
+        e->hash_hi = d->access_hash_hi;
+        e->hash_lo = d->access_hash_lo;
+        e->dc_id = d->dc_id;
+        e->size = own ? d->size_lo : d->over;
+        e->part = !own;
+        e->ref_len = (unsigned char)d->file_reference_len;
+        memcpy(e->ref, d->file_reference, (size_t)d->file_reference_len);
+    }
+}
+
+static const tg_gui_effect *tg_gui_effect_of(unsigned long id_hi,
+                                             unsigned long id_lo)
+{
+    int k;
+
+    for (k = 0; k < tg_gui_effects_count; ++k) {
+        if (tg_gui_effects[k].is.id_lo == id_lo &&
+            tg_gui_effects[k].is.id_hi == id_hi) {
+            return &tg_gui_effects[k];
+        }
+    }
+    return 0;
+}
+
+int tg_gui_session_effects(void)
+{
+    /* whoever looks wants them: they come with the next steps */
+    tg_gui_effects_wanted |= tg_gui_effects_count == 0;
+    return tg_gui_effects_count;
+}
+
+unsigned long tg_gui_session_effect(int k, unsigned long *id_hi,
+                                    unsigned long *id_lo, int *premium)
+{
+    if (k < 0 || k >= tg_gui_effects_count) {
+        return 0UL;
+    }
+    *id_hi = tg_gui_effects[k].is.id_hi;
+    *id_lo = tg_gui_effects[k].is.id_lo;
+    *premium = tg_gui_effects[k].is.premium;
+    return tg_gui_effects[k].is.face;
+}
+
+unsigned long tg_gui_session_effect_face(unsigned long id_hi,
+                                         unsigned long id_lo)
+{
+    const tg_gui_effect *e = tg_gui_effect_of(id_hi, id_lo);
+
+    if (e == 0) {
+        tg_gui_effects_wanted |= tg_gui_effects_count == 0;
+        return 0UL;
+    }
+    return e->is.face;
+}
+
+int tg_gui_session_effects_step(FILE *stream)
+{
+    unsigned char query[16];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    tg_gui_effect *old = tg_gui_effects;
+    int had = tg_gui_effects_count;
+    unsigned long hash = 0UL;
+    char line[48];
+    int got;
+
+    if (!tg_gui_effects_wanted || !tg_gui_session_state.open ||
+        stream == 0 || tg_gui_session_transfer_busy() ||
+        tg_shared_message_texts_busy ||
+        (tg_gui_effects_asked != (time_t)0 &&
+         time(0) - tg_gui_effects_asked < (time_t)TG_GUI_FACES_AGAIN)) {
+        return 0;
+    }
+    tg_gui_effects_asked = time(0);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_messages_get_available_effects(&writer, 0UL) !=
+            TG_MTPROTO_TL_OK ||
+        tg_gui_look_ask(query, writer.length, &result, "gui effects",
+                        stream) != 0) {
+        return 0;
+    }
+    tg_gui_effects_count = 0;
+    tg_gui_effects = (tg_gui_effect *)malloc(TG_GUI_EFFECTS_MAX *
+                                             sizeof(*tg_gui_effects));
+    got = tg_gui_effects == 0
+              ? -1
+              : tg_mtproto_parse_available_effects(
+                    result.result_constructor, result.result_body,
+                    result.result_body_length, &hash, tg_gui_effect_take,
+                    tg_gui_effect_doc);
+    sprintf(line, "effects: %d", got);
+    tg_gui_log(line);
+    if (got <= 0 || tg_gui_effects_count == 0) {
+        free(tg_gui_effects);
+        tg_gui_effects = old;
+        tg_gui_effects_count = had;
+        return 0;
+    }
+    free(old);
+    tg_gui_effects_wanted = 0;
+    return 1;
+}
+
+/* The pictures of the days of the open chat, as they were read: from the
+   newest backwards, a hundred days or so an answer. Half a year is kept;
+   beyond that the newest go, and are asked for again if gone back to. */
+#define TG_GUI_DAYS_MAX 186
+#define TG_GUI_DAYS_ASKS 12 /* for one month, however far it is */
+typedef struct tg_gui_day {
+    unsigned long day; /* as tg_gui_message's */
+    tg_mtproto_photo_meta photo;
+} tg_gui_day;
+
+static struct {
+    tg_gui_day *of;
+    int count;
+    unsigned long first; /* the days shown; 0 = no calendar */
+    unsigned long last;
+    unsigned long peer[3];
+    unsigned long low;   /* known down to here; 0 = nothing yet */
+    unsigned long high;  /* and up to here; 0 = all */
+    unsigned long next_id;
+    unsigned long next_date;
+    int asks;
+    int ended;
+    int offered; /* the pictures of the days shown can be asked for */
+} tg_gui_days;
+
+void tg_gui_session_days(unsigned long first, unsigned long last)
+{
+    if (first == 0UL) {
+        free(tg_gui_days.of);
+        memset(&tg_gui_days, 0, sizeof(tg_gui_days));
+    } else if (first != tg_gui_days.first || last != tg_gui_days.last) {
+        tg_gui_days.first = first;
+        tg_gui_days.last = last;
+        tg_gui_days.asks = 0;
+        tg_gui_days.offered = 0;
+    }
+}
+
+static const tg_gui_day *tg_gui_day_of(unsigned long day)
+{
+    int k;
+
+    for (k = 0; k < tg_gui_days.count; ++k) {
+        if (tg_gui_days.of[k].day == day) {
+            return &tg_gui_days.of[k];
+        }
+    }
+    return 0;
+}
+
+int tg_gui_session_day_photo(unsigned long day, tg_gui_day_photo *out)
+{
+    const tg_gui_day *d = tg_gui_day_of(day);
+
+    if (d == 0) {
+        return 0;
+    }
+    out->id_hi = d->photo.id_hi;
+    out->id_lo = d->photo.id_lo;
+    out->width = d->photo.width;
+    out->height = d->photo.height;
+    out->few = d->photo.stripped;
+    out->few_len = d->photo.stripped_len;
+    return 1;
+}
+
+/* 0 = there is no room for it without letting go of a day shown. */
+static int tg_gui_day_take(unsigned long day,
+                           const tg_mtproto_photo_meta *photo)
+{
+    if (!photo->has_photo || tg_gui_day_of(day) != 0) {
+        return 1; /* the newest of a day stands for it */
+    }
+    if (tg_gui_days.count == TG_GUI_DAYS_MAX) {
+        if (tg_gui_days.of[0].day <= tg_gui_days.last) {
+            return 0;
+        }
+        tg_gui_days.high = tg_gui_days.of[1].day;
+        memmove(tg_gui_days.of, tg_gui_days.of + 1,
+                (TG_GUI_DAYS_MAX - 1) * sizeof(*tg_gui_days.of));
+        --tg_gui_days.count;
+    }
+    tg_gui_days.of[tg_gui_days.count].day = day;
+    tg_gui_days.of[tg_gui_days.count++].photo = *photo;
+    return 1;
+}
+
+/* An answer, `cut` when its end is missing: the pictures it has, and where
+   the next one starts. */
+static void tg_gui_days_read(unsigned long constructor,
+                             const unsigned char *body, unsigned long length,
+                             long delta, int cut)
+{
+    static tg_mtproto_photo_meta held;
+    tg_mtproto_message_text *m = &tg_gui_last_scratch;
+    tg_mtproto_dialog_peer dest;
+    unsigned long id = 0UL;
+    unsigned long date = 0UL;
+    unsigned long pos = 0UL;
+    unsigned long held_id = 0UL;
+    unsigned long held_date = 0UL;
+    unsigned long took_id = 0UL;
+    unsigned long took_date = 0UL;
+    int more = 1;
+
+    if (tg_mtproto_parse_search_calendar(constructor, body, length, &id,
+                                         &date, &pos) <= 0) {
+        tg_gui_days.ended = 1;
+        return;
+    }
+    /* one is held back: the last one of a cut answer is half a message */
+    while (more) {
+        more = tg_mtproto_next_message_text(body, length, &pos, m, &dest);
+        if (held_id != 0UL && (more || !cut)) {
+            if (!tg_gui_day_take(
+                    tg_mtproto_chat_local_epoch(held_date, delta) /
+                            TG_GUI_DAY_SECONDS + 1UL, &held)) {
+                cut = 1;
+                break;
+            }
+            took_id = held_id;
+            took_date = held_date;
+        }
+        held_id = m->id;
+        held_date = m->date;
+        held = m->photo;
+        if (m->photo_hidden || m->photo_timed) {
+            held.has_photo = 0; /* not to be seen before it is clicked */
+        }
+    }
+    if (cut) {
+        id = took_id;
+        date = took_date;
+    }
+    if (id == 0UL || date == 0UL ||
+        (tg_gui_days.next_id != 0UL && id >= tg_gui_days.next_id)) {
+        tg_gui_days.ended = 1;
+        return;
+    }
+    tg_gui_days.next_id = id;
+    tg_gui_days.next_date = date;
+    tg_gui_days.low = tg_mtproto_chat_local_epoch(date, delta) /
+                          TG_GUI_DAY_SECONDS + 1UL;
+}
+
+/* The credentials of the pictures shown, for those who ask for them. */
+static int tg_gui_days_offer(void)
+{
+    int some = 0;
+    int k;
+
+    for (k = 0; k < tg_gui_days.count; ++k) {
+        const tg_gui_day *d = &tg_gui_days.of[k];
+
+        if (d->day >= tg_gui_days.first && d->day <= tg_gui_days.last) {
+            if (tg_gui_photo_catalog_find(d->photo.id_hi, d->photo.id_lo) ==
+                0) {
+                tg_gui_photo_catalog_offer(&d->photo);
+            }
+            some = 1;
+        }
+    }
+    return some;
+}
+
+int tg_gui_session_days_step(FILE *stream)
+{
+    static const char label[] = "gui calendar pictures";
+    static unsigned char query[96];
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_rpc_result result;
+    unsigned long p[5];
+    char line[64];
+    FILE *quiet;
+    int hah = 0;
+    int rc;
+    int cut = 0;
+
+    if (tg_gui_days.first == 0UL || !tg_gui_session_state.open ||
+        stream == 0 || tg_mtproto_history_topic_id != 0UL) {
+        return 0;
+    }
+    if (tg_gui_days.high != 0UL && tg_gui_days.last > tg_gui_days.high) {
+        /* back to days let go: from the newest again */
+        tg_gui_days.count = 0;
+        tg_gui_days.low = tg_gui_days.high = 0UL;
+        tg_gui_days.next_id = tg_gui_days.next_date = 0UL;
+        tg_gui_days.ended = 0;
+    }
+    if (tg_gui_days.ended || tg_gui_days.asks >= TG_GUI_DAYS_ASKS ||
+        (tg_gui_days.low != 0UL && tg_gui_days.low <= tg_gui_days.first)) {
+        if (tg_gui_days.offered) {
+            return 0;
+        }
+        tg_gui_days.offered = 1;
+        return tg_gui_days_offer();
+    }
+    if (tg_gui_session_transfer_busy() || tg_shared_message_texts_busy) {
+        return 0;
+    }
+    if (tg_gui_days.of == 0) {
+        tg_gui_days.of =
+            (tg_gui_day *)malloc(TG_GUI_DAYS_MAX * sizeof(*tg_gui_days.of));
+    }
+    ++tg_gui_days.asks;
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_mtproto_load_peer_cache_peer(
+        tg_gui_session_state.peer_cache_file,
+        tg_gui_session_state.current_peer_index, &p[0], &p[1], &p[2], &p[3],
+        &p[4], &hah, quiet, label);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc == 0 && tg_gui_days.next_id == 0UL) {
+        memcpy(tg_gui_days.peer, p, sizeof(tg_gui_days.peer));
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (rc != 0 || tg_gui_days.of == 0 ||
+        !tg_gui_draft_is_open_peer(p[0], p[1], p[2]) ||
+        memcmp(tg_gui_days.peer, p, sizeof(tg_gui_days.peer)) != 0 ||
+        tg_mtproto_build_search_calendar(
+            &writer, p[0], p[1], p[2], p[3], p[4], hah, tg_gui_days.next_id,
+            tg_gui_days.next_date) != TG_MTPROTO_TL_OK) {
+        tg_gui_days.ended = 1;
+        return 0;
+    }
+#if TG_ENABLE_GZIP || TG_ENABLE_GZIP_PUFF
+    tg_mtproto_gzip_overflow = 0;
+#endif
+    if (tg_gui_look_ask(query, writer.length, &result, label, stream) != 0) {
+        /* more than there is room for: what there was room for */
+        if (tg_mtproto_gzip_take_prefix(&result) != 0) {
+            tg_gui_log("calendar: no answer");
+            tg_gui_days.ended = 1;
+            return 0;
+        }
+        cut = 1;
+    }
+    tg_gui_days_read(
+        result.result_constructor, result.result_body,
+        result.result_body_length,
+        tg_mtproto_display_delta(
+            tg_gui_session_state.context.server_time_delta_seconds,
+            tg_mtproto_local_clock_skew()),
+        cut);
+    sprintf(line, "calendar: pictures of %d days%s", tg_gui_days.count,
+            cut ? ", cut" : "");
+    tg_gui_log(line);
+    return tg_gui_days_offer();
+}
+
+/* A GIF small enough to move in a panel. */
+static int tg_gui_moving_gif(const tg_mtproto_document_meta *d)
+{
+    return d->kind == TG_MTPROTO_DOC_KIND_GIF && d->size_hi == 0UL &&
+           d->size_lo > 0UL && d->size_lo <= TG_GUI_MOVING_FILE_MAX &&
+           d->file_reference_len > 0UL && strcmp(d->mime, "video/mp4") == 0;
+}
+
+/* What is known of a document: 0 = nothing, 1 = it stands still, 2 = it
+   moves, and `out` is what its file is asked for with. */
+static int tg_gui_moving_look(unsigned long id_hi, unsigned long id_lo,
+                              tg_mtproto_document_meta *out)
+{
+    const tg_mtproto_photo_meta *p;
+    const tg_gui_effect *e;
+    unsigned long hi;
+    unsigned long lo;
+    unsigned long i;
+    int k;
+
+    const tg_mtproto_wallpaper *wall = tg_gui_wall_file(id_hi, id_lo);
+
+    if (wall != 0) {
+        *out = wall->file;
+        return 2;
+    }
+    memset(out, 0, sizeof(*out));
+    out->has_document = 1;
+    e = tg_gui_effect_of(id_hi, id_lo);
+    if (e != 0) {
+        out->id_hi = e->doc_hi;
+        out->id_lo = e->doc_lo;
+        out->access_hash_hi = e->hash_hi;
+        out->access_hash_lo = e->hash_lo;
+        out->dc_id = e->dc_id;
+        out->size_lo = e->size;
+        out->file_reference_len = e->ref_len;
+        memcpy(out->file_reference, e->ref, (size_t)e->ref_len);
+        strcpy(out->part, e->part ? "f" : "");
+        return e->size != 0UL ? 2 : 1;
+    }
+    out->id_hi = id_hi;
+    out->id_lo = id_lo;
+    for (k = 0; tg_mtproto_own_emoji(k, &hi, &lo) != 0; ++k) {
+        const tg_gui_own_doc *own = &tg_gui_own_docs[k];
+
+        if (lo == id_lo && hi == id_hi && own->is == 3U &&
+            own->type[0] != '\0') {
+            out->access_hash_hi = own->hash_hi;
+            out->access_hash_lo = own->hash_lo;
+            out->dc_id = own->dc_id;
+            out->size_lo = own->whole;
+            out->file_reference_len = own->ref_len;
+            memcpy(out->file_reference, own->ref, (size_t)own->ref_len);
+            return own->whole != 0UL ? 2 : 1;
+        }
+    }
+    for (k = 0; k < tg_gui_faces_count; ++k) {
+        const tg_gui_face *f = &tg_gui_faces[k];
+
+        if (f->id_lo == id_lo && f->id_hi == id_hi) {
+            if (f->ref_len == 0U) {
+                return 0;
+            }
+            out->access_hash_hi = f->hash_hi;
+            out->access_hash_lo = f->hash_lo;
+            out->dc_id = f->dc_id;
+            out->size_lo = f->size;
+            out->file_reference_len = f->ref_len;
+            memcpy(out->file_reference, f->ref, (size_t)f->ref_len);
+            return 2;
+        }
+    }
+    for (i = 0UL; i < tg_gui_inline.count; ++i) {
+        const tg_mtproto_inline_result *r = &tg_gui_inline.results[i];
+
+        if (r->film != 0UL && r->id_lo == id_lo && r->id_hi == id_hi) {
+            out->access_hash_hi = r->hash_hi;
+            out->access_hash_lo = r->hash_lo;
+            out->dc_id = r->dc_id;
+            out->size_lo = r->film;
+            out->file_reference_len = r->ref_len;
+            memcpy(out->file_reference, r->ref, sizeof(out->file_reference));
+            return 2;
+        }
+    }
+    for (i = 0UL; i < tg_sticker_page.count; ++i) {
+        if (tg_sticker_page.docs[i].id_lo == id_lo &&
+            tg_sticker_page.docs[i].id_hi == id_hi &&
+            tg_gui_moving_gif(&tg_sticker_page.docs[i])) {
+            *out = tg_sticker_page.docs[i];
+            return 2;
+        }
+    }
+    p = tg_gui_photo_catalog_find(id_hi, id_lo);
+    if (p != 0) {
+        out->access_hash_hi = p->access_hash_hi;
+        out->access_hash_lo = p->access_hash_lo;
+        out->dc_id = p->dc_id;
+        out->size_lo = p->moving;
+        out->file_reference_len = p->file_reference_len;
+        memcpy(out->file_reference, p->file_reference,
+               sizeof(out->file_reference));
+        return p->moving != 0UL ? 2 : 1;
+    }
+    for (i = 0UL; i < tg_sticker_page.count; ++i) {
+        if (tg_sticker_page.docs[i].id_lo == id_lo &&
+            tg_sticker_page.docs[i].id_hi == id_hi) {
+            *out = tg_sticker_page.docs[i];
+            return tg_mtproto_moves(out->mime) ? 2 : 1;
+        }
+    }
+    return 0;
+}
+
+static unsigned long tg_gui_moving_sum(const tg_mtproto_document_meta *d)
+{
+    unsigned long sum = d->file_reference_len;
+    unsigned long i;
+
+    for (i = 0UL; i < d->file_reference_len; ++i) {
+        sum = (sum * 33UL + d->file_reference[i]) & 0xffffffffUL;
+    }
+    return sum;
+}
+
+static tg_gui_moving_doc *tg_gui_moving_find(unsigned long id_hi,
+                                             unsigned long id_lo, int make)
+{
+    tg_gui_moving_doc *old = 0;
+    int i;
+
+    for (i = 0; i < TG_GUI_MOVING_MAX; ++i) {
+        tg_gui_moving_doc *d = &tg_gui_moving[i];
+
+        if (d->is != 0 && d->id_lo == id_lo && d->id_hi == id_hi) {
+            return d;
+        }
+        if (old == 0 || (old->is != 0 &&
+                         (d->is == 0 || d->named < old->named))) {
+            old = d;
+        }
+    }
+    if (!make) {
+        return 0;
+    }
+    free(old->data); /* a free one, or the one named longest ago */
+    memset(old, 0, sizeof(*old));
+    old->id_hi = id_hi;
+    old->id_lo = id_lo;
+    return old;
+}
+
+static void tg_gui_moving_path(char *path, unsigned long id_hi,
+                               unsigned long id_lo)
+{
+    sprintf(path, "photos/tgph%08lx%08lx-m.dat", id_hi, id_lo);
+}
+
+/* ---- A set met in a chat, the favourites and the GIFs kept ---- */
+
+#define TG_GUI_FAVED_MAX 32 /* Telegram keeps 5, and 10 with Premium */
+
+static unsigned long tg_gui_faved[2 * TG_GUI_FAVED_MAX];
+static int tg_gui_faved_count = -1; /* not asked yet */
+
+int tg_gui_session_sticker_set_of(unsigned long id_hi, unsigned long id_lo)
+{
+    const tg_mtproto_photo_meta *p =
+        tg_gui_photo_catalog_find(id_hi, id_lo);
+    const unsigned long *set = p != 0 ? p->set : 0;
+    unsigned long i;
+
+    for (i = 0UL; set == 0 && i < tg_sticker_page.count; ++i) {
+        if (tg_sticker_page.docs[i].id_lo == id_lo &&
+            tg_sticker_page.docs[i].id_hi == id_hi) {
+            set = tg_sticker_page.docs[i].set;
+        }
+    }
+    if (set == 0 || (set[0] == 0UL && set[1] == 0UL)) {
+        return 0;
+    }
+    for (i = 0UL; i < tg_sticker_sets.count; ++i) {
+        if (tg_sticker_sets.sets[i].id_lo == set[1] &&
+            tg_sticker_sets.sets[i].id_hi == set[0]) {
+            return (int)i + 1;
+        }
+    }
+    memset(&tg_sticker_seen, 0, sizeof(tg_sticker_seen));
+    tg_sticker_seen.id_hi = set[0];
+    tg_sticker_seen.id_lo = set[1];
+    tg_sticker_seen.access_hash_hi = set[2];
+    tg_sticker_seen.access_hash_lo = set[3];
+    return TG_GUI_STICKER_TAB_SEEN;
+}
+
+int tg_gui_session_sticker_set_named(const char *name, FILE *stream)
+{
+    unsigned char query[96];
+    const tg_mtproto_sticker_set_ref *set;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_media_conn c;
+    char why[48];
+    unsigned long i;
+    int rc;
+
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_messages_get_sticker_set_named(&writer, name) !=
+        TG_MTPROTO_TL_OK) {
+        return 0;
+    }
+    tg_gui_media_conn(&c);
+    why[0] = '\0';
+    rc = tg_sticker_ask(&c, query, writer.length,
+                        "mtproto messages.getStickerSet", &result, why,
+                        sizeof(why), stream);
+    if (rc != 0) {
+        return why[0] != '\0' ? 0 : -1;
+    }
+    tg_sticker_page_tab = -1;
+    if (tg_mtproto_parse_sticker_set_page(
+            result.result_constructor, result.result_body,
+            result.result_body_length, &tg_sticker_page) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    tg_sticker_seen = *tg_mtproto_sticker_set_read();
+    set = &tg_sticker_seen;
+    for (i = 0UL; i < tg_sticker_sets.count; ++i) {
+        if (tg_sticker_sets.sets[i].id_lo == set->id_lo &&
+            tg_sticker_sets.sets[i].id_hi == set->id_hi) {
+            return (int)i + 1;
+        }
+    }
+    (void)tg_gui_session_emoji_packs(stream);
+    for (i = 0UL; i < tg_emoji_packs.count; ++i) {
+        if (tg_emoji_packs.sets[i].id_lo == set->id_lo &&
+            tg_emoji_packs.sets[i].id_hi == set->id_hi) {
+            return TG_GUI_STICKER_TAB_PACK + (int)i;
+        }
+    }
+    return TG_GUI_STICKER_TAB_SEEN;
+}
+
+void tg_gui_session_sticker_seen_title(char *out, unsigned long size)
+{
+    const tg_mtproto_sticker_set_ref *set = tg_mtproto_sticker_set_read();
+
+    tg_sticker_copy(out, size,
+                    set->id_lo == tg_sticker_seen.id_lo &&
+                            set->id_hi == tg_sticker_seen.id_hi
+                        ? set->title
+                        : "");
+}
+
+static void tg_gui_set_icons_load(void)
+{
+    char line[128];
+    FILE *f = fopen(TG_GUI_SET_ICONS_FILE, "r");
+
+    tg_gui_set_icons_count = 0;
+    if (f == 0) {
+        return;
+    }
+    while (tg_gui_set_icons_count < (int)TG_MTPROTO_STICKER_SETS_MAX &&
+           fgets(line, sizeof(line), f) != 0) {
+        tg_gui_set_icon *icon = &tg_gui_set_icons[tg_gui_set_icons_count];
+
+        memset(icon, 0, sizeof(*icon));
+        if (sscanf(line, "%lu %lu %lu %lu %lu %lu", &icon->set_hi,
+                   &icon->set_lo, &icon->id_hi, &icon->id_lo,
+                   &icon->doc.width, &icon->doc.height) == 6) {
+            ++tg_gui_set_icons_count;
+        }
+    }
+    fclose(f);
+}
+
+static void tg_gui_set_icons_save(void)
+{
+    FILE *f = tg_file_fopen_replace(TG_GUI_SET_ICONS_FILE, "w");
+    int k;
+
+    if (f == 0) {
+        return;
+    }
+    for (k = 0; k < tg_gui_set_icons_count; ++k) {
+        const tg_gui_set_icon *icon = &tg_gui_set_icons[k];
+
+        if (icon->id_hi != 0UL || icon->id_lo != 0UL) {
+            fprintf(f, "%lu %lu %lu %lu %lu %lu\n", icon->set_hi,
+                    icon->set_lo, icon->id_hi, icon->id_lo, icon->doc.width,
+                    icon->doc.height);
+        }
+    }
+    fclose(f);
+}
+
+/* The first sticker of `set` with a still, asked of Telegram. */
+static void tg_gui_set_icon_ask(tg_gui_set_icon *icon,
+                                const tg_mtproto_sticker_set_ref *set,
+                                FILE *stream)
+{
+    unsigned char query[48];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_sticker_page *page;
+    tg_media_conn c;
+    unsigned long k;
+
+    icon->asked = 1; /* once, whatever comes of it */
+    page = (tg_mtproto_sticker_page *)malloc(sizeof(*page));
+    if (page == 0) {
+        return;
+    }
+    tg_gui_media_conn(&c);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_messages_get_sticker_set(&writer, set) ==
+            TG_MTPROTO_TL_OK &&
+        tg_sticker_ask(&c, query, writer.length, "mtproto messages.setIcon",
+                       &result, 0, 0UL, stream) == 0 &&
+        tg_mtproto_parse_sticker_set_page(
+            result.result_constructor, result.result_body,
+            result.result_body_length, page) == TG_MTPROTO_TL_OK) {
+        for (k = 0UL; k < page->count; ++k) {
+            const tg_mtproto_document_meta *d = &page->docs[k];
+            const tg_mtproto_sticker_thumb *t = &page->thumbs[k];
+
+            if (t->type[0] == '\0' || t->width == 0UL || t->height == 0UL ||
+                d->file_reference_len == 0UL ||
+                d->file_reference_len > sizeof(icon->doc.ref)) {
+                continue;
+            }
+            icon->id_hi = d->id_hi;
+            icon->id_lo = d->id_lo;
+            icon->doc.hash_hi = d->access_hash_hi;
+            icon->doc.hash_lo = d->access_hash_lo;
+            icon->doc.dc_id = d->dc_id;
+            icon->doc.ref_len = (unsigned char)d->file_reference_len;
+            memcpy(icon->doc.ref, d->file_reference,
+                   (size_t)d->file_reference_len);
+            tg_sticker_copy(icon->doc.type, sizeof(icon->doc.type), t->type);
+            icon->doc.size = t->size;
+            icon->doc.width = t->width;
+            icon->doc.height = t->height;
+            tg_gui_set_icons_save();
+            break;
+        }
+    }
+    free(page);
+}
+
+int tg_gui_session_sticker_set_icon(int tab, int ask, unsigned long *id_hi,
+                                    unsigned long *id_lo, unsigned long *w,
+                                    unsigned long *h, FILE *stream)
+{
+    const tg_mtproto_sticker_set_ref *set = tg_sticker_tab_set(tab);
+    tg_gui_set_icon *icon = 0;
+    int k;
+
+    if (set == 0 || !tg_gui_photo_inline_enabled) {
+        return -1;
+    }
+    if (tg_gui_set_icons_count < 0) {
+        tg_gui_set_icons_load();
+    }
+    for (k = 0; k < tg_gui_set_icons_count; ++k) {
+        if (tg_gui_set_icons[k].set_lo == set->id_lo &&
+            tg_gui_set_icons[k].set_hi == set->id_hi) {
+            icon = &tg_gui_set_icons[k];
+        }
+    }
+    if (icon == 0 || (!icon->asked &&
+                      !tg_gui_photo_thumb_cache_exists(icon->id_hi,
+                                                       icon->id_lo) &&
+                      !tg_gui_photo_cache_exists(icon->id_hi, icon->id_lo,
+                                                 0))) {
+        if (!ask || !tg_gui_session_state.open || stream == 0) {
+            return 0;
+        }
+        if (icon == 0) {
+            /* a full list has some of sets that are gone: the oldest */
+            if (tg_gui_set_icons_count == (int)TG_MTPROTO_STICKER_SETS_MAX) {
+                --tg_gui_set_icons_count;
+                memmove(&tg_gui_set_icons[0], &tg_gui_set_icons[1],
+                        (size_t)tg_gui_set_icons_count *
+                            sizeof(tg_gui_set_icons[0]));
+            }
+            icon = &tg_gui_set_icons[tg_gui_set_icons_count++];
+            memset(icon, 0, sizeof(*icon));
+            icon->set_hi = set->id_hi;
+            icon->set_lo = set->id_lo;
+        }
+        tg_gui_set_icon_ask(icon, set, stream);
+    }
+    *id_hi = icon->id_hi;
+    *id_lo = icon->id_lo;
+    *w = icon->doc.width;
+    *h = icon->doc.height;
+    return icon->id_hi != 0UL || icon->id_lo != 0UL ? 1 : -1;
+}
+
+static int tg_sets_made_room;
+
+int tg_gui_session_sets_made_room(void)
+{
+    return tg_sets_made_room;
+}
+
+/* A request that says no more than whether it was done. */
+static int tg_sticker_do(const unsigned char *query, unsigned long length,
+                         char *why, unsigned long why_size, FILE *stream)
+{
+    tg_mtproto_rpc_result result;
+    tg_media_conn c;
+    int rc;
+
+    tg_gui_media_conn(&c);
+    rc = tg_sticker_ask(&c, query, length, "mtproto messages.keepSticker",
+                        &result, why, why_size, stream);
+    /* messages.stickerSetInstallResultArchive#35e410a8 */
+    tg_sets_made_room = rc == 0 && result.result_constructor == 0x35e410a8UL;
+    return rc == 0 || rc == 1 ? rc : 2;
+}
+
+int tg_gui_session_sticker_set_keep(int tab, int on, char *why,
+                                    unsigned long why_size, FILE *stream)
+{
+    const tg_mtproto_sticker_set_ref *set = tg_sticker_tab_set(tab);
+    unsigned char query[48];
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    if (!tg_gui_session_state.open || stream == 0 || set == 0) {
+        return 2;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_sticker_set_keep(&writer, set, on) !=
+        TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    rc = tg_sticker_do(query, writer.length, why, why_size, stream);
+    if (rc == 0) {
+        tg_sticker_sets_asked = 0; /* the list is another now */
+        tg_emoji_packs_asked = 0;
+        if (set != &tg_sticker_seen) { /* to be put back, if it was not
+                                          meant */
+            tg_sticker_seen = *set;
+        }
+    }
+    return rc;
+}
+
+int tg_gui_session_sticker_faved(unsigned long id_hi, unsigned long id_lo,
+                                 FILE *stream)
+{
+    unsigned char query[48];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_media_conn c;
+    tg_mtproto_sticker_page *page;
+    int k;
+
+    if (tg_gui_faved_count < 0) {
+        if (!tg_gui_session_state.open || stream == 0) {
+            return 0;
+        }
+        tg_gui_media_conn(&c);
+        tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+        if (tg_mtproto_build_messages_get_document_list(
+                &writer, TG_MTPROTO_DOC_LIST_FAVED) != TG_MTPROTO_TL_OK ||
+            tg_sticker_ask(&c, query, writer.length,
+                           "mtproto messages.getFavedStickers", &result, 0,
+                           0UL, stream) != 0) {
+            return 0;
+        }
+        /* the page on show stays as it is */
+        page = (tg_mtproto_sticker_page *)malloc(sizeof(*page));
+        if (page == 0) {
+            return 0;
+        }
+        page->count = 0UL;
+        page->total = 0UL;
+        if (tg_mtproto_parse_sticker_list_page(
+                result.result_constructor, result.result_body,
+                result.result_body_length, page) != TG_MTPROTO_TL_OK) {
+            free(page);
+            return 0;
+        }
+        tg_gui_faved_count = 0;
+        for (k = 0; (unsigned long)k < page->count && k < TG_GUI_FAVED_MAX;
+             ++k) {
+            tg_gui_faved[2 * k] = page->docs[k].id_hi;
+            tg_gui_faved[2 * k + 1] = page->docs[k].id_lo;
+            ++tg_gui_faved_count;
+        }
+        free(page);
+    }
+    for (k = 0; k < tg_gui_faved_count; ++k) {
+        if (tg_gui_faved[2 * k + 1] == id_lo &&
+            tg_gui_faved[2 * k] == id_hi) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int tg_gui_session_sticker_keep(unsigned long id_hi, unsigned long id_lo,
+                                int gif, int on, char *why,
+                                unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[48 + TG_MTPROTO_FILE_REF_MAX];
+    static tg_mtproto_document_meta doc;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    if (!tg_gui_session_state.open || stream == 0) {
+        return 2;
+    }
+    if (tg_gui_moving_look(id_hi, id_lo, &doc) == 0) {
+        const tg_mtproto_photo_meta *p = tg_gui_inline_still(id_hi, id_lo);
+
+        if (p == 0 || !p->from_document) {
+            return 2;
+        }
+        doc.access_hash_hi = p->access_hash_hi;
+        doc.access_hash_lo = p->access_hash_lo;
+        doc.file_reference_len = p->file_reference_len;
+        memcpy(doc.file_reference, p->file_reference,
+               sizeof(doc.file_reference));
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_document_keep(&writer, &doc, gif, on) !=
+        TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    rc = tg_sticker_do(query, writer.length, why, why_size, stream);
+    if (rc == 0 && !gif) {
+        tg_gui_faved_count = -1; /* the oldest may have gone for it */
+    }
+    return rc;
+}
+
+/* What was typed to look for, in UTF-8: 0 = it is too long. */
+static int tg_gui_find_words(const char *words, char *wide,
+                             unsigned long size)
+{
+#if TG_MTPROTO_DISPLAY_LATIN1
+    return tg_mtproto_latin1_to_utf8(words, wide, size);
+#else
+    if (strlen(words) >= size) {
+        return 0;
+    }
+    strcpy(wide, words);
+    return 1;
+#endif
+}
+
+/* ---- Looking for stickers ---- */
+
+#define TG_GUI_EMOJI_WORDS 400
+#define TG_GUI_OWN_FIND 64 /* custom emoji for one everybody has */
+
+int tg_gui_session_sets_find(const char *words, FILE *stream)
+{
+    static unsigned char query[512];
+    static char wide[400];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_media_conn c;
+
+    tg_gui_found_sets.count = 0UL;
+    if (!tg_gui_session_state.open || stream == 0 ||
+        !tg_gui_find_words(words, wide, sizeof(wide))) {
+        return -1;
+    }
+    tg_gui_media_conn(&c);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_find_sets(&writer, wide) != TG_MTPROTO_TL_OK ||
+        tg_sticker_ask(&c, query, writer.length,
+                       "mtproto messages.searchStickerSets", &result, 0, 0UL,
+                       stream) != 0 ||
+        tg_mtproto_parse_found_sets(result.result_constructor,
+                                    result.result_body,
+                                    result.result_body_length,
+                                    &tg_gui_found_sets) !=
+            TG_MTPROTO_TL_OK) {
+        tg_gui_log("stickers: no sets found");
+        return -1;
+    }
+    return (int)tg_gui_found_sets.count;
+}
+
+int tg_gui_session_found_set(int k, char *title, unsigned long title_size,
+                             unsigned long *count, unsigned long *id_hi,
+                             unsigned long *id_lo, unsigned long *w,
+                             unsigned long *h)
+{
+    const tg_mtproto_sticker_set_ref *set = &tg_gui_found_sets.sets[k];
+    const tg_mtproto_sticker_thumb *t = &tg_gui_found_sets.thumb[k];
+    unsigned long i;
+
+    tg_sticker_copy(title, title_size, set->title);
+    *count = set->count;
+    *w = 0UL;
+    *h = 0UL;
+    if (tg_gui_photo_inline_enabled && t->type[0] != '\0') {
+        *id_hi = tg_gui_found_sets.cover[k].id_hi;
+        *id_lo = tg_gui_found_sets.cover[k].id_lo;
+        *w = t->width;
+        *h = t->height;
+    }
+    for (i = 0UL; i < tg_sticker_sets.count; ++i) {
+        if (tg_sticker_sets.sets[i].id_lo == set->id_lo &&
+            tg_sticker_sets.sets[i].id_hi == set->id_hi) {
+            return (int)i + 1;
+        }
+    }
+    return 0;
+}
+
+void tg_gui_session_found_set_see(int k)
+{
+    tg_sticker_seen = tg_gui_found_sets.sets[k];
+}
+
+unsigned long tg_gui_session_sticker_set_count(int k)
+{
+    return k >= 0 && (unsigned long)k < tg_sticker_sets.count
+               ? tg_sticker_sets.sets[k].count
+               : 0UL;
+}
+
+unsigned long tg_gui_session_emoji_pack_count(int k)
+{
+    return k >= 0 && (unsigned long)k < tg_emoji_packs.count
+               ? tg_emoji_packs.sets[k].count
+               : 0UL;
+}
+
+/* ---- The sets of the settings ---- */
+
+void tg_gui_session_shelf_free(void)
+{
+    int k;
+
+    for (k = 0; k < TG_GUI_SHELF_PAGES; ++k) {
+        free(tg_gui_shelf[k]);
+        tg_gui_shelf[k] = 0;
+    }
+}
+
+/* The page set k is on, and where on it; 0 = there is none. */
+static const tg_mtproto_found_sets *tg_gui_shelf_at(int k, unsigned long *at)
+{
+    int page;
+
+    for (page = 0; k >= 0 && page < TG_GUI_SHELF_PAGES &&
+                   tg_gui_shelf[page] != 0; ++page) {
+        if ((unsigned long)k < tg_gui_shelf[page]->count) {
+            *at = (unsigned long)k;
+            return tg_gui_shelf[page];
+        }
+        k -= (int)tg_gui_shelf[page]->count;
+    }
+    return 0;
+}
+
+int tg_gui_session_shelf(int what, int emoji, int more, int *all,
+                         FILE *stream)
+{
+    unsigned char query[32];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_media_conn c;
+    tg_mtproto_found_sets *page;
+    unsigned long after_hi = 0UL;
+    unsigned long after_lo = 0UL;
+    unsigned long total = 0UL;
+    int count = 0;
+    int k;
+
+    if (!more) {
+        tg_gui_session_shelf_free();
+    }
+    for (k = 0; k < TG_GUI_SHELF_PAGES && tg_gui_shelf[k] != 0; ++k) {
+        unsigned long last = tg_gui_shelf[k]->count;
+
+        count += (int)last;
+        after_hi = tg_gui_shelf[k]->sets[last - 1UL].id_hi;
+        after_lo = tg_gui_shelf[k]->sets[last - 1UL].id_lo;
+    }
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    if (k == TG_GUI_SHELF_PAGES) {
+        *all = count; /* no more places */
+        return count;
+    }
+    page = (tg_mtproto_found_sets *)malloc(sizeof(*page));
+    if (page == 0) {
+        return -1;
+    }
+    tg_gui_media_conn(&c);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if ((what == TG_GUI_SHELF_ARCHIVED
+             ? tg_mtproto_build_archived_sets(&writer, emoji, after_hi,
+                                              after_lo)
+             : tg_mtproto_build_featured_sets(&writer, emoji)) !=
+            TG_MTPROTO_TL_OK ||
+        tg_sticker_ask(&c, query, writer.length,
+                       what == TG_GUI_SHELF_ARCHIVED
+                           ? "mtproto messages.getArchivedStickers"
+                           : "mtproto messages.getFeaturedStickers",
+                       &result, 0, 0UL, stream) != 0 ||
+        tg_mtproto_parse_shelf_sets(
+            result.result_constructor, result.result_body,
+            result.result_body_length,
+            what == TG_GUI_SHELF_ARCHIVED ? 0UL : (unsigned long)count,
+            &total, page) != TG_MTPROTO_TL_OK) {
+        free(page);
+        tg_gui_log("stickers: no answer about the sets");
+        return -1;
+    }
+    if (page->count == 0UL) { /* that was all, or all that fits an answer */
+        free(page);
+        *all = count;
+        return count;
+    }
+    tg_gui_shelf[k] = page;
+    count += (int)page->count;
+    *all = total > 10000UL ? 10000 : (int)total;
+    return count;
+}
+
+/* The tab of that set when it is one of the account's, 0 = it is not. */
+static int tg_gui_set_mine(const tg_mtproto_sticker_set_ref *set)
+{
+    unsigned long i;
+
+    for (i = 0UL; i < tg_sticker_sets.count; ++i) {
+        if (tg_sticker_sets.sets[i].id_lo == set->id_lo &&
+            tg_sticker_sets.sets[i].id_hi == set->id_hi) {
+            return (int)i + 1;
+        }
+    }
+    for (i = 0UL; i < tg_emoji_packs.count; ++i) {
+        if (tg_emoji_packs.sets[i].id_lo == set->id_lo &&
+            tg_emoji_packs.sets[i].id_hi == set->id_hi) {
+            return TG_GUI_STICKER_TAB_PACK + (int)i;
+        }
+    }
+    return 0;
+}
+
+int tg_gui_session_shelf_set(int k, char *title, unsigned long title_size,
+                             unsigned long *count, unsigned long *id_hi,
+                             unsigned long *id_lo, unsigned long *w,
+                             unsigned long *h)
+{
+    unsigned long at = 0UL;
+    const tg_mtproto_found_sets *page = tg_gui_shelf_at(k, &at);
+
+    *count = 0UL;
+    *w = 0UL;
+    *h = 0UL;
+    if (page == 0) {
+        title[0] = '\0';
+        return 0;
+    }
+    tg_sticker_copy(title, title_size, page->sets[at].title);
+    *count = page->sets[at].count;
+    if (tg_gui_photo_inline_enabled && page->thumb[at].type[0] != '\0') {
+        *id_hi = page->cover[at].id_hi;
+        *id_lo = page->cover[at].id_lo;
+        *w = page->thumb[at].width;
+        *h = page->thumb[at].height;
+    }
+    return tg_gui_set_mine(&page->sets[at]);
+}
+
+void tg_gui_session_shelf_see(int k)
+{
+    unsigned long at = 0UL;
+    const tg_mtproto_found_sets *page = tg_gui_shelf_at(k, &at);
+
+    if (page != 0) {
+        tg_sticker_seen = page->sets[at];
+    }
+}
+
+int tg_gui_session_sets_order(int emoji, int from, int to, char *why,
+                              unsigned long why_size, FILE *stream)
+{
+    static unsigned char query[24 + 8 * TG_MTPROTO_STICKER_SETS_MAX];
+    static tg_mtproto_sticker_sets sets;
+    tg_mtproto_sticker_sets *mine = emoji ? &tg_emoji_packs
+                                          : &tg_sticker_sets;
+    tg_mtproto_sticker_set_ref one;
+    tg_mtproto_tl_writer writer;
+    int count = (int)mine->count;
+    int rc;
+
+    why[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0 || from < 0 || to < 0 ||
+        from >= count || to >= count || mine->truncated) {
+        return 2; /* the order of a part of them would be another's */
+    }
+    sets = *mine;
+    one = sets.sets[from];
+    for (; from < to; ++from) {
+        sets.sets[from] = sets.sets[from + 1];
+    }
+    for (; from > to; --from) {
+        sets.sets[from] = sets.sets[from - 1];
+    }
+    sets.sets[to] = one;
+    sets.hash_hi = 0UL; /* Telegram's is another now */
+    sets.hash_lo = 0UL;
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_sets_order(&writer, emoji, &sets) !=
+        TG_MTPROTO_TL_OK) {
+        return 2;
+    }
+    rc = tg_sticker_do(query, writer.length, why, why_size, stream);
+    if (rc == 0) {
+        *mine = sets;
+        if (!emoji) {
+            tg_sticker_sets_save();
+        }
+    }
+    return rc;
+}
+
+int tg_gui_session_sets_cut(int emoji)
+{
+    return emoji ? tg_emoji_packs.truncated : tg_sticker_sets.truncated;
+}
+
+int tg_gui_session_stickers_for(const char *emoji, FILE *stream)
+{
+    static unsigned char query[64];
+    char wide[40];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_media_conn c;
+
+    tg_sticker_page_tab = -1; /* none that can be read again */
+    tg_sticker_page.count = 0UL;
+    tg_sticker_page.total = 0UL;
+    if (!tg_gui_session_state.open || stream == 0 ||
+        !tg_gui_find_words(emoji, wide, sizeof(wide))) {
+        return -1;
+    }
+    tg_gui_media_conn(&c);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_stickers_for(&writer, wide) != TG_MTPROTO_TL_OK ||
+        tg_sticker_ask(&c, query, writer.length,
+                       "mtproto messages.getStickers", &result, 0, 0UL,
+                       stream) != 0 ||
+        tg_mtproto_parse_stickers_for(result.result_constructor,
+                                      result.result_body,
+                                      result.result_body_length,
+                                      &tg_sticker_page) !=
+            TG_MTPROTO_TL_OK) {
+        tg_gui_log("stickers: none found for an emoji");
+        return -1;
+    }
+    return (int)tg_sticker_page.count;
+}
+
+/* ---- Looking for emoji ---- */
+
+/* The words of the emoji, as they came: in the program's language and in
+   English, for the session. */
+static struct {
+    unsigned char *body;
+    unsigned long length;
+    int asked;
+} tg_gui_emoji_words[2];
+
+int tg_gui_session_emoji_words(const char *language, FILE *stream)
+{
+    static unsigned char query[32];
+    char code[4];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_media_conn c;
+    int k = tg_gui_emoji_words[0].asked;
+    int rc;
+
+    if ((k == 1 && tg_gui_emoji_words[1].asked) ||
+        !tg_gui_session_state.open || stream == 0) {
+        return 0;
+    }
+    sprintf(code, "%.2s", k == 0 ? language : "en");
+    tg_gui_emoji_words[k].asked = 1;
+    if (k == 0 && strcmp(code, "en") == 0) {
+        tg_gui_emoji_words[1].asked = 1; /* the same */
+    }
+    tg_gui_media_conn(&c);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    rc = tg_mtproto_build_emoji_words(&writer, code) != TG_MTPROTO_TL_OK
+             ? 1
+             : tg_sticker_ask(&c, query, writer.length,
+                              "mtproto messages.getEmojiKeywords", &result, 0,
+                              0UL, stream);
+    if (rc != 0 || !tg_mtproto_is_emoji_words(result.result_constructor)) {
+        tg_gui_log("emoji: no words read");
+        if (rc == 2) { /* no answer: with the next thing looked for */
+            tg_gui_emoji_words[k].asked = 0;
+            return 0;
+        }
+        return 1;
+    }
+    tg_gui_emoji_words[k].body =
+        (unsigned char *)malloc((size_t)result.result_body_length);
+    if (tg_gui_emoji_words[k].body != 0) {
+        memcpy(tg_gui_emoji_words[k].body, result.result_body,
+               (size_t)result.result_body_length);
+        tg_gui_emoji_words[k].length = result.result_body_length;
+    }
+    tg_gui_log("emoji: words read");
+    return 1;
+}
+
+typedef struct tg_gui_emoji_got {
+    unsigned long *index;
+    int count;
+    int most;
+} tg_gui_emoji_got;
+
+static int tg_gui_emoji_got_one(void *to, const char *emoji)
+{
+    tg_gui_emoji_got *got = (tg_gui_emoji_got *)to;
+    int index = tg_gui_more_match(emoji, 0);
+    int k;
+
+    for (k = 0; k < got->count && got->index[k] != (unsigned long)index;
+         ++k) {
+        ;
+    }
+    if (index >= 0 && k == got->count && k < got->most) {
+        got->index[got->count++] = (unsigned long)index;
+    }
+    return got->count < got->most;
+}
+
+int tg_gui_session_emoji_find(const char *words, unsigned long *index,
+                              int most)
+{
+    static char wide[TG_GUI_EMOJI_WORDS];
+    tg_gui_emoji_got got;
+    int whole;
+    int k;
+
+    got.index = index;
+    got.count = 0;
+    got.most = most;
+    if (!tg_gui_find_words(words, wide, sizeof(wide))) {
+        return 0;
+    }
+    for (whole = 1; whole >= 0; --whole) {
+        for (k = 0; k < 2 && got.count < most; ++k) {
+            if (tg_gui_emoji_words[k].body != 0) {
+                tg_mtproto_find_emoji_words(
+                    tg_gui_emoji_words[k].body, tg_gui_emoji_words[k].length,
+                    wide, whole, tg_gui_emoji_got_one, &got);
+            }
+        }
+    }
+    return got.count;
+}
+
+/* The ids first, then what they are, as a page of the panel's. */
+int tg_gui_session_own_find(const char *emoji, FILE *stream)
+{
+    static unsigned long ids[2 * TG_GUI_OWN_FIND];
+    static unsigned char query[16 + 8 * TG_GUI_OWN_FIND];
+    static int count = 0;
+    char wide[40];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+
+    tg_sticker_page_tab = -1;
+    tg_sticker_page.count = 0UL;
+    tg_sticker_page.total = 0UL;
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (emoji != 0) {
+        count = 0;
+        if (!tg_gui_find_words(emoji, wide, sizeof(wide)) ||
+            tg_mtproto_build_own_emoji_for(&writer, wide) !=
+                TG_MTPROTO_TL_OK ||
+            tg_gui_look_ask(query, writer.length, &result,
+                            "gui searchCustomEmoji", stream) != 0) {
+            return -1;
+        }
+        count = tg_mtproto_parse_own_emoji_ids(
+            result.result_constructor, result.result_body,
+            result.result_body_length, ids, TG_GUI_OWN_FIND);
+        return count > 0 ? TG_GUI_INLINE_AGAIN : count;
+    }
+    if (count <= 0 ||
+        tg_mtproto_build_custom_emoji_docs(&writer, ids, count) !=
+            TG_MTPROTO_TL_OK ||
+        tg_gui_look_ask(query, writer.length, &result, "gui custom emoji",
+                        stream) != 0 ||
+        tg_mtproto_parse_own_emoji_page(
+            result.result_constructor, result.result_body,
+            result.result_body_length, &tg_sticker_page) !=
+            TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    return (int)tg_sticker_page.count;
+}
+
+/* ---- What inline bots find ---- */
+
+#define TG_GUI_INLINE_BOTS 12 /* names asked for, kept for the session */
+#define TG_GUI_INLINE_NAME 36
+#define TG_GUI_INLINE_WORDS 400
+
+typedef struct tg_gui_inline_bot {
+    char name[TG_GUI_INLINE_NAME];
+    int is; /* 0 = not asked yet, 1 = it finds things, 2 = it does not */
+    tg_mtproto_peer_cache_entry peer;
+    char say[96]; /* what to write to it, UTF-8 */
+} tg_gui_inline_bot;
+
+static tg_gui_inline_bot tg_gui_inline_bots[TG_GUI_INLINE_BOTS];
+static int tg_gui_inline_turn = 0;
+static char tg_gui_gif_bot[TG_GUI_INLINE_NAME] = ""; /* once a session */
+static int tg_gui_map_dc_asked;
+/* whose results are held, and for which words */
+static char tg_gui_inline_by[TG_GUI_INLINE_NAME] = "";
+static char tg_gui_inline_for[TG_GUI_INLINE_WORDS] = "";
+
+static int tg_gui_same_name(const char *a, const char *b)
+{
+    while (*a != '\0' && (*a | 0x20) == (*b | 0x20)) {
+        ++a;
+        ++b;
+    }
+    return *a == *b;
+}
+
+static tg_gui_inline_bot *tg_gui_inline_named(const char *name, int add)
+{
+    tg_gui_inline_bot *b;
+    int k;
+
+    for (k = 0; k < TG_GUI_INLINE_BOTS; ++k) {
+        b = &tg_gui_inline_bots[k];
+        if (b->name[0] != '\0' && tg_gui_same_name(b->name, name)) {
+            return b;
+        }
+    }
+    if (!add || name[0] == '\0' || strlen(name) >= sizeof(b->name)) {
+        return 0;
+    }
+    b = &tg_gui_inline_bots[tg_gui_inline_turn];
+    tg_gui_inline_turn = (tg_gui_inline_turn + 1) % TG_GUI_INLINE_BOTS;
+    memset(b, 0, sizeof(*b));
+    strcpy(b->name, name);
+    return b;
+}
+
+/* Who is of that name: 0 = known now. A person, a group or a channel of
+   one's own list is not asked for: Telegram lets an account look up only so
+   many names. */
+static int tg_gui_inline_who(tg_gui_inline_bot *b, FILE *stream)
+{
+    static unsigned char query[160];
+    static const char label[] = "gui resolveUsername (inline bot)";
+    char why[48];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long prev_timeout;
+    FILE *quiet;
+    long at;
+    int rc;
+
+    if (tg_mtproto_load_peer_cache_file(tg_gui_session_state.peer_cache_file,
+                                        &tg_peer_work_a) == 0 &&
+        (at = tg_gui_username_at(&tg_peer_work_a, b->name)) >= 0L &&
+        !tg_peer_work_a.entries[at].is_bot &&
+        (tg_peer_work_a.entries[at].peer_constructor !=
+             TG_MTPROTO_PEER_USER_CONSTRUCTOR ||
+         tg_peer_work_a.entries[at].kind == TG_MTPROTO_PEER_KIND_CONTACT ||
+         tg_peer_work_a.entries[at].kind == TG_MTPROTO_PEER_KIND_PERSON)) {
+        b->is = 2;
+        return 0;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_contacts_resolve_username_flags(&writer, b->name) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                     why, sizeof(why), quiet);
+    if (rc == 0 &&
+        tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc == 1) { /* nobody is, or not to be asked any more */
+        b->is = 2;
+        return 0;
+    }
+    rc = rc != 0 ? -1
+                 : tg_mtproto_parse_inline_bot(
+                       result.result_constructor, result.result_body,
+                       result.result_body_length, &b->peer, b->say,
+                       sizeof(b->say));
+    if (rc >= 0) {
+        b->is = rc == 1 ? 1 : 2;
+        return 0;
+    }
+    return -1;
+}
+
+int tg_gui_session_inline_say(const char *name, char *out,
+                              unsigned long size)
+{
+    const tg_gui_inline_bot *b = tg_gui_inline_named(name, 0);
+
+    out[0] = '\0';
+    if (b == 0 || b->is == 0) {
+        return -1;
+    }
+    if (b->is != 1) {
+        return 0;
+    }
+    tg_gui_driver_text_from_utf8(out, size, b->say);
+    return 1;
+}
+
+/* The chat on show, as a request names it: 0 = there is none. */
+static const tg_mtproto_peer_cache_entry *tg_gui_inline_chat(FILE *quiet)
+{
+    static tg_mtproto_peer_cache_entry chat;
+
+    memset(&chat, 0, sizeof(chat));
+    return tg_gui_session_state.current_peer_index[0] != '\0' &&
+                   tg_mtproto_load_peer_cache_peer(
+                       tg_gui_session_state.peer_cache_file,
+                       tg_gui_session_state.current_peer_index,
+                       &chat.peer_constructor, &chat.id_hi, &chat.id_lo,
+                       &chat.access_hash_hi, &chat.access_hash_lo,
+                       &chat.has_access_hash, quiet, "inline peer") == 0
+               ? &chat
+               : 0;
+}
+
+static tg_reaction tg_gui_quick; /* what a double click gives */
+
+/* One request: the server's settings, for the bot of the GIFs. */
+static int tg_gui_inline_gif_bot(FILE *stream)
+{
+    unsigned char query[8];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_help_get_config(&writer) != TG_MTPROTO_TL_OK ||
+        tg_gui_look_ask(query, writer.length, &result, "gui getConfig",
+                        stream) != 0) {
+        return -1;
+    }
+    if (!tg_mtproto_parse_gif_bot(result.result_constructor,
+                                  result.result_body,
+                                  result.result_body_length, tg_gui_gif_bot,
+                                  sizeof(tg_gui_gif_bot), &tg_gui_map_dc,
+                                  &tg_gui_quick)) {
+        strcpy(tg_gui_gif_bot, "gif");
+    }
+    return 0;
+}
+
+/* Public: the reaction a double click gives. */
+int tg_gui_session_quick_reaction(const tg_reaction *set, tg_reaction *out,
+                                  char *why, unsigned long why_size,
+                                  FILE *stream)
+{
+    static unsigned char query[40];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    int rc;
+
+    why[0] = '\0';
+    if (set == 0) {
+        rc = tg_gui_inline_gif_bot(stream);
+        *out = tg_gui_quick;
+        return rc;
+    }
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_build_default_reaction(&writer, set) !=
+        TG_MTPROTO_TL_OK) {
+        return -1;
+    }
+    rc = tg_gui_account_ask(query, writer.length, &result,
+                            "gui default reaction", why, why_size, stream);
+    if (rc == 0 && result.result_constructor != 0x997275b5UL) {
+        rc = -1;
+    }
+    if (rc == 0) {
+        *out = tg_gui_quick = *set;
+    }
+    return rc;
+}
+
+/* The same settings say who has the maps: asked for once. */
+static void tg_gui_map_dc_ask(FILE *stream)
+{
+    if (tg_gui_map_dc == 0UL && !tg_gui_map_dc_asked) {
+        tg_gui_map_dc_asked = 1;
+        (void)tg_gui_inline_gif_bot(stream);
+    }
+}
+
+int tg_gui_session_inline_run(const char *name, const char *words, int more,
+                              FILE *stream)
+{
+    static unsigned char query[1024];
+    static char wide[TG_GUI_INLINE_WORDS];
+    static char next[sizeof(tg_gui_inline.next)];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_gui_inline_bot *b;
+    FILE *quiet;
+    int ok;
+
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    if (name == 0 && tg_gui_gif_bot[0] == '\0') {
+        return tg_gui_inline_gif_bot(stream) == 0 ? TG_GUI_INLINE_AGAIN : -1;
+    }
+    name = name == 0 ? tg_gui_gif_bot : name;
+    b = tg_gui_inline_named(name, 1);
+    if (b == 0) {
+        return TG_GUI_INLINE_NONE;
+    }
+    if (b->is == 0) {
+        return tg_gui_inline_who(b, stream) == 0 ? TG_GUI_INLINE_AGAIN : -1;
+    }
+    if (b->is != 1) {
+        return TG_GUI_INLINE_NONE;
+    }
+    if (!tg_gui_find_words(words, wide, sizeof(wide))) {
+        return -1; /* longer than anything one looks for */
+    }
+    more = more && strcmp(b->name, tg_gui_inline_by) == 0 &&
+           strcmp(wide, tg_gui_inline_for) == 0;
+    if (more && tg_gui_inline.next[0] == '\0') {
+        return (int)tg_gui_inline.count;
+    }
+    strcpy(next, more ? tg_gui_inline.next : "");
+    if (!more) {
+        tg_gui_inline.count = 0UL;
+        tg_gui_inline_by[0] = '\0';
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    ok = tg_mtproto_build_inline_results(&writer, &b->peer,
+                                         tg_gui_inline_chat(quiet), wide,
+                                         next) == TG_MTPROTO_TL_OK;
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (!ok ||
+        tg_gui_look_ask(query, writer.length, &result,
+                        "gui getInlineBotResults", stream) != 0 ||
+        tg_mtproto_parse_inline_results(
+            result.result_constructor, result.result_body,
+            result.result_body_length, &tg_gui_inline) != TG_MTPROTO_TL_OK) {
+        tg_gui_inline.next[0] = '\0';
+        tg_gui_log("inline: no results read");
+        return more ? (int)tg_gui_inline.count : -1;
+    }
+    if (tg_gui_inline.count >= TG_MTPROTO_INLINE_MAX ||
+        strcmp(next, tg_gui_inline.next) == 0) {
+        tg_gui_inline.next[0] = '\0'; /* no room for more, or no end */
+    }
+    strcpy(tg_gui_inline_by, b->name);
+    strcpy(tg_gui_inline_for, wide);
+    tg_gui_log("inline: results read");
+    return (int)tg_gui_inline.count;
+}
+
+int tg_gui_session_inline_more(void)
+{
+    return tg_gui_inline.next[0] != '\0';
+}
+
+int tg_gui_session_inline_gallery(void)
+{
+    return tg_gui_inline.gallery;
+}
+
+const char *tg_gui_session_inline_button(char *out, unsigned long size)
+{
+    tg_gui_driver_text_from_utf8(out, size, tg_gui_inline.button);
+    return tg_gui_inline.start;
+}
+
+int tg_gui_session_inline_still(int k, unsigned long *id_hi,
+                                unsigned long *id_lo, unsigned long *w,
+                                unsigned long *h)
+{
+    const tg_mtproto_inline_result *r;
+
+    if (!tg_gui_photo_inline_enabled || k < 0 ||
+        (unsigned long)k >= tg_gui_inline.count) {
+        return 0;
+    }
+    r = &tg_gui_inline.results[k];
+    if (r->still[0] == '\0') {
+        return 0;
+    }
+    *id_hi = r->id_hi;
+    *id_lo = r->id_lo;
+    *w = r->width;
+    *h = r->height;
+    return strcmp(r->type, "sticker") == 0 ? 2 : 1;
+}
+
+int tg_gui_session_inline_gif(int k, unsigned long *id_hi,
+                              unsigned long *id_lo)
+{
+    if (!tg_gui_photo_inline_enabled || k < 0 ||
+        (unsigned long)k >= tg_gui_inline.count ||
+        tg_gui_inline.results[k].film == 0UL ||
+        tg_gui_inline.results[k].film > TG_GUI_MOVING_FILE_MAX) {
+        return 0;
+    }
+    *id_hi = tg_gui_inline.results[k].id_hi;
+    *id_lo = tg_gui_inline.results[k].id_lo;
+    return 1;
+}
+
+int tg_gui_session_sticker_gif(int k, unsigned long *id_hi,
+                               unsigned long *id_lo)
+{
+    if (!tg_gui_photo_inline_enabled || k < 0 ||
+        (unsigned long)k >= tg_sticker_page.count ||
+        !tg_gui_moving_gif(&tg_sticker_page.docs[k])) {
+        return 0;
+    }
+    *id_hi = tg_sticker_page.docs[k].id_hi;
+    *id_lo = tg_sticker_page.docs[k].id_lo;
+    return 1;
+}
+
+void tg_gui_session_inline_text(int k, char *title, unsigned long title_size,
+                                char *line, unsigned long line_size)
+{
+    int is = k >= 0 && (unsigned long)k < tg_gui_inline.count;
+
+    tg_gui_driver_text_from_utf8(title, title_size,
+                                 is ? tg_gui_inline.results[k].title : "");
+    tg_gui_driver_text_from_utf8(line, line_size,
+                                 is ? tg_gui_inline.results[k].line : "");
+}
+
+int tg_gui_session_inline_send(int k, int bare, unsigned long reply_to,
+                               char *why, unsigned long why_size,
+                               FILE *stream)
+{
+    static unsigned char query[1024];
+    static const char label[] = "gui sendInlineBotResult";
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned char rnd[8];
+    FILE *quiet;
+    int rc = 2;
+
+    why[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0 || k < 0 ||
+        (unsigned long)k >= tg_gui_inline.count) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    tg_mtproto_saved_session_random(rnd, sizeof(rnd));
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    tg_mtproto_send_media_reply(reply_to);
+    if (tg_mtproto_build_inline_send(
+            &writer, tg_gui_inline_chat(quiet), &tg_gui_inline.results[k],
+            bare, tg_mtproto_read_u32_le(rnd + 4U),
+            tg_mtproto_read_u32_le(rnd)) == TG_MTPROTO_TL_OK) {
+        rc = tg_gui_session_peer_request(query, writer.length, &result,
+                                         label, why, why_size, quiet);
+    }
+    tg_mtproto_send_media_reply(0UL);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return rc;
+}
+
+int tg_gui_session_moving(unsigned long id_hi, unsigned long id_lo,
+                          char *path, unsigned long size)
+{
+    static tg_mtproto_document_meta meta;
+    tg_gui_moving_doc *d = tg_gui_moving_find(id_hi, id_lo, 0);
+    int known;
+    int k;
+    FILE *probe;
+
+    if (size < 48UL || tg_gui_photo_cache_paused ||
+        !tg_gui_photo_inline_enabled ||
+        (!tg_mtproto_sticker_stills() &&
+         tg_gui_wall_file(id_hi, id_lo) == 0) ||
+        (d != 0 && d->is == TG_GUI_MOVING_BAD)) {
+        return 0;
+    }
+    known = tg_gui_moving_look(id_hi, id_lo, &meta);
+    if (known == 1) {
+        return 0;
+    }
+    tg_gui_moving_path(path, id_hi, id_lo);
+    probe = fopen(path, "rb");
+    if (probe != 0) {
+        fclose(probe);
+        return 2;
+    }
+    for (k = 0; known == 0 && k < tg_gui_faces_count; ++k) {
+        if (tg_gui_faces[k].id_lo == id_lo &&
+            tg_gui_faces[k].id_hi == id_hi) {
+            tg_gui_faces_wanted = 1; /* the disk knew it, not its file */
+        }
+    }
+    if (known == 0 || !tg_gui_session_state.open || meta.size_lo == 0UL ||
+        meta.size_hi != 0UL || meta.size_lo > TG_GUI_MOVING_FILE_MAX ||
+        meta.file_reference_len == 0UL ||
+        (d != 0 && d->is == TG_GUI_MOVING_NOT &&
+         d->sum == tg_gui_moving_sum(&meta))) {
+        return 0;
+    }
+    if (d == 0) {
+        d = tg_gui_moving_find(id_hi, id_lo, 1);
+    }
+    d->is = TG_GUI_MOVING_WANTED;
+    d->named = time(0);
+    return 1;
+}
+
+/* Nothing of it is kept but that it is no use to ask. */
+static void tg_gui_moving_no(tg_gui_moving_doc *d, int is)
+{
+    free(d->data);
+    d->data = 0;
+    d->have = 0UL;
+    d->is = is;
+}
+
+void tg_gui_session_moving_bad(unsigned long id_hi, unsigned long id_lo)
+{
+    tg_gui_moving_doc *d = tg_gui_moving_find(id_hi, id_lo, 1);
+    char path[64];
+
+    d->named = time(0);
+    tg_gui_moving_no(d, TG_GUI_MOVING_BAD);
+    tg_gui_moving_path(path, id_hi, id_lo);
+    if (remove(path) == 0) {
+        tg_gui_window_photo_cache_file_removed(path);
+    }
+    tg_gui_log("moving: a sticker that cannot be played");
+}
+
+static int tg_gui_moving_wanted(const tg_gui_moving_doc *d)
+{
+    return d->is == TG_GUI_MOVING_WANTED &&
+           time(0) - d->named <= (time_t)TG_GUI_MOVING_FRESH;
+}
+
+int tg_gui_session_moving_pending(void)
+{
+    int i;
+
+    for (i = 0; i < TG_GUI_MOVING_MAX; ++i) {
+        if (tg_gui_moving_wanted(&tg_gui_moving[i])) {
+            return !tg_gui_photo_cache_paused &&
+                   (tg_gui_moving_after == (time_t)0 ||
+                    time(0) >= tg_gui_moving_after);
+        }
+    }
+    return 0;
+}
+
+/* All of it is here: into the drawer. */
+static int tg_gui_moving_write(tg_gui_moving_doc *d)
+{
+    char path[64];
+    char part[64];
+    FILE *f;
+    int ok;
+
+    tg_gui_moving_path(path, d->id_hi, d->id_lo);
+    strcpy(part, path);
+    strcpy(strrchr(part, '.'), ".part");
+    (void)mkdir("photos", 0777); /* best-effort; EEXIST is the norm */
+    f = tg_file_fopen_replace(part, "wb");
+    ok = f != 0 && fwrite(d->data, 1, (size_t)d->size, f) == (size_t)d->size;
+    if (f != 0 && fclose(f) != 0) {
+        ok = 0;
+    }
+    if (ok) {
+        (void)remove(path);
+        ok = rename(part, path) == 0;
+    }
+    if (!ok) {
+        (void)remove(part);
+        tg_gui_log("moving: it cannot be written");
+    } else {
+        tg_gui_window_photo_cache_file_changed(path);
+    }
+    tg_gui_moving_no(d, ok ? 0 : TG_GUI_MOVING_NOT);
+    return ok;
+}
+
+/* The answer for one part. Returns 1 when its document is complete. */
+static int tg_gui_moving_answer(const tg_gui_moving_part *p,
+                                tg_mtproto_rpc_result *result, FILE *quiet)
+{
+    static const char label[] = "mtproto upload.getFile(stickers)";
+    tg_gui_moving_doc *d = p->doc;
+    unsigned long from = p->part * TG_GUI_MOVING_PART;
+    unsigned long want;
+    const unsigned char *bytes;
+    unsigned long bytes_len;
+    int cdn = 0;
+
+    if (d->is != TG_GUI_MOVING_WANTED || d->data == 0) {
+        return 0; /* another part of it was refused */
+    }
+    want = d->size - from;
+    want = want > TG_GUI_MOVING_PART ? TG_GUI_MOVING_PART : want;
+    if (result->result_constructor == TG_MTPROTO_RPC_ERROR_CONSTRUCTOR) {
+        long code = 0L;
+        char text[64];
+        char line[112];
+
+        text[0] = '\0';
+        (void)tg_mtproto_parse_rpc_error(result->result_body - 4U,
+                                         result->result_body_length + 4U,
+                                         &code, text, sizeof(text));
+        sprintf(line, "moving: refused %ld %.60s", code, text);
+        tg_gui_log(line);
+        if (strncmp(text, "FLOOD_WAIT_", 11) == 0) {
+            tg_gui_moving_after =
+                time(0) + (time_t)strtoul(text + 11, 0, 10) + 1;
+            return 0;
+        }
+        if (strncmp(text, "FILE_REFERENCE_", 15) == 0) {
+            tg_gui_own_again(d->id_hi, d->id_lo);
+            tg_gui_effects_wanted |=
+                tg_gui_effect_of(d->id_hi, d->id_lo) != 0;
+            for (cdn = 0; cdn < tg_gui_faces_count; ++cdn) {
+                if (tg_gui_faces[cdn].id_lo == d->id_lo &&
+                    tg_gui_faces[cdn].id_hi == d->id_hi) {
+                    tg_gui_faces_wanted = 1; /* all of them once more */
+                }
+            }
+        }
+    } else if (tg_mtproto_unpack_gzip_result(result, quiet, label) == 0 &&
+               tg_mtproto_parse_upload_file(
+                   result->result_constructor, result->result_body,
+                   result->result_body_length, &bytes, &bytes_len, &cdn) ==
+                   TG_MTPROTO_TL_OK &&
+               !cdn && bytes_len == want) {
+        memcpy(d->data + from, bytes, (size_t)want);
+        d->have |= 1UL << p->part;
+        want = (d->size + TG_GUI_MOVING_PART - 1UL) / TG_GUI_MOVING_PART;
+        return d->have == (1UL << want) - 1UL && tg_gui_moving_write(d);
+    }
+    tg_gui_moving_no(d, TG_GUI_MOVING_NOT);
+    return 0;
+}
+
+/* Parts of the documents of one datacenter, the smallest first: more of
+   them move sooner. Returns how many. */
+static int tg_gui_moving_pick(tg_gui_moving_part *part, unsigned long home,
+                              unsigned long *dc)
+{
+    static tg_mtproto_document_meta meta;
+    unsigned char seen[TG_GUI_MOVING_MAX];
+    int most = tg_gui_moving_alone ? 1 : TG_GUI_MOVING_BATCH;
+    unsigned long bytes = 0UL;
+    int n = 0;
+
+    memset(seen, 0, sizeof(seen));
+    while (n < most && bytes < TG_GUI_MOVING_BYTES) {
+        tg_gui_moving_doc *d = 0;
+        unsigned long its;
+        unsigned long k;
+        int i;
+
+        for (i = 0; i < TG_GUI_MOVING_MAX; ++i) {
+            tg_gui_moving_doc *e = &tg_gui_moving[i];
+
+            if (!seen[i] && tg_gui_moving_wanted(e) &&
+                (d == 0 || (e->data != 0 && d->data == 0) ||
+                 ((e->data != 0) == (d->data != 0) && e->size < d->size))) {
+                d = e;
+            }
+        }
+        if (d == 0) {
+            break;
+        }
+        seen[d - tg_gui_moving] = 1U;
+        if (tg_gui_moving_look(d->id_hi, d->id_lo, &meta) != 2 ||
+            meta.size_lo == 0UL || meta.size_lo > TG_GUI_MOVING_FILE_MAX ||
+            (d->data != 0 && d->size != meta.size_lo)) {
+            tg_gui_moving_no(d, 0); /* it is looked at again when named */
+            continue;
+        }
+        its = meta.dc_id == 0UL || home == 0UL ? home : meta.dc_id;
+        if ((n > 0 && its != *dc) ||
+            (its != home && its != tg_gui_foreign_dc &&
+             tg_gui_session_photo_pending())) {
+            continue; /* the next turn: the photos keep their channel */
+        }
+        d->sum = tg_gui_moving_sum(&meta);
+        d->size = meta.size_lo;
+        if (n == 0 && its != home &&
+            tg_gui_session_needs_first_contact(its) &&
+            !tg_gui_prefetch_may_contact(its)) {
+            tg_gui_moving_no(d, TG_GUI_MOVING_NOT);
+            continue;
+        }
+        if (d->data == 0) {
+            d->data = (unsigned char *)malloc((size_t)d->size);
+            d->have = 0UL;
+        }
+        if (d->data == 0) {
+            break;
+        }
+        *dc = its;
+        for (k = 0UL; k * TG_GUI_MOVING_PART < d->size && n < most &&
+                      bytes < TG_GUI_MOVING_BYTES;
+             ++k) {
+            tg_mtproto_tl_writer writer;
+
+            if ((d->have >> k & 1UL) != 0UL) {
+                continue;
+            }
+            tg_mtproto_tl_writer_init(&writer, part[n].query,
+                                      sizeof(part[n].query));
+            if (tg_mtproto_build_upload_get_document(
+                    &writer, &meta, k * TG_GUI_MOVING_PART,
+                    TG_GUI_MOVING_PART) != TG_MTPROTO_TL_OK) {
+                tg_gui_moving_no(d, TG_GUI_MOVING_NOT);
+                break;
+            }
+            part[n].query_len = writer.length;
+            part[n].doc = d;
+            part[n++].part = k;
+            its = d->size - k * TG_GUI_MOVING_PART;
+            bytes += its > TG_GUI_MOVING_PART ? TG_GUI_MOVING_PART : its;
+        }
+    }
+    return n;
+}
+
+/* All of them asked for, then the answers in the order they come; what gets
+   none is asked for again, alone. How many documents are complete. */
+static int tg_gui_moving_run(tg_gui_moving_part *part, int n,
+                             const tg_mtproto_file_ctx *fc, FILE *quiet)
+{
+    tg_mtproto_message_id id[TG_GUI_MOVING_BATCH];
+    tg_mtproto_rpc_result result;
+    int count;
+    int got = 0;
+    int all = 1;
+    int k;
+
+    for (count = 0; count < n; ++count) {
+        if (tg_mtproto_pipe_send_getfile(fc, part[count].query,
+                                         part[count].query_len, &id[count],
+                                         quiet) != 0) {
+            all = 0;
+            break;
+        }
+    }
+    while (all && count > 0) {
+        unsigned int which = 0U;
+        int more = 0;
+
+        memset(&result, 0, sizeof(result));
+        if (tg_mtproto_recv_rpc_result_any(
+                fc->context, id, (unsigned int)count, &which, &more, &result,
+                quiet, "mtproto upload.getFile(stickers)", 6UL) != 0) {
+            break;
+        }
+        k = (int)which;
+        do { /* one message may carry several answers */
+            int i;
+
+            got += tg_gui_moving_answer(&part[k], &result, quiet);
+            --count;
+            for (i = k; i < count; ++i) {
+                part[i] = part[i + 1];
+                id[i] = id[i + 1];
+            }
+            for (; more && k < count; ++k) {
+                if (tg_mtproto_find_rpc_result(
+                        tg_mtproto_q_decrypted.body,
+                        tg_mtproto_q_decrypted.body_length, id[k].hi,
+                        id[k].lo, &result)) {
+                    break;
+                }
+            }
+        } while (more && k < count);
+    }
+    if (!all || count > 0) {
+        tg_gui_log("moving: parts without an answer");
+        tg_mtproto_close_auth_context(fc->context); /* late answers go */
+        tg_gui_moving_alone = 1;
+    }
+    return got;
+}
+
+int tg_gui_session_moving_step(FILE *stream)
+{
+    static tg_gui_moving_part part[TG_GUI_MOVING_BATCH];
+    tg_mtproto_file_ctx home;
+    tg_mtproto_file_ctx file;
+    tg_mtproto_rpc_result result;
+    unsigned long home_dc = tg_gui_session_home_dc();
+    unsigned long dc = 0UL;
+    unsigned long timeout;
+    char fail[sizeof(tg_mtproto_query_fail)];
+    FILE *quiet;
+    int got = 0;
+    int n;
+    int k;
+
+    if (!tg_gui_session_state.open || stream == 0 ||
+        tg_gui_session_transfer_busy() || !tg_gui_session_moving_pending()) {
+        return 0;
+    }
+    tg_gui_moving_after = (time_t)0;
+    n = tg_gui_moving_pick(part, home_dc, &dc);
+    if (n == 0) {
+        return 0;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    strcpy(fail, tg_mtproto_query_fail);
+    timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(3UL);
+    tg_gui_session_file_ctx(&home);
+    file = home;
+    if (dc != home_dc &&
+        tg_gui_session_setup_foreign_channel(&home, dc, &file, quiet) != 0) {
+        tg_gui_log("moving: no channel to their datacenter");
+        for (k = 0; k < n; ++k) {
+            tg_gui_moving_no(part[k].doc, TG_GUI_MOVING_NOT);
+        }
+    } else if (n > 1 && tg_mtproto_window_allowed(file.context)) {
+        got = tg_gui_moving_run(part, n, &file, quiet);
+    } else { /* one, and the connection made again if it has to be */
+        memset(&result, 0, sizeof(result));
+        if (tg_mtproto_send_saved_query_on_context(
+                file.host, file.port, file.api_id, file.auth_file,
+                file.dc_id_text, file.context, part[0].query,
+                part[0].query_len, &result, quiet,
+                "mtproto upload.getFile(stickers)", 600U) != 0) {
+            tg_gui_moving_after = time(0) + 10; /* the line may be down */
+        } else {
+            got = tg_gui_moving_answer(&part[0], &result, quiet);
+            tg_gui_moving_alone = 0;
+        }
+    }
+    tg_net_set_connect_timeout_seconds(timeout);
+    strcpy(tg_mtproto_query_fail, fail);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return got;
+}
+
+#if !defined(TG_NO_SELFTEST)
+/* The server's answer for a part of a document whose bytes count up. */
+static int tg_gui_moving_test_part(const tg_gui_moving_part *p,
+                                   unsigned long bytes_len, FILE *quiet)
+{
+    static unsigned char body[TG_GUI_MOVING_PART + 32];
+    static unsigned char bytes[TG_GUI_MOVING_PART];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long k;
+
+    for (k = 0UL; k < bytes_len; ++k) {
+        bytes[k] = (unsigned char)((p->part * TG_GUI_MOVING_PART + k) % 251UL);
+    }
+    memset(&result, 0, sizeof(result));
+    tg_mtproto_tl_writer_init(&writer, body, sizeof(body));
+    (void)tg_mtproto_tl_write_u32(&writer, 0xaa963b05UL); /* fileUnknown */
+    (void)tg_mtproto_tl_write_u32(&writer, 0UL);
+    (void)tg_mtproto_tl_write_bytes(&writer, bytes, bytes_len);
+    result.result_constructor = 0x096a18d5UL; /* upload.file */
+    result.result_body = body;
+    result.result_body_length = writer.length;
+    return tg_gui_moving_answer(p, &result, quiet);
+}
+
+static int tg_gui_moving_self_test(void)
+{
+    static tg_gui_moving_part part[TG_GUI_MOVING_BATCH];
+    static tg_mtproto_photo_meta meta;
+    const unsigned long whole = 2UL * TG_GUI_MOVING_PART + 1000UL;
+    int open = tg_gui_session_state.open;
+    int stills = tg_mtproto_sticker_stills();
+    unsigned long dc = 0UL;
+    char path[64];
+    FILE *quiet = tmpfile();
+    FILE *f;
+    long at = 0L;
+    int rc = 1;
+    int n;
+    int c;
+
+    if (quiet == 0) {
+        return 0; /* nowhere to try it */
+    }
+    tg_gui_session_state.open = 1;
+    tg_mtproto_set_sticker_stills(1);
+    memset(&meta, 0, sizeof(meta));
+    meta.has_photo = 1;
+    meta.from_document = 1;
+    meta.id_hi = 0x7e57UL;
+    meta.id_lo = 0x7e57UL;
+    meta.file_reference_len = 4UL;
+    strcpy(meta.thumb_type, "m");
+    tg_gui_photo_catalog_offer(&meta);
+    /* one that stands still, then the same as one that moves */
+    if (tg_gui_session_moving(0x7e57UL, 0x7e57UL, path, sizeof(path)) != 0 ||
+        tg_gui_session_moving_pending()) {
+        goto done;
+    }
+    rc = 2;
+    meta.moving = whole;
+    tg_gui_photo_catalog_offer(&meta);
+    if (tg_gui_session_moving(0x7e57UL, 0x7e57UL, path, sizeof(path)) != 1 ||
+        !tg_gui_session_moving_pending() ||
+        tg_gui_moving_pick(part, 0UL, &dc) != 3) {
+        goto done;
+    }
+    /* its parts in any order; one too short: not until its reference is
+       another */
+    rc = 3;
+    if (tg_gui_moving_test_part(&part[2], 1000UL, quiet) != 0 ||
+        tg_gui_moving_test_part(&part[0], 999UL, quiet) != 0 ||
+        tg_gui_moving_test_part(&part[1], TG_GUI_MOVING_PART, quiet) != 0 ||
+        tg_gui_session_moving(0x7e57UL, 0x7e57UL, path, sizeof(path)) != 0) {
+        goto done;
+    }
+    rc = 4;
+    meta.file_reference[0] = 1U;
+    tg_gui_photo_catalog_offer(&meta);
+    if (tg_gui_session_moving(0x7e57UL, 0x7e57UL, path, sizeof(path)) != 1 ||
+        tg_gui_moving_pick(part, 0UL, &dc) != 3 ||
+        tg_gui_moving_test_part(&part[1], TG_GUI_MOVING_PART, quiet) != 0 ||
+        tg_gui_moving_pick(part, 0UL, &dc) != 2 || /* it is not asked twice */
+        tg_gui_moving_test_part(&part[1], 1000UL, quiet) != 0) {
+        goto done;
+    }
+    rc = 5;
+    if (tg_gui_moving_test_part(&part[0], TG_GUI_MOVING_PART, quiet) != 1 ||
+        tg_gui_session_moving(0x7e57UL, 0x7e57UL, path, sizeof(path)) != 2) {
+        goto done;
+    }
+    f = fopen(path, "rb");
+    while (f != 0 && (c = fgetc(f)) != EOF && c == (int)(at % 251L)) {
+        ++at;
+    }
+    n = f != 0 && feof(f) && at == (long)whole;
+    if (f != 0) {
+        fclose(f);
+    }
+    /* and one that cannot be played goes for good */
+    tg_gui_session_moving_bad(0x7e57UL, 0x7e57UL);
+    f = fopen(path, "rb");
+    if (n && f == 0 && tg_gui_session_moving(0x7e57UL, 0x7e57UL, path,
+                                             sizeof(path)) == 0) {
+        rc = 0;
+    }
+    if (f != 0) {
+        fclose(f);
+    }
+done:
+    fclose(quiet);
+    tg_gui_session_state.open = open;
+    tg_mtproto_set_sticker_stills(stills);
+    tg_gui_photo_catalog_count = 0;
+    for (n = 0; n < TG_GUI_MOVING_MAX; ++n) {
+        tg_gui_moving_no(&tg_gui_moving[n], 0);
+    }
+    if (rc != 0) {
+        printf("moving stickers self-test: %d\n", rc);
+    }
+    return rc;
+}
+#endif
+#endif
+
 int tg_gui_session_is_open(void)
 {
     return tg_gui_session_state.open;
@@ -57841,6 +73051,18 @@ unsigned long tg_gui_session_display_now(void)
             tg_gui_session_state.context.server_time_delta_seconds,
             tg_mtproto_local_clock_skew()));
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+unsigned long tg_gui_session_server_of(unsigned long display)
+{
+    return tg_later_to_server(display, tg_gui_later_delta());
+}
+
+unsigned long tg_gui_session_display_time(unsigned long server)
+{
+    return tg_mtproto_chat_local_epoch(server, tg_gui_later_delta());
+}
+#endif
 
 #if !defined(TG_NO_SELFTEST)
 static int tg_gui_session_server_time_self_test(void)
@@ -58010,6 +73232,17 @@ static int tg_gui_session_apply_webpage_updates(void)
         }
     }
     tg_chat_webpage_count = 0UL;
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_session_state.gui_driver.state != 0) {
+        int channel = tg_gui_session_state.open_peer_constructor ==
+                      TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR;
+
+        dirty |= tg_chat_contents_apply(
+            tg_gui_session_state.gui_driver.state,
+            channel ? tg_gui_session_state.open_peer_id_hi : 0UL,
+            channel ? tg_gui_session_state.open_peer_id_lo : 0UL);
+    }
+#endif
     return dirty;
 }
 
@@ -58070,6 +73303,10 @@ static int tg_gui_session_apply_edit_updates(void)
             tg_gui_driver_set_pending_webpage(&tg_gui_session_state.gui_driver,
                 entry->message_id, entry->pending_webpage_hi,
                 entry->pending_webpage_lo);
+#if defined(TG_GUI_DEVICES_APART)
+            tg_gui_driver_set_above(&tg_gui_session_state.gui_driver,
+                                    entry->message_id, entry->above);
+#endif
             if (entry->edited) {
                 (void)tg_gui_driver_mark_edited(
                     &tg_gui_session_state.gui_driver, entry->message_id);
@@ -58136,6 +73373,9 @@ static int tg_gui_session_apply_read_update(void)
                 tg_gui_session_state.read_outbox_sink.max_id)) {
             dirty = 1;
         }
+#if defined(TG_GUI_DEVICES_APART)
+        dirty = 1; /* the ticks of a chat in the list */
+#endif
     }
     return dirty;
 }
@@ -58361,6 +73601,23 @@ static int tg_gui_session_dispatch_notifications(FILE *stream)
     return 1;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+/* "Ada is sending a photo...": the name cut to what the words leave, 0 =
+   somebody. */
+static void tg_gui_doing_text(char *out, unsigned long size, int what,
+                              const char *name)
+{
+    const char *words = tg_str(tg_chat_doings[what].id,
+                               tg_chat_doings[what].text);
+    unsigned long len = (unsigned long)strlen(words); /* "%s" is in it */
+    char who[TG_GUI_NAME_MAX];
+
+    name = name != 0 ? name : TG_STR(MSG_S_POLL_SOMEONE);
+    sprintf(who, "%.*s", len < size ? (int)(size + 1UL - len) : 1, name);
+    tg_locale_format(out, size, words, who);
+}
+#endif
+
 static int tg_gui_session_apply_typing(FILE *stream, int allow_member_fetch)
 {
     tg_gui_state *gs;
@@ -58430,6 +73687,13 @@ static int tg_gui_session_apply_typing(FILE *stream, int allow_member_fetch)
                 name = tg_gui_session_resolve_typing_member(stream);
             }
         }
+#if defined(TG_GUI_DEVICES_APART)
+        if (tg_gui_session_state.typing.what > 0) {
+            tg_gui_doing_text(built, sizeof(built),
+                              tg_gui_session_state.typing.what, name);
+            want = built;
+        } else
+#endif
         if (name != 0) {
             /* the name gives way to the words: they are what says it */
             const char *suffix = TG_STR(MSG_S_IS_TYPING);
@@ -58767,6 +74031,9 @@ static int tg_gui_session_apply_inbox_read_updates(void)
         (void)tg_mtproto_save_peer_cache_file(
             tg_gui_session_state.peer_cache_file, &tg_gui_probe_cache, 0,
             "chat cache");
+#if defined(TG_GUI_DEVICES_APART)
+        ++tg_gui_beside_no;
+#endif
     }
     if (changed) {
         tg_gui_log("read: a chat was read elsewhere");
@@ -58826,6 +74093,58 @@ static void tg_gui_peer_seen_text(int kind, int is_bot,
         tg_locale_format(out, size, TG_STR(MSG_G_SEEN_ON), clock);
     }
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_seen(unsigned long id_hi, unsigned long id_lo, char *out,
+                        unsigned long size, unsigned long *order)
+{
+    unsigned long now = tg_mtproto_context_time(&tg_gui_session_state.context);
+    long delta = tg_mtproto_display_delta(
+        tg_gui_session_state.context.server_time_delta_seconds,
+        tg_mtproto_local_clock_skew());
+    unsigned long when;
+    int kind;
+    int bot;
+
+    out[0] = '\0';
+    *order = 0UL;
+    if (!tg_mtproto_seen(id_hi, id_lo, &kind, &when, &bot)) {
+        return 0;
+    }
+    if (kind == TG_MTPROTO_USER_STATUS_ONLINE && when <= now) {
+        kind = TG_MTPROTO_USER_STATUS_OFFLINE;
+    }
+    if (!bot) {
+        *order = kind == TG_MTPROTO_USER_STATUS_ONLINE       ? 0xffffffffUL
+                 : kind == TG_MTPROTO_USER_STATUS_OFFLINE    ? when
+                 : kind == TG_MTPROTO_USER_STATUS_RECENTLY   ? now - 259200UL
+                 : kind == TG_MTPROTO_USER_STATUS_LAST_WEEK  ? now - 604800UL
+                 : kind == TG_MTPROTO_USER_STATUS_LAST_MONTH ? now - 2592000UL
+                                                             : 1UL;
+    }
+    tg_gui_peer_seen_text(kind, bot, tg_mtproto_chat_local_epoch(when, delta),
+                          tg_mtproto_chat_local_epoch(now, delta), out, size);
+    return !bot && kind == TG_MTPROTO_USER_STATUS_ONLINE;
+}
+
+int tg_gui_session_seen_changed(void)
+{
+    int small; /* a line has another small picture */
+    static unsigned long last = 0UL;
+    static unsigned long looks = 0UL; /* what goes with the names */
+    unsigned long sum = tg_mtproto_seen_online(
+        tg_mtproto_context_time(&tg_gui_session_state.context));
+    unsigned long now =
+        tg_mtproto_name_looks_gen() + tg_mtproto_ranks_gen();
+    int changed = sum != last || looks != now;
+
+    last = sum;
+    looks = now;
+    small = tg_gui_last_small_new;
+    tg_gui_last_small_new = 0;
+    return changed || small;
+}
+#endif
 
 /* The news about who was here go to the open chat's header when they are
    about its person; someone who was online past the time Telegram gave
@@ -59190,6 +74509,77 @@ static int tg_gui_peer_seen_self_test(void)
             }
         }
     }
+#if defined(TG_GUI_DEVICES_APART)
+    { /* whose tag may be changed by whom */
+        unsigned long may = TG_MTPROTO_ADMIN_MANAGE_RANKS;
+        unsigned long made = TG_MTPROTO_MEMBER_CAN_EDIT;
+        int owner = TG_MTPROTO_ROLE_OWNER;
+        int admin = TG_MTPROTO_ROLE_ADMIN;
+        int member = TG_MTPROTO_ROLE_MEMBER;
+
+        if (!tg_gui_tag_may(owner, 0UL, 0, admin, 0UL) ||
+            !tg_gui_tag_may(admin, may, 0, member, 0UL) ||
+            !tg_gui_tag_may(admin, may, 0, admin, made) ||
+            tg_gui_tag_may(admin, may, 0, admin, 0UL) ||
+            tg_gui_tag_may(admin, 0UL, 0, member, 0UL) ||
+            tg_gui_tag_may(admin, may, 0, owner, 0UL) ||
+            tg_gui_tag_may(member, may, 0, member, 0UL) ||
+            tg_gui_tag_may(owner, 0UL, 1, member, 0UL) ||
+            tg_gui_tag_may(owner, 0UL, 0, TG_MTPROTO_ROLE_REMOVED, 0UL)) {
+            tg_chat_nq = 0;
+            tg_chat_typing_target = 0;
+            tg_chat_edit_target = 0;
+            puts("probe self-test: who may change a tag");
+            return 2;
+        }
+    }
+    { /* the emoji by a name: put on by an update, over at its time */
+        int scan;
+
+        for (scan = 0; ok && scan < 2; ++scan) {
+            unsigned long hi = 0UL;
+            unsigned long lo = 0UL;
+            unsigned long until;
+            int past;
+
+            for (past = 0; ok && past < 2; ++past) {
+                until = tg_mtproto_context_time(
+                            &tg_gui_session_state.context) +
+                        1000UL - 2000UL * (unsigned long)past;
+                tg_mtproto_tl_writer_init(&writer, payload, sizeof(payload));
+                (void)tg_mtproto_tl_write_u32(
+                    &writer, scan ? 0x11111111UL
+                                  : TG_MTPROTO_UPDATE_SHORT_CONSTRUCTOR);
+                (void)tg_mtproto_tl_write_u32(
+                    &writer, TG_MTPROTO_UPDATE_USER_EMOJI_STATUS_CONSTRUCTOR);
+                (void)tg_mtproto_tl_write_u64(&writer, 0UL, 0x904UL);
+                (void)tg_mtproto_tl_write_u32(&writer, 0xe7ff068aUL);
+                (void)tg_mtproto_tl_write_u32(&writer, 1UL);
+                (void)tg_mtproto_tl_write_u64(&writer, 1UL,
+                                              2UL + (unsigned long)scan);
+                (void)tg_mtproto_tl_write_u32(&writer, until);
+                (void)tg_mtproto_tl_write_u32(&writer, 1700000005UL);
+                if (scan) {
+                    tg_chat_edit_scan_updates(payload, writer.length, 0UL);
+                } else {
+                    tg_chat_notify_collect(payload, writer.length);
+                }
+                ok = tg_gui_session_name_mark(1, 0UL, 0x904UL, &hi, &lo) ==
+                         (past ? TG_GUI_NAME_STAR : TG_GUI_NAME_EMOJI) &&
+                     hi == 1UL && lo == 2UL + (unsigned long)scan &&
+                     tg_gui_session_name_mark(0, 0UL, 0x904UL, &hi, &lo) ==
+                         TG_GUI_NAME_BARE;
+            }
+        }
+        if (!ok) {
+            tg_chat_nq = 0;
+            tg_chat_typing_target = 0;
+            tg_chat_edit_target = 0;
+            puts("probe self-test: the emoji by a name");
+            return 2;
+        }
+    }
+#endif
     /* The newest word about a person replaces the older; a fifth person
        pushes the first out. */
     tg_chat_status_count = 0UL;
@@ -59420,6 +74810,113 @@ static int tg_gui_day_start_self_test(void)
 }
 #endif
 
+#if defined(TG_GUI_DEVICES_APART) && !defined(TG_NO_SELFTEST)
+/* A photo of the calendar's test: its number is its message's. */
+static void tg_gui_days_test_photo(tg_mtproto_tl_writer *w, unsigned long id,
+                                   unsigned long date, int covered)
+{
+    (void)tg_mtproto_tl_write_u32(w, 0x7600b9d3UL); /* message */
+    (void)tg_mtproto_tl_write_u32(w, 512UL);
+    (void)tg_mtproto_tl_write_u32(w, 0UL);
+    (void)tg_mtproto_tl_write_u32(w, id);
+    (void)tg_mtproto_tl_write_u32(w, TG_MTPROTO_PEER_USER_CONSTRUCTOR);
+    (void)tg_mtproto_tl_write_u64(w, 0UL, 1UL);
+    (void)tg_mtproto_tl_write_u32(w, date);
+    (void)tg_mtproto_tl_write_u32(w, 0UL); /* no words */
+    (void)tg_mtproto_tl_write_u32(w, 0xe216eb63UL); /* messageMediaPhoto */
+    (void)tg_mtproto_tl_write_u32(w, covered ? 9UL : 1UL);
+    (void)tg_mtproto_tl_write_u32(w, 0xfb197a65UL); /* photo */
+    (void)tg_mtproto_tl_write_u32(w, 0UL);
+    (void)tg_mtproto_tl_write_u64(w, 0UL, id);
+    (void)tg_mtproto_tl_write_u64(w, 0UL, 5UL);
+    (void)tg_mtproto_tl_write_bytes(w, (const unsigned char *)"ref", 3UL);
+    (void)tg_mtproto_tl_write_u32(w, date);
+    (void)tg_mtproto_tl_write_u32(w, 0x1cb5c415UL);
+    (void)tg_mtproto_tl_write_u32(w, 1UL);
+    (void)tg_mtproto_tl_write_u32(w, 0x75c78e60UL); /* photoSize */
+    (void)tg_mtproto_tl_write_bytes(w, (const unsigned char *)"m", 1UL);
+    (void)tg_mtproto_tl_write_u32(w, 320UL);
+    (void)tg_mtproto_tl_write_u32(w, 240UL);
+    (void)tg_mtproto_tl_write_u32(w, 9000UL);
+    (void)tg_mtproto_tl_write_u32(w, 2UL); /* dc */
+}
+
+/* The calendar's pictures: the newest of a day, none that is covered, where
+   the next answer starts, one cut short, and what is let go of. */
+static int tg_gui_days_self_test(void)
+{
+    static unsigned char buf[1024];
+    static tg_mtproto_photo_meta one;
+    tg_gui_day_photo got;
+    tg_mtproto_tl_writer w;
+    unsigned long noon = 20000UL * TG_GUI_DAY_SECONDS + 43200UL;
+    unsigned long k;
+    int ok;
+
+    tg_mtproto_tl_writer_init(&w, buf, sizeof(buf));
+    (void)tg_mtproto_tl_write_u32(&w, 0UL);
+    (void)tg_mtproto_tl_write_u32(&w, 9UL);
+    (void)tg_mtproto_tl_write_u32(&w, noon - 3UL * TG_GUI_DAY_SECONDS);
+    (void)tg_mtproto_tl_write_u32(&w, 40UL);
+    (void)tg_mtproto_tl_write_u32(&w, 0x1cb5c415UL);
+    (void)tg_mtproto_tl_write_u32(&w, 1UL);
+    (void)tg_mtproto_tl_write_u32(&w, 0xc9b0539fUL);
+    for (k = 0UL; k < 4UL; ++k) {
+        (void)tg_mtproto_tl_write_u32(&w, 1UL);
+    }
+    (void)tg_mtproto_tl_write_u32(&w, 0x1cb5c415UL);
+    (void)tg_mtproto_tl_write_u32(&w, 4UL);
+    tg_gui_days_test_photo(&w, 50UL, noon, 0);
+    tg_gui_days_test_photo(&w, 49UL, noon - 60UL, 0);
+    tg_gui_days_test_photo(&w, 48UL, noon - TG_GUI_DAY_SECONDS, 1);
+    tg_gui_days_test_photo(&w, 47UL, noon - 2UL * TG_GUI_DAY_SECONDS, 0);
+    tg_gui_session_days(0UL, 0UL);
+    tg_gui_session_days(19990UL, 20010UL);
+    tg_gui_days.of =
+        (tg_gui_day *)malloc(TG_GUI_DAYS_MAX * sizeof(*tg_gui_days.of));
+    if (tg_gui_days.of == 0) {
+        return 0;
+    }
+    tg_gui_days_read(0x147ee23cUL, buf, w.length, 0L, 0);
+    ok = tg_gui_days.count == 2 && !tg_gui_days.ended &&
+         tg_gui_days.next_id == 40UL && tg_gui_days.low == 19998UL &&
+         tg_gui_session_day_photo(20001UL, &got) && got.id_lo == 50UL &&
+         got.width == 320UL && got.height == 240UL &&
+         !tg_gui_session_day_photo(20000UL, &got) &&
+         tg_gui_session_day_photo(19999UL, &got) && got.id_lo == 47UL;
+    /* the same again brings no older one: that is all */
+    tg_gui_days_read(0x147ee23cUL, buf, w.length, 0L, 0);
+    ok = ok && tg_gui_days.count == 2 && tg_gui_days.ended;
+    /* cut: the last one is not trusted, and asked for again */
+    tg_gui_days.count = 0;
+    tg_gui_days.ended = 0;
+    tg_gui_days.next_id = 0UL;
+    tg_gui_days_read(0x147ee23cUL, buf, w.length - 20UL, 0L, 1);
+    ok = ok && tg_gui_days.count == 1 && !tg_gui_days.ended &&
+         tg_gui_days.next_id == 48UL && tg_gui_days.low == 20000UL;
+    /* half a year, and what is older: the newest go, not those shown */
+    memset(&one, 0, sizeof(one));
+    one.has_photo = 1;
+    tg_gui_days.count = 0;
+    for (k = 0UL; k <= TG_GUI_DAYS_MAX; ++k) {
+        one.id_lo = k + 1UL;
+        ok = ok && tg_gui_day_take(20011UL - k, &one);
+    }
+    ok = ok && tg_gui_days.count == TG_GUI_DAYS_MAX &&
+         tg_gui_days.high == 20010UL &&
+         !tg_gui_day_take(19000UL, &one) &&
+         !tg_gui_session_day_photo(20011UL, &got) &&
+         tg_gui_session_day_photo(20010UL, &got) && got.id_lo == 2UL;
+    tg_gui_session_days(0UL, 0UL);
+    ok = ok && !tg_gui_session_day_photo(20010UL, &got);
+    if (!ok) {
+        puts("probe self-test: the calendar's pictures wrong");
+        return 2;
+    }
+    return 0;
+}
+#endif
+
 #if !defined(TG_NO_SELFTEST)
 /* A bot's button pressed: what needs no network. A keyboard read off a
    message and kept: the link and the text to copy are handed over, the
@@ -59454,7 +74951,22 @@ static int tg_gui_keys_self_test(void)
     TG_KEYS_W32(1UL);
     TG_KEYS_W32(0x77608b83UL);
     TG_KEYS_W32(0x1cb5c415UL);
+#if defined(TG_GUI_DEVICES_APART)
+    TG_KEYS_W32(7UL);
+    TG_KEYS_W32(0x93b9fbb5UL); /* what the bot is asked, here and elsewhere */
+    TG_KEYS_W32(1UL);
+    TG_KEYS_STR("Here");
+    TG_KEYS_STR("cats");
+    TG_KEYS_W32(0x93b9fbb5UL);
+    TG_KEYS_W32(0UL);
+    TG_KEYS_STR("There");
+    TG_KEYS_STR("");
+    TG_KEYS_W32(0x308660c1UL); /* somebody's chat */
+    TG_KEYS_STR("Author");
+    (void)tg_mtproto_tl_write_u64(&writer, 1UL, 23UL);
+#else
     TG_KEYS_W32(4UL);
+#endif
     TG_KEYS_W32(0x258aff05UL); /* a link */
     TG_KEYS_STR("Site");
     TG_KEYS_STR("https://example.org/a%20b");
@@ -59470,6 +74982,19 @@ static int tg_gui_keys_self_test(void)
     tg_mtproto_keyboard_want(900UL);
     ok = tg_mtproto_keyboard_scan(body, writer.length) == 1;
     tg_mtproto_keyboard_want(0UL);
+#if defined(TG_GUI_DEVICES_APART)
+    ok = ok && tg_mtproto_keyboard_kept()->count == 7 &&
+         TG_KEYS_PRESS(0) == TG_GUI_KEY_HERE && strcmp(out, "cats") == 0 &&
+         TG_KEYS_PRESS(1) == TG_GUI_KEY_INLINE && out[0] == '\0' &&
+         TG_KEYS_PRESS(2) == TG_GUI_KEY_PERSON && strcmp(out, "1 23") == 0 &&
+         TG_KEYS_PRESS(3) == TG_GUI_KEY_LINK &&
+         strcmp(out, "https://example.org/a%20b") == 0 &&
+         TG_KEYS_PRESS(4) == TG_GUI_KEY_COPY &&
+         strcmp(out, "ABC-123") == 0 &&
+         TG_KEYS_PRESS(5) == TG_GUI_KEY_SECRET && out[0] == '\0' &&
+         TG_KEYS_PRESS(7) == TG_GUI_KEY_FAILED &&
+         TG_KEYS_PRESS(-1) == TG_GUI_KEY_FAILED;
+#else
     ok = ok && tg_mtproto_keyboard_kept()->count == 4 &&
          TG_KEYS_PRESS(0) == TG_GUI_KEY_LINK &&
          strcmp(out, "https://example.org/a%20b") == 0 &&
@@ -59479,6 +75004,7 @@ static int tg_gui_keys_self_test(void)
          TG_KEYS_PRESS(3) == TG_GUI_KEY_UNSERVED &&
          TG_KEYS_PRESS(4) == TG_GUI_KEY_FAILED &&
          TG_KEYS_PRESS(-1) == TG_GUI_KEY_FAILED;
+#endif
     /* a keyboard asked for and not in the answer: none is kept, and
        nothing can be pressed */
     tg_mtproto_keyboard_want(901UL);
@@ -59869,6 +75395,26 @@ static int tg_gui_last_self_test(void)
              tg_gui_last_for_row(0, 0UL, 7UL, &row) == 0 &&
              tg_gui_last_for_row(1, 0UL, 9UL, &row) == 1 &&
              row.sender != 0;
+        /* the newest first: a chat whose date is not known goes with the
+           one over it */
+        {
+            tg_chat_list_row order[4];
+            unsigned long keep_date = tg_gui_last[1].date;
+            int k;
+
+            memset(order, 0, sizeof(order));
+            for (k = 0; k < 4; ++k) {
+                order[k].index = (unsigned long)(k + 1);
+                order[k].is_user = 1;
+                order[k].peer_id_lo = (unsigned long)(k + 6);
+            }
+            tg_gui_last[1].date = first.date + 1UL; /* 9 is over 7 */
+            tg_gui_newest_apply(order, 4);
+            ok = ok && order[0].peer_id_lo == 6UL &&
+                 order[1].peer_id_lo == 9UL && order[2].peer_id_lo == 7UL &&
+                 order[3].peer_id_lo == 8UL;
+            tg_gui_last[1].date = keep_date;
+        }
     }
     if (!ok) {
         tg_gui_last_count = 0;
@@ -59945,6 +75491,44 @@ static int tg_gui_last_self_test(void)
          tg_gui_last_take_message(&m, TG_MTPROTO_PEER_CHAT_CONSTRUCTOR, 0UL,
                                   22UL, 0, 0UL) == 1 &&
          tg_gui_last[1].is_service == 1 && tg_gui_last[1].text[0] != '\0';
+#if defined(TG_GUI_DEVICES_APART)
+    {
+        /* eight points a side, all of one grey */
+        static const unsigned char grey[7] = {1, 8, 8, 0x28, 0xa2, 0x8a, 0};
+        int step;
+
+        /* the small picture: a photo's, the one an edit puts in its place,
+           a video's; none for one sent covered, one to be seen once, words */
+        for (step = 0; step < 6; ++step) {
+            static const unsigned char want[6] = {1, 1, 2, 0, 0, 0};
+
+            memset(&m, 0, sizeof(m));
+            m.id = step < 2 ? 80UL : 80UL + (unsigned long)step;
+            m.date = 3000UL;
+            m.has_text = 1;
+            strcpy(m.text, "same words");
+            m.photo.has_photo = step < 5;
+            m.photo.id_lo = 5UL + (unsigned long)step;
+            m.photo.width = 8UL;
+            m.photo.height = 8UL;
+            m.photo.stripped_len = sizeof(grey);
+            memcpy(m.photo.stripped, grey, sizeof(grey));
+            m.photo.from_document = step == 2;
+            m.document.kind = step == 2 ? TG_MTPROTO_DOC_KIND_VIDEO : 0;
+            m.photo_hidden = step == 3;
+            m.photo_timed = step == 4;
+            tg_gui_last_small_new = 0;
+            (void)tg_gui_last_take_message(
+                &m, TG_MTPROTO_PEER_USER_CONSTRUCTOR, 0UL, 23UL, 0, 0UL);
+            ok = ok && tg_gui_last_count == 3 &&
+                 tg_gui_last[2].has_small == want[step] &&
+                 tg_gui_last_small_new == (step < 4) &&
+                 (step > 2 || (tg_gui_last[2].small[0] > 100U &&
+                               tg_gui_last[2].small[0] < 156U));
+        }
+        tg_gui_last_small_new = 0;
+    }
+#endif
     tg_gui_session_set_previews(0);
     m.id = 74UL;
     ok = ok && tg_gui_last_count == 0 &&
@@ -60340,6 +75924,67 @@ int tg_gui_session_pinned_step(FILE *stream)
 #endif
 }
 
+/* Public: the message quoted by the newest reply that waits for one: the
+   first of the page below the id after it. */
+int tg_gui_session_replies_step(FILE *stream)
+{
+#if defined(TG_NO_GUI)
+    (void)stream;
+    return 0;
+#else
+    tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+    tg_gui_chat_driver filler;
+    tg_chat_driver driver;
+    unsigned long prev_timeout;
+    unsigned long last_seen = 0UL;
+    unsigned long printed = 0UL;
+    unsigned long want = 0UL;
+    unsigned long gen;
+    FILE *quiet;
+    int k;
+
+    if (!tg_gui_session_state.open || stream == 0 || gst == 0 ||
+        tg_gui_session_state.current_peer_index[0] == '\0') {
+        return 0;
+    }
+    for (k = gst->message_count - 1; k >= 0 && want == 0UL; --k) {
+        if (gst->messages[k].reply_pending == 1U) {
+            want = gst->messages[k].reply_to_id;
+            gst->messages[k].reply_pending = 2U;
+        }
+    }
+    if (want == 0UL) {
+        return 0;
+    }
+    for (k = 0; k < gst->message_count; ++k) {
+        if (gst->messages[k].reply_pending != 0U &&
+            gst->messages[k].reply_to_id == want) {
+            gst->messages[k].reply_pending = 2U; /* one answer for all */
+        }
+    }
+    gen = gst->msg_gen;
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    prev_timeout = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    tg_gui_reply_driver_bind(&filler, gst, &driver);
+    tg_mtproto_history_offset_id_override = want + 1UL;
+    tg_chat_message_driver_override = &driver;
+    (void)tg_mtproto_auth_print_history_text_peer_on_context(
+        tg_gui_session_state.host, tg_gui_session_state.port,
+        tg_gui_session_state.api_id, tg_gui_session_state.auth_file,
+        tg_gui_session_state.dc_id_text, &tg_gui_session_state.context,
+        tg_gui_session_state.peer_cache_file,
+        tg_gui_session_state.current_peer_index, "1", quiet, &last_seen,
+        &printed, 0, 1, 0, tg_gui_session_state.current_peer_label,
+        tg_gui_session_state.own_label);
+    tg_chat_message_driver_override = 0;
+    tg_mtproto_history_offset_id_override = 0UL;
+    tg_net_set_connect_timeout_seconds(prev_timeout);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return gst->msg_gen != gen;
+#endif
+}
+
 /* Public: the open chat is in front of the user, at its newest message:
    what it shows is marked as read on Telegram, if this visit has not read
    that far already. The window calls it from its idle path while that
@@ -60514,6 +76159,84 @@ int tg_gui_session_read_step(FILE *stream)
 #endif
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+/* What tg_gui_session_next_mention looks for: 1 = a reaction, 2 = a vote. */
+static int tg_gui_next_loved;
+
+int tg_gui_session_next_loved(int votes, FILE *stream)
+{
+    int rc;
+
+    tg_gui_next_loved = votes ? 2 : 1;
+    rc = tg_gui_session_next_mention(stream);
+    tg_gui_next_loved = 0;
+    return rc;
+}
+
+/* Public: see tg_gui_session.h. */
+int tg_gui_session_marks_read(int what, char *why,
+                              unsigned long why_size, FILE *stream)
+{
+    unsigned char query[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    tg_mtproto_tl_reader reader;
+    unsigned long p[5];
+    unsigned long word[3];
+    FILE *quiet;
+    int hah;
+    int rc;
+    int k;
+
+    why[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0) {
+        return -1;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_mtproto_load_peer_cache_peer(
+             tg_gui_session_state.peer_cache_file,
+             tg_gui_session_state.current_peer_index, &p[0], &p[1], &p[2],
+             &p[3], &p[4], &hah, quiet, "marks read") == 0 &&
+                 tg_gui_draft_is_open_peer(p[0], p[1], p[2])
+             ? 0 : -1;
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    for (k = 0; rc == 0 && k < 20; ++k) { /* a part at a time */
+        tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+        if (tg_mtproto_build_read_marks(&writer, p, hah, what) !=
+            TG_MTPROTO_TL_OK) {
+            return -1;
+        }
+        rc = tg_gui_shared_ask(&writer, &result, why, why_size, stream);
+        if (rc != 0) {
+            break;
+        }
+        /* messages.affectedHistory#b45c69d1 pts:int pts_count:int
+           offset:int: more than 0 = there are others */
+        tg_mtproto_tl_reader_init(&reader, result.result_body,
+                                  result.result_body_length);
+        if (result.result_constructor != 0xb45c69d1UL ||
+            tg_mtproto_tl_read_u32(&reader, &word[0]) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(&reader, &word[1]) != TG_MTPROTO_TL_OK ||
+            tg_mtproto_tl_read_u32(&reader, &word[2]) != TG_MTPROTO_TL_OK ||
+            word[2] == 0UL) {
+            break;
+        }
+    }
+    if (rc == 0) {
+        if (what == 2) {
+            tg_chat_dialog_unread_votes = 0UL;
+        } else if (what == 1) {
+            tg_chat_dialog_unread_reactions = 0UL;
+        } else {
+            tg_chat_dialog_unread_mentions = 0UL;
+        }
+        (void)tg_gui_mentions_show();
+    }
+    tg_gui_log(rc == 0 ? "marks: all read" : "marks: could not be read");
+    return rc;
+}
+#endif
+
 /* Public: shows the open chat around the oldest unread message that
    mentions this account, highlighted, and marks that mention as read on
    Telegram. 1 = shown, 0 = there is none (the button goes), -1 = could
@@ -60526,6 +76249,7 @@ int tg_gui_session_next_mention(FILE *stream)
 #else
     unsigned char query[96];
     static const char label[] = "gui unread mention";
+    unsigned long *left = &tg_chat_dialog_unread_mentions;
     tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
     tg_mtproto_rpc_result result;
     tg_mtproto_tl_writer writer;
@@ -60560,9 +76284,31 @@ int tg_gui_session_next_mention(FILE *stream)
     tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
     prev_timeout = tg_net_connect_timeout_seconds();
     tg_net_set_connect_timeout_seconds(10UL);
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_next_loved) {
+        unsigned long p[5];
+
+        p[0] = pc;
+        p[1] = ph;
+        p[2] = pl;
+        p[3] = ahh;
+        p[4] = ahl;
+        rc = tg_mtproto_build_next_unread_reaction(
+                 &writer, p, hah, tg_gui_next_loved == 2) ==
+             TG_MTPROTO_TL_OK;
+        left = tg_gui_next_loved == 2 ? &tg_chat_dialog_unread_votes
+                                      : &tg_chat_dialog_unread_reactions;
+    } else {
+        rc = tg_mtproto_build_messages_get_unread_mentions(
+                 &writer, pc, ph, pl, ahh, ahl, hah, 1UL, -1L, 1UL) ==
+             TG_MTPROTO_TL_OK;
+    }
+    rc = (rc &&
+#else
     rc = (tg_mtproto_build_messages_get_unread_mentions(
               &writer, pc, ph, pl, ahh, ahl, hah, 1UL, -1L, 1UL) ==
               TG_MTPROTO_TL_OK &&
+#endif
           tg_gui_session_peer_request(query, writer.length, &result, label,
                                       0, 0UL, quiet) == 0 &&
           tg_mtproto_unpack_gzip_result(&result, quiet, label) == 0)
@@ -60591,8 +76337,8 @@ int tg_gui_session_next_mention(FILE *stream)
             tg_gui_session_peer_request(query, writer.length, &result,
                                         "mtproto readMessageContents", 0,
                                         0UL, quiet) == 0) {
-            if (tg_chat_dialog_unread_mentions > 0UL) {
-                --tg_chat_dialog_unread_mentions;
+            if (*left > 0UL) {
+                --*left;
             }
         } else {
             tg_gui_log("mention: could not mark it read");
@@ -60606,7 +76352,7 @@ int tg_gui_session_next_mention(FILE *stream)
     }
     if (found == 0UL) {
         /* Telegram has none: the count was stale. */
-        tg_chat_dialog_unread_mentions = 0UL;
+        *left = 0UL;
         (void)tg_gui_mentions_show();
         tg_gui_log("mention: none left");
         return 0;
@@ -60616,6 +76362,115 @@ int tg_gui_session_next_mention(FILE *stream)
     return tg_gui_session_jump_to_message(found, stream) > 0 ? 1 : -1;
 #endif
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+/* Public: see tg_gui_session.h. */
+int tg_gui_session_fact_check(unsigned long message_id, char *out,
+                              unsigned long size, char *emsg,
+                              unsigned long emsg_size, FILE *stream)
+{
+    static const char label[] = "mtproto messages.getFactCheck";
+    static char utf8[2048];
+    static char by[400];
+    unsigned char query[96];
+    char country[8];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long p[5];
+    unsigned long before;
+    unsigned long n;
+    FILE *quiet;
+    int hah;
+    int rc = 2;
+
+    emsg[0] = '\0';
+    out[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    before = tg_net_connect_timeout_seconds();
+    tg_net_set_connect_timeout_seconds(10UL);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_load_peer_cache_peer(
+            tg_gui_session_state.peer_cache_file,
+            tg_gui_session_state.current_peer_index, &p[0], &p[1], &p[2],
+            &p[3], &p[4], &hah, quiet, "fact check") == 0 &&
+        tg_gui_draft_is_open_peer(p[0], p[1], p[2]) &&
+        tg_mtproto_build_get_fact_check(&writer, p, hah, message_id) ==
+            TG_MTPROTO_TL_OK) {
+        rc = tg_gui_session_peer_request(query, writer.length, &result, label,
+                                         emsg, emsg_size, quiet);
+    }
+    if (rc == 0 &&
+        (tg_mtproto_unpack_gzip_result(&result, quiet, label) != 0 ||
+         !tg_mtproto_parse_fact_check(
+             result.result_constructor, result.result_body,
+             result.result_body_length, country, sizeof(country), utf8,
+             sizeof(utf8)))) {
+        rc = 2;
+    }
+    tg_net_set_connect_timeout_seconds(before);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    tg_gui_log(rc == 0 ? "fact check: here" : "fact check: not told");
+    if (rc != 0) {
+        return rc;
+    }
+    tg_locale_format(by, sizeof(by), TG_STR_U8(MSG_M_FACT_BY), country);
+    n = (unsigned long)strlen(utf8);
+    if (n + strlen(by) + 3UL < sizeof(utf8)) {
+        strcpy(utf8 + n, "\n\n");
+        strcpy(utf8 + n + 2UL, by);
+    }
+    tg_gui_driver_text_from_utf8(out, size, utf8);
+    return 0;
+}
+
+/* Public: see tg_gui_session.h. */
+int tg_gui_session_heard(unsigned long message_id, FILE *stream)
+{
+    unsigned char query[96];
+    tg_gui_state *gst = tg_gui_session_state.gui_driver.state;
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long pc;
+    unsigned long ph;
+    unsigned long pl;
+    unsigned long ahh;
+    unsigned long ahl;
+    int hah;
+    int k = 0;
+    FILE *quiet;
+
+    while (gst != 0 && k < gst->message_count &&
+           gst->messages[k].id != message_id) {
+        ++k;
+    }
+    if (!tg_gui_session_state.open || stream == 0 || gst == 0 ||
+        k == gst->message_count || !gst->messages[k].unheard ||
+        gst->messages[k].is_own) {
+        return 0;
+    }
+    gst->messages[k].unheard = 0U;
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+    if (tg_mtproto_load_peer_cache_peer(
+            tg_gui_session_state.peer_cache_file,
+            tg_gui_session_state.current_peer_index, &pc, &ph, &pl, &ahh,
+            &ahl, &hah, quiet, "heard peer") != 0 ||
+        !tg_gui_draft_is_open_peer(pc, ph, pl) ||
+        tg_mtproto_build_read_message_contents(&writer, pc, ph, pl, ahh, ahl,
+                                               message_id) !=
+            TG_MTPROTO_TL_OK ||
+        tg_gui_session_peer_request(query, writer.length, &result,
+                                    "mtproto readMessageContents", 0, 0UL,
+                                    quiet) != 0) {
+        tg_gui_log("heard: could not tell Telegram");
+    }
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    return 1;
+}
+#endif
 
 /* Public: whether this message of the open chat is among the pinned ones
    this client holds (the latest few): what its menu offers, Pin or Unpin. */
@@ -60753,6 +76608,66 @@ int tg_gui_session_pin_message_as(unsigned long message_id, int pin,
     return 0;
 #endif
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_unpin_all(char *emsg, unsigned long emsg_size,
+                             FILE *stream)
+{
+    unsigned char query[64];
+    tg_mtproto_rpc_result result;
+    tg_mtproto_tl_writer writer;
+    unsigned long peer[5];
+    unsigned long left = 0UL;
+    int hah;
+    int rc;
+    int turn = 0;
+    FILE *quiet;
+
+    emsg[0] = '\0';
+    if (!tg_gui_session_state.open || stream == 0 ||
+        tg_gui_session_state.open_peer_constructor == 0UL) {
+        return 2;
+    }
+    quiet = tg_mtproto_open_quiet_stream(stream);
+    rc = tg_mtproto_load_peer_cache_peer(
+             tg_gui_session_state.peer_cache_file,
+             tg_gui_session_state.current_peer_index, &peer[0], &peer[1],
+             &peer[2], &peer[3], &peer[4], &hah, quiet, "pin peer") != 0 ||
+                 !tg_gui_draft_is_open_peer(peer[0], peer[1], peer[2])
+             ? 2
+             : 0;
+    do { /* a part at a time, when there are very many */
+        tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
+        rc = rc == 0 && tg_mtproto_build_unpin_all(
+                            &writer, peer, hah,
+                            tg_mtproto_history_topic_id) == TG_MTPROTO_TL_OK
+                 ? tg_gui_session_peer_request(
+                       query, writer.length, &result,
+                       "mtproto messages.unpinAllMessages", emsg, emsg_size,
+                       quiet)
+                 : 2;
+    } while (rc == 0 &&
+             tg_mtproto_parse_affected_history_offset(
+                 result.result_constructor, result.result_body,
+                 result.result_body_length, &left) == TG_MTPROTO_TL_OK &&
+             left > 0UL && ++turn < 20);
+    tg_mtproto_close_quiet_stream(quiet, stream);
+    if (rc != 0) {
+        tg_gui_log(rc == 1 ? "pin: Telegram refused" : "pin: failed");
+        return rc;
+    }
+    tg_gui_pinned_want_id = 0UL;
+    tg_gui_pinned_count = 0;
+    tg_gui_pinned_at = 0;
+    if (tg_gui_pinned_show()) {
+        tg_gui_session_changes |= TG_GUI_SESSION_CHANGE_FULL;
+    }
+    tg_gui_pinned_pending = 1;
+    tg_gui_pinned_retries = 0;
+    tg_gui_pinned_step_failed = 0;
+    return 0;
+}
+#endif
 
 /* The quiet pin: for this account alone in a private chat, without a
    notification elsewhere. */
@@ -61261,6 +77176,18 @@ static void tg_gui_session_channel_catchup(FILE *quiet)
     tg_gui_chan_tries = 0;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+/* Every connection there is, so that the next request of each makes one the
+   way they are made now. */
+void tg_gui_session_reconnect(void)
+{
+    tg_mtproto_close_auth_context(&tg_gui_session_state.context);
+    tg_mtproto_close_auth_context(&tg_gui_file_context);
+    tg_mtproto_close_auth_context(&tg_gui_foreign_context);
+    tg_gui_session_link_failed = 0UL;
+}
+#endif
+
 int tg_gui_session_tick(FILE *stream)
 {
     FILE *quiet;
@@ -61595,6 +77522,18 @@ static void tg_mtproto_logout_remove_files(const char *auth_file,
     tg_sticker_sets_loaded = 0;
     tg_sticker_sets_asked = 0;
     tg_sticker_page_tab = -1;
+#if defined(TG_GUI_DEVICES_APART)
+    (void)remove(TG_GUI_RECENT_FILE);
+    memset(&tg_emoji_packs, 0, sizeof(tg_emoji_packs));
+    tg_emoji_packs_asked = 0;
+    tg_gui_session_shelf_free();
+    tg_gui_session_walls_free();
+    free(tg_gui_themes);
+    tg_gui_themes = 0;
+    tg_gui_themes_n = 0;
+    tg_gui_themes_asked = (time_t)0;
+    memset(tg_gui_chat_looks, 0, sizeof(tg_gui_chat_looks));
+#endif
     (void)remove(TG_GUI_COMMUNITIES_FILE);
     tg_gui_community_count = 0;
     tg_gui_communities_loaded = 0;
@@ -62446,7 +78385,10 @@ int tg_gui_session_login_activate(tg_gui_state *state, FILE *stream)
     state->composing = 0;
     state->input[0] = '\0';
     state->input_masked = 0;
-    if (state->chat_count > 0) {
+    if (state->start_empty) {
+        state->selected_chat = -1;
+        state->title[0] = '\0';
+    } else if (state->chat_count > 0) {
         tg_gui_login_copy(state->title, sizeof(state->title),
                           state->chats[state->selected_chat].name);
         (void)tg_gui_session_open_chat(

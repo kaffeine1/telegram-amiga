@@ -203,6 +203,9 @@ Gir emnet nytt navn...
 MSG_ST_COULD_NOT_CHANGE_THE_TOPIC
 Kunne ikke endre emnet (nettverk?)
 ; Could not change the topic (network?)
+MSG_ST_TOPIC_ICON_WHICH
+Velg et av ikonene eller en egen emoji.
+; Choose one of the icons or a custom emoji.
 MSG_ST_TOPIC_RENAMED
 Emnet har fått nytt navn
 ; Topic renamed
@@ -1552,6 +1555,9 @@ Nå blant kontaktene dine
 MSG_ST_RENAMED_IN_YOUR_CONTACTS
 Nytt navn i kontaktene dine
 ; Renamed in your contacts
+MSG_ST_NOTE_NOT_SAVED
+Notatet ble ikke lagret
+; The note was not saved
 MSG_ST_NO_LONGER_IN_YOUR_CONTACTS
 Ikke lenger blant kontaktene dine
 ; No longer in your contacts
@@ -2006,6 +2012,9 @@ Fjern|Avbryt
 MSG_RQ_PASSCODE
 Tilgangskode
 ; Passcode
+MSG_X_AUTO_LOCK
+Lås automatisk etter
+; Auto-lock if away for
 MSG_RQ_PASSCODE_BUTTONS
 Endre...|Fjern|Avbryt
 ; Change...|Take away|Cancel
@@ -2320,6 +2329,9 @@ Fornavn
 MSG_W_LAST_NAME
 Etternavn
 ; Last name
+MSG_X_NOTE_YOURS
+Notat, bare synlig for deg
+; Note, only visible to you
 MSG_W_BIO
 Bio
 ; Bio
@@ -2449,6 +2461,24 @@ Være anonym
 MSG_W_A_ADMINS
 Gjøre andre til admins
 ; Make other admins
+MSG_X_A_STORY_POST
+Publisere historier
+; Post stories
+MSG_X_A_STORY_EDIT
+Redigere andres historier
+; Edit others' stories
+MSG_X_A_STORY_DELETE
+Slette andres historier
+; Delete others' stories
+MSG_X_A_DIRECT
+Administrere direktemeldinger
+; Manage direct messages
+MSG_X_A_RANKS
+Redigere medlemmers merkelapper
+; Edit members' tags
+MSG_X_A_WELCOME
+Administrere velkomstmeldinger
+; Manage welcome messages
 MSG_W_ADMIN_TITLE_INFO
 En tittel ved siden av navnet (kan stå tom)
 ; A title beside the name (may stay empty)
@@ -2980,6 +3010,12 @@ Bio
 MSG_W_PK_BIRTHDAY
 Bursdag
 ; Birthday
+MSG_X_BIRTHDAY_TODAY
+Bursdag i dag
+; Birthday today
+MSG_X_YEARS_OLD
+%lu år
+; %lu years old
 MSG_W_PK_FORWARDS
 Videresendte meldinger
 ; Forwarded messages
@@ -2995,6 +3031,36 @@ Invitasjoner til grupper
 MSG_W_PK_VOICE
 Talemeldinger
 ; Voice messages
+MSG_X_WHO_WRITES
+Hvem som skriver til meg
+; Who writes to me
+MSG_X_HIDE_READ
+Skjul lesetidspunkt
+; Hide read time
+MSG_X_NEW_UNKNOWN
+Nye chatter fra ukjente
+; New chats from unknown users
+MSG_X_ARCHIVE_NEW
+Arkiver og demp
+; Archive and mute
+MSG_X_KEEP_ARCHIVED
+Behold alltid i arkivet
+; Always keep archived
+MSG_X_KEEP_UNMUTED
+Chatter med lyd
+; Unmuted chats
+MSG_X_KEEP_FOLDERS
+Chatter fra mapper
+; Chats from folders
+MSG_X_SENSITIVE
+Sensitivt innhold
+; Sensitive content
+MSG_X_SHOW_ADULT
+Vis innhold for 18+
+; Show 18+ content
+MSG_X_OLD_SESSIONS
+Avslutt gamle økter av seg selv
+; End old sessions by themselves
 MSG_W_PK_TTL
 Sletting av kontoen
 ; Deleting the account
@@ -3004,6 +3070,9 @@ Alle
 MSG_W_PV_CONTACTS
 Kontaktene mine
 ; My contacts
+MSG_X_PV_PREMIUM
+Kontakter og Premium
+; Contacts and Premium
 MSG_W_PV_NOBODY
 Ingen
 ; Nobody
@@ -3203,12 +3272,30 @@ Bio
 MSG_W_PF_USERNAME
 Brukernavn
 ; Username
+MSG_X_ALSO
+også
+; also
 MSG_W_PF_BIRTHDAY
 Bursdag
 ; Birthday
 MSG_W_PF_CHANNEL
 Personlig kanal
 ; Personal channel
+MSG_X_BUSINESS_HOURS
+Åpningstider
+; Business hours
+MSG_X_OPEN_NOW
+Åpent nå
+; Open now
+MSG_X_CLOSED_NOW
+Stengt nå
+; Closed now
+MSG_X_DAY_CLOSED
+stengt
+; closed
+MSG_X_DAY_WHOLE
+døgnåpent
+; open 24 hours
 MSG_W_PF_COLOR
 Navnefarge
 ; Name colour
@@ -3419,9 +3506,18 @@ MSG_G_OPEN
 MSG_G_SHOW_IN_DRAWER
 Vis i skuff
 ; Show in drawer
+MSG_X_SHOW_IN_CHAT
+Vis i chatten
+; Show in chat
 MSG_G_DOWNLOAD
 Last ned
 ; Download
+MSG_X_DOWNLOADS
+Nedlastinger
+; Downloads
+MSG_X_NO_DOWNLOADS
+Filene du laster ned, vises her
+; The files you download are listed here
 MSG_G_SAVE_PHOTO_AS
 Lagre bilde som...
 ; Save photo as...
@@ -3752,6 +3848,15 @@ bot
 MSG_SET_SHOW_WHEN_I_TYPE
 Vis andre når jeg skriver
 ; Show others when I type
+MSG_X_SEND_WITH
+Send med
+; Send with
+MSG_X_TWICE
+Dobbeltklikk på en melding
+; Double click on a message
+MSG_X_QUICK_REACTION
+Rask reaksjon
+; Quick reaction
 MSG_G_WHO_READ
 Hvem har lest...
 ; Who read...
@@ -3773,6 +3878,9 @@ Kommentarer...
 MSG_G_1_COMMENT
 1 kommentar
 ; 1 comment
+MSG_M_VIA
+via %s
+; via %s
 MSG_G_D_COMMENTS
 %lu kommentarer
 ; %lu comments
@@ -3821,6 +3929,357 @@ MSG_G_OPEN_CHAT
 MSG_G_MESSAGE_NAME
 Skriv til %s
 ; Message %s
+MSG_M_PUT_IN
+Lagt til i %s
+; Added to %s
+MSG_M_CLEAR
+Tøm historikk
+; Clear history
+MSG_M_CLEAR_ASK_S
+Slette alle meldinger i "%s"? Samtalen blir i listen.
+; Delete all the messages of "%s"? The chat stays in the list.
+MSG_M_CLEAR_ALL_S
+Slette alle meldinger i "%s" for alle? Kanalen blir.
+; Delete all the messages of "%s" for everyone? The channel stays.
+MSG_M_CLEAR_SAVED
+Slette alle lagrede meldinger? De kan ikke hentes tilbake.
+; Delete all your saved messages? They cannot be brought back.
+MSG_M_COPY_LINK_MESSAGE
+Kopier lenke til melding
+; Copy message link
+MSG_M_COPY_LINK_POST
+Kopier lenke til innlegg
+; Copy post link
+MSG_M_SAVE_PHOTO
+Lagre bilde
+; Save photo
+MSG_M_FORWARDS_D
+%d videresendte meldinger
+; %d forwarded messages
+MSG_M_NO_SENDERS
+Uten avsendernes navn
+; Without the senders' names
+MSG_M_HIDE_SENDERS
+Skjul avsendernavn
+; Hide senders' names
+MSG_M_SHOW_SENDERS
+Vis avsendernavn
+; Show senders' names
+MSG_M_HIDE_CAPTIONS
+Skjul bildetekster
+; Hide captions
+MSG_M_SHOW_CAPTIONS
+Vis bildetekster
+; Show captions
+MSG_M_OTHER_CHAT
+Bytt mottaker
+; Change recipient
+MSG_M_NO_FORWARD
+Ikke videresend
+; Do not forward
+MSG_M_LINK_PREVIEW
+Forhåndsvisning av lenke
+; Link preview
+MSG_M_WHEN_ONLINE
+Når de er på nett
+; When they are online
+MSG_M_SEND_ONLINE
+Send når på nett
+; Send when online
+MSG_M_SEND_NOW
+Send nå
+; Send now
+MSG_M_RESCHEDULE
+Endre tidspunkt
+; Reschedule
+MSG_M_GROUP_FILES
+Grupper filene
+; Group the files
+MSG_M_SPOILER_PHOTOS
+Skjul til klikk
+; Hide until clicked
+MSG_M_SAVE_PICKED
+Lagre filene
+; Save the files
+MSG_M_QUOTE
+Sitat
+; Quote
+MSG_M_PLAIN_TEXT
+Fjern formatering
+; Clear formatting
+MSG_M_TRANSLATE_PART
+Oversett markering
+; Translate selected
+MSG_M_REPLY_ELSEWHERE
+Svar i en annen chat
+; Reply in another chat
+MSG_M_VOICE_ONCE
+Kan spilles av én gang
+; Can be played once
+MSG_M_POLL_MORE
+Flere valg
+; More options
+MSG_M_POLL_ADD
+Andre kan legge til svar
+; Others can add answers
+MSG_M_POLL_KEEP
+Stemmen kan endres
+; The vote can be changed
+MSG_M_POLL_SHUFFLE
+Svar i tilfeldig rekkefølge
+; Answers in random order
+MSG_M_POLL_OPEN
+Ingen tidsgrense
+; No time limit
+MSG_M_POLL_HIDE
+Resultater først til slutt
+; Results only at the end
+MSG_M_POLL_LEFT
+Tid igjen: %s
+; Time left: %s
+MSG_M_POLL_AFTER
+Resultatene kommer når avstemningen er slutt
+; The results come when the poll ends
+MSG_M_POLL_OPTION
+Legg til et svar
+; Add an answer
+MSG_M_COPY_IMAGE
+Kopier bilde
+; Copy picture
+MSG_M_TIMER_S
+Selvdestruksjon: %s
+; Destroys itself: %s
+MSG_M_TIMER_NO
+aldri
+; never
+MSG_M_TIMER_LATER
+Medier som sletter seg selv, kan ikke planlegges.
+; What destroys itself cannot be scheduled.
+MSG_M_FROM_S
+Meldinger fra %s
+; Messages from %s
+MSG_M_SUGGEST_STICKERS
+Foreslå klistremerker for en emoji
+; Suggest stickers for an emoji
+MSG_M_UNPIN_ALL
+Løsne alle meldinger
+; Unpin all messages
+MSG_M_UNPIN_ALL_ASK
+Løsne alle meldinger i denne chatten?
+; Unpin all the messages of this chat?
+MSG_M_UNPIN_ANSWERS
+Løsne|Avbryt
+; Unpin|Cancel
+MSG_M_READ_ALL_ASK
+Merke alle disse chattene som lest? Det kan ikke angres.
+; Mark all these chats as read? This cannot be undone.
+MSG_M_READ_ANSWERS
+Merk som lest|Avbryt
+; Mark as read|Cancel
+MSG_M_FIRST_CHAT
+Første chat
+; First chat
+MSG_M_LAST_CHAT
+Siste chat
+; Last chat
+MSG_M_ARCHIVE_CHAT
+Arkiver chatten
+; Archive the chat
+MSG_M_REWRITE
+Skriv om
+; Rewrite
+MSG_M_FIX_TEXT
+Rett feil
+; Correct mistakes
+MSG_M_ADD_EMOJI
+Legg til emoji
+; Add emoji
+MSG_M_SUMMARY
+Oppsummer
+; Summarize
+MSG_M_REWRITE_LONG
+Teksten er for lang til å skrives om
+; The text is too long to be rewritten
+MSG_M_SEND_AS
+Send meldinger som...
+; Send messages as...
+MSG_M_SENT_AS
+Meldingene dine her sendes som %s
+; Your messages here go as %s
+MSG_M_SEND_AS_PREMIUM
+Å skrive som en av kanalene dine krever Telegram Premium.
+; Writing as one of your channels needs Telegram Premium.
+MSG_M_TO_VOTES
+Til neste stemme i avstemningene dine
+; To the next vote in your polls
+MSG_M_READ_VOTES
+Merk alle stemmer som lest
+; Mark all votes as read
+MSG_M_COPY_FILE_NAME
+Kopier filnavnet
+; Copy the file name
+MSG_M_ARCHIVE_TO_MENU
+Flytt til hovedmenyen
+; Move to the main menu
+MSG_M_ARCHIVE_TO_LIST
+Flytt til chatlisten
+; Move to the chat list
+MSG_M_ARCHIVE_MOVED
+Arkivet er nå i hovedmenyen. Åpne det og høyreklikk på tittelen for å få det tilbake i listen.
+; The Archive is in the main menu now. To have it back in the list open it and right-click its title.
+MSG_M_GIFT_LINK
+Gavelenke
+; Gift link
+MSG_M_GIFT_FOR
+Denne lenken gir Telegram Premium i %s.
+; This link gives Telegram Premium for %s.
+MSG_M_GIFT_FROM
+Fra: %s
+; From: %s
+MSG_M_GIFT_TO
+Til: %s
+; To: %s
+MSG_M_GIFT_USED
+Den ble brukt %s.
+; It was used on %s.
+MSG_M_GIFT_ANSWERS
+Bruk lenken|Avbryt
+; Use the link|Cancel
+MSG_M_GIFT_DONE
+Telegram Premium er aktiv nå.
+; Telegram Premium is active now.
+MSG_M_GIFT_GONE
+Denne gavelenken er ikke lenger gyldig
+; This gift link is not valid any more
+MSG_M_CAPTION_OVER
+Bildetekst over bildet
+; Caption over the picture
+MSG_M_WORDS_UP
+Flytt bildeteksten opp
+; Move the caption up
+MSG_M_WORDS_DOWN
+Flytt bildeteksten ned
+; Move the caption down
+MSG_M_PAGE_UP
+Forhåndsvisning over teksten
+; Preview over the text
+MSG_M_PAGE_DOWN
+Forhåndsvisning under teksten
+; Preview under the text
+MSG_M_PAGE_NONE
+Ingen forhåndsvisning
+; No preview
+MSG_M_TONE_S
+Det man hører ved meldinger fra %s. Nå: %s.
+; What is heard for the messages of %s. Now: %s.
+MSG_M_TONE_USUAL
+den vanlige lyden
+; the usual sound
+MSG_M_TONE_NONE
+ingenting
+; nothing
+MSG_M_TONE_ANSWERS
+Vanlig lyd|Ingenting|En fil...|Avbryt
+; Usual sound|Nothing|A file...|Cancel
+MSG_M_RESET
+Nullstilling av passordet
+; Password reset
+MSG_M_RESET_IN_S
+om %s
+; in %s
+MSG_M_RESET_READY
+klar
+; ready
+MSG_M_RESET_Q
+Hvis du ikke husker passordet, kan Telegram fjerne det etter 7 dager. Inntil da kan du ombestemme deg. Be om det?
+; If you do not remember the password, Telegram can take it away after 7 days. Until then you can change your mind. Ask for it?
+MSG_M_RESET_ANSWERS
+Nullstill|Avbryt
+; Reset|Cancel
+MSG_M_RESET_STOP_Q
+Avbryte nullstillingen av passordet? En ny tar 7 dager til.
+; Cancel the reset of the password? A new one will take another 7 days.
+MSG_M_RESET_STOP_ANSWERS
+Avbryt nullstilling|Tilbake
+; Cancel reset|Back
+MSG_M_RESET_NOW_Q
+De 7 dagene er over. Fjerne passordet nå?
+; The 7 days are over. Take the password away now?
+MSG_M_RESET_LATER_S
+Du avbrøt en nullstilling for kort tid siden. Vent %s før du ber om en ny.
+; You cancelled a reset a short time ago. Wait %s before asking again.
+MSG_M_RECOVER_Q
+En kode kan sendes til gjenopprettingsadressen din: den fjerner passordet med en gang. Kan du ikke lese den adressen, kan Telegram fjerne det etter 7 dager.
+; A code can be sent to your recovery email: it takes the password away at once. If you cannot read that address, Telegram can take it away after 7 days.
+MSG_M_RECOVER_ANSWERS
+Send en kode|Nullstill om 7 dager|Avbryt
+; Email a code|Reset in 7 days|Cancel
+MSG_M_RECOVER_NOTE_S
+Skriv koden som ble sendt til %s: passordet blir fjernet.
+; Type the code sent to %s: the password will be taken away.
+MSG_M_LOGIN_MAIL
+Innloggingsadresse
+; Login email
+MSG_M_LOGIN_MAIL_NOTE
+Innloggingskodene kommer til denne adressen og ikke på SMS. Bruk en du kan lese.
+; The sign-in codes will come to this address and not by SMS. Use one that you can read.
+MSG_M_LOGIN_MAIL_CODE_S
+Skriv koden som ble sendt til %s.
+; Type the code sent to %s.
+MSG_M_LOGIN_MAIL_NEW
+Ny adresse
+; New address
+MSG_M_LOGIN_MAIL_SET
+Innloggingsadressen er endret.
+; The login email was changed.
+MSG_M_BOOST
+Boost
+; Boost
+MSG_M_BOOST_LEVEL
+Nivå %lu, boosts: %lu
+; Level %lu, boosts: %lu
+MSG_M_BOOST_MORE
+Mangler til neste nivå: %lu
+; Missing for the next level: %lu
+MSG_M_BOOST_TOP
+Det høyeste nivået er nådd.
+; It is at the highest level.
+MSG_M_BOOST_OWN
+Gitt av deg: %d
+; Given by you: %d
+MSG_M_BOOST_ANSWERS
+Boost|Kopier lenke|Lukk
+; Boost|Copy link|Close
+MSG_M_BOOST_MOVE_S
+Boosten din er nå hos %s. Flytte den hit?
+; Your boost is now with %s. Move it here?
+MSG_M_BOOST_MOVE_ANSWERS
+Flytt|Avbryt
+; Move|Cancel
+MSG_M_BOOST_WAIT_S
+En boost kan flyttes én gang om dagen. Vent %s.
+; A boost can be moved once a day. Wait %s.
+MSG_M_BOOST_NONE
+Du har ingen flere boosts å gi. Boosts følger med Telegram Premium.
+; You have no other boost to give. Boosts come with Telegram Premium.
+MSG_X_ROOM
+Lokal lagring
+; Local storage
+MSG_X_ROOM_FACES
+Bilder av personer og chatter
+; Pictures of people and chats
+MSG_X_ROOM_MOVES
+Animerte klistremerker og emoji
+; Animated stickers and emoji
+MSG_X_ROOM_ALL
+Tøm alt
+; Clear all
+MSG_X_ROOM_NOTE
+Klikk på en for å frigjøre plassen. Alt blir værende på Telegram og lastes på nytt ved behov.
+; Click one to free its space. Everything stays on Telegram and is loaded again when it is needed.
+MSG_X_UPDATE_OFFER
+Amigram %s er ute: du har %s.\n\nOppdatere nå? Den installeres bare hvis forfatteren har signert den, og denne versjonen beholdes som Amigram.old.
+; Amigram %s is out: you have %s.\n\nUpdate now? It is installed only if its author signed it, and this version is kept as Amigram.old.
 MSG_G_FOLDER_BAND
 Mappe: %s
 ; Folder: %s
@@ -4496,6 +4955,36 @@ MSG_S_IS_TYPING
 MSG_S_SOMEONE_IS_TYPING
 noen skriver...
 ; someone is typing...
+MSG_S_DOES_VIDEO
+%s tar opp en video...
+; %s is recording a video...
+MSG_S_DOES_VIDEO_UP
+%s sender en video...
+; %s is sending a video...
+MSG_S_DOES_VOICE
+%s tar opp en talemelding...
+; %s is recording a voice message...
+MSG_S_DOES_VOICE_UP
+%s sender en talemelding...
+; %s is sending a voice message...
+MSG_S_DOES_ROUND
+%s tar opp en videomelding...
+; %s is recording a video message...
+MSG_S_DOES_ROUND_UP
+%s sender en videomelding...
+; %s is sending a video message...
+MSG_S_DOES_PHOTO
+%s sender et bilde...
+; %s is sending a photo...
+MSG_S_DOES_FILE
+%s sender en fil...
+; %s is sending a file...
+MSG_S_DOES_STICKER
+%s velger et klistremerke...
+; %s is choosing a sticker...
+MSG_S_DOES_GAME
+%s spiller et spill...
+; %s is playing a game...
 MSG_S_A_MESSAGE_FURTHER_UP
 en melding lenger opp
 ; a message further up
@@ -6110,6 +6599,9 @@ Fjerner bildet...
 MSG_ST_PICTURE_TAKEN_AWAY
 Bildet er fjernet
 ; Picture taken away
+MSG_ST_X_NO_FACE
+Det finnes ikke noe profilbilde
+; There is no profile photo
 MSG_ST_NOTHING_CHANGED
 Ingenting endret: det var allerede slik
 ; Nothing changed: it was already so
@@ -6416,6 +6908,9 @@ Kontakt sendt
 MSG_ST_WRITE_A_PHONE
 Skriv nummeret med sifre, + først
 ; Write the number in digits, + first
+MSG_ST_NOT_ON_TELEGRAM
+Nummeret er ikke på Telegram ennå
+; That number is not on Telegram yet
 MSG_W_MENU_GO_TO_DATE
 Gå til dato...
 ; Go to date...
@@ -6682,6 +7177,33 @@ MSG_ST_S_OUT_OF_EVERY_CHAT
 MSG_G_MAKE_COMMUNITY
 Lag et fellesskap av den...
 ; Make a community from it...
+MSG_X_COMMUNITY_RENAME
+Gi fellesskapet nytt navn
+; Rename the community
+MSG_X_COMMUNITY_WHO
+Hvem kan legge til chatter...
+; Who can add chats...
+MSG_X_COMMUNITY_WHO_S
+Hvem kan legge til chatter i %s?\n\nHvis bare administratorene kan, venter chatter foreslått av medlemmer på godkjenning.\n\nNå: %s
+; Who can add chats to %s?\n\nIf only the admins can, the chats that members suggest wait for their approval.\n\nNow: %s
+MSG_X_COMMUNITY_WHO_ANSWERS
+Alle medlemmer|Bare administratorer|Avbryt
+; All members|Only admins|Cancel
+MSG_X_COMMUNITY_NOW_ALL
+alle medlemmer legger til chatter
+; all members add chats
+MSG_X_COMMUNITY_NOW_ADMINS
+bare administratorene legger til chatter
+; only the admins add chats
+MSG_X_COMMUNITY_DELETE
+Slett fellesskapet...
+; Delete the community...
+MSG_X_COMMUNITY_DELETE_S
+Slette fellesskapet %s for alltid?\n\nChattene blir, hver for seg.
+; Delete the community %s for good?\n\nIts chats stay, each on its own.
+MSG_ST_X_COMMUNITY_GONE
+Fellesskapet er slettet
+; Community deleted
 MSG_W_NEW_COMMUNITY
 Nytt fellesskap
 ; New community
@@ -6712,6 +7234,9 @@ Profilfarge: %s
 MSG_W_LOOK_STATUS_S
 Emoji-status: %s
 ; Emoji status: %s
+MSG_X_UNTIL_CHANGED
+Til jeg endrer den
+; Until I change it
 MSG_W_LOOK_WALLPAPER_S
 Bakgrunn: %s
 ; Wallpaper: %s
@@ -6878,6 +7403,774 @@ Ingen Opus-dekoder: overlatt til Workbench
 MSG_RQ_MANUAL_OK
 Manual|OK
 ; Manual|OK
+MSG_M_NEXT
+Neste
+; Next
+MSG_M_BY_PHONE
+Logg inn med telefonnummer
+; Log in by phone number
+MSG_M_BY_QR
+Logg inn med QR-kode
+; Log in by QR code
+MSG_M_FORGOT
+Glemt passordet?
+; Forgot password?
+MSG_M_HAVE_PASSWORD
+Tilbake til passordet
+; Back to the password
+MSG_M_PASSWORD_GOES
+Med koden fjernes skypassordet
+; With the code the cloud password is removed
+MSG_M_SEND_CODE
+Send koden %.24s
+; Send the code %.24s
+MSG_M_SEND_CODE_IN
+Send koden %.24s (om %lu s)
+; Send the code %.24s (in %lu s)
+MSG_M_REPLY_TO
+Svar til %.60s
+; Reply to %.60s
+MSG_M_EDITING
+Rediger melding
+; Edit message
+MSG_M_MEMBERS
+%lu medlemmer
+; %lu members
+MSG_M_MEMBER_ONE
+1 medlem
+; 1 member
+MSG_M_SUBSCRIBERS
+%lu abonnenter
+; %lu subscribers
+MSG_M_SUBSCRIBER_ONE
+1 abonnent
+; 1 subscriber
+MSG_M_ONLINE
+%s, %lu pålogget
+; %s, %lu online
+MSG_M_USER_INFO
+Brukerinfo
+; User info
+MSG_M_GROUP_INFO
+Gruppeinfo
+; Group info
+MSG_M_CHANNEL_INFO
+Kanalinfo
+; Channel info
+MSG_M_LINK
+Lenke
+; Link
+MSG_M_RECENT
+Nylig brukt
+; Recently used
+MSG_M_EMOJI
+Emoji
+; Emoji
+MSG_M_CAPTION
+Legg til bildetekst...
+; Add a caption...
+MSG_M_COMPRESS
+Komprimer bildene
+; Compress the images
+MSG_M_CROP_HINT
+Klikk på bildet for å beskjære eller rotere det
+; Click the picture to crop or turn it
+MSG_M_SEND_FILES
+Send filer
+; Send files
+MSG_M_UNDO
+Angre
+; Undo
+MSG_M_REDO
+Gjør om
+; Redo
+MSG_M_SELECT_ALL
+Velg alt
+; Select all
+MSG_M_DEVICE_END
+Avslutte denne økten?\n\n%s\n\nEnheten logges ut av Telegram.
+; End this session?\n\n%s\n\nThat device is logged out of Telegram.
+MSG_M_END_CANCEL
+Avslutt|Avbryt
+; End it|Cancel
+MSG_M_END_OTHERS
+Avslutt alle andre økter
+; End all other sessions
+MSG_ST_M_SESSION_ENDED
+Økten er avsluttet.
+; Session ended.
+MSG_M_IF_AWAY
+Hvis borte i
+; If away for
+MSG_M_UNBLOCK_S
+Oppheve blokkeringen av %.80s?
+; Unblock %.80s?
+MSG_M_SITE_OUT_S
+Logge ut av %.63s?
+; Log out of %.63s?
+MSG_M_SITES_OUT
+Logg ut av alle nettsteder
+; Log out of every website
+MSG_M_EMAIL_CODE
+e-postkode
+; email code
+MSG_M_NO_SOUND_IN
+Det kommer ingen lyd inn: se AHI-innstillingene, enhet 0
+; No sound comes in: see the AHI preferences, unit 0
+MSG_M_NO_VOICE_FILE
+Talemeldingen kunne ikke lagres i T:
+; The voice message could not be saved in T:
+MSG_M_START
+START
+; START
+MSG_M_NIGHT
+Nattmodus
+; Night mode
+MSG_M_CHAT_WALL
+Chatbakgrunn
+; Chat background
+MSG_M_NO_WALL
+Dette bildet kan ikke leses.
+; This picture cannot be read.
+MSG_M_QUIET
+Send uten lyd
+; Send without sound
+MSG_M_LATER
+Planlagte meldinger
+; Scheduled messages
+MSG_M_COPY_PART
+Kopier merket tekst
+; Copy selected text
+MSG_M_ADD_CONTACT
+Legg til i kontakter
+; Add to contacts
+MSG_X_NEW_CONTACT
+Ny kontakt
+; New contact
+MSG_M_MANAGE_GROUP
+Administrer gruppe
+; Manage group
+MSG_M_MANAGE_CHANNEL
+Administrer kanal
+; Manage channel
+MSG_M_DELETE_GROUP
+Slett gruppe
+; Delete group
+MSG_M_DELETE_CHANNEL
+Slett kanal
+; Delete channel
+MSG_M_DELETE_CHAT_ASK
+Slette %.80s med alle meldingene for alle som er med?\n\nDette kan ikke angres.
+; Delete %.80s, with all its messages, for everyone in it?\n\nThis cannot be undone.
+MSG_M_DELETED_S
+%s er slettet
+; %s is deleted
+MSG_M_EDIT_CONTACT
+Rediger kontakt
+; Edit contact
+MSG_X_SHARE_CONTACT
+Del kontakt
+; Share contact
+MSG_M_DROP_CONTACT
+Slett kontakt
+; Delete contact
+MSG_M_SHARE_PHONE
+Del telefonnummeret mitt
+; Share my phone number
+MSG_M_QUESTION
+Still et spørsmål
+; Ask a question
+MSG_M_ANONYMOUS
+Anonym avstemning
+; Anonymous voting
+MSG_M_TAKE_AWAY
+Ta bort
+; Take it away
+MSG_M_RESTRICT_S_S
+%s kan bare lese i %s, i:
+; %s may only read in %s, for:
+MSG_M_QUIZ_WHY
+Forklaring (vises etter feil svar)
+; Explanation (shown after a wrong answer)
+MSG_M_FOUND_CHATS
+Globale søkeresultater
+; Global search results
+MSG_M_FOUND_WORDS
+Meldinger
+; Messages
+MSG_M_FOUND_MORE
+Vis flere
+; Show more
+MSG_M_FOUND_LESS
+Vis færre
+; Show less
+MSG_M_COPY_PICKS
+Kopier som tekst
+; Copy as text
+MSG_M_DISCARD
+Gå ut uten å lagre endringene i mappen?
+; Leave without saving the changes to the folder?
+MSG_M_FOLDER_NAME
+Navn på mappen
+; Folder name
+MSG_M_TO_FOLDER
+Legg til i mappe
+; Add to folder
+MSG_M_NEW_FOLDER
+Ny mappe
+; New folder
+MSG_M_EDIT_FOLDER
+Rediger mappe
+; Edit folder
+MSG_M_EDIT_FOLDERS
+Rediger mapper
+; Edit folders
+MSG_M_ADD_CHATS
+Legg til chatter
+; Add chats
+MSG_M_MOVE_UP
+Flytt opp
+; Move up
+MSG_M_MOVE_DOWN
+Flytt ned
+; Move down
+MSG_M_DELETE_FOLDER
+Slett mappe
+; Delete folder
+MSG_M_SHARE_FOLDER
+Del mappe
+; Share folder
+MSG_M_MUTE_ALL
+Demp alle
+; Mute all
+MSG_M_UNMUTE_ALL
+Opphev demping
+; Unmute all
+MSG_M_FOLDER_ADDED
+Mappe lagt til
+; Folder added
+MSG_M_FOLDERS
+Mapper
+; Folders
+MSG_M_CREATE_FOLDER
+Opprett ny mappe
+; Create new folder
+MSG_M_FOLDER_IN
+Inkluderte chatter
+; Included chats
+MSG_M_FOLDER_OUT
+Utelatte chatter
+; Excluded chats
+MSG_M_FOLDER_ADD_OUT
+Legg til chatter som utelates
+; Add chats to exclude
+MSG_M_CHAT_TYPES
+Chattyper
+; Chat types
+MSG_M_CHAT_ONE
+1 chat
+; 1 chat
+MSG_M_CHAT_N
+%d chatter
+; %d chats
+MSG_M_REMOVE
+Fjern
+; Remove
+MSG_M_CHAT_ELSEWHERE
+En chat utenfor listen din
+; A chat not in your list
+MSG_M_AND_MORE_D
+Og %d til
+; And %d more
+MSG_ST_M_FOLDER_EMPTY
+Legg til en chat eller en chattype.
+; Please add a chat or a chat type to the folder.
+MSG_ST_M_FOLDER_NO_NAME
+Gi mappen et navn.
+; Please give the folder a name.
+MSG_ST_M_FOLDERS_MANY
+Telegram tar ikke imot flere mapper.
+; Telegram takes no more folders on this account.
+MSG_ST_M_FOLDER_BIG
+Denne mappen kan ikke endres her.
+; This folder cannot be changed here.
+MSG_ST_M_FOLDER_FULL
+Mappen tar ikke flere chatter.
+; The folder takes no more chats.
+MSG_M_FOLDER_DELETE_ASK
+Slette mappen %.40s?\n\nChattene blir der de er.
+; Delete the folder %.40s?\n\nIts chats stay where they are.
+MSG_M_KIND_CONTACTS
+Kontakter
+; Contacts
+MSG_M_KIND_OTHERS
+Ikke-kontakter
+; Non-contacts
+MSG_M_KIND_GROUPS
+Grupper
+; Groups
+MSG_M_KIND_CHANNELS
+Kanaler
+; Channels
+MSG_M_KIND_BOTS
+Boter
+; Bots
+MSG_M_KIND_MUTED
+Dempet
+; Muted
+MSG_M_KIND_READ
+Leste
+; Read
+MSG_M_KIND_ARCHIVED
+Arkivert
+; Archived
+MSG_M_NAME_ABOUT
+Navn og beskrivelse
+; Name and description
+MSG_M_PICTURE
+Bilde
+; Picture
+MSG_M_TYPE
+Type
+; Type
+MSG_X_HISTORY_NEW_S
+Historikk for nye: %s
+; History for new members: %s
+MSG_X_HISTORY_CHOICES
+Synlig|Skjult|Avbryt
+; Visible|Hidden|Cancel
+MSG_X_NO_SAVING
+Begrens lagring av innhold
+; Restrict saving content
+MSG_X_APPROVE_MEMBERS
+Godkjenn nye medlemmer
+; Approve new members
+MSG_X_APPROVE_SUBS
+Godkjenn nye abonnenter
+; Approve new subscribers
+MSG_X_ONLY_MEMBERS
+Bare medlemmer kan skrive
+; Only members may write
+MSG_X_HIDE_MEMBERS
+Skjul medlemmer
+; Hide members
+MSG_X_ANTISPAM
+Aggressiv antispam
+; Aggressive anti-spam
+MSG_ST_X_FEW_MEMBERS
+Bare for grupper med minst 100 medlemmer
+; Only for groups of 100 members or more
+MSG_X_APPROVE_LINKS
+Skal invitasjonslenkene som finnes, også kreve godkjenning?
+; Shall the invite links there are ask for approval, too?
+MSG_X_APPROVE_LINKS_ANSWERS
+Ja|Nei|Avbryt
+; Apply|Don't apply|Cancel
+MSG_X_GROW_ASK
+For dette må gruppen bli en supergruppe, for alltid. Chatten fortsetter der. Meldingene til nå blir i den gamle gruppen, som du finner ved å søke på navnet.
+; For this the group must become a supergroup, for good. The chat goes on there. The messages until now stay in the old group, which a search by its name finds.
+MSG_X_GROW_ANSWERS
+Fortsett|Avbryt
+; Go on|Cancel
+MSG_X_LINKED
+Tilknyttet kanal
+; Linked channel
+MSG_X_LINKED_ABOUT
+De nye innleggene kommer i gruppen
+; Its new posts come into the group
+MSG_X_UNLINK
+Fjern tilknytning av kanal
+; Unlink channel
+MSG_X_UNLINK_ASK
+Fjerne kanalens tilknytning til denne gruppen?\n\nBegge blir som de er.
+; Unlink the channel from this group?\n\nBoth stay as they are.
+MSG_X_NEW_TALK
+Opprett en ny gruppe
+; Create a new group
+MSG_ST_X_NOT_LINKED
+Gruppen er opprettet, men ikke tilknyttet
+; The group is made, but not linked
+MSG_M_ADMINS
+Administratorer
+; Administrators
+MSG_M_RESTRICTED
+Begrensede medlemmer
+; Restricted members
+MSG_M_REMOVED
+Fjernede medlemmer
+; Removed members
+MSG_X_SUBSCRIBERS
+Abonnenter
+; Subscribers
+MSG_M_NEW_LINK
+Opprett en ny lenke
+; Create a new link
+MSG_X_LINKS_REVOKED
+Opphevede lenker
+; Revoked links
+MSG_X_LINKS_OTHERS
+Lenker fra andre administratorer
+; Links of other admins
+MSG_X_LINKS_NONE
+Ingen lenker her
+; No links here
+MSG_X_LINK_EDIT
+Rediger lenke
+; Edit link
+MSG_X_LINK_JOINED
+Hvem som ble med
+; Who joined
+MSG_X_LINK_NOBODY
+Ingen har blitt med ennå
+; No one joined yet
+MSG_X_LINK_SHARE
+Del lenke
+; Share link
+MSG_X_LINK_NAME
+Navn for administratorene
+; Name for the admins
+MSG_X_LINK_DELETE_ASK_S
+Slette den opphevede lenken %s?
+; Delete the revoked link %s?
+MSG_X_LINKS_DELETE
+Slett alle opphevede lenker
+; Delete all the revoked links
+MSG_X_LINKS_DELETE_ASK
+Slette alle opphevede lenker? De kan ikke hentes tilbake.
+; Delete all the revoked links? They cannot be brought back.
+MSG_X_OTHER_DATE
+En annen dato...
+; Another date...
+MSG_X_UNTIL_WHEN
+Til 28/11, 28/11 21:30 eller 21:30
+; Until 28/11, 28/11 21:30 or 21:30
+MSG_X_OTHER_NUMBER
+Et annet antall...
+; Another number...
+MSG_ST_X_HOW_MANY
+Skriv et tall fra 1 til 99999
+; Write a number from 1 to 99999
+MSG_M_COPY_LINK
+Kopier lenke
+; Copy link
+MSG_M_QR
+QR-kode
+; QR code
+MSG_M_NEW_ADMIN
+Legg til en administrator
+; Add an administrator
+MSG_X_LIMIT_NEW
+Begrens noen
+; Restrict someone
+MSG_X_LIMIT_ANYONE
+@navn finner også dem som ikke er her
+; @name also finds who is not here
+MSG_X_NOT_IN_GROUP
+ikke i gruppen
+; not in the group
+MSG_M_SEEK_NAME
+Søk etter navn
+; Search by name
+MSG_M_ALL_ADMINS
+Ingen andre kan bli det
+; Nobody else can be made one
+MSG_M_WORKS_FOR
+Virker i
+; It works for
+MSG_M_MAY_JOIN
+Personer som kan bli med
+; People who may join
+MSG_M_APPROVES
+En admin godkjenner hver
+; An admin approves each one
+MSG_M_LIMITS_LAST
+Begrensningen varer
+; The limits last
+MSG_M_TITLE
+Tittel
+; Title
+MSG_M_TALK_ASK
+Diskutere innleggene i %.80s?
+; Discuss the posts in %.80s?
+MSG_M_LINK_CANCEL
+Koble til|Avbryt
+; Link|Cancel
+MSG_M_NO_TALK_ASK
+Fjerne diskusjonsgruppen?\n\nGruppen blir som den er.
+; Take the discussion group away?\n\nThe group stays as it is.
+MSG_M_UNLINK_CANCEL
+Koble fra|Avbryt
+; Unlink|Cancel
+MSG_ST_M_GONE
+Det er ikke der lenger.
+; That is no longer there.
+MSG_M_ALWAYS
+Tillat alltid
+; Always allow
+MSG_M_NEVER
+Tillat aldri
+; Never allow
+MSG_M_ADD_PEOPLE
+Legg til personer
+; Add people
+MSG_M_NO_EXCEPTIONS
+Fjern alle unntak
+; Remove every exception
+MSG_M_NO_EXCEPTIONS_ASK
+Fjerne alle unntak?
+; Remove every exception?
+MSG_M_WALL_OFF
+Bruk standardbakgrunnen
+; Use the default background
+MSG_M_SET_FACE
+Velg profilbilde
+; Set profile photo
+MSG_X_FACE_DELETE
+Slett profilbilde
+; Delete profile photo
+MSG_X_FACE_DELETE_Q
+Slette bildet du har nå?
+; Delete the photo you have now?
+MSG_M_DELETE_LINK
+Slett lenke
+; Delete link
+MSG_M_DELETE_LINK_ASK
+Slette denne lenken?\n\nIngen kan legge til mappen med den lenger.
+; Delete this link?\n\nNobody can add the folder with it any more.
+MSG_M_SHARE_INFO
+Den som åpner lenken, får mappen og kan bli med i chattene.
+; Whoever opens the link gets this folder and may join its chats.
+MSG_M_ADD_FOLDER
+Legg til mappe
+; Add folder
+MSG_M_ASK_TO_JOIN
+Be om å bli med
+; Request to join
+MSG_M_INVITE_GROUP_ASKS
+Gruppen tar bare inn nye medlemmer når administratorene har godkjent dem.
+; This group takes new members only after its admins have approved them.
+MSG_M_INVITE_CHANNEL_ASKS
+Kanalen tar bare inn nye abonnenter når administratorene har godkjent dem.
+; This channel takes new subscribers only after its admins have approved them.
+MSG_M_INVITE_PAID
+Lenken krever en månedlig betaling i Telegram Stars: bli med gjennom en av Telegrams egne apper.
+; This link asks for a monthly payment in Telegram Stars: join with one of Telegram's own apps.
+MSG_M_ASKED_TO_JOIN
+Du blir lagt til så snart en administrator godkjenner forespørselen.
+; You will be added as soon as an admin approves your request.
+MSG_ST_M_FOLDER_HERE
+Du har allerede denne mappen
+; You already have this folder
+MSG_ST_M_FOLDER_DEAD
+Mappelenken virker ikke lenger
+; This folder link no longer works
+MSG_ST_M_INVITE_DEAD
+Invitasjonslenken er ugyldig eller utløpt
+; This invite link is invalid or has expired
+MSG_ST_M_POST_FAR
+Du er ikke i chatten med den meldingen
+; You are not in the chat of that message
+MSG_ST_M_SET_UNKNOWN
+Det finnes ikke et slikt sett
+; There is no such set of stickers or emoji
+MSG_ST_M_CHOOSE_ONE
+Velg minst én chat
+; Choose at least one chat
+MSG_M_NONE_TO_SHARE
+Ingen grupper eller kanaler å dele
+; No groups or channels to share in it
+MSG_ST_M_SHARE_ADMIN
+Bare en admin kan dele en av disse
+; Only an admin can share one of these
+MSG_ST_M_NO_MORE
+Telegram tillater ikke flere
+; Telegram allows no more of them
+MSG_M_UNREAD
+Uleste meldinger
+; Unread messages
+MSG_M_TOPICS
+Emner
+; Topics
+MSG_M_DELETE_TOPIC
+Slett emnet
+; Delete topic
+MSG_X_TOPIC_ICON
+Bytt ikon...
+; Change the icon...
+MSG_X_TOPIC_NO_ICON
+Fjern ikonet
+; Remove the icon
+MSG_X_VIEW_MESSAGES
+Vis som meldinger
+; View as messages
+MSG_X_VIEW_TOPICS
+Vis som emner
+; View as topics
+MSG_DV_WEEKDAYS
+man tir ons tor fre lør søn
+; Mon Tue Wed Thu Fri Sat Sun
+MSG_K_SHORTCUTS
+Tastatursnarveier
+; Keyboard shortcuts
+MSG_K_INFO
+Klikk på en linje og trykk de nye tastene. Backspace fjerner dem.
+; Click a line and press its new keys. Backspace leaves it without any.
+MSG_K_PRESS
+Trykk tastene
+; Press the keys
+MSG_K_DEFAULTS
+Gjenopprett standard
+; Restore the defaults
+MSG_K_NEXT_CHAT
+Neste chat
+; Next chat
+MSG_K_PREV_CHAT
+Forrige chat
+; Previous chat
+MSG_K_CHAT_MENU
+Chattens meny
+; Menu of the chat
+MSG_K_REPLY_OLDER
+Svar på en eldre melding
+; Reply to an older message
+MSG_K_REPLY_NEWER
+Svar på en nyere melding
+; Reply to a newer message
+MSG_K_RECORD
+Ta opp en talemelding
+; Record a voice message
+MSG_K_ASIDE
+Legg teksten til side, eller hent den
+; Put the text aside, or back
+MSG_K_LOCK
+Lås med tilgangskoden
+; Lock with the passcode
+MSG_K_FOLDERS
+Mapper, eller festede chatter
+; Folders, or pinned chats
+MSG_K_BOLD
+Fet
+; Bold
+MSG_K_ITALIC
+Kursiv
+; Italic
+MSG_K_UNDERLINE
+Understreket
+; Underline
+MSG_K_STRIKE
+Gjennomstreket
+; Strikethrough
+MSG_K_CODE
+Kode
+; Code
+MSG_K_SPOILER
+Spoiler
+; Spoiler
+MSG_K_LINK
+Lenke
+; Link
+MSG_ST_K_NOT_THESE
+De tastene brukes allerede i teksten
+; These keys already have a use in the text
+MSG_ST_K_NOT_SAVED
+Snarveiene ble ikke lagret
+; Could not save the shortcuts
+MSG_ST_K_NO_CODE
+Velg først en tilgangskode
+; Set a passcode first
+MSG_K_MAIN_MENU
+Hovedmeny
+; Main menu
+MSG_K_DETAILS
+Detaljer om chatten
+; Details of the chat
+MSG_K_EMOJI
+Emoji, klistremerker og GIF-er
+; Emoji, stickers and GIFs
+MSG_K_NEWEST
+Til den nyeste meldingen
+; To the newest message
+MSG_K_MENTION
+Til neste omtale
+; To the next mention
+MSG_W_BEACON
+Varsler via MagicBeacon
+; Notices through MagicBeacon
+MSG_E_PEOPLE
+Smilefjes og personer
+; Smileys and people
+MSG_E_NATURE
+Dyr og natur
+; Animals and nature
+MSG_E_FOOD
+Mat og drikke
+; Food and drink
+MSG_E_TRAVEL
+Reiser og steder
+; Travel and places
+MSG_E_ACTIVITY
+Aktiviteter
+; Activities
+MSG_E_OBJECTS
+Gjenstander
+; Objects
+MSG_E_SYMBOLS
+Symboler og flagg
+; Symbols and flags
+MSG_X_NO_WORDS
+Fant ingen ord.
+; No words were found in it.
+MSG_X_TRANSLATE_CHAT
+Oversett til norsk
+; Translate to English
+MSG_X_SHOW_ORIGINAL
+Vis originalen
+; Show original
+MSG_X_FOLDER_COLOR
+Mappefarge
+; Folder color
+MSG_X_NO_TAG
+Ingen etikett
+; No tag
+MSG_X_FOLDER_TAGS
+Vis mappeetiketter
+; Show folder tags
+; Filter by tag
+MSG_X_TAG_FILTER
+Filtrer etter merkelapp
+; Tag name
+MSG_X_TAG_NAME
+Navn på merkelapp
+; Add name
+MSG_X_TAG_ADD_NAME
+Legg til navn
+; Edit name
+MSG_X_TAG_EDIT_NAME
+Endre navn
+; Remove tag
+MSG_X_TAG_REMOVE
+Fjern merkelapp
+; in %s
+MSG_X_DATE_IN
+om %s
+; %s ago
+MSG_X_DATE_AGO
+for %s siden
+; %lu months
+MSG_X_MONTHS
+%lu måneder
+; 1 year
+MSG_X_YEAR_1
+1 år
+; %lu years
+MSG_X_YEARS
+%lu år
+; Custom emoji need Telegram Premium.
+MSG_ST_X_EMOJI_PREMIUM
+Egne emoji krever Premium.
+; Read: %s
+MSG_X_READ_WHEN
+Lest: %s
 MSG_SET_SCRIPT_AT_START
 Skript ved start...
 ; Script at start...
@@ -6899,6 +8192,39 @@ Det skriptet blir kjørt
 MSG_ST_NO_SCRIPT_WILL_RUN
 Ingen skript blir kjørt
 ; No script will run
+MSG_X_ACCENT
+Aksentfarge
+; Accent color
+MSG_X_UNFAVOURITE
+Fjern fra favoritter
+; Remove from favourites
+MSG_X_GIF_KEEP
+Lagre i GIF-er
+; Save to GIFs
+MSG_X_GIF_DROP
+Fjern fra GIF-er
+; Remove from GIFs
+MSG_X_SET_ADD
+Legg til stickers
+; Add stickers
+MSG_X_SET_DROP
+Fjern denne pakken
+; Remove this set
+MSG_ST_X_SET_ADDED
+Stickers lagt til
+; Stickers added
+MSG_ST_X_SET_GONE
+Stickers fjernet
+; Stickers removed
+MSG_X_STICKER_SET
+Vis stickerpakken
+; View sticker set
+MSG_X_FAVOURITE
+Legg til i favoritter
+; Add to favourites
+MSG_ST_X_GIF_KEPT
+GIF lagret
+; GIF saved
 MSG_S_LBL_LIVE_LOCATION_S
 [Direkte posisjon %s]
 ; [Live location %s]
@@ -6926,9 +8252,125 @@ MSG_S_LBL_PAID_MEDIA
 MSG_S_LBL_VIDEO_STREAM
 [Direktesending]
 ; [Live stream]
+MSG_X_AUTO_DELETE
+Slett meldinger automatisk
+; Auto-delete messages
+MSG_X_OTHER_TIME
+En annen tid...
+; Another time...
+MSG_X_DAYS_HINT
+Dager, fra 1 til 365
+; Days, from 1 to 365
+MSG_X_TOP_PEERS
+Foreslå hyppige kontakter
+; Suggest frequent contacts
+MSG_X_TOP_PEERS_Q
+Telegram glemmer hvem du skriver mest til og hvilke inline-boter du bruker. Slå av forslagene?
+; Telegram will forget whom you write to most and which inline bots you use. Turn the suggestions off?
+MSG_X_TURN_OFF_CANCEL
+Slå av|Avbryt
+; Turn off|Cancel
+MSG_X_PAYMENT
+Slett betalingsinfo
+; Clear payment info
+MSG_X_PAYMENT_NOTE
+Telegram glemmer det som er krysset av her. Betalinger som er gjort, endres ikke.
+; Telegram forgets what is ticked here. Payments already made do not change.
+MSG_X_PAYMENT_CARDS
+Betalingsmåter
+; Payment methods
+MSG_X_PAYMENT_PLACES
+Leveringsinfo
+; Shipping info
+MSG_ST_X_PAYMENT_CLEARED
+Betalingsinfo slettet
+; Payment info cleared
+MSG_X_CLEAR
+Slett
+; Clear
+MSG_X_DEVICE_RENAME
+Gi enheten nytt navn
+; Rename this device
+MSG_X_DEVICE_NOTE_S
+Navnet de andre enhetene dine ser. Tomt er det %s.
+; The name your other devices see. Empty, it is %s.
+MSG_ST_X_DEVICE_NOT_SAVED
+Navnet kunne ikke lagres
+; The name could not be saved
+MSG_X_BIRTHDAY_HINT
+Fødselsdag (DD.MM.ÅÅÅÅ)
+; Birthday (DD.MM.YYYY)
+MSG_X_DONE
+Ferdig
+; Done
+MSG_X_CHECKLIST
+Sjekkliste
+; Checklist
+MSG_X_TODO_DONE
+%lu av %lu fullført
+; %lu of %lu completed
+MSG_X_NEW_CHECKLIST
+Ny sjekkliste
+; New checklist
+MSG_X_CHECKLIST_TITLE
+Tittel
+; Title
+MSG_X_CHECKLIST_ITEM
+Oppgave
+; Task
+MSG_X_OTHERS_ADD
+Andre kan legge til oppgaver
+; Allow others to add tasks
+MSG_X_OTHERS_MARK
+Andre kan merke som utført
+; Allow others to mark as done
+MSG_ST_X_CHECKLIST_SENT
+Sjekkliste sendt
+; Checklist sent
+MSG_RQ_CLEAR_PICTURES
+Slette bildene som er hentet fra Telegram?\n\
+\n\
+De synlige blir, de andre hentes igjen\n\
+når de trengs.
+; Delete the pictures loaded from Telegram?
+MSG_X_LEAVE_TONGUES
+Ikke oversett
+; Do not translate
 MSG_SET_SCRIPT_OFFLINE
 Skript når frakoblet...
 ; Script when offline...
+MSG_M_REACTS_MOST
+Maks reaksjoner per innlegg
+; Maximum reactions per post
+MSG_M_REACTS_PAID
+Betalte reaksjoner
+; Paid reactions
+MSG_G_MEMBER_TAG
+Rediger merkelapp...
+; Edit tag...
+MSG_M_TAG_NOTE
+Alle i gruppen ser den ved siden av navnet.
+; Everyone in the group sees it beside the name.
+MSG_ST_TAG_CHANGED
+Merkelappen er endret.
+; Tag changed.
+MSG_M_SIMILAR_BOTS
+Lignende boter
+; Similar bots
+MSG_X_SIMILAR_CHANNELS
+Lignende kanaler
+; Similar channels
+MSG_X_TASKS_ADD
+Legg til oppgaver...
+; Add tasks...
+MSG_ST_X_TASKS_CLOSED
+Listen tar ikke imot flere oppgaver
+; This list takes no more tasks
+MSG_X_BOT_PAGE
+Boten åpner denne siden i nettleseren din.\n\
+Eierne får vite Telegram-navnet og -id-en din:\n\
+\n
+; The bot opens this page in your browser. Its
 MSG_SV_STAR_1
 1 Stjerne
 ; 1 Star
@@ -7019,3 +8461,1026 @@ En bot ble opprettet
 MSG_SV_WALLET_ASK
 Forespørsel om å koble til en lommebok
 ; A request to connect a wallet
+MSG_X_PRIVATE_CHATS
+Private samtaler
+; Private chats
+MSG_X_ALWAYS_ON
+Varsle alltid
+; Always notify
+MSG_X_MUTED_UNTIL_S
+Dempet til %s
+; Muted until %s
+MSG_X_MUTE_1H
+Demp i 1 time
+; Mute for 1 hour
+MSG_X_MUTE_8H
+Demp i 8 timer
+; Mute for 8 hours
+MSG_X_MUTE_EVER
+Demp for alltid
+; Mute forever
+MSG_X_MUTE_ANOTHER
+En annen tid...
+; For another time...
+MSG_X_MUTE_FOR
+Demp i...
+; Mute for...
+MSG_X_DAYS
+Dager
+; Days
+MSG_X_HOURS
+Timer
+; Hours
+MSG_X_MINUTES
+Minutter
+; Minutes
+MSG_X_MUTE_SPAN
+Fra ett minutt til 365 dager
+; From one minute to 365 days
+MSG_X_EXCEPT_REMOVE
+Fjern dette unntaket
+; Remove this exception
+MSG_X_EXCEPT_NONE
+Alle samtaler følger de felles innstillingene
+; Every chat follows the general settings
+MSG_X_JOINED
+Kontakt har blitt med i Telegram
+; Contact joined Telegram
+MSG_X_COUNT_MUTED
+Tell også med dempede chatter
+; Count the muted chats too
+MSG_X_RECENT
+Nylige
+; Recent
+MSG_X_THIS_CHAT
+Denne samtalen
+; This chat
+MSG_X_MY_MESSAGES
+Mine meldinger
+; My messages
+MSG_X_PUBLIC_POSTS
+Offentlige innlegg
+; Public posts
+MSG_X_REPORT
+Rapporter
+; Report
+MSG_X_REPORT_SPAM
+Rapporter søppelpost
+; Report spam
+MSG_X_DELETE_ALL_FROM_S
+Slett alt fra %s
+; Delete all from %s
+MSG_X_BAN_S
+Utesteng %s
+; Ban %s
+MSG_X_REPORT_ASK_S
+Vil du rapportere dette til Telegrams moderatorer som "%s"?
+; Report this to the Telegram moderators as "%s"?
+MSG_X_REPORT_ANSWERS
+Rapporter|Avbryt
+; Report|Cancel
+MSG_X_REPORT_NOTE
+Fortell moderatorene hva som er galt.
+; Tell the moderators what is wrong.
+MSG_X_REPORT_COMMENT
+Kommentar
+; Comment
+MSG_X_REPORT_MAY
+Kommentar (valgfritt)
+; Comment (optional)
+MSG_X_REPORT_DONE
+Takk: moderatorene ser på rapporten din.
+; Thank you: the moderators will look at your report.
+MSG_X_REPORT_WHICH
+Rapporter en av meldingene fra meldingens meny.
+; Report one of its messages, from the message's menu.
+MSG_X_GIVE_CHANNEL
+Overfør eierskapet til kanalen
+; Transfer channel ownership
+MSG_X_GIVE_GROUP
+Overfør eierskapet til gruppen
+; Transfer group ownership
+MSG_X_GIVE_ASK_S
+Alle eierens rettigheter går til %s. Du er ikke lenger eier: den nye kan ta fra deg rettighetene dine, eller til og med utestenge deg.
+; All the owner's rights go to %s. You will not be the owner any more: the new one may take your rights away, or even ban you.
+MSG_X_GIVE_ANSWERS
+Bytt eier|Avbryt
+; Change owner|Cancel
+MSG_X_GIVE_WHEN
+Dette kan bare gjøres når totrinnsbekreftelse har vært på i mer enn 7 dager, og denne enheten logget inn for mer enn 24 timer siden. Prøv igjen senere.
+; This can be done only when two-step verification has been on for more than 7 days, and this device logged in more than 24 hours ago. Please come back later.
+MSG_X_GIVE_PASSWORD
+Skriv inn totrinnspassordet ditt for å fullføre overføringen.
+; Enter your two-step password to complete the transfer.
+MSG_X_KEY_PASSWORD
+Skriv inn totrinnspassordet for å bekrefte. Boten ser det ikke.
+; Enter your two-step password to confirm. The bot does not see it.
+MSG_X_KEY_NO_PASSWORD
+Denne knappen krever at totrinnsbekreftelse er slått på.
+; This button needs two-step verification to be on.
+MSG_X_GIVE_DONE_S
+Eieren er nå %s.
+; The owner is now %s.
+MSG_X_SHOW_FACES
+Vis bildene til samtalene
+; Show the pictures of the chats
+MSG_X_LOAD_PHOTOS
+Last inn bilder automatisk
+; Load photos by themselves
+MSG_X_SHOW_PAGES
+Vis forhåndsvisning av lenker
+; Show link previews
+MSG_G_STICKERS_LU
+Stickers: %lu
+; Stickers: %lu
+MSG_M_MY_STORY
+Min historie
+; My Story
+MSG_SET_STORIES
+Vis historier
+; Show stories
+MSG_M_STORY_REPLY
+Svar...
+; Reply...
+MSG_ST_STORY_GONE
+Historien finnes ikke lenger
+; This story is no longer available
+MSG_M_STORY_OTHER
+Historien kan ikke vises her
+; This story cannot be shown here
+MSG_M_STORY_ONE
+1 historie
+; 1 story
+MSG_M_STORY_MANY
+%lu historier
+; %lu stories
+MSG_M_STORIES
+Historier
+; Stories
+MSG_M_JUST_NOW
+akkurat nå
+; just now
+MSG_M_MINUTE_AGO
+for 1 minutt siden
+; 1 minute ago
+MSG_M_MINUTES_AGO
+for %lu minutter siden
+; %lu minutes ago
+MSG_M_HOUR_AGO
+for 1 time siden
+; 1 hour ago
+MSG_M_HOURS_AGO
+for %lu timer siden
+; %lu hours ago
+MSG_M_CLOSE_FRIENDS
+Nære venner
+; Close friends
+MSG_ST_STORY_FAILED
+Kunne ikke hente historien
+; Could not load this story
+MSG_M_STORY_VIEW
+Vis historien
+; View story
+MSG_M_STORY_VIEW_ONE
+1 visning
+; 1 view
+MSG_M_STORY_VIEW_MANY
+%lu visninger
+; %lu views
+MSG_M_STORY_VIEW_NONE
+Ingen visninger ennå
+; No views yet
+MSG_M_STORY_WHO
+Hvem har sett historien
+; Who saw the story
+MSG_ST_STORY_ANSWERED
+Melding sendt
+; Message sent
+MSG_M_STORY_NEW
+Ny historie
+; New story
+MSG_M_STORY_NOTE
+Bildet vises i 24 timer og forsvinner så av seg selv.
+; The picture is up for 24 hours, then it goes away by itself.
+MSG_M_STORY_CONTACTS
+Bare for kontaktene mine
+; Only for my contacts
+MSG_M_STORY_KEEP
+Behold den på profilen min
+; Keep it on my profile
+MSG_M_STORY_POST
+Publiser
+; Post
+MSG_ST_STORY_POSTED
+Historien din er publisert
+; Your story is up
+MSG_M_EXPORT
+Eksporter chathistorikk
+; Export chat history
+MSG_M_EXPORT_MOST
+Største fil, i MB
+; Largest file, in MB
+MSG_M_EXPORT_FROM
+Fra dagen (24.12.2026)
+; From the day (24.12.2026)
+MSG_M_EXPORT_UNTIL
+Til dagen (24.12.2026)
+; To the day (24.12.2026)
+MSG_M_EXPORT_FORMAT
+Format
+; Format
+MSG_M_EXPORT_HTML
+HTML, til å lese
+; HTML, to read
+MSG_M_EXPORT_JSON
+JSON, for programmer
+; JSON, for programs
+MSG_ST_EXPORT_PROTECTED
+Innholdet i denne chatten er beskyttet
+; This chat's content is protected
+MSG_ST_EXPORTING_LU
+Eksporterer: %lu meldinger
+; Exporting: %lu messages
+MSG_ST_EXPORTED_LU
+Chat eksportert: %lu meldinger
+; Chat exported: %lu messages
+MSG_ST_EXPORT_STOPPED
+Eksport stoppet: det leste er lagret
+; Export stopped: what was read is kept
+MSG_ST_EXPORT_NO_ROOM
+Kunne ikke skrive i den skuffen
+; Could not write in that drawer
+MSG_ST_EXPORT_DATE
+Skriv dagen som 24.12.2026
+; Write the day as 24.12.2026
+MSG_S_EXPORT_LEFT_OUT
+ikke lagret i denne eksporten
+; not saved in this export
+MSG_S_EXPORT_REPLY
+Som svar på denne meldingen
+; In reply to this message
+MSG_M_STATS
+Statistikk
+; Statistics
+MSG_M_STATS_OVERVIEW
+Oversikt
+; Overview
+MSG_M_STATS_FOLLOWERS
+Følgere
+; Followers
+MSG_M_STATS_VIEWS
+Visninger per innlegg
+; Views per post
+MSG_M_STATS_SHARES
+Delinger per innlegg
+; Shares per post
+MSG_M_STATS_REACTIONS
+Reaksjoner per innlegg
+; Reactions per post
+MSG_M_STATS_STORY_VIEWS
+Visninger per historie
+; Views per story
+MSG_M_TIP_VIEWS
+Visninger: %s
+; Views: %s
+MSG_M_TIP_SHARES
+Delinger: %s
+; Shares: %s
+MSG_M_VIEW_TURN
+Roter
+; Rotate
+MSG_M_VIEW_GO
+Gå til melding
+; Go to message
+MSG_M_ONCE
+Se én gang
+; View once
+MSG_M_ONCE_SEEN
+Dette kan bare ses én gang.
+; This can only be seen once.
+MSG_M_ONCE_HEARD
+Denne meldingen kan bare spilles av én gang.
+; This message can only be played once.
+MSG_M_GONE_PHOTO
+Utløpt bilde
+; Expired photo
+MSG_M_GONE_VIDEO
+Utløpt video
+; Expired video
+MSG_M_GONE_VOICE
+Talemelding utløpt
+; Voice message expired
+MSG_M_GONE_ROUND
+Videomelding utløpt
+; Video message expired
+MSG_M_PREMIUM_FOR
+Telegram Premium i %s
+; Telegram Premium for %s
+MSG_M_PRIZE
+Du har vunnet en premie i en trekning
+; You won a prize in a giveaway
+MSG_M_TASK_DONE
+%s merket %s som utført
+; %s marked %s as done
+MSG_M_TASK_DONE_YOU
+Du merket %s som utført
+; You marked %s as done
+MSG_M_TASK_UNDONE
+%s merket %s som ikke utført
+; %s marked %s as not done
+MSG_M_TASK_UNDONE_YOU
+Du merket %s som ikke utført
+; You marked %s as not done
+MSG_M_TASK_ADDED
+%s la til %s i listen
+; %s added %s to the list
+MSG_M_TASK_ADDED_YOU
+Du la til %s i listen
+; You added %s to the list
+MSG_M_TASK_ONE
+en oppgave
+; a task
+MSG_M_TASKS
+%lu oppgaver
+; %lu tasks
+MSG_M_UNSUPPORTED
+Denne versjonen av Amigram kan ikke vise denne meldingen.
+; This version of Amigram cannot show this message.
+MSG_M_GIVEAWAY_FROM
+For dem som følger: %s
+; For those who follow: %s
+MSG_M_GIVEAWAY_WHEN
+Vinnerne trekkes %s
+; Winners are chosen on %s
+MSG_M_FACT
+Faktasjekk
+; Fact check
+MSG_M_FACT_BY
+Denne presiseringen kommer fra et faktasjekkbyrå valgt av regjeringen i landet ditt (%s) for å bekjempe feilinformasjon.
+; This clarification comes from a fact checking agency chosen by the government of your country (%s) to fight misinformation.
+MSG_M_TO_LOVED
+Til neste reaksjon
+; To the next reaction
+MSG_M_READ_NAMED
+Merk alle omtaler som lest
+; Mark all mentions as read
+MSG_M_READ_LOVED
+Merk alle reaksjoner som lest
+; Mark all reactions as read
+MSG_M_HEAR_PACE
+Avspillingshastighet
+; Playback speed
+MSG_M_HEAR_PREV
+Forrige sang
+; Previous song
+MSG_M_HEAR_NEXT
+Neste sang
+; Next song
+MSG_M_HEAR_SHUFFLE
+Tilfeldig rekkefølge
+; Shuffle
+MSG_M_HEAR_ALL
+Gjenta alle
+; Repeat all
+MSG_M_HEAR_ONE
+Gjenta denne sangen
+; Repeat this song
+MSG_M_HEAR_ONCE
+Ikke gjenta
+; Do not repeat
+MSG_M_STATS_STORY_SHARES
+Delinger per historie
+; Shares per story
+MSG_M_STATS_STORY_REACTS
+Reaksjoner per historie
+; Reactions per story
+MSG_M_STATS_NOTIFY
+Varsler slått på
+; Enabled notifications
+MSG_M_STATS_VIEWERS
+Medlemmer som ser
+; Viewing members
+MSG_M_STATS_POSTERS
+Medlemmer som skriver
+; Posting members
+MSG_M_STATS_GROWTH
+Vekst
+; Growth
+MSG_M_STATS_HOURS
+Travleste timer
+; Top hours
+MSG_M_STATS_INTERACTIONS
+Interaksjoner
+; Interactions
+MSG_M_STATS_INSTANT
+Interaksjoner med Instant View
+; Instant View interactions
+MSG_M_STATS_SOURCES
+Visninger etter kilde
+; Views by source
+MSG_M_STATS_ARRIVALS
+Nye etter kilde
+; New arrivals by source
+MSG_M_STATS_LANGUAGES
+Språk
+; Languages
+MSG_M_STATS_STORY_INTER
+Interaksjoner med historier
+; Story interactions
+MSG_M_STATS_STORY_EMOTION
+Reaksjoner på historier
+; Story reactions
+MSG_M_STATS_WEEKDAYS
+Travleste ukedager
+; Top days of the week
+MSG_M_STATS_ACTIONS
+Handlinger
+; Actions
+MSG_M_STATS_NONE
+Ikke nok data ennå
+; Not enough data yet
+MSG_ST_STATS_LOADING
+Henter statistikken...
+; Loading the statistics...
+MSG_M_PROXY
+Tilkoblingstype
+; Connection type
+MSG_M_PROXY_USE
+Bruk en proxy
+; Use a proxy
+MSG_M_PROXY_ADD
+Legg til en proxy
+; Add a proxy
+MSG_M_PROXY_SERVER
+Server
+; Server
+MSG_M_PROXY_PORT
+Port
+; Port
+MSG_M_PROXY_SECRET
+Hemmelighet
+; Secret
+MSG_M_PROXY_ONLINE
+online, %lu ms
+; online, %lu ms
+MSG_M_PROXY_TRYING
+kobler til...
+; connecting...
+MSG_M_PROXY_AWAY
+ikke tilgjengelig
+; not available
+MSG_M_PROXY_NONE
+ingen proxy
+; no proxy
+MSG_M_PROXY_THIS
+Bruk denne
+; Use this one
+MSG_M_PROXY_COPY
+Kopier lenken
+; Copy its link
+MSG_M_PROXY_HINT
+Et klikk bruker en proxy. Med høyre knapp kan du redigere den, kopiere lenken eller slette den.
+; A click uses a proxy. The right button edits it, copies its link or deletes it.
+MSG_M_PROXY_ASK
+Koble til Telegram gjennom denne proxyen?\n\n%s\n\nDen som driver den, ser adressen din, ikke meldingene dine.
+; Connect to Telegram through this proxy?\n\n%s\n\nWhoever runs it sees your address, not your messages.
+MSG_M_PROXY_BUTTONS
+Koble til|Avbryt
+; Connect|Cancel
+MSG_ST_PROXY_BAD_LINK
+Denne lenken til en proxy er ikke riktig
+; This link to a proxy is not right
+MSG_ST_PROXY_HIDDEN
+Hemmeligheter med \"ee\" først virker ikke her
+; Secrets that begin with \"ee\" do not work here
+MSG_ST_PROXY_SERVER
+Sjekk serveren og porten
+; Check the server and the port
+MSG_ST_PROXY_SECRET
+Denne hemmeligheten er ikke riktig
+; This secret is not right
+MSG_ST_PROXY_FULL
+Det er ikke plass til en proxy til
+; There is no room for another proxy
+MSG_ST_PROXY_WHY_NAME
+Proxyens navn er ukjent
+; The proxy's name is not known
+MSG_ST_PROXY_WHY_AWAY
+Proxyen svarer ikke
+; The proxy does not answer
+MSG_ST_PROXY_WHY_PASSWORD
+Proxyen avviser navnet eller passordet
+; The proxy refuses the name or the password
+MSG_ST_PROXY_WHY_REFUSED
+Proxyen når ikke Telegram
+; The proxy cannot reach Telegram
+MSG_ST_PROXY_WHY_OTHER
+Ingen proxy av denne typen svarer der
+; No proxy of this kind answers there
+MSG_ST_PROXY_WHY_SILENT
+Det kommer ingenting gjennom proxyen
+; Nothing comes through the proxy
+MSG_ST_PROXY_STOPPED
+Ikke tilkoblet
+; Not connected
+MSG_ST_PROXY_CONNECTING
+Kobler til proxyen...
+; Connecting to the proxy...
+MSG_M_PROXY_TIP
+Tilkoblet gjennom en proxy
+; Connected through a proxy
+MSG_M_PROXY_DELETE
+Slette denne proxyen?
+; Delete this proxy?
+MSG_W_REPLACE_FILE
+Erstatt filen
+; Replace the file
+MSG_ST_FILE_REPLACED
+Filen er erstattet
+; File replaced
+MSG_W_SEND_EFFECT
+Send med denne effekten
+; Send with this effect
+MSG_ST_EFFECT_PREMIUM
+Denne effekten krever Telegram Premium.
+; This effect needs Telegram Premium.
+MSG_X_AUTO_LOADS
+Automatisk nedlasting av medier
+; Automatic media download
+MSG_X_ANIMATIONS
+Animasjoner
+; Animations
+MSG_X_MOVE_STICKERS
+Animerte klistremerker
+; Animated stickers
+MSG_X_MOVE_EMOJI
+Animerte emojier
+; Animated emoji
+MSG_X_MOVE_EFFECTS
+Meldingseffekter
+; Effects of the messages
+MSG_X_LOG
+Logg
+; Log
+MSG_X_LOG_AGAIN
+Oppdater
+; Refresh
+MSG_X_UP_TO_MB
+opptil %d MB
+; up to %d MB
+MSG_W_TRANSLATE_TO
+Oversett til...
+; Translate to...
+MSG_ST_TRANSLATE_TOO_LONG
+For lang til å oversettes på én gang
+; Too long to be translated in one go
+MSG_X_PICK_A_CHAT
+Velg en chat for å begynne å skrive
+; Select a chat to start messaging
+MSG_X_PHOTO_OF
+Bilde %lu av %lu
+; Photo %lu of %lu
+MSG_X_BROADCAST
+Send en melding til alle...
+; Broadcast a message...
+MSG_W_PLACE_NOTE
+Et sted å søke etter på OpenStreetMap, eller breddegrad og lengdegrad:
+; A place to search for on OpenStreetMap, or latitude and longitude:
+MSG_ST_PLACE_NONE
+Fant ikke stedet
+; No such place was found
+MSG_ST_PLACE_SILENT
+Fikk ikke kontakt med OpenStreetMap
+; OpenStreetMap could not be reached
+MSG_W_ADD_ACCOUNT
+Legg til konto
+; Add account
+MSG_X_NOT_CONTACT
+Ikke en kontakt
+; Not a contact
+MSG_X_REGISTERED
+Registrering
+; Registration
+MSG_X_COMMON_GROUPS
+Felles grupper
+; Common groups
+MSG_X_NOT_OFFICIAL
+Ikke en offisiell konto
+; Not an official account
+MSG_X_NAME_CHANGED_S
+Brukeren endret navn %s
+; User updated name %s
+MSG_X_PHOTO_CHANGED_S
+Brukeren endret bilde %s
+; User updated photo %s
+MSG_X_HOUR_LESS
+for under en time siden
+; less than an hour ago
+MSG_X_DAY_AGO
+for 1 dag siden
+; 1 day ago
+MSG_X_DAYS_AGO
+for %lu dager siden
+; %lu days ago
+MSG_X_MONTHS_AGO
+for %lu måneder siden
+; %lu months ago
+MSG_X_BLOCK_USER
+Blokker bruker
+; Block user
+MSG_X_SPAM_LEAVE
+Rapporter spam og forlat
+; Report spam and leave
+MSG_X_SPAM_GROUP
+Er du sikker på at du vil rapportere denne gruppen for spam?
+; Are you sure you want to report this group for spam?
+MSG_X_SPAM_CHANNEL
+Er du sikker på at du vil rapportere spam i denne kanalen?
+; Are you sure you want to report spam in this channel?
+MSG_X_BLOCK_S
+Blokker %s
+; Block %s
+MSG_X_BLOCK_ASK_S
+Vil du hindre %s i å skrive og ringe til deg på Telegram?
+; Do you want to block %s from messaging and calling you on Telegram?
+MSG_X_DELETE_THIS_CHAT
+Slett denne chatten
+; Delete this chat
+MSG_X_BLOCKED_S
+%s er nå blokkert
+; %s is now blocked
+MSG_X_SHARE_ASK_S
+Vil du dele telefonnummeret ditt med %s?
+; Do you want to share your phone number with %s?
+MSG_X_SHARE_DONE_S
+%s kan nå se telefonnummeret ditt.
+; %s can now see your phone number.
+MSG_X_SHARE_ANSWERS
+Del|Avbryt
+; Share|Cancel
+MSG_X_NOT_SPAM
+Ikke spam
+; Not spam
+MSG_X_SPAM_MARKED
+Meldingen ble automatisk merket som spam.
+; This message was automatically marked as spam.
+MSG_X_SPAM_NOTED
+Notert! Chatten ble flyttet til hovedlisten din.
+; Noted! The chat was moved to your main list.
+MSG_X_ADD_S
+Legg til %s i kontakter
+; Add %s to contacts
+MSG_X_PHOTO_SUGGEST
+Foreslå profilbilde
+; Suggest profile photo
+MSG_X_PHOTO_RESET
+Tilbake til originalbildet
+; Reset to original photo
+MSG_X_PHOTO_SUGGEST_S
+Du kan foreslå for %s å bruke dette bildet på Telegram-profilen sin.
+; You can suggest %s to set this photo for their Telegram profile.
+MSG_X_PHOTO_SET_S
+Bare du ser dette bildet, og det erstatter bildene %s selv velger.
+; Only you will see this photo and it will replace any photo %s sets for themselves.
+MSG_X_PHOTO_RESET_S
+Vil du gå tilbake til originalbildet til %s?
+; Are you sure you want to reset the photo of %s to the original?
+MSG_X_PHOTO_SUGGEST_GO
+Foreslå|Avbryt
+; Suggest|Cancel
+MSG_X_PHOTO_SET_GO
+Velg bilde|Avbryt
+; Set photo|Cancel
+MSG_X_PHOTO_RESET_GO
+Tilbakestill|Avbryt
+; Reset|Cancel
+MSG_X_PHOTO_VIEW
+Vis bilde
+; View photo
+MSG_X_PHOTO_TAKE_GO
+Bruk det|Vis bilde|Avbryt
+; Use it|View photo|Cancel
+MSG_X_PHOTO_TAKE
+Vil du bruke det som bilde på Telegram-profilen din?
+; Do you want to use it as the photo of your Telegram profile?
+MSG_X_PHOTO_SENT
+Bildet er foreslått
+; Photo suggested
+MSG_X_GIFTS
+Gaver
+; Gifts
+MSG_X_GIFT
+Gave
+; Gift
+MSG_X_GIFT_FROM
+Fra: %s
+; From: %s
+MSG_X_GIFT_HIDDEN
+Skjult bruker
+; Hidden user
+MSG_X_GIFT_DATE
+Dato: %s
+; Date: %s
+MSG_X_GIFT_VALUE
+Verdi: %s
+; Value: %s
+MSG_X_GIFT_MODEL
+Modell: %s
+; Model: %s
+MSG_X_GIFT_SYMBOL
+Symbol: %s
+; Symbol: %s
+MSG_X_GIFT_GROUND
+Bakgrunn: %s
+; Backdrop: %s
+MSG_X_GIFT_OF
+1 av %s
+; 1 of %s
+MSG_X_PLAYLIST
+Spilleliste
+; Playlist
+MSG_M_BIZ_TITLE
+Telegram Business
+; Telegram Business
+MSG_M_BIZ_ABOUT
+Gjør kontoen din til en bedriftsside med disse ekstra funksjonene.
+; Turn your account into a business page with these additional features.
+MSG_M_BIZ_PREMIUM
+Alt dette krever Telegram Premium: uten det tar ikke Telegram imot endringer her.
+; All of this needs Telegram Premium: without it Telegram takes no changes here.
+MSG_M_BIZ_HELLO
+Velkomstmelding
+; Greeting message
+MSG_M_BIZ_AWAY
+Fraværsmelding
+; Away message
+MSG_M_BIZ_INTRO
+Egen intro
+; Custom intro
+MSG_M_BIZ_OPENS_IN
+Stengt, åpner om %s
+; Closed, opens in %s
+MSG_M_BIZ_DAYS
+Mandag Tirsdag Onsdag Torsdag Fredag Lørdag Søndag
+; Monday Tuesday Wednesday Thursday Friday Saturday Sunday
+MSG_M_BIZ_HOURS_SHOW
+Vis åpningstider
+; Show business hours
+MSG_M_BIZ_HOURS_NOTE
+Slå på dette for å vise åpningstidene dine til kundene.
+; Turn this on to show your opening hours to your customers.
+MSG_M_BIZ_ZONE
+Tidssone
+; Time zone
+MSG_M_BIZ_OPENING
+Åpningstid
+; Opening time
+MSG_M_BIZ_CLOSING
+Stengetid
+; Closing time
+MSG_M_BIZ_HOURS_ADD
+Legg til et tidsrom
+; Add a set of hours
+MSG_M_BIZ_TIME_NOTE
+Skriv tidene som 09:00. En stengetid før åpningstiden er neste dag, til 06:00.
+; Write the times as 09:00. A closing time before the opening time is on the next day, until 06:00.
+MSG_M_BIZ_NO_DAY
+Ha åpent minst én dag, eller slå av tidene.
+; Open at least one day, or turn the hours off.
+MSG_M_BIZ_TIME_BAD
+Det er ikke to tidspunkter på en dag.
+; Those are no two times of a day.
+MSG_M_BIZ_TIMES_MANY
+Telegram tar ikke mer enn %d åpningstider i uken.
+; Telegram takes no more than %d opening times in a week.
+MSG_M_BIZ_PLACE_NOTE
+Vis hvor bedriften din ligger på kontoen din.
+; Display the location of your business on your account.
+MSG_M_BIZ_ADDRESS
+Adresse
+; Address
+MSG_M_BIZ_MAP
+Angi sted på kartet
+; Set location on map
+MSG_M_BIZ_NO_ADDRESS
+Skriv adressen også.
+; Write the address too.
+MSG_M_BIZ_REPLIES
+Hurtigsvar
+; Quick replies
+MSG_M_BIZ_REPLIES_NOTE
+Meldinger lagret under et kort navn. Skriv "/" og de første bokstavene i navnet i en privat chat, og velg det: de sendes med en gang.
+; Messages kept under a short name. In a private chat type "/" and the first letters of the name, and choose it: they are sent at once.
+MSG_M_BIZ_REPLY_ADD
+Legg til hurtigsvar
+; Add quick reply
+MSG_M_BIZ_REPLY_NEW
+Nytt hurtigsvar
+; New quick reply
+MSG_M_BIZ_SHORTCUT
+Snarvei
+; Shortcut
+MSG_M_BIZ_SHORTCUT_EDIT
+Rediger snarvei
+; Edit shortcut
+MSG_M_BIZ_SHORTCUT_NOTE
+Bokstaver, tall og "_", høyst 32.
+; Letters, digits and "_", 32 at the most.
+MSG_M_BIZ_SHORTCUT_USED
+Denne snarveien er allerede i bruk.
+; This shortcut is already used.
+MSG_M_BIZ_REPLY_DELETE
+Slett hurtigsvar
+; Delete quick reply
+MSG_M_BIZ_REPLY_SURE
+Slette dette hurtigsvaret med alle meldingene?
+; Delete this quick reply with all its messages?
+MSG_M_BIZ_NOTE_ADD
+Legg til en melding
+; Add a message
+MSG_M_BIZ_NOTE_EMPTY
+Skriv meldingen.
+; Write the message.
+MSG_M_BIZ_HELLO_SEND
+Send velkomstmelding
+; Send greeting message
+MSG_M_BIZ_AWAY_SEND
+Send fraværsmelding
+; Send away message
+MSG_M_BIZ_HELLO_NEW
+Lag en velkomstmelding
+; Create a greeting message
+MSG_M_BIZ_AWAY_NEW
+Lag en fraværsmelding
+; Create an away message
+MSG_M_BIZ_HELLO_NOTE
+Hils på kundene når de skriver til deg første gang, eller etter en periode uten aktivitet.
+; Greet customers when they write to you the first time, or after a period of no activity.
+MSG_M_BIZ_AWAY_NOTE
+Svar automatisk med en melding når du er borte.
+; Answer with a message by itself when you are away.
+MSG_M_BIZ_SCHEDULE
+Tidsplan
+; Schedule
+MSG_M_BIZ_ALWAYS
+Send alltid
+; Always send
+MSG_M_BIZ_OUTSIDE
+Utenfor åpningstidene
+; Outside of business hours
+MSG_M_BIZ_CUSTOM
+Egen tidsplan
+; Custom schedule
+MSG_M_BIZ_START
+Start
+; Start time
+MSG_M_BIZ_END
+Slutt
+; End time
+MSG_M_BIZ_OFFLINE
+Bare når frakoblet
+; Only if offline
+MSG_M_BIZ_OFFLINE_NOTE
+Ingen fraværsmelding sendes hvis du nylig var pålogget.
+; No away message is sent if you were online a short while ago.
+MSG_M_BIZ_WHO
+Mottakere
+; Recipients
+MSG_M_BIZ_WHO_EXCEPT
+Alle private chatter unntatt:
+; All private chats except:
+MSG_M_BIZ_WHO_ONLY
+Bare valgte chatter:
+; Only selected chats:
+MSG_M_BIZ_WHO_OLD
+Eksisterende chatter
+; Existing chats
+MSG_M_BIZ_WHO_NEW
+Nye chatter
+; New chats
+MSG_M_BIZ_SILENCE
+Periode uten aktivitet
+; Period of no activity
+MSG_M_BIZ_NO_WHO
+Velg minst én mottaker.
+; Choose at least one recipient.
+MSG_M_BIZ_NO_NOTE
+Lag meldingen først.
+; Create the message first.
+MSG_M_BIZ_BAD_SPAN
+Slutten må være etter starten.
+; The end must come after the start.
+MSG_M_BIZ_LINKS
+Lenker til chat
+; Links to chat
+MSG_M_BIZ_LINKS_NOTE
+Gi kundene korte lenker som starter en chat med deg, og foreslå den første meldingen deres.
+; Give your customers short links that start a chat with you, and suggest the first message they send you.
+MSG_M_BIZ_LINK_NEW
+Lag en lenke til chat
+; Create a link to chat
+MSG_M_BIZ_CLICKS
+Klikk: %lu
+; Clicks: %lu
+MSG_M_BIZ_LINK_TEXT
+Forhåndsvalgt melding
+; Preset message
+MSG_M_BIZ_LINK_NAME
+Navn på lenken (valgfritt)
+; Link name (optional)
+MSG_M_BIZ_LINK_SURE
+Slette denne lenken til chat? Den vil ikke virke lenger.
+; Delete this link to chat? It will no longer work.
+MSG_M_BIZ_INTRO_NOTE
+Tittelen og meldingen folk ser før de starter en chat med deg.
+; The title and the message people see before they start a chat with you.
+MSG_M_BIZ_INTRO_RESET
+Tilbakestill til standard
+; Reset to default
+MSG_X_MANAGE_SETS
+Administrer klistremerkepakker
+; Manage sticker sets
+MSG_X_MANAGE_EMOJI
+Pakker med egne emojier
+; Custom emoji sets
+MSG_X_SETS_MINE
+Mine pakker
+; My sets
+MSG_X_SETS_TRENDING
+Populære
+; Trending
+MSG_X_SETS_ARCHIVED
+Arkiverte
+; Archived
+MSG_X_SET_HERE
+Lagt til
+; Added
+MSG_X_SETS_NONE
+Ingen pakker her ennå
+; No sets here yet
+MSG_X_EMOJI_LU
+Emojier: %lu
+; Emoji: %lu
+MSG_X_LARGE_EMOJI
+Store emojier
+; Large emoji
+MSG_X_LOOP_STICKERS
+Gjenta animerte klistremerker
+; Loop animated stickers
+MSG_X_SET_REMOVED
+Fjernet
+; Removed
+MSG_X_SETS_MADE_ROOM
+Noen ubrukte pakker ble arkivert for å gi plass.
+; Some sets you did not use were archived to make room.
+MSG_X_WALL_CHOOSE
+Velg en bakgrunn
+; Choose a wallpaper
+MSG_X_WALL_FILE
+Velg fra en fil
+; Choose from file
+MSG_X_WALL_PREVIEW
+Forhåndsvisning av bakgrunn
+; Wallpaper preview
+MSG_X_WALL_BLUR
+Uskarp
+; Blurred
+MSG_X_WALL_APPLY
+Bruk
+; Apply
+MSG_X_WALL_FOR_ME
+Bruk for meg
+; Apply for me
+MSG_X_WALL_FOR_BOTH
+Bruk for meg og %s
+; Apply for me and %s
+MSG_X_WALL_SET
+Angi bakgrunn
+; Set wallpaper
+MSG_X_WALL_REMOVE
+Fjern bakgrunn
+; Remove wallpaper
+MSG_X_WALL_TRY_1
+Bruk bakgrunnen i denne chatten.
+; Apply the wallpaper in this chat.
+MSG_X_WALL_TRY_2
+Ser bra ut.
+; Looks good.
+MSG_X_WALL_PREMIUM
+En bakgrunn for begge krever Telegram Premium.
+; A wallpaper for both needs Telegram Premium.
+MSG_X_WALL_LOADING
+Laster bakgrunnen...
+; Loading the wallpaper...
+MSG_X_THEME_CHANGE
+Endre farger
+; Change colours
+MSG_X_THEME_NONE
+Ikke noe tema
+; No theme
+MSG_X_THEME_SELECT
+Velg tema
+; Select theme
+MSG_X_THEME_APPLY
+Bruk temaet
+; Apply theme
