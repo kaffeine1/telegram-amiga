@@ -3821,6 +3821,9 @@ Verwijderd account
 MSG_G_OPEN_CHAT
 Chat openen
 ; Open chat
+MSG_G_MESSAGE_NAME
+Bericht aan %s
+; Message %s
 MSG_G_FOLDER_BAND
 Map: %s
 ; Folder: %s

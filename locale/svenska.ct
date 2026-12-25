@@ -3818,6 +3818,9 @@ Raderat konto
 MSG_G_OPEN_CHAT
 Öppna chatt
 ; Open chat
+MSG_G_MESSAGE_NAME
+Skriv till %s
+; Message %s
 MSG_G_FOLDER_BAND
 Mapp: %s
 ; Folder: %s

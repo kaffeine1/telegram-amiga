@@ -3818,6 +3818,9 @@ Slettet konto
 MSG_G_OPEN_CHAT
 Åpne chat
 ; Open chat
+MSG_G_MESSAGE_NAME
+Skriv til %s
+; Message %s
 MSG_G_FOLDER_BAND
 Mappe: %s
 ; Folder: %s

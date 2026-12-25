@@ -9150,7 +9150,8 @@ void tg_gui_context_sender_label(tg_gui_state *state)
     }
     /* The name as a requester's button takes it: cut to fit, no emoji. */
     tg_gui_requester_name(who, sizeof(who), m->sender);
-    sprintf(state->ctx_sender, "Message %s", who);
+    tg_locale_format(state->ctx_sender, sizeof(state->ctx_sender),
+                     TG_STR(MSG_G_MESSAGE_NAME), who);
 }
 
 void tg_gui_attach_menu_open(tg_gui_state *state, int x, int y, int lh)

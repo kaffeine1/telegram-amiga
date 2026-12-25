@@ -3817,6 +3817,9 @@ Account eliminato
 MSG_G_OPEN_CHAT
 Apri la chat
 ; Open chat
+MSG_G_MESSAGE_NAME
+Scrivi a %s
+; Message %s
 MSG_G_FOLDER_BAND
 Cartella: %s
 ; Folder: %s

@@ -3819,6 +3819,9 @@ Poistettu tili
 MSG_G_OPEN_CHAT
 Avaa keskustelu
 ; Open chat
+MSG_G_MESSAGE_NAME
+Kirjoita: %s
+; Message %s
 MSG_G_FOLDER_BAND
 Kansio: %s
 ; Folder: %s

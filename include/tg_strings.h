@@ -2479,6 +2479,8 @@
 #define MSG_G_DELETED_ACCOUNT_STR "Deleted account"
 #define MSG_G_OPEN_CHAT 1470
 #define MSG_G_OPEN_CHAT_STR "Open chat"
+#define MSG_G_MESSAGE_NAME 5460
+#define MSG_G_MESSAGE_NAME_STR "Message %s"
 #define MSG_G_FOLDER_BAND 1471
 #define MSG_G_FOLDER_BAND_STR "Folder: %s"
 #define MSG_G_ALL_CHATS 1472
@@ -4667,6 +4669,6 @@
 #define MSG_SV_WALLET_ASK_STR "A request to connect a wallet"
 
 /* the highest id above: the host build sizes its table by it */
-#define TG_STRINGS_ID_MAX 5259
+#define TG_STRINGS_ID_MAX 5460
 
 #endif

@@ -1051,7 +1051,7 @@ typedef struct tg_gui_state {
     int ctx_open_y; /* where the paperclip's menu was opened (its bottom) */
     /* "Message <name>" of the message menu, "" when there is nobody to
        write to (tg_gui_context_sender_label). */
-    char ctx_sender[40];
+    char ctx_sender[64];
     int ctx_poll; /* 1 a poll's answers; 2 a bot's buttons, the same way */
     int poll_multiple;
     unsigned long poll_mask;

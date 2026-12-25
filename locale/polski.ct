@@ -3819,6 +3819,9 @@ Usunięte konto
 MSG_G_OPEN_CHAT
 Otwórz czat
 ; Open chat
+MSG_G_MESSAGE_NAME
+Napisz do %s
+; Message %s
 MSG_G_FOLDER_BAND
 Folder: %s
 ; Folder: %s

@@ -3818,6 +3818,9 @@ Conta apagada
 MSG_G_OPEN_CHAT
 Abrir conversa
 ; Open chat
+MSG_G_MESSAGE_NAME
+Escrever a %s
+; Message %s
 MSG_G_FOLDER_BAND
 Pasta: %s
 ; Folder: %s

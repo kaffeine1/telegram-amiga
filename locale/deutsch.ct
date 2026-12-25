@@ -3823,6 +3823,9 @@ Gelöschtes Konto
 MSG_G_OPEN_CHAT
 Chat öffnen
 ; Open chat
+MSG_G_MESSAGE_NAME
+Schreiben an %s
+; Message %s
 MSG_G_FOLDER_BAND
 Ordner: %s
 ; Folder: %s
