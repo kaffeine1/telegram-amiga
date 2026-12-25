@@ -40,6 +40,9 @@ seven from 0.0.96, which adds the text client for the plain 68000.
   name.
 
 ### Fixed
+- Choosing a folder while a forum's topics are in the list shows the
+  chats of that folder. The topics stayed there, and only "All chats"
+  led out of them.
 - A message that answers one of another chat was missing from the
   conversation. It is there now, with the words it answers or, without
   any, the kind of thing they were on: a photo, a file, a link.

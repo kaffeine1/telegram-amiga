@@ -32633,7 +32633,9 @@ static void tg_gui_session_reload_chats(void);
 void tg_gui_session_folder_select(int k)
 {
     if (tg_gui_folder_choose(k)) {
-        tg_gui_session_reload_chats();
+        /* the folder's chats, also from a forum's topics: they stayed in
+           the list and the folder seemed not to open */
+        tg_gui_session_topics_leave();
     }
 }
 
