@@ -2,7 +2,7 @@ Amigram for MorphOS
 ===================
 
 A Telegram client for MorphOS with a MUI window laid out as Telegram
-Desktop has it. Version: beta 0.94. It uses the Telegram API and is part of
+Desktop has it. Version: beta 0.95. It uses the Telegram API and is part of
 the Telegram ecosystem, but it is not made by Telegram.
 
 Needs MorphOS 3.20 or later, on any PowerPC it runs on, and a network
@@ -77,7 +77,7 @@ Amigram per MorphOS
 ===================
 
 Un client Telegram per MorphOS con una finestra MUI disposta come quella di
-Telegram Desktop. Versione: beta 0.94. Usa le API di Telegram e fa parte
+Telegram Desktop. Versione: beta 0.95. Usa le API di Telegram e fa parte
 dell'ecosistema Telegram, ma non e' fatto da Telegram.
 
 Serve MorphOS 3.20 o successivo, su qualsiasi PowerPC su cui gira, e una

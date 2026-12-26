@@ -7,6 +7,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 ## [Unreleased]
 
+## [beta 0.95] - 2026-12-26
+
 ### Added
 - The viewer shows the sizes a photo comes in as frames at the top on the
   left. A click on one downloads and shows the photo at that size, up to
