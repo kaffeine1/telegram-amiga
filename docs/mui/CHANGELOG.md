@@ -12,6 +12,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
   left. A click on one downloads and shows the photo at that size, up to
   the 2560 pixels of an HD photo, and the next ones open at it too.
 
+### Fixed
+- The scroll bars can be seen in night mode, and in the other dark theme:
+  they were black on a ground that is almost black.
+
 ## [beta 0.94] - 2026-12-26
 
 ### Added

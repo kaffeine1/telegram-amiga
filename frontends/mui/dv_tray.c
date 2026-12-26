@@ -671,5 +671,6 @@ void dv_tray_paint(dv_canvas *c, const dv_tray *t, int x, int y, int pw,
         }
         dv_tray_tile(c, cell, cx + 2, cy + 2, cw - 4, ch - 4, t->over == k);
     }
-    dv_scroll_paint(c, x, y, pw, h, dv_tray_total(t), t->scroll, 0);
+    dv_scroll_paint(c, x, y, pw, h, dv_tray_total(t), t->scroll, 0,
+                    DV_C_BG);
 }

@@ -124,6 +124,7 @@ void dv_accent(int tint);
 #define DV_COLORS 49
 #define DV_A_SERVICE 127
 int dv_dark(void); /* the ground is */
+int dv_dark_is(unsigned long rgb);
 
 /* The colours of one chat's messages (dv_dress.c): what is worn is that of
    the open chat. Between begin and end the table above has them, for a
@@ -423,8 +424,11 @@ void dv_wall_set(int chat, const dv_paper *p);
 /* The thin bar over the right edge of a box w x h that shows `h` pixels of
    `total` from `top`. thumb: where its handle is; 0 = all of it shows. */
 int dv_scroll_thumb(int h, int total, int top, int *y, int *size);
+/* `ground` is what it lies on: it is lighter than a dark one. */
 void dv_scroll_paint(dv_canvas *c, int x, int y, int w, int h, int total,
-                     int top, int held);
+                     int top, int held, unsigned long ground);
+/* The colour behind the messages, by and large. */
+unsigned long dv_wall_ground(void);
 
 /* ---- The chat list (dv_list.c) ---- */
 

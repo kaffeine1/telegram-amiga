@@ -20588,7 +20588,7 @@ static void amui_chat_part(dv_canvas *c, const dv_cell *at)
         dv_toast_paint(c, amui.toast, x, y, w, h);
     }
     dv_scroll_paint(c, x, y, w, h, amui_total(v, h), amui_top(v, h),
-                    v->drag == AMUI_DRAG_BAR);
+                    v->drag == AMUI_DRAG_BAR, dv_wall_ground());
     if (!amui.emoji_on && amui.people.count > 0) {
         dv_people_paint(c, &amui.people, x, y, w, h);
     } else if (!amui.emoji_on) {
@@ -21620,7 +21620,10 @@ static void amui_draw(Object *obj, amui_view *v)
     }
     if (amui_scrolls(v)) {
         dv_scroll_paint(&c, x, y, w, h, amui_total(v, h), amui_top(v, h),
-                        v->drag == AMUI_DRAG_BAR);
+                        v->drag == AMUI_DRAG_BAR,
+                        v->kind == AMUI_CHAT   ? dv_wall_ground()
+                        : v->kind == AMUI_RAIL ? DV_C_RAIL
+                                               : DV_C_BG);
     }
     if (v->kind == AMUI_CHAT && amui.emoji_on) {
         amui_draw_emoji(&c, obj, x, y, w, h);

@@ -249,5 +249,6 @@ void dv_emoji_panel_paint(dv_canvas *c, const dv_emoji_panel *p, int x,
     if (p->tones > 0) {
         dv_emoji_tones(c, p, x, y);
     }
-    dv_scroll_paint(c, x, y, pw, ph, dv_emoji_panel_total(p), p->scroll, 0);
+    dv_scroll_paint(c, x, y, pw, ph, dv_emoji_panel_total(p), p->scroll, 0,
+                    DV_C_BG);
 }

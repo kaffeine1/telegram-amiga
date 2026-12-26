@@ -48,9 +48,14 @@ static unsigned long dv_told_from(unsigned long rgb, unsigned long ground,
     return far > 55 || far < -55 ? rgb : else_;
 }
 
+int dv_dark_is(unsigned long rgb)
+{
+    return dv_bright(rgb) < 128;
+}
+
 int dv_dark(void)
 {
-    return dv_bright(DV_C_BG) < 128;
+    return dv_dark_is(DV_C_BG);
 }
 
 void dv_dress_wear(const dv_dress *d)

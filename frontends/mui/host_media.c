@@ -527,6 +527,14 @@ static void media_viewer(dv_canvas *c, tg_gui_state *s, int w, int h,
     }
     media_is(dv_view_at(&v, w, h, 28 + 3 * 46, 28), DV_VIEW_PHOTO,
              "and no more");
+    for (k = 0; k < DV_THEMES; ++k) { /* the bar is told from its ground */
+        dv_theme(k);
+        media_is(dv_dark_is(DV_C_BG), k == DV_NIGHT || k == 3,
+                 "which themes are dark");
+        media_is(dv_dark_is(dv_wall_ground()), k == DV_NIGHT || k == 3,
+                 "and so is what is behind their messages");
+    }
+    dv_theme(DV_DAY);
     v.film = 1;
     media_is(dv_view_at(&v, w, h, w - 116, h - 30) == DV_VIEW_TURN, 0,
              "a video is not turned");

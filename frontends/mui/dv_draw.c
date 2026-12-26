@@ -1548,15 +1548,24 @@ int dv_scroll_thumb(int h, int total, int top, int *y, int *size)
     return 1;
 }
 
-void dv_scroll_paint(dv_canvas *c, int x, int y, int w, int h, int total,
-                     int top, int held)
+unsigned long dv_wall_ground(void)
 {
+    /* dv_wall_ink() left half of a wall's own colour there */
+    return dv_wall_now() != 0 ? (DV_C_SERVICE & 0x7f7f7fUL) << 1
+                              : DV_C_WALL_4;
+}
+
+void dv_scroll_paint(dv_canvas *c, int x, int y, int w, int h, int total,
+                     int top, int held, unsigned long ground)
+{
+    int dark = dv_dark_is(ground);
     int at;
     int size;
 
     if (dv_scroll_thumb(h, total, top, &at, &size)) {
         dv_round(c, x + w - DV_SCROLL_BAR_W - 3, y + at, DV_SCROLL_BAR_W,
-                 size, 2, 2, 2, 2, 0x000000UL, held ? 122 : 72);
+                 size, 2, 2, 2, 2, dark ? 0xffffffUL : 0x000000UL,
+                 (held ? 122 : 72) + (dark ? 12 : 0));
     }
 }
 

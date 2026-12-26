@@ -218,7 +218,7 @@ void dv_people_paint(dv_canvas *c, const dv_people *p, int x, int y, int w,
         }
     }
     dv_scroll_paint(c, x, y, w, ph, p->count * DV_PEOPLE_ROW,
-                    p->top * DV_PEOPLE_ROW, 0);
+                    p->top * DV_PEOPLE_ROW, 0, DV_C_BG);
 }
 
 /* ---- What a bot found ---- */
@@ -447,5 +447,5 @@ void dv_finds_paint(dv_canvas *c, const dv_finds *f, int x, int y, int w,
     }
     c->spot = spot;
     dv_scroll_paint(c, x, y, w, seen * rh, dv_finds_rows(f, w) * rh,
-                    f->top * rh, 0);
+                    f->top * rh, 0, DV_C_BG);
 }
