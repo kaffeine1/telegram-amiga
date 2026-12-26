@@ -101,6 +101,9 @@ It has inside FFmpeg's decoders (LGPL 2.1 or later) and libopus (BSD).
 Places are searched on [OpenStreetMap](https://openstreetmap.org/copyright),
 only when you ask for one.
 
+Thanks to Mirko "CIP" Cipolla for the valuable suggestions and the
+constant support.
+
 ## Gallery
 
 The Intuition program and the text client: the same Saved Messages on

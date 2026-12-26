@@ -1122,7 +1122,8 @@ Agradecimientos y licencias
 Amigram es de Michele Dipace.
 
 Gracias a Enrico Vidale de ACube Systems por sus pruebas incansables y
-fructíferas, y a los probadores que lo usan en máquinas reales y cuentan lo
+fructíferas, a Mirko "CIP" Cipolla por las valiosas sugerencias y el apoyo
+constante, y a los probadores que lo usan en máquinas reales y cuentan lo
 que encuentran.
 
 [picture about.png: Acerca de Amigram]

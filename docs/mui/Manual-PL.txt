@@ -1085,8 +1085,9 @@ Podziękowania i licencje
 Autorem Amigrama jest Michele Dipace.
 
 Podziękowania dla Enrico Vidale z ACube Systems za niestrudzone i owocne
-testy oraz dla testerów, którzy próbują programu na prawdziwym sprzęcie i
-mówią, co znaleźli.
+testy, dla Mirko "CIP" Cipolla za cenne sugestie i stałe wsparcie oraz dla
+testerów, którzy próbują programu na prawdziwym sprzęcie i mówią, co
+znaleźli.
 
 [picture about.png: O programie Amigram]
 

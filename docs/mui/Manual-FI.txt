@@ -1121,7 +1121,8 @@ Kiitokset ja lisenssit
 Amigramin on tehnyt Michele Dipace.
 
 Kiitos Enrico Vidalelle (ACube Systems) väsymättömästä ja hedelmällisestä
-testaamisesta sekä testaajille, jotka kokeilevat ohjelmaa oikeilla
+testaamisesta, Mirko "CIP" Cipollalle arvokkaista ehdotuksista ja
+jatkuvasta tuesta sekä testaajille, jotka kokeilevat ohjelmaa oikeilla
 laitteilla ja kertovat havainnoistaan.
 
 [picture about.png: Tietoja Amigramista]

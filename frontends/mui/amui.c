@@ -5296,6 +5296,18 @@ static void amui_about(void)
             memmove(line, end + 1, strlen(end + 1) + 1U);
         }
     }
+    line = strstr(text, "Enrico Vidale"); /* and who helped this one */
+    line = line != 0 ? strstr(line, "\n\n") : 0;
+    if (line != 0) {
+        const char *thanks = TG_STR(MSG_X_ABOUT_THANKS);
+        unsigned long more = (unsigned long)strlen(thanks) + 1UL;
+
+        if (strlen(text) + more < sizeof(text)) {
+            memmove(line + more, line, strlen(line) + 1U);
+            line[0] = '\n';
+            memcpy(line + 1, thanks, more - 1UL);
+        }
+    }
     if (amui_login_ask(0, TG_STR(MSG_ABOUT_TITLE), text,
                        offer ? TG_STR(MSG_RQ_UPDATE_OK)
                              : TG_STR(MSG_RQ_OK)) == 1 && offer) {

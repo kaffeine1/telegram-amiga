@@ -1103,9 +1103,10 @@ Tack och licenser
 -----------------
 Amigram är gjort av Michele Dipace.
 
-Tack till Enrico Vidale på ACube Systems för hans outtröttliga och fruktbara
-testande, och till testarna som provar det på riktig maskinvara och berättar
-vad de hittar.
+Tack till Enrico Vidale på ACube Systems för hans outtröttliga och
+fruktbara testande, till Mirko "CIP" Cipolla för värdefulla förslag och
+ständigt stöd, och till testarna som provar det på riktig maskinvara och
+berättar vad de hittar.
 
 [picture about.png: Om Amigram]
 

@@ -1155,8 +1155,9 @@ Dank en licenties
 Amigram is van Michele Dipace.
 
 Dank aan Enrico Vidale van ACube Systems voor zijn onvermoeibare en
-vruchtbare tests, en aan de testers die het op echte hardware proberen en
-vertellen wat ze vinden.
+vruchtbare tests, aan Mirko "CIP" Cipolla voor de waardevolle suggesties en
+de voortdurende steun, en aan de testers die het op echte hardware proberen
+en vertellen wat ze vinden.
 
 [picture about.png: Over Amigram]
 

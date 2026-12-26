@@ -6309,6 +6309,8 @@
 #define MSG_X_THEME_APPLY_STR "Apply theme"
 #define MSG_X_UPDATE_NOW 5979
 #define MSG_X_UPDATE_NOW_STR "Check now"
+#define MSG_X_ABOUT_THANKS 5980
+#define MSG_X_ABOUT_THANKS_STR "Thanks to Mirko \"CIP\" Cipolla for the valuable\nsuggestions and the constant support."
 
 /* the highest id above: the host build sizes its table by it */
 #define TG_STRINGS_ID_MAX 6075

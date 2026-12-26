@@ -1079,8 +1079,9 @@ Thanks and licences
 Amigram is by Michele Dipace.
 
 Thanks to Enrico Vidale of ACube Systems for his tireless and fruitful
-testing, and to the testers who try it on real hardware and tell what they
-find.
+testing, to Mirko "CIP" Cipolla for the valuable suggestions and the
+constant support, and to the testers who try it on real hardware and tell
+what they find.
 
 [picture about.png: About Amigram]
 

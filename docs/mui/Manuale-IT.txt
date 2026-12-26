@@ -1109,8 +1109,9 @@ Ringraziamenti e licenze
 Amigram e' di Michele Dipace.
 
 Grazie a Enrico Vidale di ACube Systems per i suoi test instancabili e
-fruttuosi, e ai tester che lo provano su hardware vero e raccontano cio'
-che trovano.
+fruttuosi, a Mirko "CIP" Cipolla per i preziosi suggerimenti e il supporto
+costante, e ai tester che lo provano su hardware vero e raccontano cio' che
+trovano.
 
 [figura about.png: Informazioni su Amigram]
 
