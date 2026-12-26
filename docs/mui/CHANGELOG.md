@@ -7,6 +7,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 ## [Unreleased]
 
+### Changed
+- About is a window as Telegram's own are: the program's icon and version at
+  the top, the author's logo, a sign beside each part, and a button that
+  opens the sources and the new releases on GitHub. The text fills it, where
+  it was broken at half of its width.
+
 ### Fixed
 - "Check now" and the daily look for a newer version could miss a release
   for a while after it came out: Telegram answered with what it had found

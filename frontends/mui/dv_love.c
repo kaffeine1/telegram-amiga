@@ -41,6 +41,7 @@ void dv_love_set(dv_ask *a, const char *title, const char *text,
     int part = 0;
 
     dv_ask_set(a, title, text, answers, 0);
+    a->look = DV_ASK_LOVE;
     a->open = open;
     a->w = LOVE_W;
     a->said[0][0] = '\0';
@@ -101,8 +102,7 @@ void dv_love_place(dv_canvas *c, const dv_ask *a, int k, dv_cell *at)
     at->y = dv_love_h(c, a) - 10 - at->h;
 }
 
-static unsigned long love_between(unsigned long a, unsigned long b, int at,
-                                  int of)
+unsigned long dv_between(unsigned long a, unsigned long b, int at, int of)
 {
     unsigned long out = 0UL;
     int shift;
@@ -136,7 +136,7 @@ static void love_heart(dv_canvas *c, int x, int y, int size,
     int k;
 
     for (py = 0; py < size; ++py) {
-        unsigned long rgb = love_between(above, below, py, size);
+        unsigned long rgb = dv_between(above, below, py, size);
 
         for (px = 0; px < size; ++px, p += 4) {
             int in = 0;
@@ -171,7 +171,7 @@ static void love_head(dv_canvas *c, const dv_ask *a, int x, int y)
 
     for (k = 0; k < LOVE_HEAD; ++k) {
         c->fill(c, x, y + k, a->w, 1,
-                love_between(0xff5f6dUL, 0x8e3fd0UL, k, LOVE_HEAD));
+                dv_between(0xff5f6dUL, 0x8e3fd0UL, k, LOVE_HEAD));
     }
     love_light(c, x + 22, y + 16, 40, 40); /* others, far behind */
     love_light(c, x + 78, y + 62, 22, 56);
@@ -209,43 +209,49 @@ static void love_mark(dv_canvas *c, int k, int x, int y)
     }
 }
 
-static void love_card(dv_canvas *c, const dv_ask *a, int k, int x, int y,
-                      int over)
+void dv_place_card(dv_canvas *c, const dv_cell *at, unsigned long rgb,
+                   const char *name, const char *address, const char *button,
+                   int over)
 {
-    const love_place *p = &love_places[k];
     int bold = c->height[DV_FONT_BOLD];
     int text = c->height[DV_FONT_TEXT];
-    int button;
-    dv_cell at;
-    int top;
+    int x = at->x + 62;
+    int wide = dv_text_width(c, DV_FONT_BOLD, button,
+                             (unsigned long)strlen(button));
+    int left = at->x + at->w - 12 - (wide + 36);
+    int max = left - x - 8;
+    int top = at->y + (at->h - bold - 3 - text) / 2;
     int w;
-    int n;
 
-    dv_love_place(c, a, k, &at);
-    x += at.x;
-    y += at.y;
-    dv_round(c, x, y, at.w, at.h, 10, 10, 10, 10, p->rgb, over ? 64 : 30);
-    love_mark(c, k, x + 12, y + (at.h - LOVE_MARK) / 2);
-    w = dv_text_width(c, DV_FONT_BOLD, a->open,
-                      (unsigned long)strlen(a->open));
-    button = w + 36;
-    n = x + at.w - 12 - button;
-    dv_round(c, n, y + (at.h - 32) / 2, button, 32, 16, 16, 16, 16,
-             over ? love_between(p->rgb, 0UL, 1, 6) : p->rgb, 255);
-    (void)dv_text(c, DV_FONT_BOLD, 0xffffffUL, n + (button - w) / 2,
-                  y + (at.h - bold) / 2 + c->ascent[DV_FONT_BOLD],
-                  a->open, (unsigned long)strlen(a->open));
-    n -= x + 62 + 8;
-    top = y + (at.h - bold - 3 - text) / 2;
-    (void)dv_text_cut(c, DV_FONT_BOLD, DV_C_BOLD, x + 62,
-                      top + c->ascent[DV_FONT_BOLD], a->answer[k], n);
-    top += bold + 3;
-    (void)dv_text_cut(c, DV_FONT_TEXT, DV_C_ACTIVE_TEXT, x + 62,
-                      top + c->ascent[DV_FONT_TEXT], p->address, n);
-    w = dv_text_width(c, DV_FONT_TEXT, p->address,
-                      (unsigned long)strlen(p->address));
-    c->fill(c, x + 62, top + c->ascent[DV_FONT_TEXT] + 2, w < n ? w : n, 1,
-            DV_C_ACTIVE_TEXT);
+    dv_round(c, at->x, at->y, at->w, at->h, 10, 10, 10, 10, rgb,
+             over ? 64 : 30);
+    dv_round(c, left, at->y + (at->h - 32) / 2, wide + 36, 32, 16, 16, 16,
+             16, over ? dv_between(rgb, 0UL, 1, 6) : rgb, 255);
+    (void)dv_text(c, DV_FONT_BOLD, 0xffffffUL, left + 18,
+                  at->y + (at->h - bold) / 2 + c->ascent[DV_FONT_BOLD],
+                  button, (unsigned long)strlen(button));
+    if (address == 0) {
+        int lines = dv_wrapped(c, DV_FONT_BOLD, 0UL, 0, 0, max, name, 0, 0);
+
+        if (lines <= 2) {
+            (void)dv_wrapped(c, DV_FONT_BOLD, DV_C_BOLD, x,
+                             at->y + (at->h - lines * (bold + 3)) / 2, max,
+                             name, 0, 1);
+            return;
+        }
+        top = at->y + (at->h - bold) / 2;
+    }
+    (void)dv_text_cut(c, DV_FONT_BOLD, DV_C_BOLD, x,
+                      top + c->ascent[DV_FONT_BOLD], name, max);
+    if (address == 0) {
+        return;
+    }
+    top += bold + 3 + c->ascent[DV_FONT_TEXT];
+    (void)dv_text_cut(c, DV_FONT_TEXT, DV_C_ACTIVE_TEXT, x, top, address,
+                      max);
+    w = dv_text_width(c, DV_FONT_TEXT, address,
+                      (unsigned long)strlen(address));
+    c->fill(c, x, top + 2, w < max ? w : max, 1, DV_C_ACTIVE_TEXT);
 }
 
 void dv_love_paint(dv_canvas *c, const dv_ask *a, int x, int y, int over)
@@ -260,7 +266,12 @@ void dv_love_paint(dv_canvas *c, const dv_ask *a, int x, int y, int over)
                      y + LOVE_HEAD + 16, a->w - 2 * LOVE_PAD, a->said[0], 1,
                      1);
     for (k = 0; k < last && k < DV_LOVE_PLACES; ++k) {
-        love_card(c, a, k, x, y, over == k + 1);
+        dv_love_place(c, a, k, &at);
+        at.x += x;
+        at.y += y;
+        dv_place_card(c, &at, love_places[k].rgb, a->answer[k],
+                      love_places[k].address, a->open, over == k + 1);
+        love_mark(c, k, at.x + 12, at.y + (at.h - LOVE_MARK) / 2);
     }
     (void)dv_wrapped(c, DV_FONT_TEXT, DV_C_SUB, x + LOVE_PAD,
                      y + love_after_y(c, a), a->w - 2 * LOVE_PAD, a->said[1],

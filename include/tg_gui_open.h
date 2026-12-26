@@ -17,6 +17,7 @@
 #define TG_GUI_SUPPORT_URL "https://www.patreon.com/c/kaffeine1"
 #define TG_GUI_SUPPORT_KOFI_URL "https://ko-fi.com/kaffeine1"
 #define TG_GUI_SUPPORT_GITHUB_URL "https://github.com/sponsors/kaffeine1"
+#define TG_GUI_SOURCES_URL "https://github.com/kaffeine1/telegram-amiga"
 
 /* Opens the file, or with `parent` its drawer. 1 = the Workbench took it,
    -1 = a Workbench too old to open things (3.0, 3.1), 0 = it refused. */

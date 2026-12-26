@@ -27,6 +27,7 @@ void dv_ask_set(dv_ask *a, const char *title, const char *text,
     a->title = title;
     a->text = text;
     a->gone = gone;
+    a->enter = 1;
     a->w = strlen(text) > DV_ASK_LONG ? DV_ASK_WIDE : DV_SEND_W;
     strncpy(a->words, answers, sizeof(a->words) - 1U);
     for (p = a->words; a->count < DV_ASK_ANSWERS;) {
@@ -65,8 +66,11 @@ static int ask_in_a_row(dv_canvas *c, const dv_ask *a)
 
 int dv_ask_h(dv_canvas *c, const dv_ask *a)
 {
-    if (a->open != 0) {
+    if (a->look == DV_ASK_LOVE) {
         return dv_love_h(c, a);
+    }
+    if (a->look == DV_ASK_ABOUT) {
+        return dv_about_h(c, a);
     }
     return DV_SEND_TITLE_H + ask_text_h(c, a) + 2 * DV_ASK_FOOT + 6 +
            DV_ASK_ROW * (ask_in_a_row(c, a) ? 1 : a->count);
@@ -78,8 +82,12 @@ static void ask_place(dv_canvas *c, const dv_ask *a, int k, dv_cell *at)
     int h = dv_ask_h(c, a);
     int n;
 
-    if (a->open != 0) {
+    if (a->look == DV_ASK_LOVE) {
         dv_love_place(c, a, k, at);
+        return;
+    }
+    if (a->look == DV_ASK_ABOUT) {
+        dv_about_place(c, a, k, at);
         return;
     }
     at->w = ask_answer_w(c, a->answer[k]);
@@ -129,8 +137,12 @@ void dv_ask_paint(dv_canvas *c, const dv_ask *a, int x, int y, int over)
 {
     int k;
 
-    if (a->open != 0) {
+    if (a->look == DV_ASK_LOVE) {
         dv_love_paint(c, a, x, y, over);
+        return;
+    }
+    if (a->look == DV_ASK_ABOUT) {
+        dv_about_paint(c, a, x, y, over);
         return;
     }
     c->fill(c, x, y, a->w, dv_ask_h(c, a), DV_C_BG);

@@ -7787,6 +7787,53 @@ static void host_love(dv_canvas *c)
     host_png(((host_ctx *)c->ctx)->cg, "build/dv-preview-love.png");
 }
 
+/* "About", as it is and with a newer version out. */
+static void host_about(dv_canvas *c)
+{
+    static char body[1400];
+    dv_ask a;
+    dv_cell at;
+    int k;
+    int high;
+
+    dv_about_text(body, sizeof(body), TG_STR(MSG_ABOUT_BODY),
+                  TG_STR(MSG_X_ABOUT_THANKS));
+    host_num(strstr(body, "Carlo Spadoni") != 0, 0, "the other icons");
+    host_num(strstr(body, "CIP") > strstr(body, "Enrico Vidale"), 1,
+             "one more thanked");
+    host_num(dv_about_set(&a, "Amigram", "beta", 0, "One\n\ntwo", "Open|OK"),
+             0, "an unknown text, asked plainly");
+    host_clip(c, 0, 0, 960, 640);
+    c->fill(c, 0, 0, 960, 640, DV_C_MUTED);
+    for (k = 0; k < 2; ++k) {
+        int n;
+
+        host_num(dv_about_set(&a, "Amigram for MorphOS",
+                              "beta 0.95 (2026-12-26)",
+                              k ? "Amigram 0.96 is out: you have 0.95." : 0,
+                              body, k ? "Open|Update|OK" : "Open|OK"),
+                 1, "the About text");
+        host_num(dv_ask_said(&a, a.enter), k ? 2 : 0,
+                 "what Return does in About");
+        for (n = 0; n < a.count; ++n) {
+            dv_about_place(c, &a, n, &at);
+            host_num(dv_ask_at(c, &a, at.x + 5, at.y + at.h / 2), n + 1,
+                     "a button of About");
+        }
+        high = dv_ask_h(c, &a);
+        if (getenv("DV_TALL") != 0) {
+            printf("about %d\n", high);
+        }
+        host_num(high < 728, 1, "About on a screen 768 high");
+        /* the head of one, the foot of the other */
+        dv_ask_paint(c, &a, k ? 436 : -90, k ? 630 - high : 10, k ? 2 : 0);
+        dv_theme(getenv("DV_NIGHT") != 0 ? DV_DAY : DV_NIGHT);
+    }
+    dv_theme(getenv("DV_THEME") != 0 ? atoi(getenv("DV_THEME"))
+                                     : getenv("DV_NIGHT") != 0);
+    host_png(((host_ctx *)c->ctx)->cg, "build/dv-preview-about.png");
+}
+
 static void host_ask(dv_canvas *c)
 {
     static const char *const answers[4] = {
@@ -7831,6 +7878,7 @@ static void host_ask(dv_canvas *c)
     }
     host_png(((host_ctx *)c->ctx)->cg, "build/dv-preview-ask.png");
     host_love(c);
+    host_about(c);
 }
 
 /* Made-up statistics: each kind of graph, one that is still to come, and

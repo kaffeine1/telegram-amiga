@@ -5268,49 +5268,59 @@ static int amui_session_closed(void)
 
 static void amui_update(int ask);
 
+static int amui_ask_about(Object *over, const char *version,
+                          const char *newer, const char *body,
+                          const char *text, const char *answers);
+
+/* The day it was built: "2026-12-26". */
+static void amui_built(char out[16])
+{
+    static const char months[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
+    static const char date[] = __DATE__; /* "Dec 26 2026" */
+    int k;
+
+    for (k = 0; k < 11 && memcmp(months + 3 * k, date, 3U) != 0; ++k) {
+    }
+    sprintf(out, "%.4s-%02d-%02d", date + 7, k + 1, atoi(date + 4));
+}
+
 static void amui_about(void)
 {
-    static char text[1800];
+    static char body[1400];
+    static char text[1800]; /* all of it, for a plain requester */
     const char *newer = tg_gui_session_update_newer();
-    char *line;
     int offer = newer[0] != '\0' && tg_gui_session_update_can_install();
-    unsigned long n;
+    char out[200];
+    char answers[120];
+    char version[64];
+    char built[16];
+    char *end;
+    int pick;
 
-    text[0] = '\0';
+    out[0] = '\0';
     if (offer) {
-        tg_locale_format(text, sizeof(text), TG_STR(MSG_ABOUT_NEWER_UPDATE),
+        tg_locale_format(out, sizeof(out), TG_STR(MSG_ABOUT_NEWER_UPDATE),
                          newer, TG_VERSION);
     }
-    n = (unsigned long)strlen(text);
-    tg_locale_format(text + n, sizeof(text) - n, "%s %s (%s)\n\n%s",
-                     TG_APP_TITLE, TG_VERSION_SHOWN, __DATE__,
-                     TG_STR(MSG_ABOUT_BODY));
-    line = strstr(text, "Carlo Spadoni"); /* the icons here are not theirs */
-    if (line != 0) {
-        char *end = strchr(line, '\n');
-
-        while (line > text && line[-1] != '\n') {
-            --line;
-        }
-        if (end != 0) {
-            memmove(line, end + 1, strlen(end + 1) + 1U);
-        }
+    amui_built(built);
+    sprintf(version, "%s (%s)", TG_VERSION_SHOWN, built);
+    dv_about_text(body, sizeof(body), TG_STR(MSG_ABOUT_BODY),
+                  TG_STR(MSG_X_ABOUT_THANKS));
+    tg_locale_format(text, sizeof(text), "%s%s %s\n\n%s", out, TG_APP_TITLE,
+                     version, body);
+    end = strchr(out, '\n'); /* the button says the rest */
+    if (end != 0) {
+        *end = '\0';
     }
-    line = strstr(text, "Enrico Vidale"); /* and who helped this one */
-    line = line != 0 ? strstr(line, "\n\n") : 0;
-    if (line != 0) {
-        const char *thanks = TG_STR(MSG_X_ABOUT_THANKS);
-        unsigned long more = (unsigned long)strlen(thanks) + 1UL;
-
-        if (strlen(text) + more < sizeof(text)) {
-            memmove(line + more, line, strlen(line) + 1U);
-            line[0] = '\n';
-            memcpy(line + 1, thanks, more - 1UL);
-        }
-    }
-    if (amui_login_ask(0, TG_STR(MSG_ABOUT_TITLE), text,
-                       offer ? TG_STR(MSG_RQ_UPDATE_OK)
-                             : TG_STR(MSG_RQ_OK)) == 1 && offer) {
+    tg_locale_format(answers, sizeof(answers), "%s|%s", TG_STR(MSG_G_OPEN),
+                     offer ? TG_STR(MSG_RQ_UPDATE_OK) : TG_STR(MSG_RQ_OK));
+    pick = amui_ask_about(amui.window, version, offer ? out : 0, body, text,
+                          answers);
+    if (pick == 1) {
+        tg_gui_open_web(amui.state, TG_GUI_SOURCES_URL);
+        amui_toast(amui.state->status); /* the title would keep it */
+        amui.state->status[0] = '\0';
+    } else if (pick == 2 && offer) {
         amui_update(0);
     }
 }
@@ -19752,7 +19762,7 @@ static int amui_ask_event(Object *obj, amui_view *v,
     over = amui.font != 0 ? dv_ask_at(&c, &amui.ask, x, y) : 0;
     if (msg->Class == IDCMP_MOUSEMOVE) {
         if (over != v->over) {
-            if (amui.ask.open != 0) { /* links */
+            if (amui.ask.look != 0) { /* links */
                 amui_hand(_window(obj), over != 0);
             }
             v->over = over;
@@ -19775,7 +19785,7 @@ static int amui_ask_event(Object *obj, amui_view *v,
     if (msg->Code == RAWKEY_ESCAPE) {
         amui.ask_said = 0;
     } else if (msg->Code == RAWKEY_RETURN || msg->Code == RAWKEY_KP_ENTER) {
-        amui.ask_said = dv_ask_said(&amui.ask, 1);
+        amui.ask_said = dv_ask_said(&amui.ask, amui.ask.enter);
     } else {
         return 0;
     }
@@ -19867,7 +19877,7 @@ static int amui_ask_run(Object *over, const char *title, const char *text,
         Object *box = amui.ask_box;
 
         amui.ask_box = 0;
-        amui.hand = amui.ask.open != 0 ? 0 : amui.hand; /* it goes too */
+        amui.hand = amui.ask.look != 0 ? 0 : amui.hand; /* it goes too */
         SetAttrs(box, MUIA_Window_Open, FALSE, TAG_DONE);
         DoMethod(amui.app, OM_REMMEMBER, (ULONG)box);
         MUI_DisposeObject(box);
@@ -19905,6 +19915,21 @@ static int amui_ask_love(Object *over, const char *title, const char *text,
     }
     dv_love_set(&amui.ask, title, text, answers, TG_STR(MSG_G_OPEN));
     return amui_ask_run(over, title, text, answers);
+}
+
+/* "About"; `text` is what a plain requester has instead. */
+static int amui_ask_about(Object *over, const char *version,
+                          const char *newer, const char *body,
+                          const char *text, const char *answers)
+{
+    if (amui.ask_box != 0 || amui.handling) {
+        return 0;
+    }
+    if (!dv_about_set(&amui.ask, TG_APP_TITLE, version, newer, body,
+                      answers)) {
+        dv_ask_set(&amui.ask, TG_STR(MSG_ABOUT_TITLE), text, answers, 0);
+    }
+    return amui_ask_run(over, TG_STR(MSG_ABOUT_TITLE), text, answers);
 }
 
 /* With a box open the window under it sleeps and takes no key: when it

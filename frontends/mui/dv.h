@@ -1903,6 +1903,8 @@ void dv_form_ring(dv_canvas *c, int on, int x, int y, int w, int h);
 
 /* A question and its answers (dv_ask.c). */
 #define DV_ASK_ANSWERS 5
+#define DV_ASK_LOVE 1  /* "Support development" (dv_love.c) */
+#define DV_ASK_ABOUT 2 /* dv_about.c */
 typedef struct dv_ask {
     const char *title;
     const char *text;
@@ -1911,8 +1913,9 @@ typedef struct dv_ask {
     int gone; /* the answers take something away: they are red */
     int w;
     char words[200];
-    const char *open; /* not 0: it looks as dv_love.c has it, this on the
-                         buttons and these two texts */
+    int look;  /* DV_ASK_..., 0 = a plain question */
+    int enter; /* the answer Return gives */
+    const char *open; /* DV_ASK_LOVE: on the buttons, and its two texts */
     char said[2][260];
 } dv_ask;
 void dv_ask_set(dv_ask *a, const char *title, const char *text,
@@ -1930,5 +1933,25 @@ void dv_love_set(dv_ask *a, const char *title, const char *text,
 int dv_love_h(dv_canvas *c, const dv_ask *a);
 void dv_love_place(dv_canvas *c, const dv_ask *a, int k, dv_cell *at);
 void dv_love_paint(dv_canvas *c, const dv_ask *a, int x, int y, int over);
+/* From colour a to colour b, `at` of `of` steps on the way. */
+unsigned long dv_between(unsigned long a, unsigned long b, int at, int of);
+/* A place to go to: its name, its address under it (0 = none, and the name
+   may take two lines) and its button; the sign at the left is the caller's. */
+void dv_place_card(dv_canvas *c, const dv_cell *at, unsigned long rgb,
+                   const char *name, const char *address, const char *button,
+                   int over);
+
+/* "About" (dv_about.c), and the icon in it, a PNG (crest.c). */
+/* What it says: `body` without the line about icons this program has not,
+   and `thanks` after the others'. */
+void dv_about_text(char *out, unsigned long size, const char *body,
+                   const char *thanks);
+int dv_about_set(dv_ask *a, const char *title, const char *version,
+                 const char *newer, const char *text, const char *answers);
+int dv_about_h(dv_canvas *c, const dv_ask *a);
+void dv_about_place(dv_canvas *c, const dv_ask *a, int k, dv_cell *at);
+void dv_about_paint(dv_canvas *c, const dv_ask *a, int x, int y, int over);
+extern const unsigned long dv_crest_size;
+extern const unsigned char dv_crest[];
 
 #endif
