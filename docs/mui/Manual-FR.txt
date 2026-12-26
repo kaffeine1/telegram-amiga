@@ -178,6 +178,9 @@ Archives
 - Une discussion archivée quitte la liste pour "Discussions archivées", la
   ligne du haut (ou Ctrl+9). "Retour aux discussions" ou ESC reviennent à la
   liste.
+- Avec des dossiers, les archives ont leur propre bouton sous ceux-ci, dans
+  la colonne de gauche : un clic les ouvre, et une discussion déposée dessus
+  est archivée.
 - Le bouton droit sur la ligne marque toutes les archives comme lues, ou
   retire la ligne de la liste et ne laisse les archives que dans le menu
   principal. Pour la retrouver, ouvrez les archives et utilisez le bouton

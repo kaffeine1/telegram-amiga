@@ -164,6 +164,8 @@ Archiwum
 - Zarchiwizowany czat znika z listy i trafia do "Zarchiwizowane czaty",
   wiersza na samej górze (albo Ctrl+9). "Wróć do czatów" lub ESC wracają do
   listy.
+- Gdy są foldery, archiwum ma pod nimi własny przycisk w lewej kolumnie:
+  kliknięcie je otwiera, a upuszczony na nim czat trafia do archiwum.
 - Prawy przycisk na tym wierszu oznacza całe archiwum jako przeczytane albo
   zdejmuje wiersz z listy i zostawia archiwum tylko w menu głównym. Aby
   wrócił, otwórz archiwum i kliknij jego tytuł prawym przyciskiem.

@@ -347,6 +347,7 @@ int dv_marks_paint(dv_canvas *c, const dv_marks *m, int x, int middle,
 #define DV_ICON_SKIP_BACK 79
 #define DV_ICON_REPEAT 80
 #define DV_ICON_SHUFFLE 81
+#define DV_ICON_ARCHIVE_FULL 82 /* the folder column's, solid */
 /* An icon in a box of its own size (dv_icon_size) at (x, y). */
 int dv_icon_size(int icon);
 void dv_icon(dv_canvas *c, int icon, int x, int y, unsigned long rgb);
@@ -498,6 +499,7 @@ void dv_forum_paint(dv_canvas *c, const char *name, const char *sub, int x,
 #define DV_RAIL_H 62
 #define DV_RAIL_MENU (-2)
 #define DV_RAIL_EDIT (-3) /* the last button: the folders themselves */
+#define DV_RAIL_ARCHIVE (-4) /* under the folders: the Archive */
 #define DV_RAIL_LINE 14   /* a name's second line */
 #define DV_FOLDERS_MAX 40
 typedef struct dv_folders {
@@ -507,19 +509,27 @@ typedef struct dv_folders {
     int foot[DV_FOLDERS_MAX];   /* where its button ends, as last painted */
     int count;
     int current;
+    /* The Archive, under the folders: its button is there, its chats are the
+       ones on show (then no folder is), its badge, and where it ends. */
+    int away;
+    int away_on;
+    int away_unread;
+    int away_loud;
+    int away_foot;
     /* A chat the mouse carries: where it may be dropped is seen, the last
        button makes a folder of it, and over the column its picture goes
        with the mouse. */
     int carry;
     int has[DV_FOLDERS_MAX]; /* it is there already */
-    int drop;                /* where it would go: a folder, DV_RAIL_EDIT */
+    int drop; /* where it would go: a folder, DV_RAIL_EDIT, DV_RAIL_ARCHIVE */
     int carry_x;             /* the mouse in the column, below 0 = outside */
     int carry_y;
     tg_gui_chat *held;
 } dv_folders;
 /* What the mouse at y would drop a carried chat on, -1 = nothing. */
 int dv_folders_drop_at(const dv_folders *f, int y);
-/* The button at y: a folder, DV_RAIL_MENU, DV_RAIL_EDIT, or -1. */
+/* The button at y: a folder, DV_RAIL_MENU, DV_RAIL_ARCHIVE, DV_RAIL_EDIT, or
+   -1. */
 int dv_folders_at(const dv_folders *f, int y);
 void dv_folders_paint(dv_canvas *c, dv_folders *f, int x, int y, int w,
                       int h, int over);

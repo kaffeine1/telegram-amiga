@@ -169,6 +169,9 @@ Arkisto
 - Arkistoitu keskustelu siirtyy luettelosta kohtaan "Arkistoidut
   keskustelut", joka on ylin rivi (tai Ctrl+9). "Takaisin keskusteluihin"
   tai ESC palaa luetteloon.
+- Kun kansioita on, arkistolla on oma painike niiden alla vasemmassa
+  sarakkeessa: napsautus avaa sen, ja sen päälle pudotettu keskustelu
+  arkistoidaan.
 - Oikea painike rivin päällä merkitsee koko arkiston luetuksi tai ottaa
   rivin pois luettelosta, jolloin arkisto jää vain päävalikkoon. Saat rivin
   takaisin avaamalla arkiston ja käyttämällä oikeaa painiketta sen otsikon

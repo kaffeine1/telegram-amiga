@@ -180,6 +180,8 @@ Archiv
 - Ein archivierter Chat verlässt die Liste und kommt zu "Archivierte Chats",
   der Zeile ganz oben (oder Ctrl+9). "Zurück zu den Chats" oder ESC führen
   zur Liste zurück.
+- Mit Ordnern hat das Archiv unter ihnen in der linken Spalte einen eigenen
+  Knopf: Ein Klick öffnet es, und ein darauf gezogener Chat wird archiviert.
 - Die rechte Taste auf der Zeile markiert das ganze Archiv als gelesen oder
   nimmt die Zeile aus der Liste, sodass das Archiv nur noch im Hauptmenü
   steht. Um sie zurückzuholen, öffne das Archiv und benutze die rechte Taste

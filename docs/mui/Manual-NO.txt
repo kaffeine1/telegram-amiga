@@ -167,6 +167,8 @@ Menyen til en chat
 Arkiv
 - En arkivert chat flytter fra listen til "Arkiverte chatter", raden øverst
   (eller Ctrl+9). "Tilbake til chatter" eller ESC går tilbake til listen.
+- Med mapper har arkivet sin egen knapp under dem i kolonnen til venstre: et
+  klikk åpner det, og en chat som slippes på den, arkiveres.
 - Høyre knapp på raden merker hele arkivet som lest, eller tar raden ut av
   listen slik at arkivet bare finnes i hovedmenyen. For å få den tilbake
   åpner du arkivet og bruker høyre knapp på tittelen.

@@ -165,6 +165,8 @@ En chats menu
 Arkiv
 - En arkiveret chat flytter fra listen til "Arkiverede chats", rækken øverst
   (eller Ctrl+9). "Tilbage til chats" eller ESC går tilbage til listen.
+- Med mapper har arkivet sin egen knap under dem i kolonnen til venstre: et
+  klik åbner det, og en chat, der slippes på den, arkiveres.
 - Højre knap på rækken markerer hele arkivet som læst, eller tager rækken ud
   af listen, så arkivet kun findes i hovedmenuen. Vil du have den tilbage,
   så åbn arkivet, og brug højre knap på dets titel.

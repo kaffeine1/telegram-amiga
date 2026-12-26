@@ -171,6 +171,9 @@ Archief
 - Een gearchiveerde chat gaat van de lijst naar "Gearchiveerde chats", de
   rij bovenaan (of Ctrl+9). "Terug naar chats" of ESC brengen je terug naar
   de lijst.
+- Met mappen heeft het archief een eigen knop daaronder, in de kolom links:
+  een klik opent het, en een chat die je erop laat vallen wordt
+  gearchiveerd.
 - De rechterknop op de rij markeert het hele archief als gelezen, of haalt
   de rij uit de lijst en laat het archief alleen in het hoofdmenu staan. Wil
   je hem terug, open dan het archief en gebruik de rechterknop op de titel.

@@ -163,6 +163,8 @@ A chat's menu
 Archive
 - An archived chat leaves the list for "Archived chats", the row at the
   top (or Ctrl+9). "Back to chats" or ESC return to the list.
+- With folders the Archive has its own button under them, in the column at
+  the left: a click opens it, and a chat dropped on it is archived.
 - The right button on the row marks the whole archive as read, or takes the
   row out of the list and leaves the archive to the main menu alone. To
   have it back open the archive and use the right button on its title.

@@ -30,15 +30,22 @@ int dv_folders_at(const dv_folders *f, int y)
             return k;
         }
     }
-    return f->count > 0 && y < f->foot[f->count - 1] + DV_RAIL_H ? DV_RAIL_EDIT
-                                                                 : -1;
+    if (f->count == 0) {
+        return -1;
+    }
+    if (f->away && y < f->away_foot) {
+        return DV_RAIL_ARCHIVE;
+    }
+    return y < (f->away ? f->away_foot : f->foot[f->count - 1]) + DV_RAIL_H
+               ? DV_RAIL_EDIT
+               : -1;
 }
 
 int dv_folders_drop_at(const dv_folders *f, int y)
 {
     int k = dv_folders_at(f, y);
 
-    return k == DV_RAIL_EDIT ||
+    return k == DV_RAIL_EDIT || (k == DV_RAIL_ARCHIVE && !f->away_on) ||
                    (k >= 0 && f->title[k][0] != '\0' && !f->has[k])
                ? k
                : -1;
@@ -109,6 +116,47 @@ static int folders_button(dv_canvas *c, const char *title, int icon, int x,
     return h;
 }
 
+/* How many unread, on a rim of the button's own colour that keeps it off the
+   icon. */
+static void folders_badge(dv_canvas *c, int unread, int loud, int left,
+                          int top, unsigned long rim)
+{
+    char text[16];
+    int tw;
+    int bw;
+
+    sprintf(text, "%d", unread > 9999 ? 9999 : unread);
+    tw = dv_text_width(c, DV_FONT_SMALL, text, (unsigned long)strlen(text));
+    bw = tw + 8 < 16 ? 16 : tw + 8;
+    dv_round(c, left - 2, top + 4, bw + 4, 20, 10, 10, 10, 10, rim, 255);
+    dv_round(c, left, top + 6, bw, 16, 8, 8, 8, 8,
+             loud ? DV_C_RAIL_FG_ACTIVE : DV_C_RAIL_ICON, 255);
+    (void)dv_text(c, DV_FONT_SMALL, DV_C_RAIL_ON, left + (bw - tw) / 2,
+                  top + 6 + (16 - c->height[DV_FONT_SMALL]) / 2 +
+                      c->ascent[DV_FONT_SMALL],
+                  text, (unsigned long)strlen(text));
+}
+
+/* The Archive's button; how high it is. */
+static int folders_away(dv_canvas *c, const dv_folders *f, int x, int top,
+                        int w, int over)
+{
+    int active = f->carry && f->drop == DV_RAIL_ARCHIVE ? 2 : f->away_on;
+    int h = folders_button(c, TG_STR(MSG_MENU_ARCHIVE), DV_ICON_ARCHIVE_FULL,
+                           x, top, w, active, over && !f->carry);
+
+    if (f->away_unread > 0 && active != 2) {
+        folders_badge(c, f->away_unread, f->away_loud, x + w / 2 + 3, top,
+                      active             ? DV_C_RAIL_ACTIVE
+                      : over && !f->carry ? DV_C_RAIL_OVER
+                                          : DV_C_RAIL);
+    }
+    if (f->carry && f->away_on) { /* there already */
+        dv_blend(c, x, top, w, h, DV_C_RAIL, 128);
+    }
+    return h;
+}
+
 void dv_folders_paint(dv_canvas *c, dv_folders *f, int x, int y, int w, int h,
                       int over)
 {
@@ -124,7 +172,8 @@ void dv_folders_paint(dv_canvas *c, dv_folders *f, int x, int y, int w, int h,
             DV_C_RAIL_ICON);
     for (k = 0; k < f->count; ++k) {
         int all = f->title[k][0] == '\0';
-        int active = f->carry && f->drop == k ? 2 : k == f->current;
+        int active = f->carry && f->drop == k ? 2
+                     : k == f->current && !f->away_on;
         int next = top + folders_button(c,
                                         all ? TG_STR(MSG_G_ALL_CHATS)
                                             : f->title[k],
@@ -140,33 +189,20 @@ void dv_folders_paint(dv_canvas *c, dv_folders *f, int x, int y, int w, int h,
             dv_icon(c, DV_ICON_CHECK, x + w / 2 + 13 - size / 2,
                     top + 14 - size / 2, DV_C_ON);
         } else if (f->unread[k] > 0 && active != 2) {
-            char text[16];
-            int left = x + w / 2 + 3;
-            int tw;
-            int bw;
-
-            sprintf(text, "%d", f->unread[k] > 9999 ? 9999 : f->unread[k]);
-            tw = dv_text_width(c, DV_FONT_SMALL, text,
-                               (unsigned long)strlen(text));
-            bw = tw + 8 < 16 ? 16 : tw + 8;
-            /* a rim of the button's own colour keeps it off the icon */
-            dv_round(c, left - 2, top + 4, bw + 4, 20, 10, 10, 10, 10,
-                     active      ? DV_C_RAIL_ACTIVE
-                     : k == over ? DV_C_RAIL_OVER
-                                 : DV_C_RAIL,
-                     255);
-            dv_round(c, left, top + 6, bw, 16, 8, 8, 8, 8,
-                     f->loud[k] ? DV_C_RAIL_FG_ACTIVE : DV_C_RAIL_ICON, 255);
-            (void)dv_text(c, DV_FONT_SMALL, DV_C_RAIL_ON, left + (bw - tw) / 2,
-                          top + 6 + (16 - c->height[DV_FONT_SMALL]) / 2 +
-                              c->ascent[DV_FONT_SMALL],
-                          text, (unsigned long)strlen(text));
+            folders_badge(c, f->unread[k], f->loud[k], x + w / 2 + 3, top,
+                          active      ? DV_C_RAIL_ACTIVE
+                          : k == over ? DV_C_RAIL_OVER
+                                      : DV_C_RAIL);
         }
         if (f->carry && (all || f->has[k])) { /* not there */
             dv_blend(c, x, top, w, next - top, DV_C_RAIL, 128);
         }
         top = next;
         f->foot[k] = top - y;
+    }
+    if (f->count > 0 && f->away) {
+        top += folders_away(c, f, x, top, w, over == DV_RAIL_ARCHIVE);
+        f->away_foot = top - y;
     }
     if (f->count > 0) {
         if (f->carry) {

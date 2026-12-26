@@ -966,7 +966,8 @@ static const dv_icon_def dv_icons[] = {
     {24, 20, dv_i_skip, DV_N(dv_i_skip)},
     {24, 20, dv_i_skip_back, DV_N(dv_i_skip_back)},
     {24, 17, dv_i_repeat, DV_N(dv_i_repeat)},
-    {24, 17, dv_i_shuffle, DV_N(dv_i_shuffle)}
+    {24, 17, dv_i_shuffle, DV_N(dv_i_shuffle)},
+    {26, 0, 0, 0} /* solid */
 };
 
 int dv_icon_size(int icon)
@@ -1107,6 +1108,11 @@ static double dv_solid(int icon, double x, double y)
     double m;
     double n;
 
+    if (icon == DV_ICON_ARCHIVE_FULL) { /* a box, its lid and its handle */
+        m = dv_slab(x, y, 3.6, 11.4, 22.4, 22.4, 2.2);
+        m = dv_most(m, -dv_slab(x, y, 9.4, 14.0, 16.6, 16.4, 1.2));
+        return dv_least(m, dv_slab(x, y, 2.0, 4.6, 24.0, 10.0, 1.6));
+    }
     if (icon >= DV_ICON_IS_GROUP) {
         return dv_solid_small(icon, x, y);
     }

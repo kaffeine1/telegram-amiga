@@ -166,6 +166,9 @@ O menu de uma conversa
 Arquivo
 - Uma conversa arquivada sai da lista para "Conversas arquivadas", a linha
   do topo (ou Ctrl+9). "Voltar às conversas" ou ESC regressam à lista.
+- Com pastas, o arquivo tem o seu próprio botão por baixo delas, na coluna
+  da esquerda: um clique abre-o, e uma conversa largada em cima dele é
+  arquivada.
 - O botão direito sobre a linha marca todo o arquivo como lido, ou tira a
   linha da lista e deixa o arquivo só no menu principal. Para a ter de
   volta, abra o arquivo e use o botão direito no seu título.

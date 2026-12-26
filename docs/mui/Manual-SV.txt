@@ -168,6 +168,8 @@ En chatts meny
 Arkivet
 - En arkiverad chatt lämnar listan för "Arkiverade chattar", raden överst
   (eller Ctrl+9). "Tillbaka till chattar" eller ESC återvänder till listan.
+- Med mappar har arkivet en egen knapp under dem i kolumnen till vänster:
+  ett klick öppnar det, och en chatt som släpps på den arkiveras.
 - Höger knapp på raden markerar hela arkivet som läst, eller tar bort raden
   ur listan och låter arkivet finnas bara i huvudmenyn. För att få tillbaka
   den öppnar du arkivet och använder höger knapp på dess titel.

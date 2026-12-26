@@ -167,6 +167,9 @@ El menú de un chat
 Archivo
 - Un chat archivado sale de la lista y pasa a "Chats archivados", la fila de
   arriba (o Ctrl+9). "Volver a los chats" o ESC vuelven a la lista.
+- Con carpetas, el archivo tiene su propio botón debajo de ellas, en la
+  columna de la izquierda: un clic lo abre, y un chat soltado encima se
+  archiva.
 - El botón derecho sobre la fila marca todo el archivo como leído, o quita
   la fila de la lista y deja el archivo solo en el menú principal. Para
   recuperarla, abre el archivo y usa el botón derecho sobre su título.

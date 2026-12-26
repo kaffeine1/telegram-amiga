@@ -21,8 +21,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
   have their icon beside the title.
 - The list holds 512 chats, it was 128. The older ones come by themselves
   after the first start.
+- With folders the Archive has its own button under them, in the column at
+  the left, with its unread chats. A chat dropped on it is archived.
 
 ### Fixed
+- A click on a folder, or on "All chats", with the Archive open left the
+  archived chats on show under it. The same with a community's chats.
 - Long messages, such as where a file was saved or why something was
   refused, are shown whole, over more lines: they were cut after 47
   characters. The questions wrap long names too.

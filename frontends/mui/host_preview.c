@@ -8804,6 +8804,22 @@ int tg_gui_run_window(tg_gui_state *s)
     dv_folders_paint(&c, &folders, 0, 0, DV_RAIL_W, h.h, 2);
     host_png(h.cg, "build/dv-preview-carry.png");
     folders.carry = folders.has[1] = 0;
+    /* the Archive under them, its chats on show: no folder is then */
+    host_num(dv_folders_at(&folders, folders.foot[2] + 5), DV_RAIL_EDIT,
+             "no Archive, no button");
+    folders.away = folders.away_on = 1;
+    dv_folders_paint(&c, &folders, 0, 0, DV_RAIL_W, h.h, 2);
+    host_png(h.cg, "build/dv-preview-away.png");
+    host_num(dv_folders_at(&folders, folders.foot[2] + 5), DV_RAIL_ARCHIVE,
+             "the Archive's button");
+    host_num(dv_folders_at(&folders, folders.away_foot + 5), DV_RAIL_EDIT,
+             "the folders' own, under it");
+    host_num(dv_folders_drop_at(&folders, folders.foot[2] + 5), -1,
+             "a chat over the Archive it is in");
+    folders.away_on = 0;
+    folders.away_unread = 14;
+    host_num(dv_folders_drop_at(&folders, folders.foot[2] + 5),
+             DV_RAIL_ARCHIVE, "a chat over the Archive");
     dv_folders_paint(&c, &folders, 0, 0, DV_RAIL_W, h.h, 2);
     if (getenv("DV_WALL") != 0) {
         dv_paper wall;

@@ -24,8 +24,9 @@ its own drawer.
 New in 0.95: a folder shows all the chats put in it from another device,
 and the list holds 512 chats, it was 128. A click in the list of the files
 downloads one or opens it, and plays a voice message or a song. The viewer
-offers the sizes a photo comes in, up to HD. Long messages are shown
-whole, and the scroll bars can be seen in night mode.
+offers the sizes a photo comes in, up to HD. The Archive has its button
+under the folders. Long messages are shown whole, and the scroll bars can
+be seen in night mode.
 
 It runs on computers without AltiVec too (a G3, a Sam460, an X5000, an
 Efika). Films may be slow there.

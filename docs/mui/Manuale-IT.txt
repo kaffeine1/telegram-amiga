@@ -166,6 +166,9 @@ Il menu di una chat
 Archivio
 - Una chat archiviata sparisce dall'elenco e va in "Chat archiviate", la
   riga in cima (o Ctrl+9). "Torna alle chat" o ESC riportano all'elenco.
+- Con le cartelle l'Archivio ha il suo pulsante sotto di esse, nella colonna
+  a sinistra: un clic lo apre, e una chat trascinata li' sopra viene
+  archiviata.
 - Il tasto destro sulla riga segna letto tutto l'archivio, o toglie la riga
   dall'elenco e lascia l'archivio solo nel menu principale. Per rimetterla
   apri l'archivio e usa il tasto destro sul suo titolo.

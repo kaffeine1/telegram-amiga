@@ -1312,6 +1312,13 @@ static void amui_folders(void)
             f->unread[k] = f->loud[k];
         }
     }
+    f->away = tg_gui_session_archived_count() > 0 ||
+              tg_gui_session_archive_view();
+    f->away_on = tg_gui_session_archive_view();
+    f->away_loud = amui.state->archive_unread_loud;
+    f->away_unread = f->away_loud || habits_muted()
+                         ? (int)amui.state->archive_unread
+                         : 0;
     amui_carry_has();
     if ((had > 0) != (f->count > 0)) {
         SetAttrs(amui.burger, MUIA_ShowMe, f->count == 0, TAG_DONE);
@@ -4255,6 +4262,12 @@ static void amui_folder(int k)
     }
     amui_search_end();
     amui_lists_page(0);
+    if (tg_gui_session_archive_view()) {
+        tg_gui_session_set_archive_view(0); /* or its chats stay on show */
+    }
+    if (tg_gui_session_community_view()) {
+        tg_gui_session_set_community_view(0);
+    }
     tg_gui_session_folder_select(k);
     amui_data(amui.list)->scroll = 0;
     amui_redraw_all();
@@ -5188,6 +5201,10 @@ static void amui_archive(int on)
         tg_gui_session_refresh_chats();
         amui_status("");
         return;
+    }
+    if (tg_gui_session_archived_count() > 0) { /* the ones known, at once */
+        tg_gui_session_set_archive_view(1);
+        amui_redraw_all();
     }
     amui_status(TG_STR(MSG_ST_READING_THE_ARCHIVE));
     amui.busy = 1;
@@ -11021,6 +11038,8 @@ static void amui_put_do(int k)
 
 /* The chat carried was dropped on folder k, or on the button that makes
    one. */
+static void amui_row_do(int what);
+
 static void amui_put_drop(int k)
 {
     char name[TG_GUI_FOLDER_TITLE_MAX];
@@ -11033,6 +11052,11 @@ static void amui_put_drop(int k)
     }
     if (k == DV_RAIL_EDIT) {
         amui_folder_page(-1, amui.carried.index, 0);
+        return;
+    }
+    if (k == DV_RAIL_ARCHIVE) {
+        amui.row = amui.carried;
+        amui_row_do(AMUI_CHAT_ARCHIVE);
         return;
     }
     if (k < 0 || k >= tg_gui_session_folder_count()) {
@@ -11059,6 +11083,10 @@ static void amui_rail_menu(int k)
     int all;
     int loud;
 
+    if (k == DV_RAIL_ARCHIVE && !amui.busy && tg_gui_session_is_open()) {
+        amui_away_menu();
+        return;
+    }
     if (amui.busy || k < 0 || k >= n || !tg_gui_session_is_open()) {
         return;
     }
@@ -23363,8 +23391,8 @@ static void amui_press(Object *obj, amui_view *v, int x, int y, int w, int h)
             amui_later(AMUIM_Folder, k);
         } else if (k == DV_RAIL_MENU) {
             amui_later(AMUIM_Menu, 0);
-        } else if (k == DV_RAIL_EDIT) {
-            amui_later(AMUIM_Folder, DV_RAIL_EDIT);
+        } else if (k == DV_RAIL_EDIT || k == DV_RAIL_ARCHIVE) {
+            amui_later(AMUIM_Folder, k);
         }
     } else if (v->kind == AMUI_MENU) {
         int k = dv_menu_at(&amui.items, y + v->scroll);
@@ -24241,7 +24269,8 @@ static ULONG amui_event(Object *obj, amui_view *v, struct IntuiMessage *msg)
             return MUI_EventHandlerRC_Eat;
         }
         if (msg->Code == MENUDOWN && inside && v->kind == AMUI_RAIL &&
-            dv_folders_at(&amui.folders, y) >= 0) {
+            (dv_folders_at(&amui.folders, y) >= 0 ||
+             dv_folders_at(&amui.folders, y) == DV_RAIL_ARCHIVE)) {
             amui.popup_x = _window(obj)->LeftEdge + msg->MouseX;
             amui.popup_y = _window(obj)->TopEdge + msg->MouseY;
             amui_later(AMUIM_Rail, dv_folders_at(&amui.folders, y));
@@ -25210,7 +25239,13 @@ static ULONG amui_dispatch(void)
         amui_rail_menu((int)((struct amui_args *)msg)->value);
         return 0;
     case AMUIM_Folder:
-        if ((int)((struct amui_args *)msg)->value != DV_RAIL_EDIT) {
+        if ((int)((struct amui_args *)msg)->value == DV_RAIL_ARCHIVE) {
+            amui_lists_page(0);
+            if (!amui.busy && !tg_gui_session_archive_view()) {
+                amui_archive(1);
+                amui_redraw_all();
+            }
+        } else if ((int)((struct amui_args *)msg)->value != DV_RAIL_EDIT) {
             amui_folder((int)((struct amui_args *)msg)->value);
         } else if (!amui.busy && tg_gui_session_is_open()) {
             amui_popup_close();
