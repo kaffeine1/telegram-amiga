@@ -838,8 +838,6 @@ typedef struct tg_mtproto_message_text {
     unsigned long story_peer; /* and whose it is */
     unsigned long story_hi;
     unsigned long story_lo;
-    unsigned long added; /* bytes at the end of `text` the sender did not
-                            write: a file's label, a preview, buttons */
     unsigned long effect_hi; /* effect:flags2.2?long, 0 = none */
     unsigned long effect_lo;
     int instant; /* its link has an Instant View */
@@ -929,6 +927,8 @@ typedef struct tg_mtproto_message_text {
     unsigned char edited;
     /* How many saw it (views:flags.10, a channel's post): known when the
        reader got as far as the field. */
+    unsigned long added; /* bytes at the end of `text` the sender did not
+                            write: a file's label, a preview, buttons */
     unsigned char has_views;
     unsigned long views;
     /* How many buttons a bot put under the message (or offers in place of

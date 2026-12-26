@@ -43,6 +43,8 @@ The MUI program for MorphOS counts its versions apart: see
   name.
 
 ### Fixed
+- Editing a message with a link put the preview of the page into the
+  composer too, and saving sent it as if it had been written.
 - Choosing a folder while a forum's topics are in the list shows the
   chats of that folder. The topics stayed there, and only "All chats"
   led out of them.

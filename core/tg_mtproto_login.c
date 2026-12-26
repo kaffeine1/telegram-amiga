@@ -25003,9 +25003,7 @@ static tg_mtproto_tl_status tg_walk_message_text(
         /* a photo or a file read to its last byte: the album's id can be
            read behind it */
         int media_whole = 0;
-#if defined(TG_GUI_DEVICES_APART)
         unsigned long own = (unsigned long)strlen(out->text);
-#endif
 
         if ((flags & 512UL) != 0UL) {
             unsigned long media_ctor;
@@ -25246,11 +25244,9 @@ static tg_mtproto_tl_status tg_walk_message_text(
         if (!rich) {
             tg_msg_sanitize_markers(out->text);
         }
-#if defined(TG_GUI_DEVICES_APART)
         if ((unsigned long)strlen(out->text) > own) {
             out->added = (unsigned long)strlen(out->text) - own;
         }
-#endif
         if (out->poll_id_hi == 0UL && out->poll_id_lo == 0UL) {
             tg_read_late_entities(reader, out->text, sizeof(out->text),
                                   caption_bytes, text_cut, kept_units);
@@ -25267,14 +25263,10 @@ static tg_mtproto_tl_status tg_walk_message_text(
             if (tg_read_reply_markup(&behind, &tg_keyboard_scratch) ==
                 TG_MTPROTO_TL_OK) {
                 if (tg_keyboard_scratch.count > 0) {
-#if defined(TG_GUI_DEVICES_APART)
                     own = (unsigned long)strlen(out->text);
-#endif
                     tg_append_keyboard_lines(&tg_keyboard_scratch,
                                              out->text, sizeof(out->text));
-#if defined(TG_GUI_DEVICES_APART)
                     out->added += (unsigned long)strlen(out->text) - own;
-#endif
                     out->has_text = out->text[0] != '\0';
                     out->photo_only = 0; /* the picture does not say them */
                     out->button_count =
@@ -57264,11 +57256,9 @@ int tg_mtproto_login_self_test(void)
                 text_list.messages[1].has_views != 1U ||
                 text_list.messages[1].views != 77UL ||
 #endif
-#if defined(TG_GUI_DEVICES_APART)
                 text_list.messages[0].added != 18UL ||
                 text_list.messages[1].added != 15UL ||
                 text_list.messages[2].added != 0UL ||
-#endif
                 strcmp(text_list.messages[2].text, "odd") != 0 ||
                 text_list.messages[2].button_count != 0U) {
                 return 2;

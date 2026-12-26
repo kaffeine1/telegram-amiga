@@ -15984,9 +15984,13 @@ static int tg_mtproto_later_fetch_on_context(
         /* one that fills the field may have been longer */
         it->words = one.has_text && one.text[0] != '\0' &&
                     !one.document.has_document &&
+                    one.poll_id_hi == 0UL && one.poll_id_lo == 0UL &&
                     (!one.photo.has_photo || one.photo_is_link) &&
                     strlen(one.text) + 1U < sizeof(one.text);
         strcpy(it->whole, one.text);
+        if (one.added <= strlen(it->whole)) { /* without a link's preview */
+            it->whole[strlen(it->whole) - one.added] = '\0';
+        }
 #endif
         for (k = 0UL; one.text[k] != '\0' && n + 1UL < TG_LATER_TEXT; ++k) {
             unsigned char ch = (unsigned char)one.text[k];
@@ -27530,6 +27534,7 @@ static int tg_gui_presence_self_test(void);
 static int tg_gui_markdown_send_self_test(void);
 static int tg_gui_saved_self_test(void);
 static int tg_gui_batch_self_test(void);
+static int tg_gui_edit_words_self_test(void);
 static int tg_gui_update_self_test(void);
 static int tg_gui_channel_install_self_test(void);
 static int tg_gui_unread_self_test(void);
@@ -30487,6 +30492,7 @@ int tg_mtproto_probe_self_test(void)
         tg_gui_presence_self_test() != 0 ||
         tg_gui_markdown_send_self_test() != 0 ||
         tg_gui_saved_self_test() != 0 || tg_gui_batch_self_test() != 0 ||
+        tg_gui_edit_words_self_test() != 0 ||
         tg_gui_update_self_test() != 0 ||
         tg_gui_channel_install_self_test() != 0 ||
         tg_gui_unread_self_test() != 0 ||
@@ -56951,7 +56957,25 @@ static int tg_gui_named_from_message(const tg_mtproto_mention_name *list,
     return added;
 }
 
-int tg_gui_session_edit_begin(unsigned long message_id, FILE *stream)
+/* The author's own words of a message as it was read: its text ends with
+   the `added` bytes this program put there. 0 = not to be told apart. */
+static int tg_gui_edit_own_words(tg_mtproto_message_text *message,
+                                 char *words, unsigned long size)
+{
+    unsigned long len = (unsigned long)strlen(message->text);
+
+    if (message->poll_id_hi != 0UL || message->poll_id_lo != 0UL ||
+        message->added > len ||
+        (message->added == 0UL && message->document.has_document)) {
+        return 0; /* a file without its label: the caption was trimmed */
+    }
+    message->text[len - message->added] = '\0';
+    tg_gui_driver_text_from_utf8(words, size, message->text);
+    return 1;
+}
+
+int tg_gui_session_edit_begin(unsigned long message_id, char *words,
+                              unsigned long size, FILE *stream)
 {
     unsigned char query[96];
     static const char label[] = "gui edit message";
@@ -57010,12 +57034,16 @@ int tg_gui_session_edit_begin(unsigned long message_id, FILE *stream)
     tg_mtproto_mention_capture(0);
     if (rc && tg_shared_message_texts.count >= 1UL &&
         tg_shared_message_texts.messages[0].id == message_id) {
+        (void)tg_gui_edit_own_words(&tg_shared_message_texts.messages[0],
+                                    words, size);
         /* the people named, with their access hashes */
         tg_mtproto_parse_message_peers(result.result_body,
                                        result.result_body_length,
                                        &tg_chat_sender_cache);
         count = tg_mtproto_mention_names(&list);
         count = tg_gui_named_from_message(list, count);
+    } else {
+        count = -1;
     }
     tg_shared_message_texts_busy = 0;
     tg_gui_log(count > 0 ? "edit: its mentions by name kept"
@@ -68861,6 +68889,51 @@ static int tg_update_fake_ask(const char *channel, FILE *quiet)
             return 0;
         }
     }
+    return 0;
+}
+
+/* The words an edit begins with: the author's alone, never the preview of
+   a link, a file's label or a bot's buttons, which this program adds. */
+static int tg_gui_edit_words_self_test(void)
+{
+    static const struct {
+        const char *text;
+        unsigned long added;
+        int document;
+        int poll;
+        const char *want; /* 0 = not to be told apart */
+    } cases[] = {
+        {"see a.b\n[Link: A - B]\nabout it", 23UL, 0, 0, "see a.b"},
+        {"see a.b\nabout it", 9UL, 0, 0, "see a.b"},
+        {"mine\n[Link: mine]", 0UL, 0, 0, "mine\n[Link: mine]"},
+        {"perch\xc3\xa9\n[Link: A]", 10UL, 0, 0, "perch\xe9"},
+        {"[Photo]", 7UL, 0, 0, ""},
+        {"text\n[File: a.lha]", 14UL, 1, 0, "text"},
+        {"text\n[File: a.lha]", 0UL, 1, 0, 0},
+        {"Which?\n( ) a", 0UL, 0, 1, 0},
+        {"short", 9UL, 0, 0, 0}
+    };
+    tg_mtproto_message_text *m = &tg_shared_message_texts.messages[0];
+    char words[64];
+    int k;
+
+    for (k = 0; k < (int)(sizeof(cases) / sizeof(cases[0])); ++k) {
+        memset(m, 0, sizeof(*m));
+        strcpy(m->text, cases[k].text);
+        m->added = cases[k].added;
+        m->document.has_document = cases[k].document;
+        m->poll_id_lo = (unsigned long)cases[k].poll;
+        strcpy(words, "as before");
+        if (tg_gui_edit_own_words(m, words, sizeof(words)) !=
+                (cases[k].want != 0) ||
+            strcmp(words, cases[k].want != 0 ? cases[k].want
+                                             : "as before") != 0) {
+            printf("gui self-test: words to edit %d wrong (%s)\n", k, words);
+            memset(m, 0, sizeof(*m));
+            return 1;
+        }
+    }
+    memset(m, 0, sizeof(*m));
     return 0;
 }
 

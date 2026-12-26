@@ -893,6 +893,28 @@ void tg_gui_frontend_reply(tg_gui_state *state, int mi)
                              : TG_STR(MSG_ST_REPLY_ENTER_SENDS_ESC_CANCELS));
 }
 
+/* The message could not be read again: its words end where the preview of a
+   link begins, as the transcript shows it ("[Link: site - title]"). */
+static void tg_gui_edit_cut_preview(char *words)
+{
+    char label[48];
+    char *at;
+    char *last = 0;
+
+    tg_locale_format(label, sizeof(label), "\n[%.40s: ",
+                     TG_STR(MSG_S_W_LINK));
+    for (at = strstr(words, label); at != 0; at = strstr(at + 1, label)) {
+        last = at;
+    }
+    if (last != 0) {
+        *last = '\0';
+    }
+}
+
+/* What the composer held when the edit of that message began. */
+static char tg_gui_edit_was[TG_GUI_MSG_TEXT_MAX];
+static unsigned long tg_gui_edit_was_id;
+
 void tg_gui_frontend_edit(tg_gui_state *state, int mi)
 {
     static char words[TG_GUI_MSG_TEXT_MAX];
@@ -901,9 +923,13 @@ void tg_gui_frontend_edit(tg_gui_state *state, int mi)
     if (m == 0 || (!m->is_own && !tg_gui_open_chat_is_self(state))) {
         return;
     }
-    /* The people it names by name are read first, so that the edit names
-       them again as theirs. */
-    (void)tg_gui_session_edit_begin(m->id, stdout);
+    /* The message is read again first: for the people it names by name, so
+       that the edit names them again as theirs, and for its own words,
+       which the transcript shows with a link's preview behind them. */
+    tg_gui_message_words(m, words, sizeof(words));
+    if (tg_gui_session_edit_begin(m->id, words, sizeof(words), stdout) < 0) {
+        tg_gui_edit_cut_preview(words);
+    }
 #if defined(TG_GUI_DEVICES_APART)
     tg_gui_session_reply_there(0);
 #endif
@@ -911,7 +937,6 @@ void tg_gui_frontend_edit(tg_gui_state *state, int mi)
     state->reply_to_id = 0UL;
     state->reply_sender[0] = '\0';
     state->reply_snippet[0] = '\0';
-    tg_gui_message_words(m, words, sizeof(words));
     /* With its markers, so that the styles are sent again; plain when they
        cannot be. */
     tg_gui_frontend_copy(
@@ -919,6 +944,11 @@ void tg_gui_frontend_edit(tg_gui_state *state, int mi)
         tg_gui_edit_text(state, words, state->input, sizeof(state->input))
             ? TG_STR(MSG_ST_EDITING_ENTER_SAVES_ESC_CANCELS)
             : TG_STR(MSG_ST_EDITING_SAVING_CHANGES_THE_FORMATTING));
+    tg_gui_edit_was_id = 0UL;
+    if (strlen(state->input) < sizeof(tg_gui_edit_was)) {
+        strcpy(tg_gui_edit_was, state->input);
+        tg_gui_edit_was_id = state->edit_to_id;
+    }
 }
 
 void tg_gui_frontend_compose_cancel(tg_gui_state *state)
@@ -938,27 +968,17 @@ void tg_gui_frontend_compose_cancel(tg_gui_state *state)
 
 int tg_gui_frontend_save_edit(tg_gui_state *state)
 {
-    static char before[TG_GUI_MSG_TEXT_MAX];
-    static char words[TG_GUI_MSG_TEXT_MAX];
-    int i;
-
-    if (strlen(state->input) >= sizeof(before)) {
+    if (strlen(state->input) >= TG_GUI_MSG_TEXT_MAX) {
         /* an edit stays one message: Telegram would refuse it */
         tg_gui_frontend_copy(state->status, sizeof(state->status),
                              TG_STR(MSG_ST_EDIT_TOO_LONG));
         return 0;
     }
-    for (i = 0; i < state->message_count; ++i) {
-        if (state->messages[i].id == state->edit_to_id) {
-            tg_gui_message_words(&state->messages[i], words, sizeof(words));
-            (void)tg_gui_edit_text(state, words, before, sizeof(before));
-            if (strcmp(before, state->input) == 0) {
-                /* as it was: Telegram would refuse it as not modified */
-                state->edit_to_id = 0UL;
-                return 1;
-            }
-            break;
-        }
+    if (tg_gui_edit_was_id == state->edit_to_id &&
+        strcmp(tg_gui_edit_was, state->input) == 0) {
+        /* as it was: Telegram would refuse it as not modified */
+        state->edit_to_id = 0UL;
+        return 1;
     }
     if (tg_gui_session_edit(state->input, state->edit_to_id, stdout) != 0) {
         tg_gui_frontend_copy(state->status, sizeof(state->status),

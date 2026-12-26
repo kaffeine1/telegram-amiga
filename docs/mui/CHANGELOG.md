@@ -5,6 +5,13 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # Changelog of Amigram for MorphOS (MUI)
 
+## [Unreleased]
+
+### Fixed
+- Editing a message with a link put the preview of the page into the
+  composer too, and saving sent it as if it had been written. The same for
+  a scheduled message.
+
 ## [beta 0.93] - 2026-12-26
 
 From here on a version has one point only: 0.93 comes after 0.9.2.
