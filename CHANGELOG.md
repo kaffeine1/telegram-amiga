@@ -45,6 +45,9 @@ The MUI program for MorphOS counts its versions apart: see
 ### Fixed
 - Editing a message with a link put the preview of the page into the
   composer too, and saving sent it as if it had been written.
+- After an edit the preview of the link stays, or is the one of the new
+  link, and the message says at once that it was edited. The preview was
+  gone until the chat was opened again.
 - Choosing a folder while a forum's topics are in the list shows the
   chats of that folder. The topics stayed there, and only "All chats"
   led out of them.

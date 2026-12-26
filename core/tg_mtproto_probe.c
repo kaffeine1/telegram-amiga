@@ -649,7 +649,17 @@ typedef struct tg_chat_edit_entry {
     unsigned long pending_webpage_hi;
     unsigned long pending_webpage_lo;
     unsigned char edited; /* the edit is one to show ("edited") */
+#if !defined(TG_NO_GUI)
+    /* The picture of its link's preview goes with the text; a photo or a
+       file keeps the one it has. */
+    unsigned char page;
+    int photo_is_link;
+    tg_mtproto_photo_meta photo;
+#endif
 #if defined(TG_GUI_DEVICES_APART)
+    int instant;
+    int page_film;
+    unsigned long page_secs;
     unsigned char above;  /* its words are over its picture */
 #endif
 } tg_chat_edit_entry;
@@ -5603,7 +5613,15 @@ static void tg_chat_edit_parse_update(tg_mtproto_tl_reader *reader)
     entry->pending_webpage_hi = message.pending_webpage_hi;
     entry->pending_webpage_lo = message.pending_webpage_lo;
     entry->edited = message.edited;
+#if !defined(TG_NO_GUI)
+    entry->page = message.web_page || !message.photo.has_photo;
+    entry->photo_is_link = message.photo_is_link;
+    entry->photo = message.photo;
+#endif
 #if defined(TG_GUI_DEVICES_APART)
+    entry->instant = message.instant;
+    entry->page_film = message.page_film;
+    entry->page_secs = message.document.duration;
     entry->above = message.above;
 #endif
 }
@@ -15335,8 +15353,12 @@ static int tg_mtproto_auth_send_peer_on_context(
     return 0;
 }
 
+/* Set for a query whose answer is read as a push is. */
+static int tg_simple_query_collect = 0;
+
 /* Send a pre-built query on the open context, surfacing only success/failure
-   (edit/delete do not need the reply body). 0 ok, SOFT_FAIL on timeout, 2 else. */
+   (a delete does not need the reply body). 0 ok, SOFT_FAIL on timeout, 2
+   else. */
 static int tg_mtproto_auth_simple_query_on_context(
     const char *host, const char *port, const char *api_id,
     const char *auth_file, const char *dc_id_text,
@@ -15362,6 +15384,10 @@ static int tg_mtproto_auth_simple_query_on_context(
     }
     if (tg_mtproto_unpack_gzip_result(&result, stream, label) != 0) {
         return 2;
+    }
+    if (tg_simple_query_collect) {
+        tg_chat_notify_collect(result.result_body - 4U,
+                               result.result_body_length + 4U);
     }
     return 0;
 }
@@ -16931,6 +16957,7 @@ static int tg_mtproto_auth_edit_peer_on_context(
     int has_access_hash;
     tg_mtproto_tl_writer writer;
     static const char label[] = "mtproto messages.editMessage";
+    int rc;
 
     if (stream == 0 || message == 0 || message[0] == '\0' || message_id == 0UL) {
         return 2;
@@ -16950,9 +16977,14 @@ static int tg_mtproto_auth_edit_peer_on_context(
         fprintf(stream, "%s: query-build-failed\n", label);
         return 2;
     }
-    return tg_mtproto_auth_simple_query_on_context(host, port, api_id, auth_file,
-                                                   dc_id_text, context, query,
-                                                   writer.length, stream, label);
+    /* The answer has the message as it is now. It is read as the edits made
+       on another device are, where this session looks for them. */
+    tg_simple_query_collect = 1;
+    rc = tg_mtproto_auth_simple_query_on_context(host, port, api_id, auth_file,
+                                                 dc_id_text, context, query,
+                                                 writer.length, stream, label);
+    tg_simple_query_collect = 0;
+    return rc;
 }
 
 /* deleteMessages on the open context: messages.* for users/basic chats,
@@ -56169,6 +56201,8 @@ int tg_gui_session_allowed_reactions(tg_reactions_allowed *out, FILE *stream)
     return 0;
 }
 
+static int tg_gui_session_apply_edit_updates(void);
+
 int tg_gui_session_edit(const char *text, unsigned long message_id, FILE *stream)
 {
     FILE *quiet;
@@ -56255,6 +56289,9 @@ int tg_gui_session_edit(const char *text, unsigned long message_id, FILE *stream
 #endif
         (void)tg_gui_driver_update_text(&tg_gui_session_state.gui_driver,
                                         message_id, text);
+        /* Then as Telegram has it, from its answer: with the preview of a
+           link and the word that says it was edited. */
+        (void)tg_gui_session_apply_edit_updates();
     }
     tg_net_set_connect_timeout_seconds(prev_timeout);
     tg_mtproto_close_quiet_stream(quiet, stream);
@@ -73326,11 +73363,14 @@ int tg_mtproto_test_webpage_update(tg_gui_chat_driver *gui,
 {
     tg_chat_notify notify;
     tg_chat_notify *saved_notify = tg_chat_nq;
+    tg_chat_edit_sink *saved_edit = tg_chat_edit_target;
     int dirty;
 
     memset(&notify, 0, sizeof(notify));
     notify.armed = 1;
     tg_chat_nq = &notify;
+    tg_chat_edit_target = &tg_gui_session_state.edit_sink;
+    tg_chat_edit_target->count = 0UL;
     tg_chat_webpage_count = 0UL;
     tg_gui_session_state.gui_driver = *gui;
     strcpy(tg_gui_session_state.current_peer_index, "self");
@@ -73340,6 +73380,8 @@ int tg_mtproto_test_webpage_update(tg_gui_chat_driver *gui,
     tg_gui_session_state.open_peer_id_lo = channel_lo;
     tg_chat_notify_collect(body, length);
     dirty = tg_gui_session_apply_webpage_updates();
+    dirty |= tg_gui_session_apply_edit_updates();
+    tg_chat_edit_target = saved_edit;
     tg_chat_nq = saved_notify;
     tg_gui_session_state.gui_driver.state = 0;
     tg_gui_session_state.current_peer_index[0] = '\0';
@@ -73376,6 +73418,26 @@ static int tg_gui_session_apply_edit_updates(void)
             tg_gui_driver_set_pending_webpage(&tg_gui_session_state.gui_driver,
                 entry->message_id, entry->pending_webpage_hi,
                 entry->pending_webpage_lo);
+#if !defined(TG_NO_GUI)
+            if (entry->page) {
+                tg_gui_driver_set_page_picture(
+                    &tg_gui_session_state.gui_driver, entry->message_id,
+                    &entry->photo,
+                    entry->photo.has_photo &&
+                        tg_gui_photo_cache_exists(entry->photo.id_hi,
+                                                  entry->photo.id_lo, 0),
+                    entry->photo_is_link,
+#if defined(TG_GUI_DEVICES_APART)
+                    entry->instant, entry->page_film,
+                    entry->page_film ? entry->page_secs : 0UL);
+#else
+                    0, 0, 0UL);
+#endif
+                if (entry->photo.has_photo) {
+                    tg_gui_photo_catalog_offer(&entry->photo);
+                }
+            }
+#endif
 #if defined(TG_GUI_DEVICES_APART)
             tg_gui_driver_set_above(&tg_gui_session_state.gui_driver,
                                     entry->message_id, entry->above);

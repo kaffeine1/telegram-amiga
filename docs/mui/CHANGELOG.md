@@ -16,6 +16,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 - Editing a message with a link put the preview of the page into the
   composer too, and saving sent it as if it had been written. The same for
   a scheduled message.
+- After an edit the preview of the link stays, or is the one of the new
+  link, and the message says at once that it was edited. The preview was
+  gone until the chat was opened again.
 
 ## [beta 0.93] - 2026-12-26
 

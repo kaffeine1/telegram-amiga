@@ -832,6 +832,7 @@ typedef struct tg_mtproto_message_text {
     tg_mtproto_photo_meta photo;
     int photo_only;
     int photo_hidden; /* sent covered: shown when it is clicked */
+    unsigned char web_page; /* what it carries is the preview of a link */
 #if defined(TG_GUI_DEVICES_APART)
     unsigned char photo_timed; /* it goes some seconds after it is seen */
     unsigned long story_id; /* a story sent on, 0 = it holds none */

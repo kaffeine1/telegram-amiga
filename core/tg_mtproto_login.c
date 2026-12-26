@@ -21367,6 +21367,7 @@ static void tg_mtproto_append_web_page(tg_mtproto_tl_reader *reader,
     if (page_out != 0) {
         *page_out = page;
     }
+    out->web_page = 1U;
     out->pending_webpage_hi = page.pending ? page.id_hi : 0UL;
     out->pending_webpage_lo = page.pending ? page.id_lo : 0UL;
     out->photo = page.photo;

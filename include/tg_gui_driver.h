@@ -207,6 +207,13 @@ void tg_gui_driver_set_pending_webpage(tg_gui_chat_driver *gui,
 int tg_gui_driver_apply_webpage(tg_gui_chat_driver *gui,
                                 const tg_mtproto_web_page *page,
                                 int photo_ready);
+/* The picture beside an edited message: the one of its link's preview, or
+   none when `photo` has none. `film` and `secs` as in tg_gui_message. */
+void tg_gui_driver_set_page_picture(tg_gui_chat_driver *gui,
+                                    unsigned long message_id,
+                                    const tg_mtproto_photo_meta *photo,
+                                    int photo_ready, int is_link, int instant,
+                                    int film, unsigned long secs);
 
 /* Delete: drop the shown message with this server id, shifting the tail up.
    Returns 1 if removed (a repaint is needed). */

@@ -1274,6 +1274,43 @@ void tg_gui_driver_set_pending_webpage(tg_gui_chat_driver *gui,
     }
 }
 
+void tg_gui_driver_set_page_picture(tg_gui_chat_driver *gui,
+                                    unsigned long message_id,
+                                    const tg_mtproto_photo_meta *photo,
+                                    int photo_ready, int is_link, int instant,
+                                    int film, unsigned long secs)
+{
+    int i;
+
+    for (i = 0; gui->state != 0 && message_id != 0UL &&
+                i < gui->state->message_count; ++i) {
+        tg_gui_message *m = &gui->state->messages[i];
+
+        if (m->id != message_id) {
+            continue;
+        }
+        m->has_photo = photo->has_photo;
+        m->photo_ready = photo->has_photo && photo_ready;
+        m->photo_only = 0;
+        m->photo_is_link = photo->has_photo ? is_link : 0;
+#if defined(TG_GUI_DEVICES_APART)
+        m->instant = instant;
+        m->page_film = (unsigned char)film;
+        m->page_secs = secs;
+#else
+        (void)instant;
+        (void)film;
+        (void)secs;
+#endif
+        m->photo_id_hi = photo->has_photo ? photo->id_hi : 0UL;
+        m->photo_id_lo = photo->has_photo ? photo->id_lo : 0UL;
+        m->photo_width = photo->has_photo ? photo->width : 0UL;
+        m->photo_height = photo->has_photo ? photo->height : 0UL;
+        gui->state->msg_gen++;
+        return;
+    }
+}
+
 int tg_gui_driver_apply_webpage(tg_gui_chat_driver *gui,
                                 const tg_mtproto_web_page *page,
                                 int photo_ready)
@@ -2438,6 +2475,44 @@ static int tg_gui_driver_webpage_self_test(void)
             if (tg_mtproto_test_webpage_update(&gui, wire, w.length, 0UL,
                                                pass == 4 ? 99UL : 0UL) ||
                 state->msg_gen != gen) return 0;
+        }
+    }
+    /* An edit, made here or elsewhere: with another link the preview and
+       its picture are the new ones, without a link both are gone. */
+    for (pass = 0; pass < 2; ++pass) {
+        const tg_gui_message *m = &state->messages[0];
+
+        tg_mtproto_tl_writer_init(&w, wire, sizeof(wire));
+        W32(0x74ae4240UL); W32(0x1cb5c415UL); W32(1UL); W32(0xe40370a3UL);
+        W32(0x9815cec8UL); W32(32768UL | (pass == 0 ? 512UL : 0UL));
+        W32(0UL); W32(700UL); W32(0x59511722UL); W64(0UL, 99UL);
+        W32(1700000000UL);
+        if (pass == 0) {
+            WSTR("https://example.invalid/new");
+            W32(0xddf10c3bUL); W32(0UL);
+            W32(0xe89c45b2UL); W32(6UL | 16UL); W64(1UL, 2UL);
+            WSTR("https://example.invalid/new"); WSTR("example.invalid");
+            W32(0UL); WSTR("New site"); WSTR("New title");
+            W32(0xfb197a65UL); W32(0UL); W64(0UL,77UL); W64(0UL,78UL);
+            WSTR("r"); W32(1700000000UL); W32(0x1cb5c415UL); W32(1UL);
+            W32(0x75c78e60UL); WSTR("m"); W32(300UL); W32(100UL);
+            W32(4096UL); W32(2UL);
+        } else {
+            WSTR("only words");
+        }
+        W32(1700000100UL); W32(12UL); W32(1UL);
+        if (!ok ||
+            !tg_mtproto_test_webpage_update(&gui, wire, w.length, 0UL, 0UL) ||
+            strcmp(m->text,
+                   pass == 0 ? tg_gui_driver_link_text(
+                                   "https://example.invalid/new\n"
+                                   "[Link: New site - New title]")
+                             : "only words") != 0 ||
+            !m->edited || m->has_photo != (pass == 0) ||
+            m->photo_id_lo != (pass == 0 ? 77UL : 0UL) ||
+            m->photo_width != (pass == 0 ? 300UL : 0UL) ||
+            (pass == 1 && m->photo_is_link)) {
+            return 0;
         }
     }
     /* 0.0.94: a link Telegram already had cached comes back COMPLETE inside
