@@ -5,19 +5,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # Changelog of Amigram for MorphOS (MUI)
 
-## [Unreleased]
-
-### Changed
-- About is a window as Telegram's own are: the program's icon and version at
-  the top, the author's logo, a sign beside each part, and a button that
-  opens the sources and the new releases on GitHub. The text fills it, where
-  it was broken at half of its width.
-
-### Fixed
-- "Check now" and the daily look for a newer version could miss a release
-  for a while after it came out: Telegram answered with what it had found
-  before. It is asked anew each time.
-
 ## [beta 0.95] - 2026-12-26
 
 ### Added
@@ -35,7 +22,18 @@ SPDX-License-Identifier: GPL-3.0-or-later
 - With folders the Archive has its own button under them, in the column at
   the left, with its unread chats. A chat dropped on it is archived.
 
+### Changed
+- About is a window as Telegram's own are: the program's icon and version at
+  the top, the author's logo, a sign beside each part, and a button that
+  opens the sources and the new releases on GitHub. The text fills it, where
+  it was broken at half of its width. (In the archives since the evening of
+  2026-12-26.)
+
 ### Fixed
+- "Check now" and the daily look for a newer version could miss a release
+  for a while after it came out: Telegram answered with what it had found
+  before. It is asked anew each time. (In the archives since the evening of
+  2026-12-26.)
 - A click on a folder, or on "All chats", with the Archive open left the
   archived chats on show under it. The same with a community's chats.
 - Long messages, such as where a file was saved or why something was
