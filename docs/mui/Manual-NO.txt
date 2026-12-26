@@ -467,6 +467,11 @@ Bildeviseren
   lagres, videresendes eller dreies det en kvart omdreining (R-tasten).
   Øverst kopieres det til utklippstavlen for andre programmer (Ctrl+C),
   finnes i chatten eller slettes. ESC eller et klikk lukker det.
+- Rammene øverst til venstre er størrelsene bildet finnes i; den fylte er
+  den som vises. Et klikk på en annen viser bildet i den størrelsen, og de
+  neste bildene åpnes også slik, til en annen velges; hviler musen på en
+  ramme, ses pikslene og filstørrelsen. Når bildet lagres, er det i
+  størrelsen som vises. Et bilde med bare én størrelse har ingen rammer.
 - Et klikk på bildet i den tredje kolonnen viser også det der, og pilene går
   gjennom dem personen, gruppen eller kanalen har hatt før.
 

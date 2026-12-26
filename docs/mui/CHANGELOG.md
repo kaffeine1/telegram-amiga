@@ -7,6 +7,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 ## [Unreleased]
 
+### Added
+- The viewer shows the sizes a photo comes in as frames at the top on the
+  left. A click on one downloads and shows the photo at that size, up to
+  the 2560 pixels of an HD photo, and the next ones open at it too.
+
 ## [beta 0.94] - 2026-12-26
 
 ### Added

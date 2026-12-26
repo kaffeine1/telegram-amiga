@@ -469,6 +469,12 @@ El visor
   se reenvía o se gira un cuarto de vuelta (la tecla R). Arriba se copia al
   portapapeles para otros programas (Ctrl+C), se busca en el chat o se
   elimina. ESC o un clic lo cierran.
+- Los marcos de arriba a la izquierda son los tamaños en que existe la foto;
+  el marco lleno es el que se muestra. Un clic en otro muestra la foto en
+  ese tamaño, y las fotos siguientes también se abren así, hasta que se
+  elija otro; al dejar el ratón sobre un marco se leen sus píxeles y su
+  peso. Al guardar se conserva el tamaño mostrado. Una foto con un solo
+  tamaño no tiene marcos.
 - Un clic en la imagen de la tercera columna la muestra también ahí, y las
   flechas recorren las que esa persona, grupo o canal tuvo antes.
 

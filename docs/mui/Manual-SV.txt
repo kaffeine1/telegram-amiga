@@ -468,6 +468,11 @@ Bildvisaren
   vidarebefordras eller vrids det ett kvarts varv (tangenten R). Överst
   kopieras det till urklipp för andra program (Ctrl+C), letas upp i chatten
   eller raderas. ESC eller ett klick stänger det.
+- Ramarna högst upp till vänster är de storlekar fotot finns i; den fyllda
+  är den som visas. Ett klick på en annan visar fotot i den storleken, och
+  nästa foton öppnas också så, tills en annan väljs; vilar musen på en ram
+  syns dess pixlar och filstorlek. När fotot sparas är det i storleken som
+  visas. Ett foto med bara en storlek har inga ramar.
 - Ett klick på bilden i den tredje kolumnen visar den där också, och pilarna
   går genom dem som personen, gruppen eller kanalen har haft tidigare.
 

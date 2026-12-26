@@ -475,6 +475,12 @@ Katselin
   tai kääntää neljänneskierroksen (R-näppäin). Yläreunassa sen voi kopioida
   leikepöydälle muita ohjelmia varten (Ctrl+C), etsiä keskustelusta tai
   poistaa. ESC tai napsautus sulkee sen.
+- Vasemman yläkulman kehykset ovat koot, joina kuva on olemassa; täytetty
+  kehys on näytettävä koko. Toisen napsautus näyttää kuvan siinä koossa, ja
+  myös seuraavat kuvat avautuvat niin, kunnes valitaan toinen; kun hiiri
+  lepää kehyksen päällä, näkyvät sen kuvapisteet ja tiedostokoko. Tallennus
+  säilyttää näytettävän koon. Kuvalla, jolla on vain yksi koko, ei ole
+  kehyksiä.
 - Kolmannen sarakkeen kuvan napsautus näyttää senkin siellä, ja nuolet
   käyvät läpi henkilön, ryhmän tai kanavan aiemmat kuvat.
 

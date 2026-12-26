@@ -19252,8 +19252,28 @@ static int tg_gui_photo_full_size = 0;
 
 /* A request kind as the API passes it: an old boolean `large` still reads as
    INLINE or LARGE, the two new kinds keep their value. */
+#if defined(TG_GUI_DEVICES_APART)
+/* The edge a size's letter stands for, 0 = not one that is looked at. */
+static unsigned long tg_gui_photo_letter_box(int letter)
+{
+    switch (letter) {
+    case 'c': return 640UL;
+    case 'x': return 800UL;
+    case 'd':
+    case 'y': return 1280UL;
+    case 'w': return 2560UL;
+    default: return 0UL;
+    }
+}
+#endif
+
 static int tg_gui_photo_kind(int large)
 {
+#if defined(TG_GUI_DEVICES_APART)
+    if (tg_gui_photo_letter_box(large) != 0UL) {
+        return large;
+    }
+#endif
     if (large == TG_GUI_PHOTO_KIND_FULL ||
         large == TG_GUI_PHOTO_KIND_ORIGINAL) {
         return large;
@@ -19335,6 +19355,15 @@ int tg_gui_session_photo_cache_path(char *path, unsigned long path_size,
     case TG_GUI_PHOTO_KIND_ORIGINAL:
         sprintf(path, "photos/tgph%08lx%08lx-o.jpg", id_hi, id_lo);
         break;
+#if defined(TG_GUI_DEVICES_APART)
+    case 'c':
+    case 'd':
+    case 'x':
+    case 'y':
+    case 'w':
+        sprintf(path, "photos/tgph%08lx%08lx-%c.jpg", id_hi, id_lo, large);
+        break;
+#endif
     default:
         sprintf(path, "photos/tgph%08lx%08lx.jpg", id_hi, id_lo);
         break;
@@ -19623,6 +19652,23 @@ static int tg_gui_photo_prepare_queue_entry(
         entry->photo.width = pick->width;
         entry->photo.height = pick->height;
         entry->photo.size = pick->size;
+#if defined(TG_GUI_DEVICES_APART)
+    } else if (tg_gui_photo_letter_box(entry->large) != 0UL) {
+        for (i = 0UL; i < source->variant_count; ++i) {
+            const tg_mtproto_photo_variant *one = &source->variants[i];
+
+            if (one->type[0] == (char)entry->large && one->type[1] == '\0') {
+                strcpy(entry->photo.thumb_type, one->type);
+                entry->photo.width = one->width;
+                entry->photo.height = one->height;
+                entry->photo.size = one->size;
+                break;
+            }
+        }
+        if (i == source->variant_count) {
+            return 0;
+        }
+#endif
     } else if (entry->large && source->has_large) {
         strcpy(entry->photo.thumb_type, source->large_thumb_type);
         entry->photo.width = source->large_width;
@@ -20061,6 +20107,45 @@ int tg_gui_session_viewer_photo_kind(void)
     return tg_gui_photo_full_size ? TG_GUI_PHOTO_KIND_FULL
                                   : TG_GUI_PHOTO_KIND_LARGE;
 }
+
+#if defined(TG_GUI_DEVICES_APART)
+int tg_gui_session_photo_copies(unsigned long id_hi, unsigned long id_lo,
+                                tg_gui_photo_choice *out, int max)
+{
+    const tg_mtproto_photo_meta *photo =
+        tg_gui_photo_catalog_find(id_hi, id_lo);
+    unsigned long i;
+    int count = 0;
+    int at;
+
+    if (photo == 0) {
+        return 0;
+    }
+    for (i = 0UL; i < photo->variant_count && count < max; ++i) {
+        const tg_mtproto_photo_variant *one = &photo->variants[i];
+        unsigned long box = one->type[1] == '\0'
+                                ? tg_gui_photo_letter_box(one->type[0]) : 0UL;
+
+        if (box == 0UL || one->width == 0UL || one->height == 0UL ||
+            one->size == 0UL ||
+            (one->progressive && !tg_mtproto_photo_progressive)) {
+            continue;
+        }
+        for (at = count; at > 0 && out[at - 1].box > box; --at) {
+            out[at] = out[at - 1];
+        }
+        out[at].kind = photo->has_large &&
+                               strcmp(photo->large_thumb_type, one->type) == 0
+                           ? TG_GUI_PHOTO_KIND_LARGE : one->type[0];
+        out[at].box = box;
+        out[at].w = one->width;
+        out[at].h = one->height;
+        out[at].bytes = one->size;
+        ++count;
+    }
+    return count;
+}
+#endif
 
 int tg_gui_session_save_photo_kind(unsigned long id_hi, unsigned long id_lo)
 {
@@ -30879,11 +30964,47 @@ int tg_mtproto_probe_self_test(void)
              tg_gui_session_viewer_photo_kind() == TG_GUI_PHOTO_KIND_LARGE &&
              tg_gui_session_save_photo_kind(photo.id_hi, photo.id_lo) ==
                  TG_GUI_PHOTO_KIND_LARGE;
-        tg_gui_photo_queue_reset();
         if (!ok) {
+            tg_gui_photo_queue_reset();
             puts("probe self-test: full-size photo kinds wrong");
             return 2;
         }
+#if defined(TG_GUI_DEVICES_APART)
+        {
+            tg_gui_photo_choice copies[5];
+            int was = tg_mtproto_photo_progressive;
+
+            /* the sizes to choose from: "y" is the viewer's own copy */
+            tg_mtproto_photo_progressive = 1;
+            ok = tg_gui_session_photo_copies(photo.id_hi, photo.id_lo,
+                                             copies, 5) == 3 &&
+                 copies[0].kind == 'x' && copies[0].w == 800UL &&
+                 copies[1].kind == TG_GUI_PHOTO_KIND_LARGE &&
+                 copies[1].box == 1280UL && copies[2].kind == 'w' &&
+                 copies[2].h == 1920UL && copies[2].bytes == 256000UL;
+            ok = ok && tg_gui_photo_prepare_queue_entry(&photo, 'w', &e) &&
+                 strcmp(e.photo.thumb_type, "w") == 0 && e.large == 'w' &&
+                 e.photo.width == 2560UL &&
+                 !tg_gui_photo_prepare_queue_entry(&photo, 'c', &e);
+            ok = ok &&
+                 tg_gui_session_photo_cache_path(kind_path, sizeof(kind_path),
+                                                 photo.id_hi, photo.id_lo,
+                                                 'w') == 0 &&
+                 strstr(kind_path, "-w.jpg") != 0;
+            tg_mtproto_photo_progressive = 0;
+            photo.variants[4].progressive = 1U;
+            tg_gui_photo_catalog_offer(&photo);
+            ok = ok && tg_gui_session_photo_copies(photo.id_hi, photo.id_lo,
+                                                   copies, 5) == 1;
+            tg_mtproto_photo_progressive = was;
+            if (!ok) {
+                tg_gui_photo_queue_reset();
+                puts("probe self-test: photo sizes to choose wrong");
+                return 2;
+            }
+        }
+#endif
+        tg_gui_photo_queue_reset();
     }
     if (tg_mtproto_download_window_self_test() != 0) {
         return 2;

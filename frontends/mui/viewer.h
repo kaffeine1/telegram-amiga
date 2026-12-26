@@ -13,6 +13,8 @@
 #include "dv.h"
 #include "portraits.h"
 
+#include "tg_gui_session.h"
+
 typedef struct viewer {
     unsigned long id; /* its message */
     unsigned long photo_hi;
@@ -21,6 +23,8 @@ typedef struct viewer {
     int whole;   /* the larger copy is here, or is not to be had */
     int refused; /* copies that could not be read */
     int saving;  /* to be kept once it is here */
+    int kind;    /* the copy shown, 0 = none was asked for */
+    tg_gui_photo_choice copy[DV_VIEW_SIZES]; /* look.sizes of them */
     portraits *gallery; /* someone's pictures, no message's: `mi` is then
                            which of them. viewer_free frees it */
     int turn;    /* how many quarters to the left */
@@ -43,6 +47,14 @@ int viewer_beside(const viewer *v, const tg_gui_state *state, int way);
 int viewer_step(viewer *v, const tg_gui_state *state);
 /* A quarter more, to the left. 1 = draw it again. */
 int viewer_turn(viewer *v);
+/* The size photos are shown at, as the edge it has at most: another one, or
+   the one there is (below 0). 0 = none was chosen yet. */
+unsigned long viewer_edge(long edge);
+/* Size k of those it comes in, for this one and those after it. 1 = draw it
+   again. */
+int viewer_size_set(viewer *v, int k);
+/* "1280 x 960, 240.5 KB" */
+void viewer_size_told(const viewer *v, int k, char *out);
 /* The file to keep: 1 = in path, 0 = still coming, -1 = not to be had. */
 int viewer_file(const viewer *v, char *path, unsigned long size);
 void viewer_free(viewer *v);

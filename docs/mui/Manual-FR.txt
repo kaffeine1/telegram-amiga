@@ -497,6 +497,12 @@ La visionneuse
   touche R). En haut, on la copie dans le presse-papiers pour d'autres
   programmes (Ctrl+C), on la retrouve dans la discussion ou on la supprime.
   ESC ou un clic la ferment.
+- Les cadres en haut à gauche sont les tailles dans lesquelles la photo
+  existe ; le cadre plein est celle qui est montrée. Un clic sur un autre
+  montre la photo dans cette taille, et les photos suivantes s'ouvrent aussi
+  ainsi, jusqu'à ce qu'on en choisisse une autre ; la souris posée sur un
+  cadre donne ses pixels et son poids. L'enregistrement garde la taille
+  montrée. Une photo qui n'a qu'une taille n'a pas de cadres.
 - Un clic sur l'image de la troisième colonne la montre là aussi, et les
   flèches parcourent celles que cette personne, ce groupe ou ce canal avait
   avant.

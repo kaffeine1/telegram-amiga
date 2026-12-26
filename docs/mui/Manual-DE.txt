@@ -503,6 +503,12 @@ Der Betrachter
   oder um ein Viertel drehen (die Taste R). Oben lässt es sich für andere
   Programme in die Zwischenablage kopieren (Ctrl+C), im Chat finden oder
   löschen. ESC oder ein Klick schließen es.
+- Die Rahmen oben links sind die Größen, in denen es das Foto gibt; der
+  ausgefüllte ist die gezeigte. Ein Klick auf einen anderen zeigt das Foto
+  in dieser Größe, und auch die nächsten Fotos öffnen sich so, bis eine
+  andere gewählt wird; ruht die Maus auf einem Rahmen, erscheinen Pixel und
+  Dateigröße. Gespeichert wird die gezeigte Größe. Ein Foto mit nur einer
+  Größe hat keine Rahmen.
 - Ein Klick auf das Bild in der dritten Spalte zeigt es ebenfalls dort, und
   die Pfeile führen durch die Bilder, die diese Person, diese Gruppe oder
   dieser Kanal vorher hatte.

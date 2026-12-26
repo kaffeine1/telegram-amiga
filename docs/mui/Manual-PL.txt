@@ -454,6 +454,12 @@ Przeglądarka zdjęć
   dole zdjęcie można zapisać, przekazać lub obrócić o ćwierć obrotu (klawisz
   R). Na górze można je skopiować do schowka dla innych programów (Ctrl+C),
   znaleźć w czacie lub usunąć. ESC lub kliknięcie zamyka.
+- Ramki na górze po lewej to rozmiary, w których zdjęcie istnieje;
+  wypełniona ramka to rozmiar pokazywany. Kliknięcie innej pokazuje zdjęcie
+  w tym rozmiarze i następne zdjęcia też się tak otwierają, dopóki nie
+  wybierze się innego; mysz zatrzymana na ramce podaje piksele i wielkość
+  pliku. Zapisuje się rozmiar pokazywany. Zdjęcie w jednym rozmiarze nie ma
+  ramek.
 - Kliknięcie obrazu w trzeciej kolumnie też pokazuje go tutaj, a strzałki
   przechodzą przez te, które ta osoba, grupa lub kanał miały wcześniej.
 

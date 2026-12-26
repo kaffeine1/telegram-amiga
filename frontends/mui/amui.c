@@ -4802,6 +4802,7 @@ static void amui_look_save(void)
         fprintf(f, "accent=%d\nleave=%s\nstories=%s\narchive=%s\n",
                 amui.set.tint, left, amui.set.stories ? "on" : "off",
                 amui.state->archive_away ? "menu" : "list");
+        fprintf(f, "photos=%lu\n", viewer_edge(-1L));
         loads_write(lines);
         fprintf(f, "faces=%s\n%spages=%s\n",
                 amui.set.faces ? "on" : "off", lines,
@@ -4924,6 +4925,10 @@ static void amui_look_load(void)
             int tint = atoi(line + 7);
 
             amui.set.tint = tint > 0 && tint < DV_TINTS ? tint : 0;
+        } else if (strncmp(line, "photos=", 7U) == 0) {
+            long edge = atol(line + 7);
+
+            (void)viewer_edge(edge > 0L && edge <= 2560L ? edge : 0L);
         } else if (strncmp(line, "place=", 6U) == 0) {
             if (sscanf(line + 6, "%d %d %d %d", &amui.place[0],
                        &amui.place[1], &amui.place[2],
@@ -6475,6 +6480,13 @@ static void amui_view_do(int what)
     if (amui.photo.look.once && (what == DV_VIEW_SAVE ||
                                  what == DV_VIEW_COPY ||
                                  what == DV_VIEW_FORWARD)) {
+        return;
+    }
+    if (what >= DV_VIEW_SIZE) {
+        if (viewer_size_set(&amui.photo, what - DV_VIEW_SIZE)) {
+            amui_redraw(amui.view);
+        }
+        amui_look_save();
         return;
     }
     switch (what) {
@@ -23730,7 +23742,13 @@ static const char *amui_tip(const amui_view *v, int w, int h, int x, int y)
         default: break;
         }
     } else if (v->kind == AMUI_VIEW && cine_film() == 0) {
-        switch (dv_view_at(&amui.photo.look, w, h, x, y)) {
+        int k = dv_view_at(&amui.photo.look, w, h, x, y);
+
+        if (k >= DV_VIEW_SIZE) {
+            viewer_size_told(&amui.photo, k - DV_VIEW_SIZE, tip);
+            return tip;
+        }
+        switch (k) {
         case DV_VIEW_FORWARD: text = TG_STR(MSG_G_SEL_FORWARD); break;
         case DV_VIEW_SAVE: text = TG_STR(MSG_W_SAVE); break;
         case DV_VIEW_TURN: text = TG_STR(MSG_M_VIEW_TURN); break;

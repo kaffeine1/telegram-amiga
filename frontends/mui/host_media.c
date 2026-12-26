@@ -514,9 +514,24 @@ static void media_viewer(dv_canvas *c, tg_gui_state *s, int w, int h,
                  does[k], "a button beside the cross");
     }
     media_is(dv_view_at(&v, w, h, w - 116, h - 30), DV_VIEW_TURN, "turn");
+    media_is(dv_view_at(&v, w, h, 28, 28), DV_VIEW_PHOTO, "one size");
+    v.sizes = 1;
+    media_is(dv_view_at(&v, w, h, 28, 28), DV_VIEW_PHOTO, "no choice of it");
+    v.sizes = 3;
+    v.size_at = 1;
+    dv_view_paint(c, &v, s, 0, 0, w, h, DV_VIEW_SIZE + 2);
+    png("build/dv-preview-view-sizes.png");
+    for (k = 0; k < 3; ++k) {
+        media_is(dv_view_at(&v, w, h, 28 + k * 46, 28), DV_VIEW_SIZE + k,
+                 "a size it comes in");
+    }
+    media_is(dv_view_at(&v, w, h, 28 + 3 * 46, 28), DV_VIEW_PHOTO,
+             "and no more");
     v.film = 1;
     media_is(dv_view_at(&v, w, h, w - 116, h - 30) == DV_VIEW_TURN, 0,
              "a video is not turned");
+    media_is(dv_view_at(&v, w, h, 28, 28) < DV_VIEW_SIZE, 1,
+             "a video has one size");
     media_is(dv_view_at(&v, w, h, w - 120, 30), DV_VIEW_DELETE,
              "but deleted");
 }

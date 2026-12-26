@@ -1572,6 +1572,8 @@ void dv_info_top_paint(dv_canvas *c, const char *title, int back, int x,
 #define DV_VIEW_GO 10 /* to its message */
 #define DV_VIEW_DELETE 11
 #define DV_VIEW_PART 16 /* + which of its album */
+#define DV_VIEW_SIZE 32 /* + which of the sizes it comes in */
+#define DV_VIEW_SIZES 4
 
 typedef struct dv_view {
     char name[TG_GUI_NAME_MAX];
@@ -1594,6 +1596,8 @@ typedef struct dv_view {
     int parts;     /* its album, as places in the messages; 0 = none */
     int part_at;
     int part[DV_VIEW_PARTS];
+    int sizes;     /* how many it comes in, the smallest first */
+    int size_at;   /* the one shown */
     int zoom;      /* 0 = all of it, in the screen */
     int pan_x;     /* how far the screen's middle is from the photo's */
     int pan_y;

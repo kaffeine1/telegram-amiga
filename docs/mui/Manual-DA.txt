@@ -464,6 +464,12 @@ Fremviseren
   gemmes, videresendes eller drejes det en kvart omgang (R-tasten). Øverst
   kopieres det til udklipsholderen til andre programmer (Ctrl+C), findes i
   chatten eller slettes. ESC eller et klik lukker det.
+- Rammerne øverst til venstre er de størrelser, fotoet findes i; den
+  udfyldte er den, der vises. Et klik på en anden viser fotoet i den
+  størrelse, og de næste fotos åbnes også sådan, indtil en anden vælges;
+  hviler musen på en ramme, ses dens pixels og filstørrelse. Når fotoet
+  gemmes, er det i den viste størrelse. Et foto med kun én størrelse har
+  ingen rammer.
 - Et klik på billedet i den tredje kolonne viser også det dér, og pilene går
   gennem dem, personen, gruppen eller kanalen har haft før.
 

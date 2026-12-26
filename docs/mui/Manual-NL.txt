@@ -485,6 +485,12 @@ De viewer
   (de toets R). Bovenaan kopieer je hem naar het klembord voor andere
   programma's (Ctrl+C), zoek je hem op in de chat of verwijder je hem. ESC
   of een klik sluiten hem.
+- De kaders linksboven zijn de formaten waarin de foto bestaat; het gevulde
+  kader is het getoonde. Een klik op een ander toont de foto in dat formaat,
+  en ook de volgende foto's openen zo, tot je een ander kiest; laat je de
+  muis op een kader rusten, dan zie je de pixels en de bestandsgrootte.
+  Opslaan bewaart het getoonde formaat. Een foto met één formaat heeft geen
+  kaders.
 - Een klik op de afbeelding in de derde kolom toont haar daar ook, en de
   pijlen gaan langs de afbeeldingen die die persoon, die groep of dat kanaal
   eerder had.

@@ -195,6 +195,36 @@ static int dv_view_button_at(const dv_view *v, int k, int w, int h, int *x,
     return 1;
 }
 
+/* The sizes it comes in, at the top on the left: a frame for each, larger
+   and larger, and full for the one shown. One size is no choice. */
+static int dv_view_sizes(const dv_view *v)
+{
+    return v->film || v->sizes < 2 ? 0 : v->sizes;
+}
+
+static void dv_view_frame(dv_canvas *c, const dv_view *v, int k, int x, int y,
+                          int over)
+{
+    int size = DV_VIEW_CELL - 4;
+    int fw = 24 - 5 * (v->sizes - 1 - k);
+    int fh = fw * 3 / 4;
+    int here = k == v->size_at;
+    unsigned long ink = here || over ? 0xffffffUL : 0xc8c8c8UL;
+
+    dv_round(c, x, y, size, size, size / 2, size / 2, size / 2, size / 2,
+             0x000000UL, over ? 150 : 90);
+    x += (size - fw) / 2;
+    y += (size - fh) / 2;
+    if (here) {
+        c->fill(c, x, y, fw, fh, ink);
+        return;
+    }
+    c->fill(c, x, y, fw, 2, ink);
+    c->fill(c, x, y + fh - 2, fw, 2, ink);
+    c->fill(c, x, y + 2, 2, fh - 4, ink);
+    c->fill(c, x + fw - 2, y + 2, 2, fh - 4, ink);
+}
+
 /* Its words, over the photo's lower edge; a long text is cut. */
 static void dv_view_words(dv_canvas *c, const dv_view *v, int x, int y, int w,
                           int h)
@@ -326,6 +356,10 @@ void dv_view_paint(dv_canvas *c, dv_view *v, const tg_gui_state *state, int x,
                            DV_VIEW_CELL - 4, over == dv_view_does[k].what);
         }
     }
+    for (k = 0; k < dv_view_sizes(v); ++k) {
+        dv_view_frame(c, v, k, x + 8 + k * DV_VIEW_CELL, y + 8,
+                      over == DV_VIEW_SIZE + k);
+    }
     if (v->prev) {
         dv_view_nav(c, 0, x, y, w, h, over == DV_VIEW_PREV);
     }
@@ -356,6 +390,10 @@ int dv_view_at(const dv_view *v, int w, int h, int x, int y)
     }
     if (!v->plain && y >= h - DV_VIEW_CELL - 8 && x >= w - DV_VIEW_CELL - 10) {
         return DV_VIEW_FORWARD; /* the very corner */
+    }
+    if (y < DV_VIEW_CELL + 8 && x >= 6 &&
+        x < 6 + dv_view_sizes(v) * DV_VIEW_CELL) {
+        return DV_VIEW_SIZE + (x - 6) / DV_VIEW_CELL;
     }
     for (k = 0; k < v->parts; ++k) {
         if (x >= v->cell[k].x && x < v->cell[k].x + v->cell[k].w &&

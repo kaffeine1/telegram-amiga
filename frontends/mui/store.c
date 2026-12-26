@@ -38,6 +38,9 @@ int store_kind(const char *name, unsigned long *id_hi, unsigned long *id_lo)
     } ends[] = {{".jpg", STORE_SMALL},  {"-t.jpg", STORE_SMALL},
                 {".pgc", STORE_SMALL},  {"-l.jpg", STORE_LARGE},
                 {"-f.jpg", STORE_LARGE}, {"-o.jpg", STORE_LARGE},
+                {"-c.jpg", STORE_LARGE}, {"-d.jpg", STORE_LARGE},
+                {"-x.jpg", STORE_LARGE}, {"-y.jpg", STORE_LARGE},
+                {"-w.jpg", STORE_LARGE},
                 {"-l.pgc", STORE_LARGE}, {"-f.pgc", STORE_LARGE},
                 {"-m.dat", STORE_MOVES}, {"-m.part", STORE_MOVES}};
     size_t len = strlen(name);

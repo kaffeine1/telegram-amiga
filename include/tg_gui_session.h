@@ -108,6 +108,21 @@ int tg_gui_session_request_inline_photo(unsigned long photo_id_hi,
 #define TG_GUI_PHOTO_KIND_LARGE 1
 #define TG_GUI_PHOTO_KIND_FULL 2
 #define TG_GUI_PHOTO_KIND_ORIGINAL 3
+#if defined(TG_GUI_DEVICES_APART)
+/* Or one of the sizes Telegram keeps, by its letter (a kind of its own, in
+   photos/tgph<id>-<letter>.jpg). A photo's own sizes that are worth looking
+   at, the smallest first; the one that LARGE is has that kind. `box` is the
+   edge its letter stands for, whatever the photo has. Returns how many. */
+typedef struct tg_gui_photo_choice {
+    int kind;
+    unsigned long box;
+    unsigned long w;
+    unsigned long h;
+    unsigned long bytes;
+} tg_gui_photo_choice;
+int tg_gui_session_photo_copies(unsigned long id_hi, unsigned long id_lo,
+                                tg_gui_photo_choice *out, int max);
+#endif
 void tg_gui_session_set_photo_full_size(int enabled);
 /* The avatars setting: off, opening a chat downloads no profile picture
    (and makes no first contact with the datacenter one lives on). On until

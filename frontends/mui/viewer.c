@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define VIEWER_EDGE 1280UL /* what Telegram keeps of a photo, usually */
+#define VIEWER_EDGE 2560UL /* the most Telegram keeps of a photo */
 #define VIEWER_FILM 848UL
 #define VIEWER_TRIES 3
 
@@ -133,10 +133,65 @@ int viewer_turn(viewer *v)
     return 1;
 }
 
+static unsigned long viewer_wanted; /* the edge chosen, 0 = none was */
+
+unsigned long viewer_edge(long edge)
+{
+    if (edge >= 0L) {
+        viewer_wanted = (unsigned long)edge;
+    }
+    return viewer_wanted;
+}
+
+/* Which of the sizes a photo comes in is shown: the largest that is not over
+   the one chosen, or the smallest. Without a choice, the usual one. */
+static int viewer_pick(const tg_gui_photo_choice *copy, int count)
+{
+    int usual = tg_gui_session_viewer_photo_kind();
+    int at = 0;
+    int k;
+
+    for (k = 0; k < count; ++k) {
+        if (viewer_wanted == 0UL ? copy[k].kind == usual
+                                 : copy[k].box <= viewer_wanted) {
+            at = k;
+        }
+    }
+    return at;
+}
+
+static int viewer_kind(unsigned long hi, unsigned long lo)
+{
+    tg_gui_photo_choice copy[DV_VIEW_SIZES];
+    int count = tg_gui_session_photo_copies(hi, lo, copy, DV_VIEW_SIZES);
+
+    return viewer_wanted == 0UL || count == 0
+               ? tg_gui_session_viewer_photo_kind()
+               : copy[viewer_pick(copy, count)].kind;
+}
+
+/* The sizes this photo comes in, and the one it is shown at. */
+static void viewer_copies(viewer *v)
+{
+    dv_view *l = &v->look;
+
+    /* what is seen once has one file, which goes when it was seen */
+    l->sizes = l->film || l->once
+                   ? 0
+                   : tg_gui_session_photo_copies(v->photo_hi, v->photo_lo,
+                                                 v->copy, DV_VIEW_SIZES);
+    l->size_at = viewer_pick(v->copy, l->sizes);
+    v->kind = l->film || l->once ? tg_gui_session_viewer_photo_kind()
+                                 : viewer_kind(v->photo_hi, v->photo_lo);
+    if (l->sizes > 0) {
+        viewer_size(v, v->copy[l->size_at].w, v->copy[l->size_at].h);
+    }
+}
+
 /* The larger copy, asked for until it is here. 1 = it came. */
 static int viewer_load(viewer *v)
 {
-    int kind = tg_gui_session_viewer_photo_kind();
+    int kind = v->kind;
     int have = tg_gui_session_request_photo_jpeg(v->photo_hi, v->photo_lo,
                                                  kind);
     unsigned long done = 0UL;
@@ -321,6 +376,7 @@ static void viewer_portrait(viewer *v, const tg_gui_state *state, int k)
     v->look.parts = 0;
     viewer_size(v, photo->has_large ? photo->large_width : photo->width,
                 photo->has_large ? photo->large_height : photo->height);
+    viewer_copies(v);
     portraits_look(p, state, &v->look);
     viewer_picture(v, 0, 0, 0);
     (void)viewer_load(v);
@@ -340,6 +396,7 @@ void viewer_set(viewer *v, const tg_gui_state *state, int mi, const char *own)
     v->look.film = viewer_film(m);
     v->look.once = m->ttl != 0UL;
     viewer_size(v, m->photo_width, m->photo_height);
+    viewer_copies(v);
     viewer_who(state, mi, own, v->look.name, sizeof(v->look.name),
                v->look.when);
     (void)viewer_round(v, state, mi);
@@ -379,20 +436,59 @@ int viewer_step(viewer *v, const tg_gui_state *state)
             const tg_mtproto_photo_meta *one = &v->gallery->of[i].photo;
 
             (void)tg_gui_session_request_photo_jpeg(
-                one->id_hi, one->id_lo, tg_gui_session_viewer_photo_kind());
+                one->id_hi, one->id_lo, viewer_kind(one->id_hi, one->id_lo));
         } else if (i >= 0) {
             (void)tg_gui_session_request_photo_jpeg(
                 state->messages[i].photo_id_hi,
                 state->messages[i].photo_id_lo,
-                tg_gui_session_viewer_photo_kind());
+                viewer_film(&state->messages[i])
+                    ? tg_gui_session_viewer_photo_kind()
+                    : viewer_kind(state->messages[i].photo_id_hi,
+                                  state->messages[i].photo_id_lo));
         }
     }
     return changed;
 }
 
+int viewer_size_set(viewer *v, int k)
+{
+    dv_view *l = &v->look;
+
+    if (k < 0 || k >= l->sizes) {
+        return 0;
+    }
+    viewer_wanted = v->copy[k].box;
+    if (k == l->size_at && v->kind == v->copy[k].kind) {
+        return 0;
+    }
+    viewer_copies(v); /* the picture there stays until the other is here */
+    v->whole = 0;
+    v->refused = 0;
+    l->zoom = 0;
+    l->pan_x = 0;
+    l->pan_y = 0;
+    l->percent = 0;
+    (void)viewer_load(v);
+    return 1;
+}
+
+void viewer_size_told(const viewer *v, int k, char *out)
+{
+    const tg_gui_photo_choice *one = &v->copy[k];
+
+    out[0] = '\0';
+    if (k >= 0 && k < v->look.sizes) {
+        sprintf(out, "%lu x %lu, ", one->w, one->h);
+        dv_send_size(out + strlen(out), one->bytes);
+    }
+}
+
 int viewer_file(const viewer *v, char *path, unsigned long size)
 {
-    int kind = tg_gui_session_save_photo_kind(v->photo_hi, v->photo_lo);
+    /* the size that is looked at; without the viewer, the usual one */
+    int kind = v->kind != 0 ? v->kind
+                            : tg_gui_session_save_photo_kind(v->photo_hi,
+                                                             v->photo_lo);
     int have = tg_gui_session_request_photo_jpeg(v->photo_hi, v->photo_lo,
                                                  kind);
 

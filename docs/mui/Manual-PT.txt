@@ -468,6 +468,12 @@ O visualizador
   No topo pode ser copiada para a área de transferência para outros
   programas (Ctrl+C), encontrada na conversa ou apagada. ESC ou um clique
   fecham-no.
+- As molduras no topo à esquerda são os tamanhos em que a foto existe; a
+  moldura cheia é o que é mostrado. Um clique noutra mostra a foto nesse
+  tamanho, e as fotos seguintes também se abrem assim, até se escolher
+  outro; com o rato parado sobre uma moldura leem-se os píxeis e o peso. Ao
+  guardar fica o tamanho mostrado. Uma foto com um só tamanho não tem
+  molduras.
 - Um clique na imagem da terceira coluna mostra-a também aí, e as setas
   percorrem as que essa pessoa, grupo ou canal teve antes.
 

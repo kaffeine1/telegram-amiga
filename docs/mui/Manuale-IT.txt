@@ -465,6 +465,12 @@ Il visore
   In basso si salva, si inoltra o si gira di un quarto (tasto R). In alto
   si copia negli appunti per gli altri programmi (Ctrl+C), si va al suo
   messaggio nella chat o si elimina. ESC o un clic chiudono.
+- Le cornici in alto a sinistra sono le misure in cui esiste la foto; quella
+  piena è la misura mostrata. Un clic su un'altra mostra la foto in quella
+  misura, e anche le foto successive si aprono così, finché non se ne
+  sceglie un'altra; fermando il mouse su una cornice si leggono i pixel e il
+  peso. Salvando si tiene la misura mostrata. Una foto con una misura sola
+  non ha cornici.
 - Un clic sull'immagine nella terza colonna la mostra allo stesso modo, e
   le frecce passano a quelle che la persona, il gruppo o il canale aveva
   prima.

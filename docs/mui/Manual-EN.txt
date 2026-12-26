@@ -455,6 +455,11 @@ The viewer
   saved, forwarded or turned by a quarter (the R key). At the top it is
   copied to the clipboard for other programs (Ctrl+C), found in the chat or
   deleted. ESC or a click close it.
+- The frames at the top on the left are the sizes the photo comes in, the
+  full one being the one shown. A click on another shows the photo at that
+  size, and the next photos open at it too, until another is chosen; resting
+  the mouse on a frame tells its pixels and its weight. Saving keeps the
+  size shown. A photo with one size has no frames.
 - A click on the picture in the third column shows it there too, and the
   arrows go through the ones that person, group or channel had before.
 
