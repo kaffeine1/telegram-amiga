@@ -294,7 +294,7 @@ static void tg_gui_login_code_prompt(tg_gui_state *state)
 {
     const char *hint = tg_mtproto_sent_code_hint();
     unsigned long digits = tg_mtproto_sent_code_length();
-    char line[TG_GUI_NAME_MAX + 16];
+    char line[TG_GUI_STATUS_LINE(TG_GUI_NAME_MAX + 16)];
 
     /* The status line is short: keep the hint inside it and only add the
        digit count when there is room for it. */
@@ -418,7 +418,7 @@ static void tg_gui_login_2fa_hint(tg_gui_state *state)
 void tg_gui_frontend_login_recovery(tg_gui_state *state, tg_gui_frontend_ui *ui)
 {
     char pattern[64];
-    char line[TG_GUI_NAME_MAX];
+    char line[TG_GUI_STATUS_LINE(TG_GUI_NAME_MAX)];
     int rc;
 
     memset(state->input, 0, sizeof(state->input));
@@ -547,7 +547,7 @@ void tg_gui_frontend_login_resend(tg_gui_state *state, tg_gui_frontend_ui *ui)
 {
     const char *route = tg_mtproto_sent_code_next_route();
     unsigned long wait = tg_mtproto_sent_code_resend_wait();
-    char line[TG_GUI_NAME_MAX];
+    char line[TG_GUI_STATUS_LINE(TG_GUI_NAME_MAX)];
 
     state->status_hint[0] = '\0';
     if (route == 0) {
@@ -1066,7 +1066,7 @@ void tg_gui_frontend_delete_picked(tg_gui_state *state,
     static unsigned long own[TG_GUI_MAX_MESSAGES];
     static unsigned long others[TG_GUI_MAX_MESSAGES];
     char body[400];
-    char line[128]; /* the status line is shorter: cut on the copy */
+    char line[TG_GUI_STATUS_LINE(128)]; /* the status line is shorter: cut on the copy */
     int n_own = tg_gui_pick_ids(state, own, TG_GUI_MAX_MESSAGES,
                                 TG_GUI_PICK_OWN);
     int n_others = tg_gui_pick_ids(state, others, TG_GUI_MAX_MESSAGES,
@@ -1166,7 +1166,7 @@ void tg_gui_frontend_delete_picked(tg_gui_state *state,
 static void tg_gui_frontend_refused(tg_gui_state *state, const char *format,
                                     const char *why)
 {
-    char line[96]; /* the status line is shorter: cut on the copy */
+    char line[TG_GUI_STATUS_LINE(96)]; /* the status line is shorter: cut on the copy */
 
     tg_locale_format(line, sizeof(line), format,
                      why[0] != '\0' ? why : TG_STR(MSG_ST_NO_REASON_GIVEN));
@@ -1328,7 +1328,7 @@ static void tg_gui_frontend_forwarded(tg_gui_state *state, int rc, int n,
                                       unsigned long destination,
                                       const char *name)
 {
-    char line[128]; /* the status line is shorter: cut on the copy */
+    char line[TG_GUI_STATUS_LINE(128)]; /* the status line is shorter: cut on the copy */
     const char *why = tg_gui_session_last_action_error();
 
     if (rc == 0 && n > 1) {
@@ -1666,7 +1666,7 @@ const char *tg_gui_frontend_transfer_name(void)
 void tg_gui_frontend_transfer_line(tg_gui_state *state, int dir, int trc,
                                    const char *saved)
 {
-    char line[192];
+    char line[TG_GUI_STATUS_LINE(192)];
     int requested_photo;
     int photo_fallback;
 
@@ -1850,7 +1850,7 @@ static int tg_gui_frontend_sendq_album(tg_gui_state *state,
 static void tg_gui_frontend_sendq_report(tg_gui_state *state,
                                        tg_gui_frontend_ui *ui)
 {
-    char line[96];
+    char line[TG_GUI_STATUS_LINE(96)];
 
     if (tg_gui_sendq.album) {
         if (tg_gui_frontend_sendq_album(state, ui) != 0) {
@@ -1975,7 +1975,7 @@ static int tg_gui_frontend_sendq_next(tg_gui_state *state,
 void tg_gui_frontend_sendq_ended(tg_gui_state *state, int trc,
                                  tg_gui_frontend_ui *ui)
 {
-    char line[96];
+    char line[TG_GUI_STATUS_LINE(96)];
 
     if (trc == 0) {
         ++tg_gui_sendq.sent;

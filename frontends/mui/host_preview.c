@@ -2850,6 +2850,23 @@ static void host_popup(dv_canvas *c, int x, int y, int w, int h)
     }
     dv_popup_measure(c, &p);
     host_clip(c, x, y, w, h);
+    {   /* words with no blank where the line ends */
+        static const char path[] =
+            "Saved in Work:Internet/Downloads/Amigram/una_cartella_lunga/"
+            "programma-con-un-nome-che-non-finisce-mai_e_va_avanti_ancora"
+            "_1.2.3_AmigaOS4_MorphOS_AROS.lha";
+        static const char solid[] = "WWWWWWWWWWWWWWWWWWWWWWWW";
+        int one = dv_text_width(c, DV_FONT_TEXT, "WWWW", 4UL);
+
+        host_num(dv_wrapped(c, DV_FONT_TEXT, 0UL, 0, 0, one, solid, 1, 0), 6,
+                 "a word over six lines");
+        host_num(dv_wrapped(c, DV_FONT_TEXT, 0UL, 0, 0, 1, "abc", 1, 0), 3,
+                 "no room at all");
+        host_num(dv_wrapped(c, DV_FONT_TEXT, 0UL, 0, 0, 3 * one, "two words",
+                            1, 0), 1, "words that fit");
+        dv_toast_paint(c, path, x, y, w, h - DV_BAR_H - DV_COMPOSE_H);
+        host_png(((host_ctx *)c->ctx)->cg, "build/dv-preview-toast.png");
+    }
     dv_toast_paint(c, "Forwarded to Saved Messages", x, y, w,
                    h - DV_BAR_H - DV_COMPOSE_H);
     dv_bar_paint(c, DV_ICON_REPLY, "Anna Rossi",

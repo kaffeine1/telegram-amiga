@@ -323,11 +323,13 @@ static int tg_gui_open_multiview(const char *path)
 static void tg_gui_open_saved_in(tg_gui_state *state,
                                           const char *path)
 {
-    char line[64];
+    char line[TG_GUI_STATUS_LINE(64)];
     unsigned long n = (unsigned long)strlen(path);
+    unsigned long most = sizeof(line) > 64U ? 180UL : 35UL;
 
-    tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_SAVED_IN_S_35S), n > 35UL ? "..." : "",
-            n > 35UL ? path + (n - 35UL) : path);
+    tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_SAVED_IN_S_35S),
+                     n > most ? "..." : "",
+                     n > most ? path + (n - most) : path);
     tg_gui_open_copy(state->status, sizeof(state->status), line);
 }
 

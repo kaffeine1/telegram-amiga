@@ -22,6 +22,36 @@
 #define DV_L_QR 5        /* a module, when there is room */
 #define DV_L_GAP 6
 
+/* How much of a word wider than a line goes on it: up to a mark of a path
+   or a name in its second half, else as many letters as there is room for,
+   at least one. */
+static unsigned long dv_word_part(dv_canvas *c, int font, const char *text,
+                                  unsigned long n, int w)
+{
+    unsigned long lo = 1UL;
+    unsigned long hi = n;
+    unsigned long k;
+
+    while (lo < hi) { /* the longest beginning that fits */
+        unsigned long mid = (lo + hi + 1UL) / 2UL;
+
+        if (dv_text_width(c, font, text, mid) <= w) {
+            lo = mid;
+        } else {
+            hi = mid - 1UL;
+        }
+    }
+    for (k = lo; k > lo / 2UL && k > 1UL; --k) {
+        if (strchr("/:._-", text[k - 1UL]) != 0) {
+            return k;
+        }
+    }
+    while (lo > 1UL && lo < n && ((unsigned char)text[lo] & 0xc0U) == 0x80U) {
+        --lo; /* never half a letter */
+    }
+    return lo;
+}
+
 int dv_wrapped(dv_canvas *c, int font, unsigned long rgb, int x, int y, int w,
              const char *text, int centre, int paint)
 {
@@ -49,6 +79,10 @@ int dv_wrapped(dv_canvas *c, int font, unsigned long rgb, int x, int y, int w,
             at = end + 1UL;
         }
         next = fits + (text[fits] != '\0' ? 1UL : 0UL);
+        if (fits > 1UL && dv_text_width(c, font, text, fits) > w) {
+            fits = dv_word_part(c, font, text, fits, w);
+            next = fits;
+        }
         if (paint) {
             int tw = dv_text_width(c, font, text, fits);
 

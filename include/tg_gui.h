@@ -161,6 +161,16 @@ struct tg_gui_backend {
                                    getHistory loads ~90, leaving room for live ones */
 #endif
 #define TG_GUI_NAME_MAX 48
+/* What the status says: one short line under the chat, or, where the
+   frontend shows it over several (TG_GUI_DEVICES_APART), all of it. The
+   buffer a sentence of n characters is put together in goes with it. */
+#if defined(TG_GUI_DEVICES_APART)
+#define TG_GUI_STATUS_MAX 256
+#define TG_GUI_STATUS_LINE(n) TG_GUI_STATUS_MAX
+#else
+#define TG_GUI_STATUS_MAX TG_GUI_NAME_MAX
+#define TG_GUI_STATUS_LINE(n) (n)
+#endif
 #define TG_GUI_TEXT_MAX 256
 
 /* Emoji in Latin-1 text. An Amiga keyboard produces Latin-1, so an emoji in
@@ -846,7 +856,7 @@ typedef struct tg_gui_state {
     int drag_press_y;
     int drag_cur_y;
     char input[TG_GUI_INPUT_MAX];
-    char status[TG_GUI_NAME_MAX];
+    char status[TG_GUI_STATUS_MAX];
     /* Login screen: what to do about the line in status, under the field
        ("Type it with the country code, e.g. +39 3331234567"); "" = none. */
     char status_hint[96];

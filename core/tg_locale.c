@@ -775,21 +775,19 @@ const char *tg_locale_utf8(const char *latin1)
 static void tg_locale_put(char *dst, size_t size, size_t *n, const char *s,
                           size_t len)
 {
-    while (len > 0U && *n + 1U < size) {
-        dst[(*n)++] = *s++;
-        --len;
+    for (; len > 0U; --len, ++s, ++*n) { /* counted also when cut */
+        if (*n + 1U < size) {
+            dst[*n] = *s;
+        }
     }
 }
 
-const char *tg_locale_format(char *dst, size_t size, const char *fmt, ...)
+/* `whole` = no text is cut at its precision. How long it all is. */
+static size_t tg_locale_put_all(char *dst, size_t size, int whole,
+                                const char *fmt, va_list ap)
 {
-    va_list ap;
     size_t n = 0U;
 
-    if (dst == 0 || size == 0U) {
-        return dst;
-    }
-    va_start(ap, fmt);
     while (*fmt != '\0') {
         char spec[16];
         char tmp[48];
@@ -861,7 +859,7 @@ const char *tg_locale_format(char *dst, size_t size, const char *fmt, ...)
                 str = "";
             }
             len = strlen(str);
-            if (prec >= 0 && len > (size_t)prec) {
+            if (!whole && prec >= 0 && len > (size_t)prec) {
                 len = (size_t)prec;
             }
             pad = width > (int)len ? width - (int)len : 0;
@@ -895,8 +893,31 @@ const char *tg_locale_format(char *dst, size_t size, const char *fmt, ...)
             tg_locale_put(dst, size, &n, spec, k);
         }
     }
+    dst[n < size ? n : size - 1U] = '\0';
+    return n;
+}
+
+const char *tg_locale_format(char *dst, size_t size, const char *fmt, ...)
+{
+    va_list ap;
+
+    if (dst == 0 || size == 0U) {
+        return dst;
+    }
+#if defined(TG_GUI_DEVICES_APART)
+    /* The precisions in the texts are for a status line of 47 characters;
+       this frontend shows several lines: a name or a path is cut only when
+       there is no room for all of it. */
+    va_start(ap, fmt);
+    if (tg_locale_put_all(dst, size, 1, fmt, ap) < size) {
+        va_end(ap);
+        return dst;
+    }
     va_end(ap);
-    dst[n] = '\0';
+#endif
+    va_start(ap, fmt);
+    (void)tg_locale_put_all(dst, size, 0, fmt, ap);
+    va_end(ap);
     return dst;
 }
 
@@ -990,9 +1011,14 @@ int tg_locale_self_test(void)
         char a[96];
         char b[96];
         char small[8];
+#if defined(TG_GUI_DEVICES_APART)
+        const char *cut = "ghijk"; /* there is room for all of it */
+#else
+        const char *cut = "ghi";
+#endif
 
-        sprintf(a, "%d %s|%-6s|%5s|%.3s %lu %05d %x %X %ld%% %c %u",
-                -42, "ab", "cd", "ef", "ghijk", 4000000000UL, 42, 255U, 255U,
+        sprintf(a, "%d %s|%-6s|%5s|%s %lu %05d %x %X %ld%% %c %u",
+                -42, "ab", "cd", "ef", cut, 4000000000UL, 42, 255U, 255U,
                 -7L, 'z', 7U);
         tg_locale_format(b, sizeof(b),
                          "%d %s|%-6s|%5s|%.3s %lu %05d %x %X %ld%% %c %u",
@@ -1001,6 +1027,11 @@ int tg_locale_self_test(void)
         if (strcmp(a, b) != 0) {
             printf("locale self-test: format gave \"%s\", not \"%s\"\n",
                    b, a);
+            return 2;
+        }
+        tg_locale_format(small, sizeof(small), "%.4s: %s", "abcdefgh", "i");
+        if (strcmp(small, "abcd: i") != 0) {
+            printf("locale self-test: a full buffer gave \"%s\"\n", small);
             return 2;
         }
         tg_locale_format(small, sizeof(small), "%s and %d", "abcdef", 12345);

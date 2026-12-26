@@ -13,6 +13,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
   the 2560 pixels of an HD photo, and the next ones open at it too.
 
 ### Fixed
+- Long messages, such as where a file was saved or why something was
+  refused, are shown whole, over more lines: they were cut after 47
+  characters. The questions wrap long names too.
 - The scroll bars can be seen in night mode, and in the other dark theme:
   they were black on a ground that is almost black.
 

@@ -142,6 +142,7 @@ extern struct Library *KeymapBase;
 #define AMUI_UNREAD_MAX (TG_GUI_MAX_MESSAGES - 20) /* looked for */
 #define AMUI_UNREAD_PAGES 8
 #define AMUI_TOPUP 3         /* pages read at once to fill the view */
+#define AMUI_WHY 128         /* a refusal, in words */
 #define AMUI_TOAST_BEATS 14  /* a few words over the chat, this long */
 #define AMUI_LINES 8         /* the composer grows up to these */
 #define AMUI_BLINK_BEATS 2   /* the caret */
@@ -901,7 +902,7 @@ static struct {
     unsigned long notice_hi; /* whose */
     unsigned long notice_lo;
     unsigned long news;      /* state->notify_seq already told */
-    char said[TG_GUI_NAME_MAX]; /* what the title says after the name */
+    char said[TG_GUI_STATUS_MAX]; /* what the title says after the name */
     dv_popup actions;
     Object *view_window; /* a photo on the whole screen */
     Object *view;
@@ -1052,7 +1053,7 @@ static struct {
     int kept_n;
     struct MUI_InputHandlerNode checks;
     int checking;
-    char title[TG_GUI_NAME_MAX + 80];
+    char title[TG_GUI_STATUS_MAX + 80];
 } amui;
 
 static int (*amui_task)(tg_gui_state *state) = 0;
@@ -3788,8 +3789,8 @@ static void amui_add_begin(void)
 static void amui_add_member(int row)
 {
     char name[TG_GUI_NAME_MAX];
-    char line[160];
-    char why[48];
+    char line[TG_GUI_STATUS_MAX];
+    char why[AMUI_WHY];
     const char *said = 0;
     int rc;
 
@@ -3915,7 +3916,7 @@ static int amui_forward_to(int row)
     }
     if (amui_card.phone[0] != '\0') {
         char phone[33];
-        char why[48];
+        char why[AMUI_WHY];
         int rc;
 
         strcpy(phone, amui_card.phone);
@@ -4216,7 +4217,7 @@ static void amui_folder(int k)
 /* The messages the strip carries go to this chat. */
 static void amui_carry_go(void)
 {
-    char line[96];
+    char line[TG_GUI_STATUS_MAX];
     int rc;
 
     amui.busy = 1;
@@ -4426,7 +4427,7 @@ static void amui_how_do(int what)
 
 static void amui_send_at(unsigned long when, const char *shown)
 {
-    char line[96];
+    char line[TG_GUI_STATUS_MAX];
 
     if (amui.box != 0) {
         tg_locale_format(line, sizeof(line), TG_STR(MSG_ST_SCHEDULED_FOR_S),
@@ -5849,7 +5850,7 @@ static tg_gui_frontend_ui amui_act_ui = {0, amui_act_show, amui_login_ask};
 /* Why Telegram did not do it: rc and why as the session gives them. */
 static void amui_refused(int rc, const char *why)
 {
-    char line[96];
+    char line[TG_GUI_STATUS_MAX];
 
     if (rc == 1 && strncmp(why, "GIFT_SLUG_", 10U) == 0) {
         amui_toast(TG_STR(MSG_M_GIFT_GONE));
@@ -5882,7 +5883,7 @@ static void amui_tell(int what, int mi)
     unsigned long id = m->id;
     static char got[TG_GUI_MSG_TEXT_MAX];
     static char body[sizeof(got) + 320]; /* an emoticon outgrows its pair */
-    char why[48];
+    char why[AMUI_WHY];
     const char *title;
     int rc;
 
@@ -6029,7 +6030,7 @@ static int amui_photo_keep(const viewer *of)
 {
     char path[64];
     char kept[256];
-    char line[96];
+    char line[TG_GUI_STATUS_MAX];
     int here = viewer_file(of, path, sizeof(path));
 
     if (here == 0) {
@@ -6809,7 +6810,7 @@ static void amui_tale_type(int on)
 static void amui_tale_send(unsigned long cp)
 {
     tales_watch *w = &amui.tale;
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     why[0] = '\0';
@@ -6836,7 +6837,7 @@ static void amui_tale_link(void)
 {
     static char link[256];
     tales_watch *w = &amui.tale;
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     amui.busy = 1;
@@ -6854,7 +6855,7 @@ static void amui_tale_link(void)
 /* Who saw one's own: a page of them, in the story's place. */
 static void amui_tale_viewers(void)
 {
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     amui.busy = 1;
@@ -6900,7 +6901,7 @@ static void amui_tale_do(int what)
         break;
     case DV_STORY_HEART:
         if (!amui.busy) {
-            char why[48];
+            char why[AMUI_WHY];
             int rc;
 
             amui.busy = 1;
@@ -7072,7 +7073,7 @@ static void amui_gift(const char *slug)
     static char text[512];
     char time[64];
     char line[160];
-    char why[48];
+    char why[AMUI_WHY];
     int may;
     int rc;
 
@@ -7128,7 +7129,7 @@ static void amui_boost(void)
     static char text[512];
     char line[TG_GUI_NAME_MAX + 96];
     char time[64];
-    char why[48];
+    char why[AMUI_WHY];
     int pick;
     int rc;
 
@@ -7374,7 +7375,7 @@ static void amui_tick(int mi, int k)
 {
     tg_gui_state *s = amui.state;
     char item[4];
-    char why[48];
+    char why[AMUI_WHY];
     int on = dv_todo_item(&s->messages[mi], k, item, sizeof(item));
     int rc;
 
@@ -7395,7 +7396,7 @@ static void amui_tick(int mi, int k)
 static void amui_comments(unsigned long id)
 {
     tg_gui_state *s = amui.state;
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     amui.busy = 1;
@@ -8696,7 +8697,7 @@ static int amui_offer_click(int mi)
     const tg_gui_message *m = &amui.state->messages[mi];
     unsigned long hi = m->photo_id_hi;
     unsigned long lo = m->photo_id_lo;
-    char why[48];
+    char why[AMUI_WHY];
     int k;
     int rc;
 
@@ -8754,7 +8755,7 @@ static void amui_said(int rc, const char *why)
 /* The words of the voice message `id`, there or away. */
 static void amui_say(unsigned long id)
 {
-    char why[48];
+    char why[AMUI_WHY];
     int i;
 
     for (i = 0; i < amui.state->message_count && !amui.busy; ++i) {
@@ -8863,7 +8864,7 @@ static void amui_translate_part(void)
     static char got[TG_GUI_INPUT_MAX];
     static char body[TG_GUI_MSG_TEXT_MAX + 320];
     char answers[96];
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     if (amui.busy || dv_chat_selected(&amui.history, amui.state, part,
@@ -8892,7 +8893,7 @@ static void amui_translate_part(void)
 static void amui_copy_link(unsigned long id)
 {
     static char link[TG_GUI_REPLY_MAX * 2];
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     why[0] = '\0';
@@ -8913,7 +8914,7 @@ static void amui_act(int what, int mi)
     static char words[TG_GUI_MSG_TEXT_MAX];
     tg_gui_state *s = amui.state;
     unsigned long id = s->messages[mi].id;
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     if (what == TG_GUI_CTX_FILE_PLAY && id != 0UL &&
@@ -9099,7 +9100,7 @@ static void amui_chat_block(void);
 static void amui_wide_do(void)
 {
     tg_gui_state *s = amui.state;
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     if (amui.busy) {
@@ -9442,7 +9443,7 @@ static void amui_wait_do(int what)
 /* It goes at another time. */
 static void amui_wait_move(unsigned long when, const char *shown)
 {
-    char line[96];
+    char line[TG_GUI_STATUS_MAX];
     int rc;
 
     amui.busy = 1;
@@ -9544,7 +9545,7 @@ static void amui_rewrites(void)
 
 static void amui_abroad_do(int to)
 {
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     if (amui.box != 0 || amui.state->edit_to_id != 0UL ||
@@ -9929,7 +9930,7 @@ static void amui_chat_remove(void)
 {
     static char body[320];
     char name[TG_GUI_NAME_MAX];
-    char why[48];
+    char why[AMUI_WHY];
     unsigned long peer = amui.about.peer;
     int rc;
 
@@ -9953,7 +9954,7 @@ static void amui_chat_remove(void)
 /* The open chat's person out of the contacts. */
 static void amui_contact_forget(void)
 {
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     amui.busy = 1;
@@ -9975,7 +9976,7 @@ static void amui_side_view(int view);
    said then, "" = nothing. */
 static int amui_stranger_say(int call, const char *done)
 {
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     amui.busy = 1;
@@ -10115,7 +10116,7 @@ static void amui_report_next(void)
 
 static void amui_report_say(int which)
 {
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     amui.busy = 1;
@@ -10220,7 +10221,7 @@ static void amui_chat_ttl(void)
     static const unsigned long after[4] = {0UL, 86400UL, 604800UL, 2678400UL};
     char now[48];
     char text[320];
-    char why[64];
+    char why[AMUI_WHY];
     int k;
     int rc;
 
@@ -10259,7 +10260,7 @@ static void amui_chat_tone(unsigned long peer, const char *name)
     tg_gui_state *s = amui.state;
     unsigned long id[2];
     char whose[TG_GUI_NAME_MAX];
-    char why[48];
+    char why[AMUI_WHY];
     int silent;
     int rc = 0;
     int k;
@@ -10466,7 +10467,7 @@ static int amui_topic_told(int rc, const char *failed, char *out,
 /* Done as the menu said it, even if the topic has changed under it. */
 static void amui_topic_shut(void)
 {
-    char said[96];
+    char said[TG_GUI_STATUS_MAX];
     int shut = !amui.topic_shut;
     int rc;
 
@@ -10487,7 +10488,7 @@ static void amui_topic_shut(void)
 /* Whatever else was asked of a topic: why it is not done, if it is not. */
 static void amui_topic_done(int rc)
 {
-    char said[96];
+    char said[TG_GUI_STATUS_MAX];
 
     (void)amui_topic_told(rc, TG_STR(MSG_ST_COULD_NOT_CHANGE_THE_TOPIC), said,
                           sizeof(said));
@@ -10530,7 +10531,7 @@ static void amui_topic_faces(void)
 static void amui_topic_link(void)
 {
     column *c = &amui.about;
-    char link[96];
+    char link[TG_GUI_STATUS_MAX];
 
     amui.busy = 1;
     while (c->has_page == 0 && column_step(c, amui.state, 1)) {
@@ -10611,7 +10612,7 @@ static void amui_topic_gone(void)
     static char body[320];
     tg_gui_state *s = amui.state;
     char name[TG_GUI_NAME_MAX];
-    char said[96];
+    char said[TG_GUI_STATUS_MAX];
     unsigned long id = amui.row.index;
     int open = tg_gui_session_topic() == id;
     int k;
@@ -10647,7 +10648,7 @@ static void amui_topic_gone(void)
 static void amui_commune_open(const tg_gui_chat *row, int what)
 {
     static tg_gui_chat held;
-    char said[96];
+    char said[TG_GUI_STATUS_MAX];
     int ok;
 
     held = *row; /* the list is made again under it */
@@ -10664,7 +10665,7 @@ static void amui_commune_open(const tg_gui_chat *row, int what)
 
 static void amui_commune_do(int what)
 {
-    char said[160];
+    char said[TG_GUI_STATUS_MAX];
 
     if (what == COMMUNE_JOIN || what == COMMUNE_READ) {
         amui_commune_open(&amui.row, what);
@@ -10939,7 +10940,7 @@ static void amui_folder_said(int rc, const char *why)
 
 static void amui_put_do(int k)
 {
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     if (k == AMUI_PUT_NEW) {
@@ -10960,7 +10961,7 @@ static void amui_put_drop(int k)
 {
     char name[TG_GUI_FOLDER_TITLE_MAX];
     char line[TG_GUI_FOLDER_TITLE_MAX + 48];
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     if (amui.busy || !tg_gui_session_is_open()) {
@@ -11052,7 +11053,7 @@ static const char *amui_folder_name(int k)
 
 static void amui_rail_do(int what)
 {
-    char why[48];
+    char why[AMUI_WHY];
     int k = amui.rail_k;
     int rc = 0;
 
@@ -11149,7 +11150,7 @@ static void amui_rail_shift(amui_view *v, int to)
 
 static void amui_rail_drop(int from)
 {
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     why[0] = '\0';
@@ -11169,7 +11170,7 @@ static void amui_row_do(int what)
     tg_gui_state *s = amui.state;
     const tg_gui_chat *row = &amui.row;
     const char *said = s->status;
-    char why[48];
+    char why[AMUI_WHY];
     int away = tg_gui_session_archive_view();
     int on;
 
@@ -11648,7 +11649,7 @@ static void amui_info(int id)
     } else if (id == -DV_INFO_TOP_BACK) {
         amui_side_view(COLUMN_PAGE);
     } else if (id == COLUMN_DO_URL) {
-        char url[64];
+        char url[TG_GUI_STATUS_MAX];
 
         column_url(c, url);
         amui_toast(tg_gui_clip_write_text(url)
@@ -11852,7 +11853,7 @@ static void amui_person_page(int what)
 /* A member out of every chat of the community, or back. */
 static void amui_person_commune(int unban)
 {
-    char said[160];
+    char said[TG_GUI_STATUS_MAX];
     int row;
     int ok;
 
@@ -11881,7 +11882,7 @@ static void amui_person_do(int what)
     const char *group = amui.state->title;
     const char *answers = 0;
     const char *done;
-    char why[48];
+    char why[AMUI_WHY];
     unsigned long seconds = 0UL;
     LONG pick = 1;
     int row;
@@ -11997,7 +11998,7 @@ static void amui_paste(void)
     tg_gui_state *s = amui.state;
     unsigned long got;
     unsigned long in;
-    char line[80];
+    char line[TG_GUI_STATUS_MAX];
 
     if (tg_gui_clip_has_picture()) {
         if (amui.box == 0) {
@@ -12664,7 +12665,7 @@ static void amui_answered(int sent)
 static void amui_finds_do(int k)
 {
     tg_gui_state *s = amui.state;
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     if (amui.busy || amui.emoji_on || !tg_gui_session_is_open()) {
@@ -13047,7 +13048,7 @@ static void amui_tray_paste(void)
 static void amui_tray_send(int k)
 {
     dv_tray *t = &amui.tray;
-    char why[48];
+    char why[AMUI_WHY];
     int gifs = t->tab == DV_TRAY_GIFS;
     int rc;
 
@@ -13147,7 +13148,7 @@ static void amui_tray_own(int k)
 static void amui_set_keep(int set, int on)
 {
     dv_tray *t = &amui.tray;
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     why[0] = '\0';
@@ -13236,7 +13237,7 @@ static void amui_sticker_keep(unsigned long id_hi, unsigned long id_lo,
     int gif = what == AMUI_GIF_KEEP || what == AMUI_GIF_DROP;
     int on = what == AMUI_GIF_KEEP || what == AMUI_STICKER_KEEP;
     dv_tray *t = &amui.tray;
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     why[0] = '\0';
@@ -13572,7 +13573,7 @@ static int amui_can_attach(void)
 /* One more path for the box; 0 = no more fit. An empty one is skipped. */
 static int amui_attach_add(const char *drawer, const char *name)
 {
-    char line[64];
+    char line[TG_GUI_STATUS_MAX];
 
     if (name == 0 || name[0] == '\0') {
         return 1;
@@ -14339,7 +14340,7 @@ static void amui_set_language(void)
     static char body[512];
     char want[48];
     char language[32];
-    char why[96];
+    char why[AMUI_WHY];
     int rc;
 
     if (tg_gui_session_update_by_packages()) {
@@ -14622,7 +14623,7 @@ static void amui_face_give(const unsigned char *rgb, int w, int h, int what)
     int suggest = what == AMUI_CHAT_FACE_SUGGEST;
     unsigned long peer = amui.about.peer;
     char text[TG_GUI_NAME_MAX + 160];
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     tg_locale_format(text, sizeof(text),
@@ -14660,7 +14661,7 @@ static void amui_face_back(void)
 {
     unsigned long peer = amui.about.peer;
     char text[TG_GUI_NAME_MAX + 160];
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     tg_locale_format(text, sizeof(text), TG_STR(MSG_X_PHOTO_RESET_S),
@@ -15827,7 +15828,7 @@ static void amui_pinned_menu(void)
 
 static void amui_pinned_do(int what)
 {
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     if (what == AMUI_PINNED_LIST) {
@@ -15983,7 +15984,7 @@ static void amui_export_show(void)
 /* It ended as `how` says; what was written stays. */
 static void amui_export_over(int how)
 {
-    char line[96];
+    char line[TG_GUI_STATUS_MAX];
     unsigned long count = export_count();
     int bad = export_end();
 
@@ -16153,7 +16154,7 @@ static Object *amui_form_window(void);
    answer. */
 static void amui_told(int rc, const char *why, const char *done)
 {
-    char line[96];
+    char line[TG_GUI_STATUS_MAX];
 
     if (rc == 1 || rc == -2) {
         tg_locale_format(line, sizeof(line),
@@ -16383,7 +16384,7 @@ static int amui_own_read(char *why, unsigned long size)
 static void amui_own_menu(void)
 {
     const tg_mtproto_profile_more *pm = tg_gui_session_profile_more();
-    char why[48];
+    char why[AMUI_WHY];
     int now;
     int k;
 
@@ -16737,7 +16738,7 @@ static void amui_form_open(int what)
         amui_owned_n = -1;
         if (more->channel_known &&
             (more->channel_hi != 0UL || more->channel_lo != 0UL)) {
-            char why[48];
+            char why[AMUI_WHY];
 
             (void)amui_own_read(why, sizeof(why)); /* for its name */
         }
@@ -17101,7 +17102,7 @@ static void amui_form_new_chat(int broadcast)
 {
     static char name[132];
     static char about[256];
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     tg_gui_window_copy(name, sizeof(name), amui_form_text(0));
@@ -17137,7 +17138,7 @@ static void amui_form_edit(void)
     static char name[132];
     static char about[256];
     unsigned long peer = amui.form.peer;
-    char why[48];
+    char why[AMUI_WHY];
     int rc = 0;
 
     tg_gui_window_copy(name, sizeof(name), amui_form_text(0));
@@ -17200,7 +17201,7 @@ static void amui_form_profile(void)
     static char last[65];
     static char about[141];
     char name[34];
-    char why[48];
+    char why[AMUI_WHY];
     const char *typed = amui_form_text(2);
     int day;
     int month;
@@ -17320,7 +17321,7 @@ static void amui_form_days(void)
 
 static void amui_form_payment(void)
 {
-    char why[48];
+    char why[AMUI_WHY];
     int rc = 0;
 
     if (amui.form.look.on[0] || amui.form.look.on[1]) {
@@ -17486,7 +17487,7 @@ static void amui_story_new(void)
 
 static void amui_form_story(void)
 {
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     SetAttrs(amui.app, MUIA_Application_Sleep, TRUE, TAG_DONE);
@@ -17509,7 +17510,7 @@ static void amui_form_story(void)
 /* Deletes amui.moderate_id, and what was marked with it. */
 static void amui_moderate_run(int what)
 {
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     amui.busy = 1;
@@ -17542,7 +17543,7 @@ static void amui_form_moderate(void)
 static void amui_form_block(void)
 {
     char said[TG_GUI_NAME_MAX + 64];
-    char why[48];
+    char why[AMUI_WHY];
     unsigned long peer = amui.form.peer;
     int gone = amui.form.look.on[0];
     int spam = amui.form.look.checks > 1 && amui.form.look.on[1];
@@ -17600,7 +17601,7 @@ static void amui_moderate(void)
 static void amui_form_report(void)
 {
     static char words[TG_GUI_REPORT_COMMENT_MAX];
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     tg_gui_window_copy(words, sizeof(words), amui_form_text(0));
@@ -17623,10 +17624,10 @@ static void amui_form_report(void)
 static void amui_form_password(void)
 {
     static char current[128];
-    static char fresh[128];
+    static char fresh[TG_GUI_STATUS_MAX];
     char hint[96];
     char email[96];
-    char why[48];
+    char why[AMUI_WHY];
     int had = amui.form.look.checks;
     int away = had && amui.form.look.on[0];
     int rc = 0;
@@ -17681,7 +17682,7 @@ static void amui_form_password(void)
 static void amui_form_mailed(void)
 {
     char code[16];
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     tg_gui_window_copy(code, sizeof(code), amui_form_text(0));
@@ -17710,7 +17711,7 @@ static void amui_form_coded(void)
     static char mail[96];
     int what = amui.form.what;
     char code[16];
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     why[0] = '\0';
@@ -17756,7 +17757,7 @@ static void amui_form_contact(void)
     char first[65];
     char last[65];
     char note[129];
-    char why[48];
+    char why[AMUI_WHY];
     int noted = amui.form.count > 2 && amui_form_changed(2);
     int added = amui.form.look.checks > 0;
     int share = added && amui.form.look.on[0];
@@ -17838,7 +17839,7 @@ static void amui_form_mute(void)
     static char days[8];
     static char hours[8];
     char when[64];
-    char line[96];
+    char line[TG_GUI_STATUS_MAX];
     unsigned long span;
     int rc;
 
@@ -17872,7 +17873,7 @@ static void amui_form_number(void)
     char first[TG_GUI_INPUT_NAME_MAX + 1];
     char last[TG_GUI_INPUT_NAME_MAX + 1];
     char phone[25];
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     if (!amui_form_person(first, last, phone)) {
@@ -17909,7 +17910,7 @@ static void amui_form_card(void)
     char first[TG_GUI_INPUT_NAME_MAX + 1];
     char last[TG_GUI_INPUT_NAME_MAX + 1];
     char phone[25];
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     if (!amui_form_person(first, last, phone)) {
@@ -18011,7 +18012,7 @@ static void amui_form_shop(long lat, long lon, const char *name,
 
 static void amui_form_place_send(int k)
 {
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     if (k >= amui.form.look.rows) {
@@ -18032,7 +18033,7 @@ static void amui_form_place_send(int k)
 
 static void amui_form_place(void)
 {
-    char why[48];
+    char why[AMUI_WHY];
     long lat = 0L;
     long lon = 0L;
     int rc;
@@ -18055,7 +18056,7 @@ static void amui_form_poll(void)
 {
     static tg_gui_poll_draft whole;
     const char *answers[TG_GUI_POLL_NEW_ANSWERS];
-    char why[48];
+    char why[AMUI_WHY];
     int count;
     int rc;
     int k;
@@ -18113,7 +18114,7 @@ static int amui_form_items(const char **item, int from)
 static void amui_tasks_begin(int mi)
 {
     const tg_gui_message *m = &amui.state->messages[mi];
-    char why[48];
+    char why[AMUI_WHY];
     int others;
     int count;
     int rc;
@@ -18137,7 +18138,7 @@ static void amui_tasks_begin(int mi)
 static void amui_form_tasks(void)
 {
     const char *item[TG_GUI_POLL_NEW_ANSWERS];
-    char why[48];
+    char why[AMUI_WHY];
     int count = amui_form_items(item, 0);
     int rc;
 
@@ -18162,7 +18163,7 @@ static void amui_form_tasks(void)
 static void amui_form_answer(void)
 {
     static char text[TG_GUI_POLL_NEW_ANSWER];
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     tg_gui_window_copy(text, sizeof(text), amui_form_text(0));
@@ -18188,7 +18189,7 @@ static void amui_form_todo(void)
 {
     static char text[65 * 2];
     const char *item[TG_GUI_POLL_NEW_ANSWERS];
-    char why[48];
+    char why[AMUI_WHY];
     int others_add = amui.form.look.on[0];
     int others_mark = amui.form.look.on[1];
     int count = amui_form_items(item, 1);
@@ -18262,7 +18263,7 @@ static void amui_form_topic(void)
 
 static void amui_form_community(void)
 {
-    static char said[160];
+    static char said[TG_GUI_STATUS_MAX];
     const char *name = amui_form_text(0);
     int ok;
 
@@ -18341,7 +18342,7 @@ static void amui_form_business(void)
 /* The name of a tag: none takes it away. */
 static void amui_form_tag(void)
 {
-    char why[64];
+    char why[AMUI_WHY];
     int rc;
 
     amui.busy = 1;
@@ -18370,7 +18371,7 @@ static void amui_form_tag(void)
 static void amui_form_rank(void)
 {
     char tag[AMUI_RANK_LETTERS + 1];
-    char why[48];
+    char why[AMUI_WHY];
     int row = -1;
     int rc = -1;
 
@@ -18799,7 +18800,7 @@ static int amui_key_more(int what, const char *got)
 static void amui_form_key(void)
 {
     char secret[128];
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
     int k;
 
@@ -19163,7 +19164,7 @@ static void amui_jump_menu(int which)
 
 static void amui_jump_do(int which)
 {
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     amui.busy = 1;
@@ -19181,7 +19182,7 @@ static void amui_clip_do(int what)
     static const char *const thrown[6] = {
         "\xf0\x9f\x8e\xb2", "\xf0\x9f\x8e\xaf", "\xf0\x9f\x8f\x80",
         "\xe2\x9a\xbd", "\xf0\x9f\x8e\xb3", "\xf0\x9f\x8e\xb0"};
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     if (what == AMUI_CLIP_FILE) {
@@ -19876,7 +19877,7 @@ static void amui_update(int ask)
 {
     static char text[700];
     char version[24];
-    char why[96];
+    char why[AMUI_WHY];
     int rc;
 
     tg_gui_window_copy(version, sizeof(version),
@@ -20153,7 +20154,7 @@ static void amui_beat(void)
                 stdout);
         }
         if (amui.state->message_count > 0) { /* the words asked for */
-            char why[48];
+            char why[AMUI_WHY];
             int failed;
 
             changed |= said_step(amui.state, &failed, why, sizeof(why));
@@ -21753,7 +21754,7 @@ static int amui_quick_which[TG_GUI_MENTION_MAX];
 static void amui_quick_send(int which)
 {
     tg_gui_state *s = amui.state;
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     amui_people_count(0);
@@ -21830,8 +21831,8 @@ static void amui_senders(void)
 
 static void amui_sender_do(int k)
 {
-    char line[128];
-    char why[48];
+    char line[TG_GUI_STATUS_MAX];
+    char why[AMUI_WHY];
     int rc;
 
     if (amui.busy || !tg_gui_session_is_open() || amui.about.senders < 2 ||
@@ -23574,7 +23575,7 @@ static void amui_pins_drop(void)
     tg_gui_state *s = amui.state;
     int at = amui.pin_at;
     int beside = at > amui.pin_from ? at - 1 : at + 1;
-    char why[48];
+    char why[AMUI_WHY];
     int rc;
 
     if (at == amui.pin_from || !amui_pin_row(at) || !amui_pin_row(beside) ||
