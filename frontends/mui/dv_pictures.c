@@ -8,6 +8,7 @@
 
 #include "dv_pictures.h"
 #include "png.h"
+#include "webp.h"
 
 #include "tg_avatar.h"
 #include "tg_gui_frontend.h"
@@ -318,19 +319,25 @@ static int dv_picture_jpeg(const char *path, const unsigned char *file,
                                        DV_PICTURE_EDGE_MAX);
 }
 
-/* A sticker's file in w x h, four bytes a pixel. A datatype gives the
-   colours over a ground of one's own: over black and over white, what the
-   two differ by is what shows through. 0 = done. */
+/* A sticker's file in w x h, four bytes a pixel. A WebP picture, as nearly
+   all of them are, is read here. A datatype gives the colours of any other
+   over a ground of one's own: over black and over white, what the two differ
+   by is what shows through. 0 = done. */
 static int dv_picture_sticker(const char *path, const unsigned char *file,
                               unsigned long len, unsigned char *out, int w,
                               int h)
 {
     size_t bytes = (size_t)w * (size_t)h * 3U;
-    unsigned char *two = (unsigned char *)malloc(bytes * 2U);
+    unsigned char *two;
     size_t i;
-    int rc = two != 0 ? 0 : 1;
+    int rc;
     int k;
 
+    if (webp_is(file, len) && webp_draw(file, len, w, h, out)) {
+        return 0;
+    }
+    two = (unsigned char *)malloc(bytes * 2U);
+    rc = two != 0 ? 0 : 1;
     if (rc == 0 && !png_is(file, len) &&
         (len < 12UL || memcmp(file, "RIFF", 4U) != 0)) {
         rc = dv_picture_jpeg(path, file, len, two, w, h);

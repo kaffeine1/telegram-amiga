@@ -549,19 +549,12 @@ static void settings_save_notify(tg_gui_state *state)
 static void settings_stickers(tg_gui_state *state)
 {
     tg_gui_set_stickers(state, tg_gui_stickers_pressed(state));
-    if (state->stickers) {
-        /* asked again: a datatype may have come since */
-        tg_image_dt_forget_webp();
-        state->sticker_can = tg_image_dt_reads_webp();
-    }
-    tg_mtproto_set_sticker_stills(state->stickers && state->sticker_can);
+    tg_mtproto_set_sticker_stills(state->stickers);
     (void)mkdir("data", 0777);
     if (tg_gui_emoji_preferences_save_choice(TG_GUI_STICKERS_FILE,
                                              state->stickers,
                                              state->stickers_explicit) != 0) {
         settings_say(state, TG_STR(MSG_ST_COULD_NOT_SAVE_THE_STICKER));
-    } else if (state->stickers && !state->sticker_can) {
-        settings_say(state, TG_STR(MSG_ST_NO_WEBP_DATATYPE_HERE_STICKERS));
     }
 }
 

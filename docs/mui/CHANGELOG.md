@@ -14,6 +14,9 @@ From here on a version has one point only: 0.93 comes after 0.9.2.
   an Efika) too: a WebP picture with transparency, as most stickers that
   stand still are, stopped it there, and so could an HEVC film. Films may
   be slow on them.
+- The stickers in the panel, the custom emoji and the small pictures of the
+  sets are seen without a WebP datatype in the system too: there they
+  stayed plain emoji.
 
 ## [beta 0.9.2] - 2026-12-25
 

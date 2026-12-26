@@ -26070,8 +26070,8 @@ int tg_gui_run_window(tg_gui_state *state)
     if (!state->stickers_explicit) {
         state->stickers = 1;
     }
-    state->sticker_can = state->stickers ? tg_image_dt_reads_webp() : 0;
-    tg_mtproto_set_sticker_stills(state->sticker_can);
+    state->sticker_can = 1; /* with webp.c, and no datatype */
+    tg_mtproto_set_sticker_stills(state->stickers);
     tg_gui_session_set_inline_photos(1);
     tg_gui_photo_cache_begin(state->photo_cache_limit_mb);
     waves_begin();
