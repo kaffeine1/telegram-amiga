@@ -68028,7 +68028,29 @@ static int tg_mtproto_fetch_channel_file_on(const tg_mtproto_file_ctx *q,
     return 0;
 }
 
+/* Telegram keeps the answer to a search, for the very letters it was asked
+   with: a word asked again shortly after a release still got the posts from
+   before it. Capitals do not matter to what is found, so each look asks with
+   other ones, taken from the bits of stamp. */
+static void tg_update_recase(char *out, unsigned long size, const char *word,
+                             unsigned long stamp)
+{
+    unsigned long n;
+
+    for (n = 0UL; word[n] != '\0' && n + 1UL < size; ++n) {
+        char c = word[n];
+
+        if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) {
+            c = (char)((stamp & 1UL) != 0UL ? (c | 0x20) : (c & ~0x20));
+            stamp >>= 1;
+        }
+        out[n] = c;
+    }
+    out[n] = '\0';
+}
+
 #define TG_UPDATE_POSTS 5UL
+#define TG_UPDATE_SEEK_MAX 64
 
 /* The highest version the channel's newest posts name after `word`
    ("Amigram 0.7"), into version (empty when none). 0 = asked (found or
@@ -68051,6 +68073,7 @@ static int tg_mtproto_update_newest_on(const tg_mtproto_file_ctx *q,
     unsigned long best[3];
     unsigned long i;
     char text[24];
+    char seek[TG_UPDATE_SEEK_MAX];
     FILE *quiet;
     int had = 0;
     int rc;
@@ -68066,10 +68089,11 @@ static int tg_mtproto_update_newest_on(const tg_mtproto_file_ctx *q,
     rc = tg_mtproto_channel_peer(q, channel, &pc, &ph, &pl, &ahh, &ahl, emsg,
                                  emsg_size, quiet);
     if (rc == 0) {
+        tg_update_recase(seek, sizeof(seek), word, (unsigned long)time(0));
         tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
         rc = tg_mtproto_build_messages_search_peer(
                  &writer, pc, ph, pl, ahh, ahl,
-                 pc != TG_MTPROTO_PEER_SELF_CONSTRUCTOR, word, 0UL,
+                 pc != TG_MTPROTO_PEER_SELF_CONSTRUCTOR, seek, 0UL,
                  TG_UPDATE_POSTS) == TG_MTPROTO_TL_OK
                  ? tg_mtproto_ctx_request(q, query, writer.length, &result,
                                           label, emsg, emsg_size, quiet)
@@ -68827,6 +68851,7 @@ static int tg_gui_update_ask(const char *channel, FILE *quiet)
     unsigned long best[3];
     unsigned long i;
     char emsg[48];
+    char seek[TG_UPDATE_SEEK_MAX];
     int had = 0;
     int at;
     int rc;
@@ -68900,11 +68925,13 @@ static int tg_gui_update_ask(const char *channel, FILE *quiet)
         }
     }
     peer = tg_gui_update.peers[at];
+    tg_update_recase(seek, sizeof(seek), tg_gui_update_seek,
+                     (unsigned long)time(0));
     tg_mtproto_tl_writer_init(&writer, query, sizeof(query));
     if (tg_mtproto_build_messages_search_peer(
             &writer, TG_MTPROTO_PEER_CHANNEL_CONSTRUCTOR, peer.id_hi,
-            peer.id_lo, peer.hash_hi, peer.hash_lo, 1, tg_gui_update_seek,
-            0UL, TG_GUI_UPDATE_POSTS) != TG_MTPROTO_TL_OK) {
+            peer.id_lo, peer.hash_hi, peer.hash_lo, 1, seek, 0UL,
+            TG_GUI_UPDATE_POSTS) != TG_MTPROTO_TL_OK) {
         return 0;
     }
     rc = tg_gui_session_peer_request(query, writer.length, &result, label,
@@ -69374,6 +69401,17 @@ static int tg_gui_update_self_test(void)
          !tg_update_same_name("amiga", "amigo");
     if (!ok) {
         puts("probe self-test: update notice: list of channels read wrong");
+        return 2;
+    }
+    /* the word asked with other capitals each time, the same word still */
+    tg_update_recase(name, sizeof(name), "Ab 9-cD", 5UL);
+    ok = strcmp(name, "aB 9-cD") == 0;
+    tg_update_recase(name, sizeof(name), "Ab 9-cD", 0UL);
+    ok = ok && strcmp(name, "AB 9-CD") == 0;
+    tg_update_recase(name, 4UL, "Ab 9-cD", 3UL);
+    ok = ok && strcmp(name, "ab ") == 0;
+    if (!ok) {
+        puts("probe self-test: update notice: word asked wrong");
         return 2;
     }
     /* the state between two runs */

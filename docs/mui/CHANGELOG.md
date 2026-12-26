@@ -7,6 +7,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 ## [Unreleased]
 
+### Fixed
+- "Check now" and the daily look for a newer version could miss a release
+  for a while after it came out: Telegram answered with what it had found
+  before. It is asked anew each time.
+
 ## [beta 0.95] - 2026-12-26
 
 ### Added

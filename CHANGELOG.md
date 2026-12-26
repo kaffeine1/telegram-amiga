@@ -43,6 +43,9 @@ The MUI program for MorphOS counts its versions apart: see
   name.
 
 ### Fixed
+- The look for a newer version could miss a release for a while after it
+  came out: Telegram answered with what it had found before. It is asked
+  anew each time.
 - Editing a message with a link put the preview of the page into the
   composer too, and saving sent it as if it had been written.
 - After an edit the preview of the link stays, or is the one of the new
