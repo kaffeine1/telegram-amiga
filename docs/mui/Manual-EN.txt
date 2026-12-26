@@ -576,7 +576,10 @@ The third column
   photos, videos, files, music, links, voice messages, GIFs. A click shows
   the thing or its message; the glass at the top looks for words among
   them. The right button shows one in the chat, forwards or deletes it, or
-  selects it: the next clicks then select others.
+  selects it: the next clicks then select others. A click on a file
+  downloads it, and opens it once it is here; on a voice message or a song
+  it plays it. The arrow marks a file that is not here yet, and a click on
+  one that is coming down stops it.
 - A group has its members, with their role and tag; the right button on
   one opens what you can do with them. The rest of them come as the list is
   scrolled, and the glass beside "Members" looks for one by name. A person

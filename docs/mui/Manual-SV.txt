@@ -589,10 +589,13 @@ Den tredje kolumnen
 - "QR-kod" visar länken till den som har ett offentligt namn, för en telefon
   att läsa.
 - Nedanför, det som chatten innehåller efter sort och månad: fästa
-  meddelanden, foton, videor, filer, musik, länkar, röstmeddelanden, GIF:ar.
-  Ett klick visar saken eller dess meddelande; förstoringsglaset överst
-  letar efter ord bland dem. Höger knapp visar en i chatten, vidarebefordrar
-  eller raderar den, eller väljer den: nästa klick väljer sedan fler.
+  meddelanden, foton, videor, filer, musik, länkar, röstmeddelanden,
+  GIF:ar. Ett klick visar saken eller dess meddelande; förstoringsglaset
+  överst letar efter ord bland dem. Höger knapp visar en i chatten,
+  vidarebefordrar eller raderar den, eller väljer den: nästa klick väljer
+  sedan fler. Ett klick på en fil hämtar den, och öppnar den när den är
+  här; ett röstmeddelande eller en låt spelas upp. Pilen visar en fil som
+  inte är här än, och ett klick på en som är på väg stoppar den.
 - En grupp har sina medlemmar, med deras roll och tagg; höger knapp på en
   öppnar det du kan göra med medlemmen. Resten kommer när listan rullas, och
   förstoringsglaset bredvid "Medlemmar" söker en efter namn. En person har

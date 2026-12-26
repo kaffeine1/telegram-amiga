@@ -598,8 +598,11 @@ La tercera columna
 - Debajo, lo que contiene el chat por tipo y por mes: mensajes fijados,
   fotos, vídeos, archivos, música, enlaces, mensajes de voz, GIF. Un clic
   muestra la cosa o su mensaje; la lupa de arriba busca palabras entre
-  ellos. El botón derecho muestra uno en el chat, lo reenvía o lo elimina, o
-  lo selecciona: los clics siguientes seleccionan entonces otros.
+  ellos. El botón derecho muestra uno en el chat, lo reenvía o lo elimina,
+  o lo selecciona: los clics siguientes seleccionan entonces otros. Un
+  clic en un archivo lo descarga, y lo abre cuando ya está aquí; un
+  mensaje de voz o una canción se reproduce. La flecha señala un archivo
+  que aún no está, y un clic en uno que está llegando lo detiene.
 - Un grupo tiene sus miembros, con su papel y su etiqueta; el botón derecho
   sobre uno abre lo que puedes hacer con él. Los demás llegan a medida que
   se desplaza la lista, y la lupa junto a "Miembros" busca uno por su

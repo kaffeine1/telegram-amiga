@@ -34,6 +34,9 @@ typedef struct files {
    looked up too. */
 void files_look(const files *f, const tg_gui_state *state, dv_files *out,
                 int disk);
+/* The same for one message of the open chat, which need not be among those
+   on show; `was` is what it was. */
+int files_state(const files *f, unsigned long msg_id, int was, int disk);
 /* 1 = it waits its turn now, 0 = no room, or it did already. */
 int files_add(files *f, unsigned long msg_id, int play);
 /* The same for a GIF in sight; `most` bytes of it at the most. */

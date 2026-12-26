@@ -1519,6 +1519,9 @@ typedef struct dv_info_row {
     int act;              /* of a tile, the id of what is at its right to
                              press: `value` on a button, or a cross */
     int act_w;            /* dv_info_layout's: how wide that is */
+    int file;             /* of a tile: 1 + DV_FILE_*, 0 = no file */
+    int percent;          /* of the one coming down */
+    int sound;            /* the file is to be heard: 1, or 2 = it is now */
     int y; /* dv_info_layout's */
     int h;
 } dv_info_row;
@@ -1546,6 +1549,7 @@ void dv_info_paint(dv_canvas *c, const dv_info *info, int x, int y, int w,
 #define DV_INFO_WITH_BACK 1
 #define DV_INFO_WITH_FIND 2 /* a glass */
 #define DV_INFO_WITH_PICKS 4 /* what to do with what is chosen */
+#define DV_INFO_WITH_ICON(icon) (((icon) + 1) << 4) /* before the title */
 #define DV_INFO_FIND_W 40
 #define DV_INFO_BACK_W 54
 #define DV_INFO_CLOSE_W 54

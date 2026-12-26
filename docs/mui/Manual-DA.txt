@@ -588,9 +588,12 @@ Den tredje kolonne
   kan læse det.
 - Nedenunder kommer det, chatten rummer, efter slags og måned: fastgjorte
   beskeder, fotos, videoer, filer, musik, links, talebeskeder, GIF'er. Et
-  klik viser tingen eller dens besked; luppen øverst søger efter ord i dem.
-  Højre knap viser en i chatten, videresender eller sletter den, eller
-  vælger den: de næste klik vælger så flere.
+  klik viser tingen eller dens besked; luppen øverst søger efter ord i
+  dem. Højre knap viser en i chatten, videresender eller sletter den,
+  eller vælger den: de næste klik vælger så flere. Et klik på en fil
+  henter den, og åbner den, når den er her; en talebesked eller en sang
+  afspilles. Pilen viser en fil, der ikke er her endnu, og et klik på en,
+  der er på vej, stopper den.
 - En gruppe har sine medlemmer med deres rolle og tag; højre knap på et af
   dem åbner det, du kan gøre med vedkommende. Resten kommer, efterhånden som
   listen rulles, og luppen ved siden af "Medlemmer" søger efter et ved navn.

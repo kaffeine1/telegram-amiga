@@ -626,12 +626,15 @@ La troisième colonne
   auto" au même endroit fait disparaître les nouveaux messages après un
   jour, une semaine ou un mois, pour vous deux.
 - "Code QR" montre le lien de qui a un nom public, à lire avec un téléphone.
-- En dessous, ce que contient la discussion, par type et par mois : messages
-  épinglés, photos, vidéos, fichiers, musique, liens, messages vocaux, GIF.
-  Un clic montre l'élément ou son message ; la loupe en haut y cherche des
-  mots. Le bouton droit en montre un dans la discussion, le transfère, le
-  supprime ou le sélectionne : les clics suivants en sélectionnent alors
-  d'autres.
+- En dessous, ce que contient la discussion, par type et par mois :
+  messages épinglés, photos, vidéos, fichiers, musique, liens, messages
+  vocaux, GIF. Un clic montre l'élément ou son message ; la loupe en haut
+  y cherche des mots. Le bouton droit en montre un dans la discussion, le
+  transfère, le supprime ou le sélectionne : les clics suivants en
+  sélectionnent alors d'autres. Un clic sur un fichier le télécharge, et
+  l'ouvre s'il est déjà là ; un message vocal ou un morceau est joué. La
+  flèche indique un fichier qui n'est pas encore là, et un clic sur celui
+  qui arrive l'arrête.
 - Un groupe a ses membres, avec leur rôle et leur étiquette ; le bouton
   droit sur l'un d'eux ouvre ce que vous pouvez faire avec lui. Les autres
   arrivent à mesure que la liste défile, et la loupe à côté de "Membres" en

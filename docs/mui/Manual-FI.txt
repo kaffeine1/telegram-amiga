@@ -603,7 +603,9 @@ Kolmas sarake
   Napsautus näyttää kohteen tai sen viestin; yläreunan suurennuslasi etsii
   niistä sanoja. Oikea painike näyttää kohteen keskustelussa, välittää tai
   poistaa sen tai valitsee sen: seuraavat napsautukset valitsevat silloin
-  lisää.
+  lisää. Tiedoston napsautus lataa sen, ja avaa sen kun se on jo täällä;
+  ääniviesti tai kappale soitetaan. Nuoli merkitsee tiedoston, joka ei ole
+  vielä täällä, ja tulossa olevan napsautus pysäyttää sen.
 - Ryhmästä näkyvät sen jäsenet rooleineen ja tunnisteineen; oikea painike
   jäsenen päällä avaa sen, mitä voit hänelle tehdä. Loput tulevat, kun
   luetteloa vieritetään, ja suurennuslasi kohdan "Jäsenet" vieressä etsii

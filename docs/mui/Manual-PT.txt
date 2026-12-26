@@ -594,11 +594,15 @@ A terceira coluna
   dois.
 - "Código QR" mostra o link de quem tem um nome público, para ser lido por
   um telefone.
-- Em baixo, o que a conversa contém, por tipo e por mês: mensagens fixadas,
-  fotos, vídeos, ficheiros, música, links, mensagens de voz, GIFs. Um clique
-  mostra o elemento ou a sua mensagem; a lupa no topo procura palavras entre
-  eles. O botão direito mostra um na conversa, encaminha-o, apaga-o ou
-  seleciona-o: os cliques seguintes selecionam então outros.
+- Em baixo, o que a conversa contém, por tipo e por mês: mensagens
+  fixadas, fotos, vídeos, ficheiros, música, links, mensagens de voz,
+  GIFs. Um clique mostra o elemento ou a sua mensagem; a lupa no topo
+  procura palavras entre eles. O botão direito mostra um na conversa,
+  encaminha-o, apaga-o ou seleciona-o: os cliques seguintes selecionam
+  então outros. Um clique num ficheiro transfere-o, e abre-o quando já cá
+  está; uma mensagem de voz ou uma música é reproduzida. A seta marca um
+  ficheiro que ainda não está cá, e um clique num que está a chegar
+  para-o.
 - Um grupo tem os seus membros, com a sua função e etiqueta; o botão direito
   sobre um deles abre o que pode fazer com ele. Os restantes vêm à medida
   que se percorre a lista, e a lupa ao lado de "Membros" procura um pelo

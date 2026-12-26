@@ -592,6 +592,7 @@ void column_picks_gone(column *c)
             c->hits[to] = c->hits[k];
             c->shots[to] = c->shots[k];
             c->shots[to].id = COLUMN_DO_HIT + to;
+            c->file[to] = c->file[k];
         }
         ++to;
     }
@@ -1269,6 +1270,27 @@ void column_suffix(dv_info_row *row, const char *name)
     }
 }
 
+int column_has_files(const column *c)
+{
+    return c->view == COLUMN_FILES || c->view == COLUMN_VOICE ||
+           c->view == COLUMN_SONGS;
+}
+
+/* Where the row's file is, and how much of it has come. */
+static void column_file_row(const column *c, int k, dv_info_row *row)
+{
+    static char moves[64];
+
+    row->file = 1 + c->file[k];
+    if (c->file[k] == DV_FILE_MOVES) {
+        row->percent = c->file_percent;
+        if (row->sub[0] != '\0' && c->view == COLUMN_FILES) {
+            sprintf(moves, "%.23s / %.23s", c->file_done, row->sub);
+            row->sub = moves;
+        }
+    }
+}
+
 /* A file with its name, its size and its picture; a link with its title.
    0 = the message does not say. */
 static int column_tile_row(column *c, int k, char *text)
@@ -1290,6 +1312,7 @@ static int column_tile_row(column *c, int k, char *text)
     row->shot = &c->shots[k];
     if (c->view == COLUMN_FILES) {
         column_suffix(row, name);
+        column_file_row(c, k, row);
     } else {
         row->tile[0] = (char)toupper((unsigned char)column_site(sub)[0]);
     }
@@ -1322,8 +1345,15 @@ static void column_hits_rows(column *c)
             continue;
         }
         dv_plain_label(plain[k]);
-        row = column_add(c, DV_INFO_HIT, COLUMN_DO_HIT + k, -1, hit->name);
+        row = column_add(c, column_has_files(c) ? DV_INFO_TILE : DV_INFO_HIT,
+                         COLUMN_DO_HIT + k, -1, hit->name);
         row->sub = plain[k];
+        if (column_has_files(c)) {
+            row->sound = c->view == COLUMN_FILES ? 0
+                         : c->heard == hit->index ? 2
+                                                  : 1;
+            column_file_row(c, k, row);
+        }
         sprintf(row->value, "%.7s", hit->time);
         row->on = column_picked(c, hit->index);
     }
@@ -1463,6 +1493,31 @@ void column_rows(column *c, const tg_gui_state *state)
         (void)column_add(c, DV_INFO_DANGER, COLUMN_DO_LEAVE,
                          person ? DV_ICON_DELETE : DV_ICON_LEAVE, last[1]);
     }
+}
+
+int column_title_icon(const column *c)
+{
+    int k;
+
+    switch (c->pick_count > 0 ? COLUMN_PAGE : c->view) {
+    case COLUMN_PAGE: return -1;
+    case COLUMN_COMMON:
+    case COLUMN_MEMBERS: return DV_ICON_PEOPLE;
+    case COLUMN_SIMILAR:
+        return c->page.kind == TG_GUI_PAGE_CHANNEL ? DV_ICON_IS_CHANNEL
+                                                   : DV_ICON_IS_BOT;
+    case COLUMN_STORIES: return DV_ICON_PLAY;
+    case COLUMN_GIFTS: return DV_ICON_STAR;
+    case COLUMN_MUSIC: return DV_ICON_MUSIC;
+    case COLUMN_QR: return DV_ICON_LINK;
+    default: break;
+    }
+    for (k = 0; k < 8; ++k) {
+        if (column_kinds[k].kind == c->view) {
+            return column_kinds[k].icon;
+        }
+    }
+    return -1;
 }
 
 const char *column_title(const column *c)

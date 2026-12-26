@@ -561,6 +561,8 @@ extern struct Library *KeymapBase;
 #define AMUI_HIT_FORWARD 2
 #define AMUI_HIT_SELECT 3
 #define AMUI_HIT_DELETE 4
+#define AMUI_HIT_FILE 5 /* its file is wanted, or not any more */
+#define AMUI_HIT_GET 6  /* a sound's, not to be played */
 #define AMUI_POPUP_REPORT 17 /* what is wrong with what is reported */
 #define AMUI_POPUP_OWN 14  /* the channels the profile may show */
 #define AMUI_POPUP_JUMP 45 /* the mentions', or the reactions' */
@@ -1018,6 +1020,8 @@ static struct {
     unsigned long heard_hi; /* the chat of what is being heard */
     unsigned long heard_lo;
     unsigned long heard_at; /* its number in the list, for the way back */
+    unsigned long hit_sound; /* a message of the third column, to be heard: */
+    int hit_song;            /* a voice message, or music */
     int hear_on;            /* the strip of it is there */
     unsigned long line_id;  /* whose line the mouse holds, */
     int line_x;             /* and where that is in its view */
@@ -1342,10 +1346,52 @@ static void amui_seek_show(void)
     }
 }
 
+static unsigned long amui_heard_id(void);
+static int amui_heard_here(void);
+static int amui_heard_held(void);
+
+/* Where the files are that the third column lists. 1 = a row changed. */
+static int amui_hits_look(int disk)
+{
+    column *c = &amui.about;
+    const dv_files *now = &amui.history.files;
+    unsigned long heard =
+        amui_heard_here() && !amui_heard_held() ? amui_heard_id() : 0UL;
+    int stale = heard != c->heard;
+    int k;
+
+    if (!column_has_files(c)) {
+        return 0;
+    }
+    c->heard = heard;
+    for (k = 0; k < c->hit_count - (c->more != 0); ++k) {
+        int is = files_state(&amui.wanted, c->hits[k].index, c->file[k],
+                             disk);
+
+        stale = stale || is != c->file[k] ||
+                (is == DV_FILE_MOVES &&
+                 (now->percent != c->file_percent ||
+                  strcmp(now->done, c->file_done) != 0));
+        c->file[k] = (unsigned char)is;
+    }
+    c->file_percent = now->percent;
+    strcpy(c->file_done, now->done);
+    return stale;
+}
+
+static void amui_side_files(int disk)
+{
+    if (amui.side_on && amui_hits_look(disk)) {
+        column_rows(&amui.about, amui.state);
+        amui_redraw(amui.info);
+    }
+}
+
 static void amui_side_draw(void)
 {
     amui_seek_show();
     if (amui.side_on) {
+        (void)amui_hits_look(1);
         column_rows(&amui.about, amui.state);
         amui_redraw(amui.info_top);
         amui_redraw(amui.info);
@@ -7548,6 +7594,7 @@ static void amui_files_show(int disk)
     if (stale) {
         amui_redraw(amui.chat);
     }
+    amui_side_files(disk);
 }
 
 /* What is being heard, whichever chat it is in: a voice message, a song
@@ -7707,6 +7754,7 @@ static void amui_heard(void)
         amui.hear_on = id != 0UL;
         amui_show_me(amui.hear, amui.hear_on);
     }
+    amui_side_files(0);
 }
 
 static void amui_hush(void)
@@ -7729,8 +7777,10 @@ static void amui_heard_name(unsigned long id)
 {
     const tg_gui_state *s = amui.state;
     const char *who = "";
+    const column *c = &amui.about;
     char name[TG_GUI_NAME_MAX];
     int i;
+    int k;
 
     if (id == AMUI_PAGE_SONG) {
         char title[96];
@@ -7753,6 +7803,12 @@ static void amui_heard_name(unsigned long id)
             } else {
                 who = s->messages[i].sender;
             }
+            break;
+        }
+    }
+    for (k = 0; i == s->message_count && k < c->hit_count; ++k) {
+        if (column_has_files(c) && c->hits[k].index == id) {
+            who = c->hits[k].name; /* it was heard from the third column */
         }
     }
     column_plain(amui.heard_where, sizeof(amui.heard_where), s->title);
@@ -8032,6 +8088,9 @@ static void amui_hear(unsigned long id, const char *path)
                 break;
             }
         }
+        if (i == s->message_count && id == amui.hit_sound) {
+            rc = amui_song_start(id, path) ? VOICE_OK : -1;
+        }
     }
     if (rc != VOICE_OK) {
         tg_gui_open_play(s, path, 0);
@@ -8059,6 +8118,11 @@ static void amui_tune_wait(void)
         return;
     }
     id = amui.wanted.item[0].file.msg_id;
+    if (id == amui.hit_sound && amui.hit_song && cine_film() == 0 &&
+        tune_wait(id, tg_gui_session_transfer_size())) {
+        tg_gui_session_transfer_set_tap(amui_tune_tap);
+        return;
+    }
     for (i = 0; i < s->message_count; ++i) {
         if (s->messages[i].id == id && s->messages[i].playable == 3 &&
             cine_film() == 0 &&
@@ -11558,6 +11622,62 @@ static void amui_portraits(void)
    chosen there. */
 static int amui_hit_k;
 
+/* The file of message k of the list, which need not be among those of the
+   chat on show: brought here, or opened, or heard; one on its way is given
+   up. */
+static void amui_hit_file(int k, int play)
+{
+    column *c = &amui.about;
+    tg_gui_state *s = amui.state;
+    int sound = c->view != COLUMN_FILES;
+    unsigned long id;
+    char path[200];
+    int i;
+
+    if (amui.busy || k < 0 || k >= c->hit_count - (c->more != 0)) {
+        return;
+    }
+    id = c->hits[k].index;
+    for (i = 0; sound && play && i < s->message_count; ++i) {
+        if (s->messages[i].id == id && s->messages[i].playable) {
+            amui_file(i, 1);
+            return;
+        }
+    }
+    s->status[0] = '\0';
+    if (sound && play && amui_heard_here() && amui_heard_id() == id) {
+        amui_heard_hold(!amui_heard_held());
+        amui_heard();
+        return;
+    }
+    if (files_drop(&amui.wanted, id)) {
+        amui.gif_no[amui.gif_no_at++ % AMUI_NO] = id;
+        amui_files_show(0);
+        return;
+    }
+    if (sound && play) {
+        amui.hit_sound = id;
+        amui.hit_song = c->view == COLUMN_SONGS;
+    }
+    if (tg_gui_session_saved_path(id, path, sizeof(path))) {
+        amui.busy = 1;
+        if (sound) {
+            amui_hear(id, path);
+            s->status[0] = '\0';
+        } else {
+            tg_gui_open_saved(s, id, 0, &amui_act_ui);
+        }
+        amui.busy = 0;
+        amui_toast(s->status);
+        amui_side_files(1); /* it may have been deleted by hand */
+        return;
+    }
+    if (files_add(&amui.wanted, id, sound && play)) {
+        amui_files_show(1);
+        amui_files_next();
+    }
+}
+
 static void amui_hit_do(int what)
 {
     column *c = &amui.about;
@@ -11570,6 +11690,10 @@ static void amui_hit_do(int what)
         if (amui_hit_k < c->hit_count) {
             amui_jump(c->hits[amui_hit_k].index);
         }
+        return;
+    }
+    if (what == AMUI_HIT_FILE || what == AMUI_HIT_GET) {
+        amui_hit_file(amui_hit_k, what == AMUI_HIT_FILE);
         return;
     }
     if (c->pick_count == 0) {
@@ -11611,6 +11735,27 @@ static void amui_hit_menu(int k)
     amui_hit_k = k;
     amui.actions.reacts = 0;
     amui.actions.count = 0;
+    if (column_has_files(c)) {
+        int sound = c->view != COLUMN_FILES;
+        int is = c->file[k];
+
+        if (is == DV_FILE_WAITS || is == DV_FILE_MOVES) {
+            amui_chat_item(AMUI_HIT_GET, DV_ICON_CLOSE,
+                           TG_STR(MSG_W_CANCEL));
+        } else {
+            if (sound) {
+                amui_chat_item(AMUI_HIT_FILE, DV_ICON_PLAY,
+                               TG_STR(MSG_G_PLAY));
+            } else if (is == DV_FILE_HERE) {
+                amui_chat_item(AMUI_HIT_FILE, DV_ICON_FILE,
+                               TG_STR(MSG_G_OPEN));
+            }
+            if (is == DV_FILE_THERE) {
+                amui_chat_item(AMUI_HIT_GET, DV_ICON_SAVE,
+                               TG_STR(MSG_G_DOWNLOAD));
+            }
+        }
+    }
     amui_chat_item(AMUI_HIT_SHOW, DV_ICON_COMMENTS,
                    TG_STR(MSG_X_SHOW_IN_CHAT));
     amui_chat_item(AMUI_HIT_FORWARD, DV_ICON_FORWARD,
@@ -11701,6 +11846,8 @@ static void amui_info(int id)
         amui_page_song(id - COLUMN_DO_HIT);
     } else if (id >= COLUMN_DO_HIT && c->view == COLUMN_STORIES) {
         amui_tale_kept(id - COLUMN_DO_HIT);
+    } else if (id >= COLUMN_DO_HIT && column_has_files(c)) {
+        amui_hit_file(id - COLUMN_DO_HIT, 1);
     } else if (id >= COLUMN_DO_HIT) {
         unsigned long at = c->hits[id - COLUMN_DO_HIT].index;
         int photo = c->view == COLUMN_PHOTOS;
@@ -21500,7 +21647,10 @@ static void amui_draw(Object *obj, amui_view *v)
     case AMUI_INFO_TOP:
         c.fill(&c, x, y, 1, h, DV_C_LINE);
         dv_info_top_paint(&c, column_title(&amui.about),
-                          amui_info_with(), x + 1, y, w - 1,
+                          amui_info_with() |
+                              DV_INFO_WITH_ICON(
+                                  column_title_icon(&amui.about)),
+                          x + 1, y, w - 1,
                           v->over);
         break;
     case AMUI_INFO:

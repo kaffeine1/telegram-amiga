@@ -590,10 +590,13 @@ Den tredje kolonnen
 - "QR-kode" viser lenken til den som har et offentlig navn, slik at en
   telefon kan lese den.
 - Nedenfor er det chatten inneholder, etter slag og måned: festede
-  meldinger, bilder, videoer, filer, musikk, lenker, talemeldinger, GIF-er.
-  Et klikk viser tingen eller meldingen den kom med; luppen øverst søker
-  etter ord i dem. Høyre knapp viser en i chatten, videresender eller
-  sletter den, eller velger den: de neste klikkene velger da flere.
+  meldinger, bilder, videoer, filer, musikk, lenker, talemeldinger,
+  GIF-er. Et klikk viser tingen eller meldingen den kom med; luppen øverst
+  søker etter ord i dem. Høyre knapp viser en i chatten, videresender
+  eller sletter den, eller velger den: de neste klikkene velger da flere.
+  Et klikk på en fil laster den ned, og åpner den når den er her; en
+  talemelding eller en sang spilles av. Pilen viser en fil som ikke er her
+  ennå, og et klikk på en som er på vei, stopper den.
 - En gruppe har medlemmene sine, med rolle og merkelapp; høyre knapp på ett
   av dem åpner det du kan gjøre med vedkommende. Resten kommer etter hvert
   som listen rulles, og luppen ved siden av "Medlemmer" søker etter ett ved

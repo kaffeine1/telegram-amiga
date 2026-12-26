@@ -22,6 +22,8 @@
 #define COLUMN_VIDEOS 2
 #define COLUMN_FILES 3
 #define COLUMN_LINKS 4
+#define COLUMN_VOICE 5
+#define COLUMN_SONGS 6
 #define COLUMN_PINS 7
 #define COLUMN_GIFS 8
 #define COLUMN_COMMON 9 /* the groups in common */
@@ -118,6 +120,11 @@ typedef struct column {
     tg_gui_chat hits[TG_GUI_MAX_CHATS];
     int hit_count;
     dv_info_shot shots[TG_GUI_MAX_CHATS]; /* their pictures, by hit */
+    unsigned char file[TG_GUI_MAX_CHATS]; /* where their files are, by hit:
+                                             DV_FILE_*, the caller's */
+    int file_percent;   /* of the one coming down, */
+    char file_done[24]; /* and "1.2 MB" of it */
+    unsigned long heard; /* the message being heard, 0 = none */
     unsigned long picks[COLUMN_PICKS]; /* the messages chosen, oldest first */
     int pick_count;
     int more;           /* the last of them leads to older ones */
@@ -126,6 +133,8 @@ typedef struct column {
     dv_info info;
 } column;
 
+/* The list on show is of files, whose places `file` says. */
+int column_has_files(const column *c);
 /* "https://t.me/name", "" when there is no public name. */
 void column_url(const column *c, char out[64]);
 /* Another chat is open (or the same again): nothing is known of it. */
@@ -158,6 +167,8 @@ int column_member(column *c, int k);
 /* The rows for what there is now. */
 void column_rows(column *c, const tg_gui_state *state);
 const char *column_title(const column *c);
+/* The icon that goes with it, the one of the line that led here; -1 = none. */
+int column_title_icon(const column *c);
 /* The pictures of kept[] in shots[]: after it has changed. */
 void column_stories_shots(column *c);
 /* A search of messages ran for someone else: the column's own cannot be

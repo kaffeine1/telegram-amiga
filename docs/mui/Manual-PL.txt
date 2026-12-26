@@ -577,8 +577,12 @@ Trzecia kolumna
 - Niżej to, co zawiera czat, według rodzaju i miesiąca: przypięte
   wiadomości, zdjęcia, filmy, pliki, muzyka, linki, wiadomości głosowe,
   GIF-y. Kliknięcie pokazuje daną rzecz albo jej wiadomość; lupa na górze
-  szuka wśród nich słów. Prawy przycisk pokazuje rzecz w czacie, przekazuje
-  ją lub usuwa albo zaznacza: następne kliknięcia zaznaczają wtedy kolejne.
+  szuka wśród nich słów. Prawy przycisk pokazuje rzecz w czacie,
+  przekazuje ją lub usuwa albo zaznacza: następne kliknięcia zaznaczają
+  wtedy kolejne. Kliknięcie pliku pobiera go, a gdy już jest na dysku,
+  otwiera; wiadomość głosowa lub utwór jest odtwarzany. Strzałka oznacza
+  plik, którego jeszcze nie ma, a kliknięcie pobieranego pliku przerywa
+  pobieranie.
 - Grupa ma swoich członków, z ich rolą i tagiem; prawy przycisk na jednym
   otwiera to, co możesz z nim zrobić. Pozostali pojawiają się w miarę
   przewijania listy, a lupa obok "Członkowie" szuka kogoś po nazwie. Osoba

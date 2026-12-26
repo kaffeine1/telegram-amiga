@@ -559,6 +559,24 @@ static void dv_info_two_lines(dv_canvas *c, const dv_info_row *row, int x,
                          y + bold + c->ascent[DV_FONT_BOLD] / 2 + 1, 1);
 }
 
+/* What a click does with a file, in a circle: a sound is played, one on
+   its way is given up. */
+static void dv_info_file(dv_canvas *c, const dv_info_row *row, int x, int y)
+{
+    int d = DV_INFO_PERSON_PHOTO;
+    int busy = row->file > DV_FILE_WAITS;
+    int icon = busy ? DV_ICON_CLOSE
+               : row->sound == 2 ? DV_ICON_PAUSE
+                                 : DV_ICON_PLAY;
+    int size = dv_icon_size(icon);
+
+    dv_round(c, x, y, d, d, d / 2, d / 2, d / 2, d / 2, DV_C_ACTIVE, 255);
+    dv_icon(c, icon, x + (d - size) / 2, y + (d - size) / 2, DV_C_ON);
+    if (busy) {
+        dv_arc(c, x, y, d, row->percent, DV_C_ON);
+    }
+}
+
 /* The file's picture, or a square with its suffix or a site's initial. */
 static void dv_info_tile(dv_canvas *c, const dv_info_row *row, int x, int y)
 {
@@ -569,6 +587,10 @@ static void dv_info_tile(dv_canvas *c, const dv_info_row *row, int x, int y)
     unsigned long n = (unsigned long)strlen(row->tile);
     int font = n > 3UL ? DV_FONT_TEXT : DV_FONT_BOLD;
 
+    if (row->sound || row->file > DV_FILE_WAITS) {
+        dv_info_file(c, row, x, y);
+        return;
+    }
     if (row->shot != 0 && row->shot->sticker) {
         static dv_tray_cell cell;
 
@@ -761,6 +783,13 @@ static void dv_info_row_paint(dv_canvas *c, const dv_info_row *row, int x,
             dv_info_tick(c, x + 54, y + 42);
         }
         dv_info_two_lines(c, row, left, y, right);
+        if (row->file == 1 + DV_FILE_THERE) { /* a click brings it here */
+            int size = dv_icon_size(DV_ICON_SAVE);
+
+            dv_icon(c, DV_ICON_SAVE, right - size,
+                    y + 31 + (c->height[DV_FONT_TEXT] - size) / 2, DV_C_ICON);
+            right -= size + 8;
+        }
         (void)dv_text_cut(c, DV_FONT_TEXT, DV_C_SUB, left,
                           y + 31 + c->ascent[DV_FONT_TEXT], row->sub,
                           right - left);
@@ -863,6 +892,13 @@ void dv_info_top_paint(dv_canvas *c, const char *title, int back, int x,
                 y + (DV_TOP_H - bs) / 2,
                 over == DV_INFO_TOP_BACK ? DV_C_FG : DV_C_ICON);
         left = x + DV_INFO_BACK_W;
+    }
+    if (back >> 4 != 0) {
+        int icon = (back >> 4) - 1;
+        int is = dv_icon_size(icon);
+
+        dv_icon(c, icon, left, y + (DV_TOP_H - is) / 2, DV_C_ICON);
+        left += is + 12;
     }
     (void)dv_text_cut(c, DV_FONT_BOLD, DV_C_BOLD, left,
                       y + (DV_TOP_H - c->height[DV_FONT_BOLD]) / 2 +

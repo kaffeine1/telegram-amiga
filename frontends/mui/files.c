@@ -97,6 +97,20 @@ void files_look(const files *f, const tg_gui_state *state, dv_files *out,
     }
 }
 
+int files_state(const files *f, unsigned long msg_id, int was, int disk)
+{
+    int k = files_find(f, msg_id);
+
+    if (k >= 0) {
+        return k == 0 && f->moving ? DV_FILE_MOVES : DV_FILE_WAITS;
+    }
+    if (!disk && was != DV_FILE_MOVES && was != DV_FILE_WAITS) {
+        return was;
+    }
+    return tg_gui_session_saved_path(msg_id, 0, 0UL) ? DV_FILE_HERE
+                                                     : DV_FILE_THERE;
+}
+
 static int files_put(files *f, unsigned long msg_id, int play, int shown,
                      unsigned long most)
 {

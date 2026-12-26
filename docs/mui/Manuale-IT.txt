@@ -592,7 +592,10 @@ La terza colonna
   foto, video, file, musica, link, vocali, GIF. Un clic mostra il
   contenuto o il messaggio; la lente in alto cerca delle parole fra loro.
   Il tasto destro su uno lo mostra nella chat, lo inoltra, lo elimina o lo
-  seleziona: i clic che seguono ne selezionano altri.
+  seleziona: i clic che seguono ne selezionano altri. Un clic su un file
+  lo scarica, e lo apre quando c'e' gia'; su un messaggio vocale o un
+  brano lo fa sentire. La freccia segna un file che non c'e' ancora, e un
+  clic su uno che sta arrivando lo ferma.
 - In un gruppo ci sono i membri, con ruolo ed etichetta; il tasto destro
   su uno apre cio' che puoi fare con lui. Gli altri arrivano scorrendo
   l'elenco, e la lente accanto a "Membri" ne cerca uno per nome. Di una

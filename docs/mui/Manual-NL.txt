@@ -618,10 +618,13 @@ De derde kolom
   telefoon die kan lezen.
 - Daaronder wat de chat bevat, per soort en per maand: vastgezette
   berichten, foto's, video's, bestanden, muziek, links, spraakberichten,
-  GIF's. Een klik toont het onderdeel of het bericht ervan; het vergrootglas
-  bovenaan zoekt er woorden in. De rechterknop toont er een in de chat,
-  stuurt het door of verwijdert het, of selecteert het: de volgende klikken
-  selecteren er dan meer.
+  GIF's. Een klik toont het onderdeel of het bericht ervan; het
+  vergrootglas bovenaan zoekt er woorden in. De rechterknop toont er een
+  in de chat, stuurt het door of verwijdert het, of selecteert het: de
+  volgende klikken selecteren er dan meer. Een klik op een bestand haalt
+  het op, en opent het als het er al is; een spraakbericht of een nummer
+  wordt afgespeeld. De pijl geeft een bestand aan dat er nog niet is, en
+  een klik op een bestand dat binnenkomt stopt het.
 - Een groep heeft zijn leden, met hun rol en label; de rechterknop op een
   lid opent wat je ermee kunt doen. De rest komt terwijl je door de lijst
   scrolt, en het vergrootglas naast "Leden" zoekt er een op naam. Een

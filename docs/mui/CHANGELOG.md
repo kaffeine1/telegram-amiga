@@ -11,6 +11,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
 - The viewer shows the sizes a photo comes in as frames at the top on the
   left. A click on one downloads and shows the photo at that size, up to
   the 2560 pixels of an HD photo, and the next ones open at it too.
+- In the third column a click on a file downloads it, with its progress in
+  the row, and opens it when it is here; a click on a voice message or a
+  song plays it. The right button has "Download" too, and still shows the
+  message in the chat.
+- The lists of the third column (photos, files, links, voice messages...)
+  have their icon beside the title.
 - The list holds 512 chats, it was 128. The older ones come by themselves
   after the first start.
 

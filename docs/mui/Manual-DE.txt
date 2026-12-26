@@ -643,7 +643,10 @@ Die dritte Spalte
   GIFs. Ein Klick zeigt die Sache oder ihre Nachricht; die Lupe oben sucht
   Wörter darin. Die rechte Taste zeigt eine Sache im Chat, leitet sie
   weiter, löscht sie oder wählt sie aus: Die nächsten Klicks wählen dann
-  weitere aus.
+  weitere aus. Ein Klick auf eine Datei lädt sie herunter und öffnet sie,
+  wenn sie schon da ist; eine Sprachnachricht oder ein Lied wird
+  abgespielt. Der Pfeil zeigt eine Datei, die noch nicht da ist, und ein
+  Klick auf eine, die gerade kommt, bricht sie ab.
 - Eine Gruppe hat ihre Mitglieder, mit Rolle und Tag; die rechte Taste auf
   einem davon öffnet, was du mit ihm tun kannst. Die übrigen kommen, während
   du die Liste scrollst, und die Lupe neben "Mitglieder" sucht eines nach

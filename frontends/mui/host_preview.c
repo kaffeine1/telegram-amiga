@@ -5399,9 +5399,61 @@ static void host_tiles(dv_info *info)
     row->sub = "450 B";
     strcpy(row->tile, "lha");
     row->color = 1;
+    row->file = 1 + DV_FILE_THERE;
+    row = host_row(info, DV_INFO_TILE, -1, "in arrivo.lha", "23/12");
+    row->sub = "1.2 MB / 3 MB";
+    row->file = 1 + DV_FILE_MOVES;
+    row->percent = 40;
+    row = host_row(info, DV_INFO_TILE, -1, "Anna", "22/12");
+    row->sub = "[Voice 0:05]";
+    row->file = 1 + DV_FILE_HERE;
+    row->sound = 1;
     row = host_row(info, DV_INFO_TILE, -1, title, "18/09");
     row->sub = url;
     strcpy(row->tile, "B");
+}
+
+/* The rows of the files say where each one is. */
+static void host_hit_files(column *col, const tg_gui_state *s)
+{
+    static column kept;
+    const dv_info_row *row = 0;
+    int k;
+
+    kept = *col;
+    strcpy(col->hits[0].preview, "[File: prova.lha (3 MB)]");
+    col->view = COLUMN_FILES;
+    col->file[0] = DV_FILE_MOVES;
+    col->file_percent = 40;
+    strcpy(col->file_done, "1.2 MB");
+    column_rows(col, s);
+    for (k = 0; k < col->info.count; ++k) {
+        row = col->info.row[k].id == COLUMN_DO_HIT ? &col->info.row[k] : row;
+    }
+    host_num(row != 0 && row->file == 1 + DV_FILE_MOVES &&
+                 row->percent == 40 && row->sound == 0 &&
+                 strcmp(row->sub, "1.2 MB / 3 MB") == 0,
+             1, "a file on its way");
+    col->view = COLUMN_VOICE;
+    col->file[0] = DV_FILE_HERE;
+    col->heard = col->hits[0].index;
+    column_rows(col, s);
+    for (k = 0; k < col->info.count; ++k) {
+        row = col->info.row[k].id == COLUMN_DO_HIT ? &col->info.row[k] : row;
+    }
+    host_num(row->kind == DV_INFO_TILE && row->sound == 2 &&
+                 row->file == 1 + DV_FILE_HERE,
+             1, "a voice message being heard");
+    host_num(column_title_icon(col), DV_ICON_MIC, "the title's icon");
+    col->view = COLUMN_LINKS;
+    host_num(column_title_icon(col), DV_ICON_LINK, "the links' icon");
+    host_num(dv_info_top_at(DV_INFO_WITH_BACK | DV_INFO_WITH_ICON(DV_ICON_LINK),
+                            320, 320 - 70), 0, "an icon is not to press");
+    column_rows(col, s);
+    for (k = 0; k < col->info.count; ++k) {
+        host_num(col->info.row[k].file, 0, "a link has no file");
+    }
+    *col = kept;
 }
 
 static void host_column(dv_canvas *c, int x, int w, int h)
@@ -5477,6 +5529,11 @@ static void host_column(dv_canvas *c, int x, int w, int h)
     host_num(waves_self_test(), 0, "the waves");
     host_num(carry_self_test(), 0, "what goes with a message");
     (void)dv_info_layout(c, &info, w - 1);
+    host_clip(c, x, 0, w, h);
+    dv_info_top_paint(c, "Photos",
+                      DV_INFO_WITH_BACK | DV_INFO_WITH_ICON(DV_ICON_PHOTO),
+                      x + 1, 0, w - 1, 0);
+    host_clip(c, x + 1, DV_TOP_H, w - 1, h - DV_TOP_H);
     dv_info_paint(c, &info, x + 1, DV_TOP_H, w - 1, h - DV_TOP_H, 0,
                   dv_info_at(&info, w - 1, w / 2, 5));
     host_num(dv_info_id(&info, dv_info_at(&info, w - 1, w / 2, 5)), 101,
@@ -5817,6 +5874,7 @@ static void host_months(dv_canvas *c, int x, int h)
     host_person(&col, &s);
     host_seek(&col, &s);
     host_chosen(&col, &s);
+    host_hit_files(&col, &s);
     col.view = COLUMN_FILES;
     column_rows(&col, &s);
     (void)dv_info_layout(c, info, DV_INFO_W);
