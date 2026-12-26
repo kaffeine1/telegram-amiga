@@ -60,7 +60,7 @@ part of MorphOS, so nothing else has to be installed.
 
 ![Amigram for MorphOS on the Ambient desktop: folders, chat list, a channel and the third column](assets/screenshots/morphos-mui/desktop.png)
 
-Status: **beta 0.93** (2026-12-26). It is for who likes to try things
+Status: **beta 0.94** (2026-12-26). It is for who likes to try things
 early: please [tell what goes wrong](https://github.com/kaffeine1/telegram-amiga/issues).
 
 - **The window of Telegram Desktop**: folders in a column at the left, the
@@ -93,7 +93,7 @@ messages. The manual is in [English](docs/mui/Manual-EN.txt),
 </table>
 
 Download:
-[morphos-mui-beta-0.93](https://github.com/kaffeine1/telegram-amiga/releases/tag/morphos-mui-beta-0.93).
+[morphos-mui-beta-0.94](https://github.com/kaffeine1/telegram-amiga/releases/tag/morphos-mui-beta-0.94).
 Keep it in a drawer of its own beside the other Amigram, which goes on as
 before on every system, MorphOS included.
 
@@ -136,7 +136,7 @@ client. No private files.
 | AmigaOS 3.x (plain 68000, text client) | m68k | [os3-68000-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/os3-68000-1.0) |
 | AmigaOS 4.x | PPC | [os4-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/os4-1.0) |
 | MorphOS | PPC | [morphos-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/morphos-1.0) |
-| MorphOS 3.20+, the MUI program (beta) | PPC | [morphos-mui-beta-0.93](https://github.com/kaffeine1/telegram-amiga/releases/tag/morphos-mui-beta-0.93) |
+| MorphOS 3.20+, the MUI program (beta) | PPC | [morphos-mui-beta-0.94](https://github.com/kaffeine1/telegram-amiga/releases/tag/morphos-mui-beta-0.94) |
 | AROS i386 (ABIv0) | x86 | [aros-i386-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-i386-1.0) |
 | AROS x86_64 ABIv11 (AROS One x86_64) | x86-64 | [aros-x86_64-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-x86_64-1.0) |
 | AROS x86_64 ABIv1 (AROS.games, nightlies) built 2026-11-24 or later | x86-64 | [aros-x86_64-v1-1.0](https://github.com/kaffeine1/telegram-amiga/releases/tag/aros-x86_64-v1-1.0) |
