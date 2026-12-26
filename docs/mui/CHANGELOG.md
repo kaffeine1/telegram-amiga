@@ -26,13 +26,13 @@ SPDX-License-Identifier: GPL-3.0-or-later
 - About is a window as Telegram's own are: the program's icon and version at
   the top, the author's logo, a sign beside each part, and a button that
   opens the sources and the new releases on GitHub. The text fills it, where
-  it was broken at half of its width. (In the archives since the evening of
+  it was broken at half of its width. (In the archives since the afternoon of
   2026-12-26.)
 
 ### Fixed
 - "Check now" and the daily look for a newer version could miss a release
   for a while after it came out: Telegram answered with what it had found
-  before. It is asked anew each time. (In the archives since the evening of
+  before. It is asked anew each time. (In the archives since the afternoon of
   2026-12-26.)
 - A click on a folder, or on "All chats", with the Archive open left the
   archived chats on show under it. The same with a community's chats.
