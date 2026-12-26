@@ -2,11 +2,11 @@ Amigram for MorphOS
 ===================
 
 A Telegram client for MorphOS with a MUI window laid out as Telegram
-Desktop has it. Version: beta 0.9.2, the first public one. It uses the
-Telegram API and is part of the Telegram ecosystem, but it is not made by
-Telegram.
+Desktop has it. Version: beta 0.93. It uses the Telegram API and is part of
+the Telegram ecosystem, but it is not made by Telegram.
 
-Needs MorphOS 3.20 or later, a G4 or a G5, and a network connection.
+Needs MorphOS 3.20 or later, on any PowerPC it runs on, and a network
+connection. Without AltiVec films may be slow.
 
 FIRST START
   Copy the drawer Amigram-MUI to a hard disk (not to RAM:) and open the
@@ -77,10 +77,11 @@ Amigram per MorphOS
 ===================
 
 Un client Telegram per MorphOS con una finestra MUI disposta come quella di
-Telegram Desktop. Versione: beta 0.9.2, la prima pubblica. Usa le API di
-Telegram e fa parte dell'ecosistema Telegram, ma non e' fatto da Telegram.
+Telegram Desktop. Versione: beta 0.93. Usa le API di Telegram e fa parte
+dell'ecosistema Telegram, ma non e' fatto da Telegram.
 
-Serve MorphOS 3.20 o successivo, un G4 o un G5 e una connessione di rete.
+Serve MorphOS 3.20 o successivo, su qualsiasi PowerPC su cui gira, e una
+connessione di rete. Senza AltiVec i filmati possono essere lenti.
 
 PRIMO AVVIO
   Copia il cassetto Amigram-MUI su un disco fisso (non in RAM:) e apri

@@ -5,6 +5,16 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # Changelog of Amigram for MorphOS (MUI)
 
+## [beta 0.93] - 2026-12-26
+
+From here on a version has one point only: 0.93 comes after 0.9.2.
+
+### Fixed
+- The program runs on computers without AltiVec (a G3, a Sam460, an X5000,
+  an Efika) too: a WebP picture with transparency, as most stickers that
+  stand still are, stopped it there, and so could an HEVC film. Films may
+  be slow on them.
+
 ## [beta 0.9.2] - 2026-12-25
 
 The first public beta.

@@ -2,7 +2,7 @@ Amigram for MorphOS
 ===================
 Gebruikershandleiding
 
-Versie: beta 0.9.2
+Versie: beta 0.93
 
 Een native Telegram-client voor MorphOS, vanaf nul geschreven op basis van
 het MTProto-protocol, met een MUI-venster dat is ingedeeld zoals dat van
@@ -21,7 +21,9 @@ afbeeldingen in de tekst, voor een browser).
 
 Wat het nodig heeft
 -------------------
-- MorphOS 3.20 of nieuwer, op een G4 of een G5.
+- MorphOS 3.20 of nieuwer, op elke PowerPC waarop het draait. Zonder
+  AltiVec (een G3, een Sam460, een X5000, een Efika) kunnen films traag
+  zijn.
 - De TCP/IP-stack van MorphOS, verbonden met het internet.
 - MUI, dat bij MorphOS hoort. Verder hoeft er niets geïnstalleerd te worden:
   wat spraakberichten, nummers en films afspeelt, zit in het programma.

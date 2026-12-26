@@ -2,7 +2,7 @@ Amigram for MorphOS
 ===================
 Käyttöohje
 
-Versio: beta 0.9.2
+Versio: beta 0.93
 
 MorphOSin oma Telegram-asiakasohjelma, kirjoitettu alusta alkaen
 MTProto-protokollan päälle. Sen MUI-ikkuna on järjestetty kuten Telegram
@@ -21,7 +21,9 @@ joukossa, selainta varten).
 
 Mitä tarvitaan
 --------------
-- MorphOS 3.20 tai uudempi, G4- tai G5-koneessa.
+- MorphOS 3.20 tai uudempi, missä tahansa PowerPC-koneessa, jossa se
+  toimii. Ilman AltiVeciä (G3, Sam460, X5000, Efika) elokuvat voivat olla
+  hitaita.
 - MorphOSin TCP/IP-pino, joka on yhteydessä Internetiin.
 - MUI, joka kuuluu MorphOSiin. Mitään muuta ei tarvitse asentaa:
   ääniviestien, kappaleiden ja elokuvien toisto on ohjelman sisällä.

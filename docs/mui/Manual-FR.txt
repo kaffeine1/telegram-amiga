@@ -2,7 +2,7 @@ Amigram for MorphOS
 ===================
 Manuel de l'utilisateur
 
-Version : bêta 0.9.2
+Version : bêta 0.93
 
 Un client Telegram natif pour MorphOS, écrit entièrement de zéro sur le
 protocole MTProto, avec une fenêtre MUI disposée comme celle de Telegram
@@ -21,7 +21,9 @@ Manual-FR.html (avec les images dans le texte, pour un navigateur).
 
 Ce qu'il faut
 -------------
-- MorphOS 3.20 ou plus récent, sur un G4 ou un G5.
+- MorphOS 3.20 ou plus récent, sur tout PowerPC où il fonctionne. Sans
+  AltiVec (un G3, un Sam460, un X5000, un Efika), les films peuvent être
+  lents.
 - La pile TCP/IP de MorphOS connectée à Internet.
 - MUI, que MorphOS possède déjà. Il n'y a rien d'autre à installer : ce qui
   lit les messages vocaux, les morceaux et les films est dans le programme.

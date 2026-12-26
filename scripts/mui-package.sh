@@ -35,8 +35,11 @@ strings "$BIN" | grep -qF "VER: $NAME $BETA (" || {
     echo "$BIN is not $NAME $BETA" >&2
     exit 1
 }
-# the one beside the archive, for Aminet, which has no Homepage field
-sed '/^Homepage:/d' "$D/$NAME.readme" > "$OUT/$NAME.readme"
+# the one beside the archive, for Aminet, which has no Homepage field and
+# wants the name of the archive that this one takes the place of
+sed -e '/^Homepage:/d' \
+    -e "s,^Type: .*,&\\
+Replaces:     comm/tcp/$NAME.lha," "$D/$NAME.readme" > "$OUT/$NAME.readme"
 python3 scripts/mui-manual.py "$D/Manual"
 cp third_party/ffmpeg/COPYING.LGPLv2.1 "$D/Licences/FFmpeg-LGPL-2.1.txt"
 cp third_party/ffmpeg/README.amigram "$D/Licences/FFmpeg-README.txt"

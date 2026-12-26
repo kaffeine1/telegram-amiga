@@ -2,10 +2,10 @@ Short:        Telegram client with a MUI window (beta)
 Uploader:     michele.dipace@kaffeine.net (Michele Dipace)
 Author:       Michele Dipace <michele.dipace@kaffeine.net>
 Type:         comm/tcp
-Version:      0.9.2
+Version:      0.93
 Homepage:     https://github.com/kaffeine1/telegram-amiga
 Architecture: ppc-morphos >= 3.20
-Requires:     MorphOS 3.20 or later, a G4 or a G5
+Requires:     MorphOS 3.20 or later
 
 WHAT IS THIS?
 -------------
@@ -17,9 +17,13 @@ Telegram account.
 It uses the Telegram API and is part of the Telegram ecosystem, but it is
 not made by Telegram.
 
-This is its first public beta. It is a program of its own, beside the
-Amigram of Amigram-MOS.lha, which needs no MUI and goes on as before: keep
-each in its own drawer.
+This is a beta. It is a program of its own, beside the Amigram of
+Amigram-MOS.lha, which needs no MUI and goes on as before: keep each in
+its own drawer.
+
+New in 0.93: it runs on computers without AltiVec too (a G3, a Sam460, an
+X5000, an Efika), where 0.9.2 stopped at a sticker. Films may be slow
+there.
 
 WHAT CAN I DO WITH IT?
 ----------------------
