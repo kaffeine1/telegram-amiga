@@ -1423,7 +1423,7 @@ void dv_header_paint(dv_canvas *c, const tg_gui_state *state, int x, int y,
 #define DV_INFO_MIN_W 292
 #define DV_INFO_W 320
 #define DV_INFO_MAX_W 392
-#define DV_INFO_ROWS (32 + 5 * TG_GUI_MAX_CHATS) /* a group's people */
+#define DV_INFO_ROWS (32 + 3 * TG_GUI_MAX_CHATS) /* messages by the month */
 
 #define DV_INFO_COVER 0  /* the picture, the name, and `sub` under it */
 #define DV_INFO_GAP 1    /* a grey bar between two parts */

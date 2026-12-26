@@ -194,6 +194,8 @@ typedef struct tg_chat_topic_row {
    m68k stays lower for RAM. */
 #if defined(__m68k__)
 #define TG_CHAT_LIST_MAX 64
+#elif defined(TG_GUI_DEVICES_APART)
+#define TG_CHAT_LIST_MAX 512
 #else
 #define TG_CHAT_LIST_MAX 128
 #endif

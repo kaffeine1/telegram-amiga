@@ -691,6 +691,8 @@ typedef struct tg_mtproto_dialog_peer_list {
 #ifndef TG_MTPROTO_PEER_CACHE_MAX /* overridable for live checks */
 #if defined(__m68k__)
 #define TG_MTPROTO_PEER_CACHE_MAX 64U
+#elif defined(TG_GUI_DEVICES_APART)
+#define TG_MTPROTO_PEER_CACHE_MAX 512U
 #else
 #define TG_MTPROTO_PEER_CACHE_MAX 128U
 #endif
@@ -3573,7 +3575,18 @@ typedef struct tg_mtproto_folder_peer {
     unsigned long constructor; /* TG_MTPROTO_PEER_*; 0 = the account itself */
     unsigned long id_hi;
     unsigned long id_lo;
+#if defined(TG_GUI_DEVICES_APART)
+    unsigned long hash_hi; /* what it is asked for with */
+    unsigned long hash_lo;
+    int has_hash;
+#endif
 } tg_mtproto_folder_peer;
+#if defined(TG_GUI_DEVICES_APART)
+/* messages.getPeerDialogs for n of them, none the account itself. */
+tg_mtproto_tl_status tg_mtproto_build_get_peer_dialogs_of(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_folder_peer *peers,
+    unsigned long n);
+#endif
 typedef struct tg_mtproto_folder {
     unsigned long id;
     unsigned long flags;

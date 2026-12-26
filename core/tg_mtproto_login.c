@@ -2023,6 +2023,39 @@ tg_mtproto_tl_status tg_mtproto_build_messages_get_peer_dialogs(
     return status;
 }
 
+#if defined(TG_GUI_DEVICES_APART)
+tg_mtproto_tl_status tg_mtproto_build_get_peer_dialogs_of(
+    tg_mtproto_tl_writer *writer, const tg_mtproto_folder_peer *peers,
+    unsigned long n)
+{
+    unsigned long k;
+
+    if (writer == 0 || peers == 0 || n == 0UL ||
+        tg_mtproto_tl_write_u32(
+            writer, TG_MESSAGES_GET_PEER_DIALOGS_CONSTRUCTOR) !=
+            TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_write_u32(writer, TG_VECTOR_CONSTRUCTOR) !=
+            TG_MTPROTO_TL_OK ||
+        tg_mtproto_tl_write_u32(writer, n) != TG_MTPROTO_TL_OK) {
+        return TG_MTPROTO_TL_INVALID_ARGUMENT;
+    }
+    for (k = 0UL; k < n; ++k) {
+        tg_mtproto_tl_status status = tg_mtproto_tl_write_u32(
+            writer, TG_INPUT_DIALOG_PEER_CONSTRUCTOR);
+
+        if (status == TG_MTPROTO_TL_OK) {
+            status = tg_write_input_peer(
+                writer, peers[k].constructor, peers[k].id_hi, peers[k].id_lo,
+                peers[k].hash_hi, peers[k].hash_lo, peers[k].has_hash);
+        }
+        if (status != TG_MTPROTO_TL_OK) {
+            return status;
+        }
+    }
+    return TG_MTPROTO_TL_OK;
+}
+#endif
+
 tg_mtproto_tl_status tg_mtproto_build_messages_get_history_peer(
     tg_mtproto_tl_writer *writer,
     unsigned long peer_constructor,
@@ -11920,7 +11953,9 @@ static tg_mtproto_tl_status tg_read_folder_input_peer(
     int depth)
 {
     unsigned long constructor;
+#if !defined(TG_GUI_DEVICES_APART)
     unsigned long scratch_hi;
+#endif
     unsigned long scratch_lo;
     tg_mtproto_folder_peer inner;
     int inner_empty;
@@ -11949,7 +11984,12 @@ static tg_mtproto_tl_status tg_read_folder_input_peer(
             TG_MTPROTO_TL_OK) {
             return TG_MTPROTO_TL_INVALID_DATA;
         }
+#if defined(TG_GUI_DEVICES_APART)
+        peer->has_hash = 1;
+        return tg_mtproto_tl_read_u64(reader, &peer->hash_hi, &peer->hash_lo);
+#else
         return tg_mtproto_tl_read_u64(reader, &scratch_hi, &scratch_lo);
+#endif
     case TG_INPUT_PEER_USER_FROM_MESSAGE_CONSTRUCTOR_F:
     case TG_INPUT_PEER_CHANNEL_FROM_MESSAGE_CONSTRUCTOR_F:
         if (tg_read_folder_input_peer(reader, &inner, &inner_empty,
@@ -43450,6 +43490,34 @@ static int tg_folders_parse_self_test(void)
          f->first == 4UL && f->include_n == 1UL && f->exclude_n == 0UL &&
          folders.peers[4].constructor == TG_MTPROTO_PEER_USER_CONSTRUCTOR &&
          folders.peers[4].id_lo == 11UL;
+#if defined(TG_GUI_DEVICES_APART)
+    ok = ok && folders.peers[0].has_hash &&
+         folders.peers[0].hash_hi == 0x1234UL &&
+         folders.peers[0].hash_lo == 0x5678UL && !folders.peers[3].has_hash &&
+         !folders.peers[4].has_hash;
+    {   /* two of them asked for: a person with the hash, a group without */
+        static unsigned char ask[96];
+        tg_mtproto_folder_peer two[2];
+        tg_mtproto_tl_writer a;
+
+        two[0] = folders.peers[0];
+        two[1] = folders.peers[3];
+        tg_mtproto_tl_writer_init(&a, ask, sizeof(ask));
+        ok = ok &&
+             tg_mtproto_build_get_peer_dialogs_of(&a, two, 2UL) ==
+                 TG_MTPROTO_TL_OK &&
+             a.length == 52UL && tg_read_u32_le(ask + 8) == 2UL &&
+             tg_read_u32_le(ask + 12) == TG_INPUT_DIALOG_PEER_CONSTRUCTOR &&
+             tg_read_u32_le(ask + 16) == TG_INPUT_PEER_USER_CONSTRUCTOR_F &&
+             tg_read_u32_le(ask + 28) == 0x5678UL &&
+             tg_read_u32_le(ask + 36) == TG_INPUT_DIALOG_PEER_CONSTRUCTOR &&
+             tg_read_u32_le(ask + 40) == TG_INPUT_PEER_CHAT_CONSTRUCTOR_F &&
+             tg_read_u32_le(ask + 44) == 9UL;
+        tg_mtproto_tl_writer_init(&a, ask, sizeof(ask));
+        ok = ok && tg_mtproto_build_get_peer_dialogs_of(&a, two, 0UL) !=
+                       TG_MTPROTO_TL_OK;
+    }
+#endif
     /* cut short: refused, not half read */
     ok = ok && tg_mtproto_parse_dialog_filters(
                    TG_MESSAGES_DIALOG_FILTERS_CONSTRUCTOR, buf, w.length - 4UL,

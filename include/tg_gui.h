@@ -151,6 +151,8 @@ struct tg_gui_backend {
                             profile (see TG_MTPROTO_MESSAGE_TEXT_LIST_MAX) */
 #if defined(__m68k__)
 #define TG_GUI_MAX_CHATS 64
+#elif defined(TG_GUI_DEVICES_APART)
+#define TG_GUI_MAX_CHATS 512
 #else
 #define TG_GUI_MAX_CHATS 128
 #endif

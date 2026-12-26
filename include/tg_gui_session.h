@@ -1540,6 +1540,12 @@ void tg_gui_session_set_voice_row(void (*told)(unsigned long message_id,
    one is still unknown, a few seconds apart (account.getNotifySettings).
    The window calls it from its idle path; 1 = a row's mark changed. */
 int tg_gui_session_mutes_step(FILE *stream);
+#if defined(TG_GUI_DEVICES_APART)
+/* What the list lacks, a request a call, from the idle path: the chats that
+   a folder names, then, once for good, the older ones of the account as far
+   as there is room. 1 = the list was drawn again. */
+int tg_gui_session_list_step(FILE *stream);
+#endif
 int tg_gui_session_pinned_next(void);
 /* Whether a message of the open chat is among the pinned ones held, and
    Pin (1) / Unpin (0) sent to Telegram for it: 0 = done, 1 = Telegram

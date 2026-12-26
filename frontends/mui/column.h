@@ -78,7 +78,7 @@ int column_self(column_peer *p);
 void column_tagged(column_peer *p);
 
 /* A group's people are read as far as this. */
-#define COLUMN_PEOPLE (4 * TG_GUI_MAX_CHATS)
+#define COLUMN_PEOPLE 512 /* below COLUMN_DO_HIT */
 
 /* So many messages are forwarded or deleted at once. */
 #define COLUMN_PICKS 100

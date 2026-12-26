@@ -20120,7 +20120,8 @@ static void amui_beat(void)
             tg_gui_session_avatars_ahead();
         } else if (amui.beats == AMUI_MUTES_BEAT && !amui.state->ctx_visible) {
             /* and which chats are muted, one at a time */
-            changed |= tg_gui_session_mutes_step(stdout);
+            changed |= tg_gui_session_list_step(stdout) ||
+                       tg_gui_session_mutes_step(stdout);
         } else if (amui.beats == AMUI_TOPICS_BEAT &&
                    !amui.state->topic_view) {
             changed |= tg_gui_session_row_topics_step(stdout);

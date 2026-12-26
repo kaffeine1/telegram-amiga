@@ -11,11 +11,15 @@ SPDX-License-Identifier: GPL-3.0-or-later
 - The viewer shows the sizes a photo comes in as frames at the top on the
   left. A click on one downloads and shows the photo at that size, up to
   the 2560 pixels of an HD photo, and the next ones open at it too.
+- The list holds 512 chats, it was 128. The older ones come by themselves
+  after the first start.
 
 ### Fixed
 - Long messages, such as where a file was saved or why something was
   refused, are shown whole, over more lines: they were cut after 47
   characters. The questions wrap long names too.
+- A folder shows all the chats put in it from another device, also those
+  the list did not have.
 - The scroll bars can be seen in night mode, and in the other dark theme:
   they were black on a ground that is almost black.
 
