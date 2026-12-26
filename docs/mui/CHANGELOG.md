@@ -7,6 +7,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 ## [Unreleased]
 
+## [beta 0.94] - 2026-12-26
+
 ### Added
 - "Check now", in the settings under "Check for updates", looks for a
   newer version at once and says what it found. The switch above it only

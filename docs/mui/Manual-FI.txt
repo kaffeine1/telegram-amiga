@@ -2,7 +2,7 @@ Amigram for MorphOS
 ===================
 Käyttöohje
 
-Versio: beta 0.93
+Versio: beta 0.94
 
 MorphOSin oma Telegram-asiakasohjelma, kirjoitettu alusta alkaen
 MTProto-protokollan päälle. Sen MUI-ikkuna on järjestetty kuten Telegram

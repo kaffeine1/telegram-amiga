@@ -2,7 +2,7 @@ Amigram for MorphOS
 ===================
 Manual del usuario
 
-Versión: beta 0.93
+Versión: beta 0.94
 
 Un cliente nativo de Telegram para MorphOS, escrito desde cero sobre el
 protocolo MTProto, con una ventana MUI dispuesta como la de Telegram
