@@ -6307,6 +6307,8 @@
 #define MSG_X_THEME_SELECT_STR "Select theme"
 #define MSG_X_THEME_APPLY 5978
 #define MSG_X_THEME_APPLY_STR "Apply theme"
+#define MSG_X_UPDATE_NOW 5979
+#define MSG_X_UPDATE_NOW_STR "Check now"
 
 /* the highest id above: the host build sizes its table by it */
 #define TG_STRINGS_ID_MAX 6075

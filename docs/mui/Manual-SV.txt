@@ -850,8 +850,8 @@ Språk
 Uppdateringar
 - "Sök efter uppdateringar": en gång om dagen ser Amigram efter om en nyare
   version är tillkännagiven i programmets kanal. Kanalen är offentlig,
-  @amigram1: du behöver inte gå med i den. Slås det av och på igen
-  kontrollerar det direkt.
+  @amigram1: du behöver inte gå med i den. "Sök nu" under det
+  kontrollerar direkt och säger vad det hittade.
 - En nyare version erbjuds. "Uppdatera" hämtar den, och fönstret visar hur
   långt det har kommit. Den installeras bara om upphovsmannen har signerat
   den; versionen du hade finns kvar som Amigram-MUI.old, och översättningen

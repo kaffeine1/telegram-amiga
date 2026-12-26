@@ -849,8 +849,8 @@ Språk
 Oppdateringer
 - "Se etter oppdateringer": én gang om dagen ser Amigram etter om en nyere
   versjon er kunngjort i kanalen til programmet. Kanalen er offentlig,
-  @amigram1: du trenger ikke å være med i den. Slås det av og på igjen, ser
-  det etter med en gang.
+  @amigram1: du trenger ikke å være med i den. "Se etter nå" rett under ser
+  etter med en gang og sier hva det fant.
 - En nyere versjon tilbys. "Oppdater" henter den, og vinduet sier hvor langt
   den er kommet. Den installeres bare hvis forfatteren har signert den;
   versjonen du hadde, blir liggende som Amigram-MUI.old, og oversettelsen til

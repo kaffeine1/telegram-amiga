@@ -483,6 +483,11 @@ void settings_rows(settings *set, const tg_gui_state *state,
             settings_line(set, state, k);
             set->info.row[set->info.count - 1].icon =
                 id == TG_GUI_SET_UPDATES ? DV_ICON_TURN : DV_INFO_NO_ICON;
+            if (id == TG_GUI_SET_UPDATES && state->update_check) {
+                (void)settings_add(set, DV_INFO_LINE, SETTINGS_UPDATE_NOW,
+                                   DV_INFO_NO_ICON,
+                                   TG_STR(MSG_X_UPDATE_NOW));
+            }
         }
     }
     (void)settings_add(set, DV_INFO_LINE, BUSINESS_MAIN, DV_ICON_STAR,
@@ -847,6 +852,8 @@ int settings_do(settings *set, tg_gui_state *state, int id)
         return room_do(set, ROOM_PAGE);
     case TG_GUI_SET_LANGUAGE:
         return SETTINGS_LANGUAGE;
+    case SETTINGS_UPDATE_NOW:
+        return SETTINGS_LOOK;
     case TG_GUI_SET_UPDATES:
         state->update_check = !state->update_check;
         tg_gui_session_update_set_enabled(state->update_check);

@@ -828,7 +828,8 @@ Language
 Updates
 - "Check for updates": once a day Amigram looks whether a newer version is
   announced in the program's channel. The channel is public, @amigram1: you
-  need not join it. Switched off and on again, it looks at once.
+  need not join it. "Check now", under it, looks at once and says
+  what it found.
 - A newer version is offered. "Update" fetches it, and the window says how
   far it is. It is installed only if its author has signed it; the version
   you had stays as Amigram-MUI.old, and the translation into your language

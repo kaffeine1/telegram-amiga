@@ -888,8 +888,8 @@ Taal
 Updates
 - "Zoeken naar updates": één keer per dag kijkt Amigram of er in het kanaal
   van het programma een nieuwere versie is aangekondigd. Het kanaal is
-  openbaar, @amigram1: je hoeft er geen lid van te zijn. Zet je het uit en
-  weer aan, dan kijkt het meteen.
+  openbaar, @amigram1: je hoeft er geen lid van te zijn. "Nu zoeken"
+  eronder kijkt meteen en zegt wat het vond.
 - Een nieuwere versie wordt aangeboden. "Bijwerken" haalt hem op, en het
   venster zegt hoe ver het is. Hij wordt alleen geïnstalleerd als de auteur
   hem heeft ondertekend; de versie die je had, blijft staan als

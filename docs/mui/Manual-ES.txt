@@ -865,8 +865,8 @@ Idioma
 Actualizaciones
 - "Buscar actualizaciones": una vez al día Amigram mira si se ha anunciado
   una versión más nueva en el canal del programa. El canal es público,
-  @amigram1: no hace falta unirse. Si se desactiva y se activa de nuevo, mira
-  al momento.
+  @amigram1: no hace falta unirse. "Buscar ahora", debajo, mira al
+  momento y dice qué ha encontrado.
 - Una versión más nueva se ofrece. "Actualizar" la trae, y la ventana dice
   por dónde va. Solo se instala si su autor la ha firmado; la versión que
   tenías se queda como Amigram-MUI.old, y llega también la traducción a tu

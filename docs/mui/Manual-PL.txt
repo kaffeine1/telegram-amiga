@@ -832,8 +832,8 @@ Język
 Aktualizacje
 - "Sprawdzaj aktualizacje": raz dziennie Amigram sprawdza, czy w kanale
   programu ogłoszono nowszą wersję. Kanał jest publiczny, @amigram1: nie
-  trzeba do niego dołączać. Po wyłączeniu i ponownym włączeniu sprawdza od
-  razu.
+  trzeba do niego dołączać. "Sprawdź teraz" poniżej sprawdza od razu i mówi,
+  co znaleziono.
 - Nowsza wersja jest proponowana. "Aktualizuj" ją pobiera, a okno mówi, ile
   już pobrano. Instaluje się tylko wtedy, gdy podpisał ją autor;
   dotychczasowa wersja zostaje jako Amigram-MUI.old, przychodzi też

@@ -853,8 +853,8 @@ Lingua
 Aggiornamenti
 - "Controlla gli aggiornamenti": una volta al giorno Amigram guarda se
   nel canale del programma e' annunciata una versione piu' nuova. Il
-  canale e' pubblico, @amigram1: non serve iscriversi. Spento e
-  riacceso, guarda subito.
+  canale e' pubblico, @amigram1: non serve iscriversi. "Controlla
+  ora", li' sotto, guarda subito e dice che cosa ha trovato.
 - Una versione piu' nuova viene proposta. "Aggiorna" la scarica, e la
   finestra dice a che punto e'. Si installa solo se l'ha firmata il suo
   autore; la versione che avevi resta come Amigram-MUI.old, e arriva anche la

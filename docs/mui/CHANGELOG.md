@@ -7,6 +7,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 ## [Unreleased]
 
+### Added
+- "Check now", in the settings under "Check for updates", looks for a
+  newer version at once and says what it found. The switch above it only
+  says whether the program looks by itself, once a day.
+
 ### Fixed
 - Editing a message with a link put the preview of the page into the
   composer too, and saving sent it as if it had been written. The same for

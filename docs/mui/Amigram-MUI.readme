@@ -55,8 +55,9 @@ GETTING STARTED
 The login is kept in telegram-auth.bin next to the program. Never share
 it: whoever has it is in your Telegram account.
 
-New versions are found, checked against their author's signature and
-installed from the program (Settings, "Check for updates").
+The program looks for a new version once a day, checks its author's
+signature and offers to install it. "Check now", in the settings, looks
+at once.
 
 WHEN SOMETHING IS WRONG
 -----------------------

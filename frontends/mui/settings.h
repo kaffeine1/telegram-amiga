@@ -19,6 +19,7 @@
 #define SETTINGS_FACES 7313 /* switches: the chats' pictures are shown, */
 #define SETTINGS_PAGES 7315 /* and what a link leads to is shown */
 #define SETTINGS_STORIES 903  /* the row of who has some */
+#define SETTINGS_UPDATE_NOW 904 /* "Check now" */
 #define SETTINGS_TINT 7210 /* a page: + 1 + the colour of dv_tint */
 #define SETTINGS_THEME 7220 /* a page: + 1 + a theme of dv.h */
 #define SETTINGS_TONGUES 7225 /* a page: + 1 + a language of tongue.h */
@@ -56,6 +57,7 @@
 #define SETTINGS_TINTED 16  /* other colours: .theme, .tint */
 #define SETTINGS_SHOWN 18   /* .faces, .pages or what loads.h has */
 #define SETTINGS_LEFT 17    /* the languages not to be translated */
+#define SETTINGS_LOOK 22    /* for a newer version, at once */
 
 #define SETTINGS_TOLD 19    /* SETTINGS_STORIES: .stories */
 

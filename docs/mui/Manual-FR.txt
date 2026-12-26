@@ -904,8 +904,8 @@ Langue
 Mises à jour
 - "Chercher les mises à jour" : une fois par jour, Amigram regarde si une
   version plus récente est annoncée dans le canal du programme. Le canal est
-  public, @amigram1 : il n'est pas nécessaire de le rejoindre. Désactivé puis
-  réactivé, il regarde tout de suite.
+  public, @amigram1 : il n'est pas nécessaire de le rejoindre. "Chercher
+  maintenant", en dessous, regarde tout de suite et dit ce qu'il a trouvé.
 - Une version plus récente est proposée. "Mettre à jour" la télécharge, et la
   fenêtre dit où elle en est. Elle n'est installée que si son auteur l'a
   signée ; la version que vous aviez reste sous le nom Amigram-MUI.old, et la

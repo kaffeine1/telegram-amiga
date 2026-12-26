@@ -865,8 +865,8 @@ Kieli
 Päivitykset
 - "Tarkista päivitykset": kerran päivässä Amigram katsoo, onko ohjelman
   kanavalla ilmoitettu uudemmasta versiosta. Kanava on julkinen, @amigram1:
-  siihen ei tarvitse liittyä. Kun kytket sen pois ja takaisin päälle, se
-  katsoo heti.
+  siihen ei tarvitse liittyä. Sen alla oleva "Tarkista nyt" katsoo
+  heti ja kertoo, mitä löytyi.
 - Uudempaa versiota tarjotaan. "Päivitä" hakee sen, ja ikkuna kertoo, kuinka
   pitkällä se on. Se asennetaan vain, jos sen tekijä on allekirjoittanut sen;
   aiempi versiosi säilyy nimellä Amigram-MUI.old, ja mukana tulee myös

@@ -14368,6 +14368,39 @@ static void amui_set_language(void)
     amui_set_say(body);
 }
 
+static void amui_update(int ask);
+
+/* "Check now": every channel is asked in one go, and the answer is told
+   also when there is nothing newer. */
+static void amui_set_look(void)
+{
+    char line[TG_GUI_NAME_MAX];
+    int rc = -1;
+    int k;
+
+    if (tg_gui_session_is_open() && !tg_gui_session_transfer_busy()) {
+        amui_set_say(TG_STR(MSG_T_LOOKING_FOR_A_NEW_VERSION));
+        tg_gui_session_update_set_enabled(1); /* due now, told again */
+        amui.busy = 1;
+        for (k = 0, rc = 2; k < 16 && rc == 2; ++k) {
+            rc = tg_gui_session_update_look(line, sizeof(line), stdout);
+        }
+        amui.busy = 0;
+    }
+    if (rc == 1 && tg_gui_session_update_can_install()) {
+        amui_set_close();
+        amui_update(1);
+    } else if (rc == 1) {
+        amui_set_say(line); /* it comes with the packages, or by hand */
+    } else if (rc == 0) {
+        tg_locale_format(line, sizeof(line), TG_STR(MSG_T_UPD_NEWEST),
+                         TG_VERSION);
+        amui_set_say(line);
+    } else {
+        amui_set_say(TG_STR(MSG_ST_COULD_NOT_REACH_TELEGRAM));
+    }
+}
+
 static void amui_set_managed(int rc);
 
 /* The menu of a setting: what it may be. */
@@ -15710,6 +15743,9 @@ static void amui_settings(int what)
         break;
     case SETTINGS_LANGUAGE:
         amui_set_language();
+        break;
+    case SETTINGS_LOOK:
+        amui_set_look();
         break;
     case SETTINGS_CLEAR:
         if (!tg_gui_photo_disk_cache.clear_pending &&

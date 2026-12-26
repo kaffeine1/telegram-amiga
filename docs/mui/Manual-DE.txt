@@ -918,8 +918,8 @@ Sprache
 Updates
 - "Nach Updates suchen": Einmal am Tag sieht Amigram nach, ob im Kanal des
   Programms eine neuere Version angekündigt ist. Der Kanal ist öffentlich,
-  @amigram1: Du musst ihm nicht beitreten. Aus- und wieder eingeschaltet,
-  sieht es sofort nach.
+  @amigram1: Du musst ihm nicht beitreten. "Jetzt suchen" darunter
+  sieht sofort nach und sagt, was es gefunden hat.
 - Eine neuere Version wird angeboten. "Aktualisieren" holt sie, und das
   Fenster sagt, wie weit es ist. Installiert wird sie nur, wenn ihr Autor sie
   signiert hat; die Version, die du hattest, bleibt als Amigram-MUI.old, und

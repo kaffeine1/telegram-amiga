@@ -847,8 +847,8 @@ Sprog
 Opdateringer
 - "Søg efter opdateringer": en gang om dagen ser Amigram efter, om en nyere
   version er annonceret i programmets kanal. Kanalen er offentlig, @amigram1:
-  du behøver ikke at være med i den. Slås det fra og til igen, søger det med
-  det samme.
+  du behøver ikke at være med i den. "Søg nu" lige under søger med det
+  samme og siger, hvad det fandt.
 - En nyere version tilbydes. "Opdatér" henter den, og vinduet siger, hvor
   langt den er nået. Den installeres kun, hvis dens forfatter har signeret
   den; den version, du havde, bliver liggende som Amigram-MUI.old, og

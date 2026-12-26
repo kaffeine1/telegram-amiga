@@ -3843,6 +3843,23 @@ static void host_settings(dv_canvas *c, int h)
                  s.arexx_event[TG_GUI_AREXX_OFFLINE],
              1, "where its path is");
     host_png(((host_ctx *)c->ctx)->cg, "build/dv-preview-settings.png");
+    /* "Check now" stands under its switch, when that is on */
+    s.update_can = 1;
+    for (x = 0; x < 2; ++x) {
+        int found = 0;
+
+        s.update_check = x;
+        set.page = 0;
+        settings_rows(&set, &s, &me);
+        for (k = 0; k < set.info.count; ++k) {
+            found += set.info.row[k].id == SETTINGS_UPDATE_NOW &&
+                     set.info.row[k - 1].id == TG_GUI_SET_UPDATES;
+        }
+        host_num(found, x, "the row to look for a version now");
+    }
+    host_num(settings_do(&set, &s, SETTINGS_UPDATE_NOW), SETTINGS_LOOK,
+             "a look now");
+    s.update_can = s.update_check = 0;
     /* the chats with notices of their own, from the page of the notices */
     set.page = 0;
     settings_rows(&set, &s, &me);
