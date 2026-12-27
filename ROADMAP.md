@@ -521,6 +521,19 @@ Before its 1.0: what the public beta finds, on more machines than the G5
 it was made on; then what the manual lists under "What is missing", as far
 as MorphOS allows.
 
+### Planned for the next beta: more themes
+
+Asked for by a user on 2026-12-27: themes like Workbench 3.1 and 3.2, and
+a MorphOS one. The program has four today, chosen in the settings: day,
+night, the grey of Workbench 3.1 and the blue of 1.3.
+
+The plan: a theme with the look of Workbench 3.2 and one with the look of
+MorphOS, their colours taken from a real screen of each system and not
+from memory. The 3.1 one is there already, so first find out from the
+user what it lacks, or whether it is only hard to find. A new theme must
+keep the texts, the scroll bars and both kinds of bubble easy to read:
+the contrast check that runs on the two Workbench ones covers it too.
+
 ## Planned for 1.1: an Opus decoder of our own on MorphOS
 
 The MUI program has one since its first beta: `third_party/opus` and
